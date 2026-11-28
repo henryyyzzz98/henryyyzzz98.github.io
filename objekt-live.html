@@ -377,6 +377,10 @@
   .slEd { border-top: 2px solid var(--ink); padding-top: 12px; margin-top: 20px; }
   .slEdHead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
   .slEdHead h3 { font-family: var(--disp); font-weight: 800; font-size: 20px; margin: 0; }
+  .shSave { font-size: 12.5px; padding: 6px 12px; }
+  .slEd.shCapture { width: max-content; border-top: 0; margin: 0; padding: 16px; background: #f3f1ea; }
+  .slEd.shCapture .shWrap { flex-wrap: nowrap; }
+  .slEd.shCapture .shScroll { overflow: visible; max-width: none; }
   .slEdHead h3 small { font-weight: 600; color: var(--dim); font-size: 14px; margin-left: 6px; }
   .slTot { display: flex; gap: 18px; }
   .slTot div { text-align: right; } .slTot .lbl { display: block; } .slTot b { font-family: var(--disp); font-size: 22px; font-weight: 800; }
@@ -1699,7 +1703,7 @@ function renderSales() {
       return salesSheet(ed, def, rows);
     }).join("") || `<p class="slIntro">No sale times set for ${esc(salesSeason)} yet.</p>`;
   }
-  renderSalesAdmin();
+  if (!salesKeepAdmin) renderSalesAdmin(); // a timed redraw leaves the admin form (and anything typed in it) alone
 }
 /* ----- the sales sheet: ranked like the spreadsheet (member colours, units, gaps, Premier share, team totals) ----- */
 // tripleS member colours and units (Neptune / Sun / Zenith / Moon); S-numbers follow TRIPLES_MEMBERS
@@ -1750,6 +1754,8 @@ function salesSheet(ed, def, rows) {
   const unitCell = r => { const bg = memColour(r.member), u = unitOf(r.member);
     return `<td class="shUnit" style="background:${bg};color:${inkOn(bg)}">${u ? esc(u.name) : ""}</td>`; };
   const sIdx = m => { const i = TRIPLES_MEMBERS.findIndex(x => x.toLowerCase() === String(m).toLowerCase()); return i < 0 ? 999 : i; };
+  // once every member's 24-hour sale is over (and counted), the Status column is dropped
+  const allDone = !waiting.length && started.every(r => saleStatus(r.start).k === "ended" && !r.got.stale);
   const rowHtml = new Map();
   started.forEach((r, i) => {
     const g = r.got, bg = memColour(r.member), ink = inkOn(bg);
@@ -1762,7 +1768,7 @@ function salesSheet(ed, def, rows) {
       <td class="n" style="background:${bg};color:${ink}">${fmt(g.premier)}</td>
       <td class="n" style="background:${bg};color:${ink}">${pct(g.premier, g.sold)}</td>
       <td class="n shRank" style="background:${rankColour(i, started.length)}">${i + 1}</td>
-      <td class="shStCell">${status(r)}${g.stale ? `<div class="shNote" title="${esc(g.error || "")}">${g.error && isAdmin() ? "⚠️ error" : "counting…"}</div>` : ""}</td></tr>`);
+      ${allDone ? "" : `<td class="shStCell">${status(r)}${g.stale ? `<div class="shNote" title="${esc(g.error || "")}">${g.error && isAdmin() ? "⚠️ error" : "counting…"}</div>` : ""}</td>`}</tr>`);
   });
   waiting.forEach(r => rowHtml.set(r, `<tr class="shWait">${nameCell(r)}${unitCell(r)}<td class="n" colspan="${colls.length + 5}">—</td><td class="shRank"></td><td class="shStCell">${status(r)}</td></tr>`));
   const order = salesBySNo ? [...started, ...waiting].sort((a, b) => sIdx(a.member) - sIdx(b.member)) : [...started, ...waiting];
@@ -1782,20 +1788,60 @@ function salesSheet(ed, def, rows) {
                    <td class="n shTeamTot" rowspan="${t.mem.length}" style="background:${t.u.colour}">${teamRank.indexOf(t) + 1}</td>`}</tr>`; }).join("")).join("")}
     </tbody></table>` : "";
   return `<div class="slEd" style="--sc:${sc};--scInk:${scInk}">
-    <div class="slEdHead"><h3>${def.name}<small>${def.from}Z–${def.to}Z</small></h3></div>
+    <div class="slEdHead"><h3>${def.name}<small>${def.from}Z–${def.to}Z</small></h3><button class="chip shSave" data-ed="${ed}" type="button">Save as picture</button></div>
     <div class="shWrap"><div class="shScroll"><table class="sh">
       <thead><tr><th class="shHead">Sale stats</th><th class="shHead"></th>${colls.map(c => `<th class="cc">${code}${parseInt(c, 10)}</th>`).join("")}<th class="cc">Total</th>
-        <th class="shHead" colspan="2">Difference</th><th class="pm">${esc(premHead)}</th><th class="pm">% of Total</th><th class="shHead">Rank</th><th class="shHead">Status</th></tr></thead>
+        <th class="shHead" colspan="2">Difference</th><th class="pm">${esc(premHead)}</th><th class="pm">% of Total</th><th class="shHead">Rank</th>${allDone ? "" : `<th class="shHead">Status</th>`}</tr></thead>
       <tbody>${body}</tbody>
       <tfoot><tr><td class="shHead" colspan="2">TOTAL:</td>${colls.map(c => `<td class="n cc">${fmt(tot.coll[c])}</td>`).join("")}<td class="n cc">${fmt(tot.sold)}</td>
-        <td colspan="2"></td><td class="n pm">${fmt(tot.prem)}</td><td class="n pm">${pct(tot.prem, tot.sold)}</td><td colspan="2"></td></tr></tfoot>
+        <td colspan="2"></td><td class="n pm">${fmt(tot.prem)}</td><td class="n pm">${pct(tot.prem, tot.sold)}</td><td colspan="${allDone ? 1 : 2}"></td></tr></tfoot>
     </table></div>
     ${teamHtml ? `<div class="shScroll">${teamHtml}</div>` : ""}</div></div>`;
 }
+/* ----- save a sales sheet as a PNG (html-to-image, loaded only when needed) ----- */
+let h2iP = null;
+const loadH2I = () => h2iP ||= new Promise((ok, bad) => {
+  const sc = document.createElement("script");
+  sc.src = "https://cdn.jsdelivr.net/npm/html-to-image@1.11.13/dist/html-to-image.js";
+  sc.onload = () => window.htmlToImage ? ok(window.htmlToImage) : bad(new Error("no library"));
+  sc.onerror = () => { h2iP = null; bad(new Error("Couldn't load the picture tool")); };
+  document.head.appendChild(sc);
+});
+async function saveSalesPicture(btn) {
+  const ed = btn.closest(".slEd"), label = btn.textContent;
+  btn.disabled = true; btn.textContent = "Making picture…";
+  try {
+    const lib = await loadH2I();
+    ed.classList.add("shCapture");
+    await document.fonts?.ready;
+    const blob = await lib.toBlob(ed, {
+      pixelRatio: 2, backgroundColor: "#f3f1ea", cacheBust: false,
+      filter: n => !(n.classList && (n.classList.contains("shSave") || n.classList.contains("slAdj"))),
+    });
+    if (!blob) throw new Error("empty picture");
+    const name = `${(salesSeason || "sales").replace(/\W+/g, "")}-${SALES_EDITIONS[btn.dataset.ed].name.replace(/\s+/g, "-")}-sales.png`;
+    const file = new File([blob], name, { type: "image/png" });
+    if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); } catch (e) { if (e.name !== "AbortError") throw e; }
+    } else {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }
+    btn.textContent = "Saved ✓"; setTimeout(() => { btn.textContent = label; }, 1800);
+  } catch (e) {
+    console.error(e); btn.textContent = "Couldn't save – try again"; setTimeout(() => { btn.textContent = label; }, 2500);
+  } finally { ed.classList.remove("shCapture"); btn.disabled = false; }
+}
+document.addEventListener("click", e => { const b = e.target.closest?.(".shSave"); if (b && !b.disabled) saveSalesPicture(b); });
+let salesKeepAdmin = false;
 function renderSalesStatus() {
+  let changed = false;
   document.querySelectorAll("#slEditions .shSt[data-start]").forEach(el => {
-    const st = saleStatus(+el.dataset.start); el.textContent = st.t; el.className = "shSt " + st.k;
+    const st = saleStatus(+el.dataset.start);
+    if (!el.classList.contains(st.k)) changed = true;
+    el.textContent = st.t; el.className = "shSt " + st.k;
   });
+  if (changed) { salesKeepAdmin = true; try { renderSales(); } finally { salesKeepAdmin = false; } } // a sale just started or ended: redraw (e.g. to drop the Status column)
 }
 
 /* ----- admin: season, members and sale start times, saved to sales-config.json ----- */
