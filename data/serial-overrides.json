@@ -1542,6 +1542,16 @@
     "tint": 0,
     "avg": "#2c2c8b"
    }
+  },
+  "artms-divine01--401z": {
+   "style": {
+    "mode": "image",
+    "text": "white",
+    "image": "images/backs/artms-cream01--401z.png?v=0d679dd",
+    "fit": "cover",
+    "tint": 0,
+    "avg": "#2c2c8b"
+   }
   }
  },
  "names": {
