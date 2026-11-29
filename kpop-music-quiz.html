@@ -841,10 +841,25 @@ function admSongs(body) {
 }
 function bulkAdd(body) {
   const g = G();
-  body.innerHTML = `<h4>Bulk add songs to ${esc(g.name)}</h4>
+  const api = S.vault.spotifyApi || {};
+  body.innerHTML = `<h4>Import from Spotify albums → ${esc(g.name)}</h4>
+    ${api.id ? '' : `<p class="warn">⚠ One-time setup needed first: Settings → Spotify album import. <button class="a-btn" onclick="admTab='settings';renderAdmin()">Go there</button></p>`}
+    <p class="note">Paste one or more album links (one per line), then fetch. Titles, links and lengths fill in automatically. Lyrics still need to be pasted per song.</p>
+    <textarea class="a-in" id="albT" style="width:100%;min-height:80px" placeholder="https://open.spotify.com/album/..."></textarea>
+    <div class="a-row"><button class="a-btn p" id="albGo">Fetch tracks</button><button class="a-btn" onclick="renderAdmin()">Cancel</button></div>
+    <div id="albRes"></div>
+    <h4>Or type songs in</h4>
     <p class="note">One song per line: <code>Title | Spotify link | length (m:ss)</code>. Length is optional; you can detect it later in each song's editor. Lyrics and words are added per song afterwards.</p>
     <textarea class="a-in" id="bulkT" style="width:100%;min-height:300px" placeholder="Girls Never Die | https://open.spotify.com/track/... | 3:12"></textarea>
     <div class="a-row"><button class="a-btn p" id="bulkGo">Add songs</button><button class="a-btn" onclick="renderAdmin()">Cancel</button></div>`;
+  $('#albGo').onclick = async () => {
+    const ids = [...new Set(($('#albT').value.match(/album[\/:]([A-Za-z0-9]{22})/g) || []).map(x => x.slice(-22)))];
+    if (!ids.length) return toast('Paste at least one Spotify album link.');
+    const res = $('#albRes'); res.innerHTML = '<p class="note">Fetching…</p>'; $('#albGo').disabled = true;
+    try { const albums = []; for (const id of ids) albums.push(await spFetchAlbum(id)); albumPicker(g, albums, res); }
+    catch (e) { res.innerHTML = `<p class="warn">⚠ ${esc(e.message)}</p>`; }
+    $('#albGo').disabled = false;
+  };
   $('#bulkGo').onclick = () => {
     let n = 0;
     $('#bulkT').value.split('\n').map(l => l.trim()).filter(Boolean).forEach(line => {
@@ -856,6 +871,64 @@ function bulkAdd(body) {
     save(); toast(`Added ${n} song${n === 1 ? '' : 's'}.`); renderAdmin();
   };
 }
+/* --- Spotify Web API (album import). Client ID/secret live inside the encrypted vault. --- */
+const SPAPI = { token: null, exp: 0 };
+async function spToken(force) {
+  const a = S.vault.spotifyApi || {};
+  if (!a.id || !a.secret) throw new Error('Spotify album import isn\'t set up yet. Go to Settings → Spotify album import.');
+  if (!force && SPAPI.token && SPAPI.exp > Date.now() + 60000) return SPAPI.token;
+  let r;
+  try { r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: 'Basic ' + btoa(a.id.trim() + ':' + a.secret.trim()) }, body: 'grant_type=client_credentials' }); }
+  catch { throw new Error('Could not reach Spotify. Check the internet connection.'); }
+  if (!r.ok) throw new Error(r.status === 400 || r.status === 401 ? 'Spotify rejected the Client ID / Client Secret. Re-check them in Settings.' : 'Spotify sign-in failed (' + r.status + ').');
+  const j = await r.json(); SPAPI.token = j.access_token; SPAPI.exp = Date.now() + j.expires_in * 1000; return SPAPI.token;
+}
+async function spGet(url, retried) {
+  const t = await spToken(retried);
+  const r = await fetch(url.startsWith('http') ? url : 'https://api.spotify.com/v1' + url, { headers: { Authorization: 'Bearer ' + t } });
+  if (r.status === 401 && !retried) return spGet(url, true);
+  if (r.status === 403) throw new Error('Spotify refused the request (403). The Spotify account that owns the developer app needs Premium.');
+  if (r.status === 404 || r.status === 400) throw new Error('Album not found. Check the link.');
+  if (r.status === 429) throw new Error('Spotify says too many requests. Wait a minute and try again.');
+  if (!r.ok) throw new Error('Spotify error ' + r.status);
+  return r.json();
+}
+async function spFetchAlbum(id) {
+  const a = await spGet('/albums/' + id);
+  const items = [...a.tracks.items]; let next = a.tracks.next;
+  while (next) { const p = await spGet(next); items.push(...p.items); next = p.next; }
+  return { name: a.name, tracks: items.filter(t => t && t.id).map(t => ({ id: t.id, title: t.name, dur: Math.round(t.duration_ms / 1000) })) };
+}
+function albumPicker(g, albums, el) {
+  const norm = s => s.toLowerCase().replace(/\s+/g, ' ').trim();
+  const haveTitle = new Set(g.songs.map(s => norm(s.title)));
+  const haveId = new Set(g.songs.map(s => (spUri(s.spotify) || '').slice(14)));
+  const seen = new Set(), rows = [];
+  albums.forEach(al => al.tracks.forEach(t => {
+    const n = norm(t.title); let why = '';
+    if (haveId.has(t.id) || haveTitle.has(n)) why = 'already in group';
+    else if (seen.has(n)) why = 'duplicate';
+    else if (/\binst\b|\binst\.|instrumental|karaoke/i.test(t.title)) why = 'instrumental';
+    else if (/sped up|slowed|remix|\bver\.?\)|version\)|acoustic|a cappella/i.test(t.title)) why = 'other version';
+    seen.add(n); rows.push({ ...t, album: al.name, why });
+  }));
+  el.innerHTML = `<p class="note">${rows.length} tracks found. Instrumentals, alternate versions and duplicates start unticked. Tick them if you want them.</p>
+    <div class="a-row"><button class="a-btn" id="apAll">Tick all</button><button class="a-btn" id="apNone">Untick all</button></div>
+    <table class="t"><thead><tr><th></th><th>Title</th><th>Album</th><th>Length</th><th></th></tr></thead><tbody>
+    ${rows.map((r, k) => `<tr><td><input type="checkbox" data-k="${k}" ${r.why ? '' : 'checked'}></td><td>${esc(r.title)}</td><td class="note">${esc(r.album)}</td><td>${fmt(r.dur)}</td><td>${r.why ? `<span class="pill y">${r.why}</span>` : ''}</td></tr>`).join('')}
+    </tbody></table>
+    <div class="a-row" style="margin-top:10px"><button class="a-btn p" id="apAdd"></button></div>`;
+  const boxes = $$('input[data-k]', el), upd = () => { const n = boxes.filter(b => b.checked).length; $('#apAdd').textContent = `Add ${n} song${n === 1 ? '' : 's'} to ${g.name}`; $('#apAdd').disabled = !n; };
+  boxes.forEach(b => b.onchange = upd); upd();
+  $('#apAll').onclick = () => { boxes.forEach(b => b.checked = true); upd(); };
+  $('#apNone').onclick = () => { boxes.forEach(b => b.checked = false); upd(); };
+  $('#apAdd').onclick = async () => {
+    const pick = boxes.filter(b => b.checked).map(b => rows[+b.dataset.k]);
+    pick.forEach(r => g.songs.push({ id: uid(), title: r.title, spotify: 'https://open.spotify.com/track/' + r.id, duration: r.dur, lyrics: '', word: '', hasAudio: false }));
+    await save(); toast(`Added ${pick.length} songs. Now open each one to paste lyrics if you want it for “Count the word”.`, 5000); renderAdmin();
+  };
+}
+
 function songEditor(song) {
   const g = G(), isNew = !song;
   const s = song ? { ...song } : { id: uid(), title: '', spotify: '', duration: 0, lyrics: '', word: '', hasAudio: false };
@@ -945,7 +1018,7 @@ function admGroups(body) {
     <p class="note">The active group is the one played on the board. Each group keeps its own songs, board and results log.</p>`;
   $$('[name=ag]', body).forEach(r => r.onchange = () => { v.activeGroupId = r.value; selTile = null; save(); renderBoard(); broadcast(); });
   const add = () => { const n = $('#ngN').value.trim(); if (!n) return; const g = newGroup(n); v.groups.push(g); if (!v.activeGroupId) v.activeGroupId = g.id; save(); renderBoard(); renderAdmin(); };
-  $('#ngB').onclick = add; $('#ngN').onkeydown = e => e.key === 'Enter' && add();
+  $('#ngB').onclick = add; $('#ngN').onkeydown = e => { if (e.key === 'Enter') add(); };
   $$('[data-r]', body).forEach(b => b.onclick = () => { const g = v.groups.find(x => x.id === b.dataset.r); const n = prompt('Rename group', g.name); if (n && n.trim()) { g.name = n.trim(); save(); renderBoard(); renderAdmin(); } });
   $$('[data-x]', body).forEach(b => b.onclick = async () => {
     const g = v.groups.find(x => x.id === b.dataset.x);
@@ -980,6 +1053,16 @@ function admSettings(body) {
     <p class="note">For full songs (not 30-second previews), this browser must be logged in to Spotify (Premium recommended). Click below, then press play in the Spotify player that appears and check that it plays past 0:30. If it only plays previews, log in at open.spotify.com in this browser and reload.</p>
     <div class="a-row"><button class="a-btn p" id="spShow">Show Spotify player</button><button class="a-btn" id="spHide">Hide it</button><span class="note" id="spState"></span></div>
 
+    <h4>Spotify album import (one-time setup)</h4>
+    <p class="note">Lets Songs → Bulk add pull whole albums. You need a free Spotify developer app, and the Spotify account that creates it must have Premium:<br>
+      1. Go to <b>developer.spotify.com/dashboard</b>, log in, and click <b>Create app</b>.<br>
+      2. Use any name and description. For Redirect URI, enter your site's address (e.g. https://yourname.github.io). It isn't used, but Spotify requires one. Tick <b>Web API</b> and save.<br>
+      3. Open the app's <b>Settings</b> and copy the <b>Client ID</b>, then click <b>View client secret</b> and copy that too. Paste both below.<br>
+      They're stored encrypted with your admin password, never in the page code.</p>
+    <div class="a-row"><input class="a-in" id="spId" placeholder="Client ID" style="width:300px" value="${esc((v.spotifyApi || {}).id || '')}">
+      <input class="a-in" id="spSec" type="password" placeholder="Client Secret" style="width:300px" value="${esc((v.spotifyApi || {}).secret || '')}">
+      <button class="a-btn p" id="spSave">Save &amp; test</button><span class="note" id="spApiState">${(v.spotifyApi || {}).id ? '✔ saved' : ''}</span></div>
+
     <h4>Host console</h4>
     <p class="note">Opens a second window (put it on your laptop screen while the game is on the projector or TV). It shows the answer for the current tile and has big ✔/✖ buttons, so you can judge without the contestant seeing the answer.</p>
     <div class="a-row"><button class="a-btn" onclick="$('#tbHost').click()">🎧 Open host console</button></div>
@@ -1001,6 +1084,13 @@ function admSettings(body) {
     catch (e) { toast('⚠ ' + e.message); }
   };
   $('#spHide').onclick = hideSpotify;
+  $('#spSave').onclick = async () => {
+    v.spotifyApi = { id: $('#spId').value.trim(), secret: $('#spSec').value.trim() }; SPAPI.token = null; await save();
+    if (!v.spotifyApi.id) return $('#spApiState').textContent = 'cleared';
+    $('#spApiState').textContent = 'testing…';
+    try { await spToken(true); $('#spApiState').textContent = '✔ connected to Spotify'; }
+    catch (e) { $('#spApiState').textContent = '⚠ ' + e.message; }
+  };
   $('#exp').onclick = () => {
     const blob = new Blob([localStorage.getItem(LS_KEY)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = DATA_FILE; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
