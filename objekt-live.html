@@ -385,9 +385,7 @@
   .slEdHead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
   .slEdHead h3 { font-family: var(--disp); font-weight: 800; font-size: 20px; margin: 0; }
   .shSave { font-size: 12.5px; padding: 6px 12px; }
-  .slEd.shCapture { width: max-content; border-top: 0; margin: 0; padding: 16px; background: #f3f1ea; }
-  .slEd.shCapture .shWrap { flex-wrap: nowrap; }
-  .slEd.shCapture .shScroll { overflow: visible; max-width: none; }
+  .slEd.shCapture .shScroll { overflow: hidden; max-width: none; width: max-content; border-radius: 0; }
   .slEdHead h3 small { font-weight: 600; color: var(--dim); font-size: 14px; margin-left: 6px; }
   .slTot { display: flex; gap: 18px; }
   .slTot div { text-align: right; } .slTot .lbl { display: block; } .slTot b { font-family: var(--disp); font-size: 22px; font-weight: 800; }
@@ -1864,8 +1862,10 @@ async function saveSalesPicture(btn) {
     const lib = await loadH2I();
     ed.classList.add("shCapture");
     await document.fonts?.ready;
-    const blob = await lib.toBlob(ed, {
-      pixelRatio: 2, backgroundColor: "#f3f1ea", cacheBust: false,
+    // just the sales table: no edition header, no team table, transparent around its rounded corners
+    const box = ed.querySelector(".shScroll");
+    const blob = await lib.toBlob(box, {
+      pixelRatio: 2, cacheBust: false, width: box.scrollWidth, height: box.scrollHeight,
       filter: n => !(n.classList && (n.classList.contains("shSave") || n.classList.contains("slAdj"))),
     });
     if (!blob) throw new Error("empty picture");
