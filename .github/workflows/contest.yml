@@ -3,6 +3,7 @@ name: Contest standings
 # Updates the "Top buyer per member" contest every hour, separately from the long crawler so a new
 # contest shows up within about 10–15 minutes. Which contest it tracks comes from contest-config.json,
 # which the website saves when you press "Make this the hourly contest" on the Contest tab (as admin).
+# "End the contest" on the website sets active: false there, and this job then does nothing.
 on:
   schedule:
     - cron: "47 * * * *"   # every hour at :47 (UTC)
@@ -62,14 +63,14 @@ jobs:
           git commit --quiet -m "Update contest standings"
           # the crawler may have saved in the meantime: put this on top of it and retry
           for i in 1 2 3 4 5; do
-            git push --quiet origin data && exit 0
+            git push --quiet origin data && { echo "pushed=1" >> "$GITHUB_ENV"; exit 0; }
             git pull --quiet --rebase -X theirs origin data || true
             sleep $((i * 5))
           done
           exit 1
 
       - name: Publish the site with the new standings
-        if: success()
+        if: success() && env.pushed == '1'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
