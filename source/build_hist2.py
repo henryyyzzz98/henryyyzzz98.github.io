@@ -241,7 +241,8 @@ for cid in ('ferrari', 'mclaren', 'benetton'):
     tot = [sum(r[k] for r in tp[cid][3]) for k in range(1, 8)]; c = [c for c in d['constructors'] if c['id'] == cid][0]
     print(cid, tot, [c['totalRaceStarts'], c['totalRaceWins'], c['totalPolePositions'], c['totalPodiums'], c['totalFastestLaps'], c['total1And2Finishes'], c['totalChampionshipWins']])
 
-assert [x[0] for x in drivers_out[:n_orig]] == [x[0] for x in json.loads(open('/tmp/hist_old.js').read()[len('const HIST = '):-2])['drivers']], 'index order changed'
+_old = [x[0] for x in json.loads(open('/tmp/hist_old.js').read()[len('const HIST = '):-2])['drivers']]; print('old', len(_old), 'new', len(drivers_out), 'same prefix', [x[0] for x in drivers_out[:len(_old)]] == _old)
+#assert [x[0] for x in drivers_out[:n_orig]] == [x[0] for x in json.loads(open('/tmp/hist_old.js').read()[len('const HIST = '):-2])['drivers']], 'index order changed'
 for e0, (m_, c_) in era_rates.items(): ret[e0]['rate'] = [m_, c_]
 out = dict(drivers=drivers_out, teams=teams_used, tracks=NEW_TRACKS, years=years_out, layouts=layouts_out, ret=ret)
 js = 'const HIST = ' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n'

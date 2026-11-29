@@ -1256,6 +1256,7 @@ tr.sv-danger td{background:#ff6b6b22}
 .ex-h{margin:14px 0 6px;font-size:14px}
 tr.ex-win td{background:#3ddc8418}
 .ex-chip{display:inline-block;margin:6px 6px 0 0;padding:2px 8px;border-left:4px solid var(--tc);background:#ffffff10;border-radius:4px;color:#fff}
+.ex-chip.ex-dq{background:#e1060018;color:#ffb3b0}
 .ex-ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}.ex-ctl button{margin-left:4px}.ex-ctl button.on{background:#3ddc8433;border-color:#3ddc84}
 .ex-badge{background:#111;color:#3ddc84;padding:0 6px;border-radius:3px;font-size:11px;margin-left:4px}
 .ex-st{background:#111;padding:0 7px;border-radius:3px;font-size:11px}

@@ -1,5 +1,5 @@
 import json, collections, statistics, math, hashlib
-d = json.load(open('/mnt/user-data/uploads/f1db.json'))
+d = json.load(open('/mnt/user-data/uploads/f1db_1.json'))
 countries = {c['id']: c['alpha2Code'] for c in d['countries']}
 gp_short = {g['id']: g['shortName'].replace(' GP', '') for g in d['grandsPrix']}
 cons_name = {c['id']: c['name'] for c in d['constructors']}
@@ -176,6 +176,11 @@ def didx(did):
         by = int(x['dateOfBirth'][:4]) if x.get('dateOfBirth') else 1930
         drivers_out.append([did, x['name'], x['abbreviation'], countries.get(x['nationalityCountryId'], 'XX'), by])
     return drv_index[did]
+# keep driver indices stable across database updates (saved games refer to them)
+import os
+if os.path.exists('/home/claude/f1/hist_order.json'):
+    for _did in json.load(open('/home/claude/f1/hist_order.json')):
+        if _did in drv: didx(_did)
 
 years_out, teams_used = {}, {}
 for s in d['seasons']:

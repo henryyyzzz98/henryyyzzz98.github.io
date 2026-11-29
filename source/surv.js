@@ -167,7 +167,7 @@ function svExpMap(G0) { const m = {}; try { const E = typeof expInfo === 'functi
 function svArchive(G0) {
   const S = svCur(G0); if (!S) return;
   G0.svArch = G0.svArch || {};
-  G0.svArch[G0.year] = { pool: S.pool.slice(), out: JSON.parse(JSON.stringify(S.out)), sched: S.sched.slice(), champ: S.champ, final: S.final ? S.final.slice() : null, exp: svExpMap(G0), exr: S.exr ? JSON.parse(JSON.stringify(S.exr)) : null, exw: !!(G0.rules && G0.rules.exempt) };
+  G0.svArch[G0.year] = { pool: S.pool.slice(), out: JSON.parse(JSON.stringify(S.out)), sched: S.sched.slice(), champ: S.champ, final: S.final ? S.final.slice() : null, exp: svExpMap(G0), exr: S.exr ? JSON.parse(JSON.stringify(S.exr)) : null, exv: S.exv, exw: !!(G0.rules && G0.rules.exempt) };
 }
 const _sv_dkArchiveSeason = dkArchiveSeason;
 dkArchiveSeason = function (G0) { const r = _sv_dkArchiveSeason.apply(this, arguments); try { if (svOn(G0)) svArchive(G0); } catch (e) { } return r; };
@@ -199,7 +199,7 @@ deskStandings = function () {
   const rounds = D.n || D.cal.length, done = D.results.length, mode = DK2.st, cal = D.cal;
   const isFinal = i => i === rounds - 1;
   const EXW = S && (S.exw || S.exr || (cur && typeof exOn === 'function' && exOn()));
-  const flags = cal.map((c, i) => { const k = S && S.sched ? S.sched[i] : 0; return `<th class="fl ${i < done ? '' : 'todo'} ${EXW ? 'exw3' : ''}" ${EXW ? 'colspan="2"' : ''} title="R${i + 1} ${esc(c[0])}">${dkFlag(c[1])}<div class="sv-k">${EXW && i > done && !isFinal(i) && !((S && S.revR && i in S.revR) || (cur && typeof exIsRev === 'function' && exIsRev(G, i))) ? '?' : isFinal(i) ? 'F' : (S && S.revR && i in S.revR) || (cur && typeof exIsRev === 'function' && exIsRev(G, i)) ? '♻' : k ? '−' + k : '·'}</div>${EXW ? (S.revR && i in S.revR || (cur && typeof exIsRev === 'function' && exIsRev(G, i)) ? '<div class="exw-sub"><span>REV</span></div>' : '<div class="exw-sub"><span>1</span><span>2</span></div>') : ''}</th>`; }).join('');
+  const flags = cal.map((c, i) => { const k = S && S.sched ? S.sched[i] : 0; return `<th class="fl ${i < done ? '' : 'todo'} ${EXW ? 'exw3' : ''}" ${EXW ? 'colspan="2"' : ''} title="R${i + 1} ${esc(c[0])}">${dkFlag(c[1])}<div class="sv-k">${EXW && i > done && !isFinal(i) && !((S && S.revR && i in S.revR) || (cur && typeof exIsRev === 'function' && exIsRev(G, i))) ? '?' : isFinal(i) ? 'F' : (S && S.revR && i in S.revR) || (cur && typeof exIsRev === 'function' && exIsRev(G, i)) ? '♻' : k ? '−' + k : '·'}</div>${EXW ? (S.revR && i in S.revR || (cur && typeof exIsRev === 'function' && exIsRev(G, i)) ? '<div class="exw-sub"><span>REV</span></div>' : (S && S.exv === 2 ? '<div class="exw-sub"><span>EQ</span><span>GP</span></div>' : '<div class="exw-sub"><span>1</span><span>2</span></div>')) : ''}</th>`; }).join('');
   const alive = S ? S.pool.filter(id => !S.out[id]).length : 0;
   const seasonSel = years.length ? `<select class="dk-season" data-dkc="dkseason">${[G.year, ...years].map(y => `<option value="${y}" ${y === D.year ? 'selected' : ''}>${y}${y === G.year ? ' — current season' : ''}</option>`).join('')}</select>` : '';
   let body;
@@ -249,7 +249,7 @@ deskStandings = function () {
   return `<div class="dk dk-page" id="dk"><div class="dk-pagehead"><h1>Survival Season</h1><span class="sp"></span><span class="dk-mut">${D.year} · Round ${done} of ${rounds} · no points</span><button data-a="tab" data-v="home">Back</button></div>
   <div class="dk-pagebar"><span class="dk-tabs2">${[['d', 'Drivers'], ['t', 'Constructors']].map(([k, v]) => `<button class="${mode === k && DK2.panel !== 'hist' ? 'on' : ''}" data-a="dkst" data-v="${k}">${v}</button>`).join('')}</span><span class="sp"></span>${nx}${seasonSel}<button class="${DK2.panel === 'hist' ? 'on' : ''}" data-a="dkst2" data-v="hist">Champions</button></div>
   <section class="dk-stbox">${body}</section>
-  <div class="dk-legend"><span class="dk-mut">${EXW ? 'Each round shows Grand Prix 1 and 2 (NC = not classified); ♻ = revival round for eliminated drivers. The last driver running in the endless final is champion. ' : ''}Under each flag: −N = drivers eliminated that round · · = non-elimination round · F = final. The last-placed drivers still in the competition are eliminated; retirements count as last.</span></div></div>`;
+  <div class="dk-legend"><span class="dk-mut">${EXW ? (S && S.exv === 2 ? 'Each round shows the Exemption Qualifying grid slot (107 = out on the 107% rule) and the Grand Prix result;' : 'Each round shows Grand Prix 1 and 2 (NC = not classified);') + ' ♻ = revival round for eliminated drivers. The last driver running in the endless final is champion. ' : ''}Under each flag: −N = drivers eliminated that round · · = non-elimination round · F = final. The last-placed drivers still in the competition are eliminated; retirements count as last.</span></div></div>`;
 };
 
 // ---------- race weekend: grid note, live board, results ----------
