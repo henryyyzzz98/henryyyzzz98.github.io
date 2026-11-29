@@ -273,7 +273,7 @@ elimTimeTxt = function (r) { const t = _fy_elimTimeTxt.apply(this, arguments); r
 // =====================================================================
 // 107% RULE: cars whose best time in the first qualifying session is more than 107% of the fastest don't start.
 // =====================================================================
-const r107On = () => !!(G && G.regs && G.regs.r107 === 'on');
+const r107On = () => !!(G && ((G.regs && G.regs.r107 === 'on') || (typeof simC === 'function' && simC('q107'))));
 function apply107(sq) {
   const QS = sq ? WK.SQ : WK.Q; if (!QS || !QS.rounds || !QS.rounds.length) return;
   const res = QS.rounds[0].res || [], times = res.filter(r => r.t != null && r.e), best = Math.min(...times.map(r => r.t));

@@ -2,6 +2,10 @@
 // PITWALL EXPANSION — race-time systems (hooks into the Race engine)
 // ===================================================================
 function ersOn(G) { return G.year >= 2014; }
+function drsOn(G) { return !!G && G.year >= 2011 && G.year <= 2025; } // real DRS era (2026 rules dropped it)
+// ERS unit factors (spec unit = 1 everywhere; open ERS development changes them per team)
+function ersK(race, c) { return (XPH.ersUnit && XPH.ersUnit(race, c)) || ERS_K1; }
+const ERS_K1 = { drain: 1, gain: 1, dmul: 1, pmul: 1, rel: 1 };
 function modeNames(G) { return ersOn(G) ? { harvest: 'Harvest', balanced: 'Balanced', overtake: 'Overtake' } : { harvest: 'Lean mix', balanced: 'Standard', overtake: 'Rich mix' }; }
 
 XPH.raceInit = race => {
@@ -15,7 +19,7 @@ XPH.raceInit = race => {
 };
 XPH.lapDelta = (race, c) => {
   if (!c.ers) return 0;
-  if (c.ers === 'overtake' && c.battery > 0) return -0.35;
+  if (c.ers === 'overtake' && c.battery > 0) return -0.35 * ersK(race, c).dmul;
   if (c.ers === 'harvest') return 0.25;
   return 0;
 };
@@ -25,9 +29,9 @@ XPH.passMul = (race, c, ahead) => {
     if (ahead.yieldTo === c.d.id) return Infinity;
     if (race.teamOrder === 'hold' && !c.ignoring) return 0;
   }
-  if (c.ers === 'overtake' && c.battery > 0) m *= 1.6;
-  if (ahead.ers === 'overtake' && ahead.battery > 0) m *= 0.75;
-  if (race.G.year >= 2011 && c.laps >= 2) m *= 1.25; // DRS
+  if (c.ers === 'overtake' && c.battery > 0) m *= 1 + 0.6 * ersK(race, c).pmul;
+  if (ahead.ers === 'overtake' && ahead.battery > 0) m *= 1 - 0.25 * ersK(race, ahead).pmul;
+  if (drsOn(race.G) && c.laps >= 2 && !race.sc && !race.vsc) m *= 1.25; // DRS: designated zones from lap 3
   return m;
 };
 XPH.pitService = (race, c) => {
@@ -45,16 +49,16 @@ XPH.onPit = (race, c, comp, svc) => {
 XPH.relMul = (race, c) => {
   const st = race.G.xp && race.G.xp.pu[c.d.id]; let m = 1;
   if (st && st.wear > 0.8) m *= 1 + (st.wear - 0.8) * 9;
-  if (c.ers === 'overtake') m *= 1.1;
+  if (c.ers === 'overtake') m *= 1 + 0.1 * ersK(race, c).rel;
   return m;
 };
 XPH.onLap = (race, c, n) => {
   const G = race.G; const ord = race.order(); const pos = ord.indexOf(c); const ahead = ord[pos - 1];
   const gapAhead = ahead && !ahead.out ? (ahead.dist - c.dist) / (race.L / c.curLT) : 99;
   // battery / engine mode
-  if (c.ers === 'overtake') { c.battery -= 28; c.puStress += 0.02; if (c.battery <= 0) { c.battery = 0; c.ers = 'balanced'; if (c.player) radio(race, c, 'Battery is empty, back to balanced mode.'); } }
-  else if (c.ers === 'harvest') c.battery = Math.min(100, c.battery + 22);
-  else c.battery = Math.min(100, c.battery + 4);
+  if (c.ers === 'overtake') { c.battery -= 28 * ersK(race, c).drain; c.puStress += 0.02; if (c.battery <= 0) { c.battery = 0; c.ers = 'balanced'; if (c.player) radio(race, c, 'Battery is empty, back to balanced mode.'); } }
+  else if (c.ers === 'harvest') c.battery = Math.min(100, c.battery + 22 * ersK(race, c).gain);
+  else c.battery = Math.min(100, c.battery + 4 * ersK(race, c).gain);
   if (!c.player || c.auto) c.ers = gapAhead < 1 && c.battery > 40 ? 'overtake' : c.battery < 25 ? 'harvest' : 'balanced';
   // lap chart snapshot when the leader completes a lap
   if (pos === 0 && n > race.lapPos.length) race.lapPos.push(ord.filter(x => !x.out).map(x => x.d.id));

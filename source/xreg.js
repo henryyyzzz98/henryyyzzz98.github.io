@@ -84,6 +84,9 @@ makeWeather = function (track, enabled) {
 };
 
 // ---------- no safety car / team orders / refuelling (race-time behaviour) ----------
+// fuel tank size limit (kg); no limit unless a tank-capacity regulation sets one
+var XR_TANK = race => Infinity;
+function xrTankLaps(race) { const kg = XR_TANK(race); return kg === Infinity ? Infinity : Math.max(3, Math.floor(kg / Math.min(0.31 * race.track.km, 104 / race.laps))); }
 hxChain('raceInit', race => {
   const R = race.G.rules; if (!R) return;
   if (xr(race.G, 'scr') === 'none') race.rules = Object.assign({}, race.rules, { sc: false, vsc: false });
@@ -91,7 +94,8 @@ hxChain('raceInit', race => {
   if (R.refuel && !race.sprint && !race.endu) {
     race.refuel = true;
     race.cars.forEach(c => { c.stopsPlan = race.laps > 40 ? pick([2, 2, 2, 3, 1]) : pick([1, 1, 2]); c.stopsDone = 0;
-      const stint = Math.max(4, Math.round(race.laps / (c.stopsPlan + 1) * rnd(0.82, 1.08))); c.fuelLaps = stint + 1; });
+      const maxL = xrTankLaps(race); c.stopsPlan = Math.max(c.stopsPlan, Math.ceil(race.laps / maxL) - 1);
+      const stint = Math.max(4, Math.round(race.laps / (c.stopsPlan + 1) * rnd(0.82, 1.08))); c.fuelLaps = Math.min(stint + 1, maxL); });
     race.msg('⛽ Refuelling race: cars start light and must stop for fuel', false);
   }
 });
@@ -115,9 +119,9 @@ Race.prototype.doPit = function (c, comp) {
   if (this.refuel && c.fuelLaps != null) {
     const left = this.laps - c.laps; c.stopsDone++;
     const stopsLeft = Math.max(0, c.stopsPlan - c.stopsDone), stint = stopsLeft > 0 ? Math.ceil(left / (stopsLeft + 1)) : left;
-    const add = Math.max(0, stint + 1 - c.fuelLaps), secs = add * 0.32;
+    const add = Math.max(0, Math.min(stint + 1, xrTankLaps(this)) - c.fuelLaps), kg = add * Math.min(0.31 * this.track.km, 104 / this.laps), secs = kg / 10 * 1.5; // 1.5 s per 10 kg, after tyre service
     c.fuelLaps += add; c.pitT = (c.pitT || 0) + secs;
-    if (c.player || c.fav) this.msg(`⛽ ${c.d.code} takes on fuel for ${stint} laps (+${secs.toFixed(1)}s)`, false);
+    if (add > 0 && (c.player || c.fav)) this.msg(`⛽ ${c.d.code} takes on ${kg.toFixed(0)} kg of fuel for ${stint} laps (+${secs.toFixed(1)}s)`, false);
   }
   return r;
 };

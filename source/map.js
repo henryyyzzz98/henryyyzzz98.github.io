@@ -64,7 +64,7 @@ function pitProgress(c) { // where along the lane: drive in, stop at the box for
   return P.box + (el - tin - P.svc) / Math.max(0.1, drive - tin) * (1 - P.box);
 }
 hxChain('onPit', (race, c, comp, svc) => { c.pitInfo = { T: c.pitT, svc: svc || 0, base: c.dist / race.L, box: pitBox(race, c) }; });
-function mapDrsOn() { const y = G && G.year; return y >= 2011 && y <= 2025; }
+function mapDrsOn() { return drsOn(G); }
 const _mp_clearGeo = clearGeo; clearGeo = function () { _mp_clearGeo(); Object.keys(MAPF).forEach(k => delete MAPF[k]); };
 // ---- broadcast 3D view (tilted ground, red track with kerbs, number|code tags) ----
 let MAP3D = (() => { try { return localStorage.getItem('pw_map3d') !== '0'; } catch (e) { return true; } })();

@@ -100,7 +100,7 @@ function puState(G, did) { const X = G.xp; if (!X.pu[did]) X.pu[did] = { units: 
 function tyreAllocation(G, sprint) { if (G.year < 2007) return null; return sprint ? { S: 6, M: 4, H: 2 } : { S: 8, M: 3, H: 2 }; }
 function initSets(WK) {
   const al = tyreAllocation(G, WK.sprint); WK.sets = null; if (!al) return;
-  WK.sets = {}; WK.entries.forEach(e => { WK.sets[e.d.id] = { S: Array(al.S).fill(0), M: Array(al.M).fill(0), H: Array(al.H).fill(0) }; });
+  WK.sets = {}; WK.entries.forEach(e => { const o = {}; Object.keys(al).forEach(k => { o[k] = Array(al[k]).fill(0); }); WK.sets[e.d.id] = o; });
 }
 function takeSet(did, comp, prefer) {
   if (!WK || !WK.sets || !WK.sets[did] || !WK.sets[did][comp]) return 0;

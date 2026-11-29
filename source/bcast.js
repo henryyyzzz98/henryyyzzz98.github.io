@@ -206,7 +206,7 @@ function bcRefreshText() {
     const [a, b] = C.cars, g = bcGap(R, a, b), tr = bcTrend(a, b), d = tr.length >= 2 ? (tr[tr.length - 1] - tr[0]) / (tr.length - 1) : 0;
     C.text = `${bcName(a)} vs ${bcName(b)} · ${g.toFixed(2)} s${Math.abs(d) > 0.05 ? ` · ${d < 0 ? 'closing' : 'pulling away'} ${Math.abs(d).toFixed(2)} s/lap` : ''}`;
     C.spark = bcSpark(tr);
-    const drsEra = G.year >= 2011 && G.year <= 2025, DR = BC.drsR || (BC.drsR = {});
+    const drsEra = drsOn(G), DR = BC.drsR || (BC.drsR = {});
     if (drsEra && R.started && !PAUSED && !R.sc && !R.vsc && b.laps >= 2 && g < 0.6 && DR[b.d.id] !== b.laps && Math.random() < 0.3) { DR[b.d.id] = b.laps; C.drs = b.laps; bcRadio(R, b, 'eng', `Gap ${g.toFixed(1)}. DRS next lap, go for it.`); }
   } else C.spark = '';
   if (C.kind === 'pitwin') {

@@ -720,7 +720,7 @@ function checkAutoPause() {
   const ev = RACE.events.splice(0);
   if (!G.autoPause) return false;
   const mine = myEntries().map(e => e.d.code); if (G.follow && G.drivers[G.follow]) mine.push(G.drivers[G.follow].code);
-  const hit = ev.find(s => /SAFETY CAR|VIRTUAL|stopped/.test(s) || mine.some(c => s.includes(c) && /❌|Puncture/.test(s)));
+  const hit = ev.find(s => (/SAFETY CAR|VIRTUAL|stopped/.test(s) && !/rain|drying/i.test(s)) || mine.some(c => s.includes(c) && /❌|Puncture/.test(s)));
   if (hit) { PAUSED = true; raceBanner = hit + ' — paused. Pick a speed to continue.'; const b = document.getElementById('rbanner'); if (b) { b.className = 'banner'; b.textContent = raceBanner; } document.querySelectorAll('.spd').forEach(x => x.classList.toggle('on', x.dataset.v === 'pause')); return true; }
   return false;
 }

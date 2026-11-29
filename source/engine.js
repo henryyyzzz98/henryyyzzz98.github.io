@@ -179,7 +179,7 @@ class Race {
         e, d: e.d, t: e.t, grid: i + 1, dist: -i * 14 - 5, laps: 0, tyre, wear: 0, age: 0, mode: 'std',
         auto: e.t.id !== G.player || e.auto !== false, fav: G.follow === e.d.id, pitReq: null, pitT: 0, out: null, finished: false, finishT: 0,
         cross: [0], lastLap: null, best: null, curLT: 90, used: new Set([tyre]), setup: e.setup, tyreKnow: e.tyreKnow,
-        stops: 0, penalty: 0, outLap: false, spin: 0, dnfLap: 0, planStop: rnd(0.62, 0.78), player: !!G.player && e.t.id === G.player
+        stops: 0, penalty: 0, outLap: false, spin: 0, dnfLap: 0, dmg: 0, planStop: simC('pitWear') * rnd(0.95, 1.12), player: !!G.player && e.t.id === G.player
       };
     });
     xh('raceInit', this);
@@ -245,8 +245,9 @@ class Race {
     return opts[0]; // softest that lasts
   }
   doPit(c, comp) {
-    const loss = this.track.pit * (this.sc ? 0.55 : this.vsc ? 0.65 : 1);
-    let svc = xh('pitService', this, c) ?? rnd(2.1, 3.2); if (Math.random() < (c.player ? (xh('slowStopP', this, c) ?? 0.03) : 0.03)) { svc += rnd(3, 9); this.msg(`🐢 Slow stop for ${c.d.code}`, c.player || c.fav); }
+    const loss = simC('pitLoss') * (this.track.pit || 21) / 21 * (this.sc ? 0.55 : this.vsc ? 0.65 : 1);
+    let svc = xh('pitService', this, c) ?? rnd(2.1, 3.2); if (Math.random() < simC('pitFail') * (c.player ? (xh('slowStopP', this, c) ?? 0.03) / 0.03 : 1)) { svc += rnd(simC('pitFailMin'), simC('pitFailMax')); this.msg(`🐢 Slow stop for ${c.d.code}`, c.player || c.fav); }
+    if (c.dmg > 0) { svc += 6 + c.dmg * 20; this.msg(`🔧 ${c.d.code}: repairs to the damaged car (+${(6 + c.dmg * 20).toFixed(1)}s)`, c.player || c.fav); c.dmg = 0; }
     c.pitT = loss + svc; c.tyre = comp; c.wear = xh('pitTyre', this, c, comp) || 0; c.age = 0; xh('onPit', this, c, comp, svc); c.used.add(comp); c.stops++; c.outLap = true; c.pitReq = null;
     this.msg(`🔧 ${c.d.code} pits → ${TYRES[comp].name}s (${svc.toFixed(1)}s)`, false);
   }
@@ -256,8 +257,10 @@ class Race {
     if (!this.incidentsOn) return;
     if (!this.rules.sc) { if (flag) this.msg('🟨 Yellow flags — no safety car in this era', false); return; }
     if (!this.rules.vsc && flag === 'vsc') flag = 'auto';
-    if (flag === 'sc' || (flag === 'auto' && Math.random() < 0.45)) this.startSC();
-    else if (this.rules.vsc && (flag === 'vsc' || (flag === 'auto' && Math.random() < 0.6))) this.startVSC();
+    if (!flag) return;
+    if (Math.random() < simC('scDeploy')) this.startSC();
+    else if (this.rules.vsc && Math.random() < simC('vscDeploy')) this.startVSC();
+    else this.msg('🟨 Yellow flags', false);
   }
   makeRain() { this.wetTarget = rnd(0.45, 0.9); this.msg('🌧️ Rain is starting to fall!', true); }
   stopRain() { this.wetTarget = 0; this.msg('🌤️ The rain has stopped, track drying', true); }
@@ -279,22 +282,8 @@ class Race {
       if (this.sc) { this.scLapsLeft--; if (this.scLapsLeft <= 0) { this.sc = 0; this.flag = 'green'; this.msg('🟩 Safety car in — racing resumes!', true); } }
     }
     if (n >= this.laps || this.chequered) { if (!this.chequered) { this.chequered = true; this.msg(`🏁 ${c.d.name} wins!`, true); } c.finished = true; c.finishT = tc; return; }
-    // incidents
-    if (this.incidentsOn) {
-      const mism = (this.wet > 0.3 && 'SMH'.includes(c.tyre)) ? 6 : 0;
-      let pc = 0.0011 * (1 + (100 - c.d.cons) / 25) * (c.mode === 'push' ? 1.7 : c.mode === 'save' ? 0.6 : 1) * (1 + this.wet * 4 + mism) * (n === 1 ? 3 : 1) * (xh('crashMul', this, c) || 1);
-      if (Math.random() < pc) {
-        if (Math.random() < 0.5) this.retire(c, typeof dkWhy === 'function' ? dkWhy(this.G, 'c') : pick(['Crash', 'Collision', 'Hit the wall', 'Spun into the gravel']), Math.random() < 0.65 ? 'sc' : 'vsc');
-        else { c.spin = rnd(6, 14); c.wear = clamp(c.wear + 0.1, 0, 1); this.msg(`🌀 ${c.d.code} spins!`, c.player || c.fav); }
-        if (c.out) return;
-      }
-      const rel = teamRel(this.G, c.t);
-      if (Math.random() < 0.00075 * Math.pow((100 - rel) / 15, 1.6) * (xh('relMul', this, c) || 1)) { this.retire(c, typeof dkWhy === 'function' ? dkWhy(this.G, 'm') : pick(['Power unit failure', 'Gearbox', 'Hydraulics', 'Brakes', 'Electrical issue', 'Engine']), Math.random() < 0.5 ? 'vsc' : null); return; }
-      if (c.wear > 0.88 && Math.random() < 0.18) {
-        if (Math.random() < 0.25) { this.retire(c, 'Tyre failure', 'auto'); return; }
-        c.spin = rnd(15, 25); this.msg(`💥 Puncture for ${c.d.code}!`, true); c.pitReq = c.pitReq || this.slick(c, this.laps - n) || 'M';
-      }
-    }
+    // incidents (crashes, spins, collisions, lock-ups, failures, punctures): see simcfg.js
+    if (this.incidentsOn && simIncidents(this, c, n)) return;
     // pit decisions
     let comp = null;
     if (c.auto) comp = this.aiPit(c);
@@ -317,7 +306,7 @@ class Race {
     let ahead = null;
     for (const c of ord) {
       if (c.pitT > 0) { c.pitT -= dt; continue; }
-      let v = this.L / c.curLT; const sm = xh('speedMul', this, c, dt); if (sm != null) v *= sm;
+      let v = this.L / c.curLT; const sm = xh('speedMul', this, c, dt); c._sm = sm != null && sm > 0 ? sm : 1; if (sm != null) v *= sm;
       if (c.spin > 0) { c.spin -= dt; v *= 0.25; }
       if (this.vsc) v = Math.min(v, this.L / (base * 1.4));
       if (this.sc) {
@@ -326,17 +315,18 @@ class Race {
       }
       let nd = c.dist + v * dt;
       if (ahead && !ahead.finished) {
-        const minGap = v * 0.22;
+        const minGap = v * 0.15; // cars can run within 0.15 s of each other (close enough for contact)
         if (nd > ahead.dist - minGap && c.dist < ahead.dist && ahead.dist - c.dist < this.L / 2) {
           let pass = false;
           if (!this.sc && !this.vsc && c.laps >= 0 && ahead.pitT <= 0) {
-            const delta = ahead.curLT - c.curLT;
+            const delta = ahead.curLT - c.curLT + clamp(((c._sm || 1) - (ahead._sm || 1)) * c.curLT * 0.3, -0.6, 0.6); // pace + a share of the tow / DRS
+            const rePass = ahead.lastPassOver === c.d.id && this.t - ahead.lastPassT < 5; // no instant switch-backs
             const ease = 0.15 + this.track.ot * 1.6;
             const pm = xh('passMul', this, c, ahead); const mul = pm == null ? 1 : pm;
             const chance = dt * (0.015 + Math.max(0, delta) * 0.35) * ease * (c.d.craft / ahead.d.craft) * (c.dist < 400 ? 2 : 1) * mul;
-            if (mul === Infinity || (mul > 0 && delta > 0.05 && Math.random() < chance)) pass = true;
+            if (mul === Infinity || (!rePass && mul > 0 && delta > 0.05 && Math.random() < chance)) pass = true;
           }
-          if (pass) { nd = Math.max(nd, ahead.dist + 0.5); const key = c.d.id + ahead.d.id + c.laps; if ((c.player || ahead.player || c.fav || ahead.fav || (this.order().indexOf(c) < 4)) && this.lastPass !== key && c.laps >= 1) { this.lastPass = key; this.msg(`⚔️ ${c.d.code} passes ${ahead.d.code}`, false); } }
+          if (pass) { nd = Math.max(nd, ahead.dist + 0.5); c.lastPassOver = ahead.d.id; c.lastPassT = this.t; const key = c.d.id + ahead.d.id + c.laps; if ((c.player || ahead.player || c.fav || ahead.fav || (this.order().indexOf(c) < 4)) && this.lastPass !== key && c.laps >= 1) { this.lastPass = key; this.msg(`⚔️ ${c.d.code} passes ${ahead.d.code}`, false); } }
           else nd = Math.min(nd, ahead.dist - minGap);
         }
       }
