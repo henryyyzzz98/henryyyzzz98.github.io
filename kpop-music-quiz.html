@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>K-pop Music Quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ice:#a9dcf5; --ice2:#d8f1ff; --navy:#262a66; --navy2:#1a1d4d;
+  --ok:#3be38a; --bad:#ff4d6d; --gold:#ffd54a; --pink:#ff6fb1;
+  --panel:#12142e; --line:#2c3168;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  font-family:Montserrat,system-ui,sans-serif; color:#fff; overflow:hidden;
+  background:radial-gradient(ellipse at 50% 35%,#4a4fa8 0%,#2a2e78 35%,#14164a 70%,#07081c 100%);
+}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit}
+
+/* ---------- stage background ---------- */
+#bg{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.beam{position:absolute;top:-10%;width:22vw;height:130%;
+  background:linear-gradient(180deg,rgba(190,220,255,.22),rgba(190,220,255,0) 75%);
+  filter:blur(6px);transform-origin:top center;animation:sway 9s ease-in-out infinite alternate}
+.beam.b1{left:4%;transform:rotate(18deg)} .beam.b2{right:4%;transform:rotate(-18deg);animation-delay:-4s}
+.beam.b3{left:38%;width:24vw;opacity:.5;transform:rotate(4deg);animation-delay:-2s}
+@keyframes sway{from{rotate:-4deg}to{rotate:4deg}}
+.cf{position:absolute;width:10px;height:5px;border-radius:1px;opacity:.85;animation:drift linear infinite}
+@keyframes drift{from{transform:translateY(-6vh) rotate(0)}to{transform:translateY(106vh) rotate(540deg)}}
+
+/* ---------- header ---------- */
+#hdr{position:relative;text-align:center;padding:1.2vh 0 .4vh;height:11vh}
+#gameTitle{margin:0;font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;letter-spacing:.08em;
+  font-size:min(6.2vh,8vw);line-height:1;text-shadow:0 0 10px #8fd0ff,0 0 26px #4d8dff}
+#groupName{font-size:min(1.9vh,3.2vw);letter-spacing:.35em;text-transform:uppercase;color:var(--ice2);opacity:.85;margin-top:.5vh}
+
+/* ---------- rig (truss frame) ---------- */
+#rigWrap{display:flex;justify-content:center;align-items:flex-start;height:87vh}
+.rig{position:relative;width:min(96vw,calc(85vh * 1.15));aspect-ratio:1.15/1}
+.truss{position:absolute;
+  background:
+   linear-gradient(#e3e7ef,#7c8296) top/100% 15% no-repeat,
+   linear-gradient(#e3e7ef,#7c8296) bottom/100% 15% no-repeat,
+   repeating-linear-gradient(55deg,transparent 0 .7vw,#9ca2b6 .7vw .85vw,transparent .85vw 1.4vw),
+   repeating-linear-gradient(-55deg,transparent 0 .7vw,#9ca2b6 .7vw .85vw,transparent .85vw 1.4vw);
+  filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}
+.truss.top{left:6%;right:6%;top:0;height:6.5%}
+.truss.bottom{left:6%;right:6%;bottom:0;height:7%;display:flex;gap:3%;align-items:center;justify-content:center;padding:0 2%}
+.pole{position:absolute;top:0;bottom:0;width:6.4%;
+  background:
+   linear-gradient(90deg,#e3e7ef,#7c8296) left/14% 100% no-repeat,
+   linear-gradient(90deg,#7c8296,#e3e7ef) right/14% 100% no-repeat,
+   repeating-linear-gradient(35deg,transparent 0 .9vw,#9ca2b6 .9vw 1.05vw,transparent 1.05vw 1.8vw),
+   repeating-linear-gradient(-35deg,transparent 0 .9vw,#9ca2b6 .9vw 1.05vw,transparent 1.05vw 1.8vw);
+  display:flex;flex-direction:column;align-items:center;justify-content:space-around;padding:9% 0;
+  filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}
+.pole.left{left:6%} .pole.right{right:6%}
+.led{display:block;background:#fff;border-radius:99px;
+  box-shadow:0 0 6px #fff,0 0 14px #bfe6ff,0 0 32px #6fb7ff;animation:pulse 3s ease-in-out infinite}
+.led.v{width:34%;height:42%}
+.led.h{height:34%;flex:1}
+@keyframes pulse{50%{box-shadow:0 0 4px #fff,0 0 10px #bfe6ff,0 0 20px #6fb7ff}}
+.spot{position:absolute;width:4.6%;aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle at 50% 50%,#fff 0 28%,#d7ecff 38%,#7d8ca8 60%,#3b4256 72%);
+  box-shadow:0 0 14px 4px rgba(220,240,255,.8),0 0 50px 14px rgba(140,190,255,.35)}
+.spot.l{left:.6%} .spot.r{right:.6%}
+.spot.s1{top:14%} .spot.s2{top:26%} .spot.s3{bottom:7%}
+
+.screen{position:absolute;left:13.4%;right:13.4%;top:8.2%;bottom:9.3%;
+  background:linear-gradient(#1a1b25,#121219);border:3px solid #2c2e3a;border-radius:4px;
+  box-shadow:inset 0 0 40px rgba(0,0,0,.8);container-type:size;overflow:hidden}
+#grid{position:absolute;inset:3.2%;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);gap:2.6%}
+.tile{position:relative;border-radius:11%;border:2px solid var(--ice);
+  background:radial-gradient(circle at 50% 42%,#40449a 0%,#2b2e72 55%,#22255c 100%);
+  box-shadow:inset 0 0 14px rgba(160,210,255,.35),0 0 8px rgba(160,210,255,.35);
+  color:rgba(216,241,255,.55);font-family:'Bebas Neue',Impact,'Arial Narrow',sans-serif;font-size:7cqmin;
+  display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s,filter .15s;padding:0}
+.tile:hover:not(.used){transform:scale(1.05);box-shadow:inset 0 0 18px rgba(190,230,255,.6),0 0 18px rgba(190,230,255,.8);color:#fff}
+.tile.used{background:#101119;border-color:#353a52;box-shadow:none;color:#3e4360;cursor:not-allowed}
+.tile.used::after{position:absolute;right:8%;bottom:4%;font-family:Montserrat;font-size:3.2cqmin}
+.tile.used.correct::after{content:'✔';color:var(--ok)}
+.tile.used.wrong::after{content:'✖';color:var(--bad)}
+.tile.used.void::after{content:'—';color:#666}
+.tile.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-6%)}75%{transform:translateX(6%)}}
+#emptyMsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:10%;
+  color:var(--ice2);font-size:3.4cqmin;line-height:1.5}
+#emptyMsg[hidden]{display:none}
+
+/* ---------- question view ---------- */
+#qview{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 30%,#23266a,#0d0e26 80%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.6cqh;padding:5cqmin;text-align:center;
+  animation:qin .35s ease-out}
+@keyframes qin{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+#qview[hidden]{display:none}
+.qno{position:absolute;left:3cqmin;top:2.5cqmin;font-family:'Bebas Neue',Impact,'Arial Narrow',sans-serif;font-size:4.2cqmin;color:var(--ice);letter-spacing:.1em}
+.qvoid{position:absolute;right:2.5cqmin;top:2.5cqmin;background:transparent;border:1px solid #444a70;color:#8a90b8;
+  border-radius:6px;font-size:2.2cqmin;padding:.6cqmin 1.4cqmin}
+.qvoid:hover{color:#fff;border-color:#fff}
+.qtype{font-family:'Bebas Neue',Impact,'Arial Narrow',sans-serif;font-size:11cqmin;line-height:.95;letter-spacing:.06em;
+  text-shadow:0 0 12px #8fd0ff,0 0 30px #4d8dff}
+.qtype.big{font-size:15cqmin;animation:pop .6s ease-out}
+@keyframes pop{0%{transform:scale(.2);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+.qsub{font-size:3.2cqmin;color:var(--ice2)}
+.bigtime{font-family:'Bebas Neue',Impact,'Arial Narrow',sans-serif;font-size:16cqmin;line-height:1;color:#fff;text-shadow:0 0 18px #6fb7ff}
+.qrange{width:80%;accent-color:#8fd0ff;height:3cqmin}
+.row{display:flex;gap:1.6cqmin;justify-content:center;flex-wrap:wrap}
+.btn{border:2px solid var(--ice);background:#24286a;color:#fff;border-radius:10px;padding:1.4cqmin 2.8cqmin;font-weight:600;font-size:2.8cqmin}
+.btn:hover:not(:disabled){background:#343a95}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.primary{background:linear-gradient(#5fc7ff,#2f7fe0);border-color:#d8f1ff;font-weight:800;font-size:3.6cqmin;padding:1.8cqmin 5cqmin;
+  box-shadow:0 0 18px rgba(110,190,255,.6)}
+.btn.ok{background:#14663e;border-color:var(--ok);font-size:3.4cqmin}
+.btn.bad{background:#6d1528;border-color:var(--bad);font-size:3.4cqmin}
+.hint{font-size:2.3cqmin;color:#9aa3d6}
+.prog{width:80%;height:2.4cqmin;border-radius:99px;background:#191b3f;border:1px solid #3a3f80;overflow:hidden}
+.prog>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5fc7ff,#d8f1ff);box-shadow:0 0 10px #8fd0ff}
+.dots{display:flex;gap:1.6cqmin}
+.dots i{width:3cqmin;height:3cqmin;border-radius:50%;border:2px solid var(--ice);display:block}
+.dots i.on{background:var(--ice);box-shadow:0 0 10px var(--ice)}
+.ring{position:relative;width:34cqmin;height:34cqmin}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .n{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',Impact,'Arial Narrow',sans-serif;font-size:20cqmin;text-shadow:0 0 18px #6fb7ff}
+.ring.low .n{color:#ff8fa3;text-shadow:0 0 18px var(--bad)}
+.timeup{font-family:'Bebas Neue',Impact,'Arial Narrow',sans-serif;font-size:9cqmin;color:#ff8fa3;text-shadow:0 0 18px var(--bad);animation:pop .4s}
+.question{font-size:4cqmin;line-height:1.35;max-width:90%}
+.question b{color:var(--gold)}
+.songname{font-family:'Bebas Neue',Impact,'Arial Narrow',sans-serif;font-size:9cqmin;letter-spacing:.04em;color:var(--gold);text-shadow:0 0 16px rgba(255,213,74,.6);line-height:1}
+.verdict{font-family:'Bebas Neue',Impact,'Arial Narrow',sans-serif;font-size:16cqmin;line-height:1;animation:pop .5s}
+.verdict.ok{color:var(--ok);text-shadow:0 0 24px var(--ok)} .verdict.bad{color:var(--bad);text-shadow:0 0 24px var(--bad)}
+.err{color:#ff8fa3;font-size:2.6cqmin;max-width:85%}
+
+/* ---------- toolbar ---------- */
+#toolbar{position:fixed;right:10px;bottom:10px;display:flex;gap:6px;opacity:.35;transition:opacity .2s;z-index:5}
+#toolbar:hover{opacity:1}
+#toolbar button{background:#1a1d4d;border:1px solid #3a3f80;color:#fff;border-radius:8px;padding:6px 10px;font-size:13px}
+
+/* ---------- overlays ---------- */
+.overlay{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;
+  background:rgba(5,6,20,.82);backdrop-filter:blur(6px)}
+.overlay[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px;width:min(420px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.card h2{margin:0 0 6px;font-family:'Bebas Neue',Impact,'Arial Narrow',sans-serif;font-weight:400;font-size:38px;letter-spacing:.05em}
+.card p{color:#aab2e0;font-size:14px;line-height:1.5}
+.card input{width:100%;margin:6px 0;padding:11px 12px;border-radius:9px;border:1px solid #3a3f80;background:#0b0c22;color:#fff}
+.card .go{width:100%;margin-top:10px;padding:12px;border-radius:10px;border:0;background:linear-gradient(#5fc7ff,#2f7fe0);color:#fff;font-weight:800}
+.card .e{color:#ff8fa3;font-size:13px;min-height:18px;margin-top:6px}
+.card details{margin-top:16px;font-size:12px;color:#7d86bd}
+.card details button{margin-top:8px;background:#6d1528;border:1px solid var(--bad);color:#fff;border-radius:7px;padding:6px 10px;font-size:12px}
+
+/* admin */
+#admin .shell{background:var(--panel);border:1px solid var(--line);border-radius:16px;width:min(1100px,96vw);height:min(860px,94vh);
+  display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.ahead{display:flex;align-items:center;gap:6px;padding:12px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.ahead h3{margin:0 12px 0 4px;font-family:'Bebas Neue',Impact,'Arial Narrow',sans-serif;font-weight:400;font-size:26px;letter-spacing:.05em}
+.tab{background:transparent;border:1px solid transparent;color:#aab2e0;border-radius:8px;padding:7px 12px;font-size:14px}
+.tab.on{background:#24286a;border-color:#3a3f80;color:#fff}
+.ahead .x{margin-left:auto;background:#24286a;border:1px solid #3a3f80;color:#fff;border-radius:8px;padding:7px 12px}
+#admBody{flex:1;overflow:auto;padding:18px;font-size:14px}
+#admBody h4{margin:22px 0 8px;font-size:15px;color:var(--ice2)}
+#admBody h4:first-child{margin-top:0}
+.a-btn{background:#24286a;border:1px solid #4a50a0;color:#fff;border-radius:8px;padding:7px 12px;font-size:13px}
+.a-btn:hover{background:#343a95}
+.a-btn.p{background:#2f7fe0;border-color:#8fd0ff}
+.a-btn.d{background:#5a1222;border-color:#a33}
+.a-btn:disabled{opacity:.4;cursor:default}
+.a-in{padding:7px 9px;border-radius:7px;border:1px solid #3a3f80;background:#0b0c22;color:#fff}
+.a-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.note{color:#8f98cc;font-size:12.5px;line-height:1.5}
+.warn{color:#ffc46b;font-size:12.5px}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th,table.t td{text-align:left;padding:7px 8px;border-bottom:1px solid #23284f;vertical-align:middle}
+table.t th{color:#8f98cc;font-weight:600;font-size:12px}
+.pill{display:inline-block;padding:2px 7px;border-radius:99px;font-size:11px;border:1px solid #3a3f80;color:#aab2e0}
+.pill.g{border-color:#2a8;color:#5ec} .pill.y{border-color:#a83;color:#fc6} .pill.r{border-color:#a33;color:#f88}
+.agrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-width:760px}
+.atile{border:1px solid #3a3f80;background:#1b1e4a;border-radius:9px;padding:8px;min-height:78px;font-size:11.5px;text-align:left;color:#fff}
+.atile.used{background:#0f1024;color:#8088b8}
+.atile.sel{outline:2px solid var(--gold)}
+.atile .n{font-weight:800;font-size:13px}
+.atile .s{display:block;margin-top:4px;line-height:1.3;word-break:break-word}
+.tpanel{margin-top:14px;padding:14px;border:1px solid #3a3f80;border-radius:10px;background:#0f1130;max-width:760px}
+.ed{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.ed label{display:block;font-size:12px;color:#8f98cc;margin:10px 0 4px}
+.ed input.a-in,.ed textarea{width:100%}
+.ed textarea{min-height:330px;resize:vertical;padding:9px;border-radius:7px;border:1px solid #3a3f80;background:#0b0c22;color:#fff;font-size:13px;line-height:1.45}
+.preview{white-space:pre-wrap;background:#0b0c22;border:1px solid #3a3f80;border-radius:7px;padding:10px;max-height:380px;overflow:auto;font-size:13px;line-height:1.45}
+.preview mark{background:var(--gold);color:#000;border-radius:3px;padding:0 1px}
+.count{font-family:'Bebas Neue',Impact,'Arial Narrow',sans-serif;font-size:40px;color:var(--gold);line-height:1}
+@media (max-width:800px){.ed{grid-template-columns:1fr}}
+
+#sp-host{position:fixed;right:10px;bottom:56px;width:340px;height:152px;opacity:0;pointer-events:none;z-index:-1}
+#sp-host.visible{opacity:1;pointer-events:auto;z-index:70;box-shadow:0 0 0 3px var(--gold),0 10px 40px #000;border-radius:12px}
+#sp-host iframe{border-radius:12px}
+
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#24286a;border:1px solid #8fd0ff;color:#fff;
+  padding:10px 16px;border-radius:10px;font-size:14px;z-index:90;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+
+/* host console */
+body.host{overflow:auto;background:#0b0c22}
+.hc{max-width:560px;margin:0 auto;padding:24px}
+.hc h1{font-family:'Bebas Neue',Impact,'Arial Narrow',sans-serif;font-weight:400;font-size:34px;margin:0 0 4px;letter-spacing:.05em}
+.hc .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:14px}
+.hc .lbl{font-size:12px;color:#8f98cc;text-transform:uppercase;letter-spacing:.15em}
+.hc .ans{font-size:30px;font-weight:800;color:var(--gold);margin:6px 0 12px;word-break:break-word}
+.hc .jr{display:flex;gap:10px;margin-top:16px}
+.hc .jr button{flex:1;padding:18px;border-radius:12px;font-size:20px;font-weight:800;color:#fff}
+.hc .jr .ok{background:#14663e;border:2px solid var(--ok)} .hc .jr .bad{background:#6d1528;border:2px solid var(--bad)}
+</style>
+</head>
+<body>
+
+<div id="bg"><div class="beam b1"></div><div class="beam b2"></div><div class="beam b3"></div></div>
+
+<header id="hdr"><h1 id="gameTitle">Music Quiz</h1><div id="groupName"></div></header>
+
+<main id="rigWrap">
+  <div class="rig">
+    <div class="truss top"></div>
+    <div class="pole left"><span class="led v"></span><span class="led v"></span></div>
+    <div class="pole right"><span class="led v"></span><span class="led v"></span></div>
+    <div class="truss bottom"><span class="led h"></span><span class="led h"></span><span class="led h"></span></div>
+    <div class="spot l s1"></div><div class="spot l s2"></div><div class="spot l s3"></div>
+    <div class="spot r s1"></div><div class="spot r s2"></div><div class="spot r s3"></div>
+    <div class="screen">
+      <div id="grid"></div>
+      <div id="emptyMsg" hidden></div>
+      <div id="qview" hidden></div>
+    </div>
+  </div>
+</main>
+
+<div id="toolbar">
+  <button id="tbHost" title="Open the host console in a second window">🎧 Host console</button>
+  <button id="tbAdmin" title="Admin (A)">⚙ Admin</button>
+  <button id="tbLock" title="Lock">🔒</button>
+</div>
+
+<div id="lock" class="overlay">
+  <div class="card">
+    <h2 id="lockTitle">🔒 Music Quiz</h2>
+    <p id="lockMsg">Enter the admin password.</p>
+    <input type="password" id="pw1" placeholder="Password" autocomplete="current-password">
+    <input type="password" id="pw2" placeholder="Confirm password" autocomplete="new-password" hidden>
+    <button class="go" id="lockBtn">Unlock</button>
+    <div class="e" id="lockErr"></div>
+    <details id="resetBox"><summary>Forgot the password?</summary>
+      There is no way to recover it. Everything is encrypted with it.<br>
+      <button id="resetAll">Erase everything on this device and start over</button>
+    </details>
+  </div>
+</div>
+
+<div id="admin" class="overlay" hidden>
+  <div class="shell">
+    <div class="ahead">
+      <h3>⚙ Admin</h3>
+      <button class="tab" data-tab="board">Board &amp; overrides</button>
+      <button class="tab" data-tab="songs">Songs</button>
+      <button class="tab" data-tab="groups">Groups</button>
+      <button class="tab" data-tab="log">Results log</button>
+      <button class="tab" data-tab="settings">Settings</button>
+      <button class="x" id="admClose">Close ✕</button>
+    </div>
+    <div id="admBody"></div>
+  </div>
+</div>
+
+<div id="sp-host"><div id="sp-embed"></div></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   K-pop Music Quiz — single-file game
+   Data is encrypted (AES-GCM, key from admin password via PBKDF2) and
+   stored in localStorage. Optional audio files live in IndexedDB, also
+   encrypted. Nothing is ever sent to a server.
+   ===================================================================== */
+const LS_KEY = 'kmq_vault_v1';
+const DATA_FILE = 'kpop-quiz-data.json';   // optional: commit an exported backup with this name next to the HTML
+const BOARD_SIZE = 25, SEG_LEN = 10, MAX_PLAYS = 3, ANSWER_SECS = 5;
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const now = () => performance.now();
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
+const randInt = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+const shuffle = arr => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = randInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const parseTime = v => { v = String(v || '').trim(); if (!v) return 0; if (v.includes(':')) { const [m, s] = v.split(':'); return (parseInt(m) || 0) * 60 + (parseInt(s) || 0); } return parseInt(v) || 0; };
+function waitFor(fn, timeout = 5000, step = 60) {
+  return new Promise((res, rej) => { const t0 = now(); (function loop() { let v; try { v = fn(); } catch {} if (v) return res(v); if (now() - t0 > timeout) return rej(new Error('timeout')); setTimeout(loop, step); })(); });
+}
+let toastT;
+function toast(msg, ms = 3200) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
+
+/* ------------------------------ crypto ------------------------------ */
+const enc = new TextEncoder(), dec = new TextDecoder();
+function b64(buf) { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+function unb64(str) { const s = atob(str); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+async function deriveKey(pw, salt) {
+  const base = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 310000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function encryptBytes(key, bytes) { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes); return { iv, ct: new Uint8Array(ct) }; }
+async function sealVault(key, salt, vault) { const { iv, ct } = await encryptBytes(key, enc.encode(JSON.stringify(vault))); return { app: 'kmq', v: 1, salt: b64(salt), iv: b64(iv), ct: b64(ct) }; }
+async function openVault(envelope, pw) {
+  const salt = unb64(envelope.salt); const key = await deriveKey(pw, salt);
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(envelope.iv) }, key, unb64(envelope.ct)); // throws on wrong password
+  return { key, salt, vault: JSON.parse(dec.decode(pt)) };
+}
+
+/* --------------------------- encrypted audio store --------------------------- */
+const IDB = {
+  db: null,
+  async open() { if (this.db) return this.db; this.db = await new Promise((res, rej) => { const r = indexedDB.open('kmq_audio', 1); r.onupgradeneeded = () => r.result.createObjectStore('a'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); return this.db; },
+  async run(mode, fn) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('a', mode); const req = fn(t.objectStore('a')); t.oncomplete = () => res(req ? req.result : undefined); t.onerror = () => rej(t.error); }); }
+};
+async function audioPut(id, file, key = S.key) { const { iv, ct } = await encryptBytes(key, await file.arrayBuffer()); await IDB.run('readwrite', st => st.put({ iv, ct, type: file.type, name: file.name }, id)); }
+async function audioGet(id) { const rec = await IDB.run('readonly', st => st.get(id)); if (!rec) return null; const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: rec.iv }, S.key, rec.ct); return new Blob([pt], { type: rec.type || 'audio/mpeg' }); }
+async function audioDel(id) { await IDB.run('readwrite', st => st.delete(id)); }
+async function audioRekey(oldKey, newKey) {
+  const keys = await IDB.run('readonly', st => st.getAllKeys());
+  for (const k of keys) {
+    const rec = await IDB.run('readonly', st => st.get(k));
+    try { const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: rec.iv }, oldKey, rec.ct); const { iv, ct } = await encryptBytes(newKey, pt); await IDB.run('readwrite', st => st.put({ ...rec, iv, ct }, k)); } catch {}
+  }
+}
+
+/* ------------------------------ vault state ------------------------------ */
+const S = { vault: null, key: null, salt: null, saving: Promise.resolve() };
+function save() {
+  if (!S.key) return Promise.resolve();
+  S.saving = S.saving.then(async () => { localStorage.setItem(LS_KEY, JSON.stringify(await sealVault(S.key, S.salt, S.vault))); })
+    .catch(e => toast('⚠ Could not save: ' + e.message, 6000));
+  return S.saving;
+}
+const newVault = () => ({ version: 1, title: 'Music Quiz', activeGroupId: null, groups: [] });
+const newGroup = name => ({ id: uid(), name, countTarget: 10, songs: [], board: null, log: [] });
+const G = () => S.vault && S.vault.groups.find(g => g.id === S.vault.activeGroupId) || null;
+const songById = (g, id) => g.songs.find(s => s.id === id);
+
+/* ------------------------------ lyrics / word count ------------------------------
+   Rules: English words only, case-insensitive, whole words only ("love" ≠ "lovely", ≠ "love's").
+   Ad-libs in (parentheses) and repeated choruses count. Text in [square brackets]
+   (section labels like [Chorus: Jisoo]) is ignored. A multi-word phrase can also be used.
+   All transforms preserve string length so highlight positions line up. */
+function normLyrics(text) {
+  return String(text || '')
+    .replace(/\[[^\]\n]*\]/g, m => ' '.repeat(m.length))
+    .replace(/[A-Z]/g, c => c.toLowerCase())
+    .replace(/[‘’ʼ`´]/g, "'");
+}
+function tokenize(text) { const norm = normLyrics(text); const re = /[a-z0-9]+(?:'[a-z0-9]+)*/g; const out = []; let m; while ((m = re.exec(norm))) out.push({ w: m[0], s: m.index, e: m.index + m[0].length }); return out; }
+function findMatches(lyrics, word) {
+  const target = tokenize(word).map(t => t.w); if (!target.length) return [];
+  const toks = tokenize(lyrics), res = [];
+  for (let i = 0; i <= toks.length - target.length; i++) {
+    let ok = true; for (let j = 0; j < target.length; j++) if (toks[i + j].w !== target[j]) { ok = false; break; }
+    if (ok) { res.push({ s: toks[i].s, e: toks[i + target.length - 1].e }); i += target.length - 1; }
+  }
+  return res;
+}
+const countWord = s => findMatches(s.lyrics, s.word).length;
+function lyricWarnings(lyrics, word) {
+  const w = [];
+  if (/[(\[]\s*[x×]\s*\d+\s*[)\]]|\b[x×]\s?\d+\s*$|\brepeat\b/im.test(lyrics || '')) w.push('Lyrics contain a repeat marker like (x2) or "repeat". Repeats are NOT expanded automatically, so write the repeated lines out in full.');
+  if (word && /[^a-z0-9' ]/i.test(word.replace(/[‘’]/g, "'"))) w.push('The word should be plain English letters only.');
+  return w;
+}
+
+/* ------------------------------ eligibility & board ------------------------------ */
+function spUri(x) {
+  if (!x) return null; x = String(x).trim();
+  const m = x.match(/spotify:track:([A-Za-z0-9]{22})/) || x.match(/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(?:embed\/)?track\/([A-Za-z0-9]{22})/);
+  return m ? 'spotify:track:' + m[1] : null;
+}
+const canGuess = s => s.hasAudio || (!!spUri(s.spotify) && s.duration >= SEG_LEN + 5);
+const canCount = s => !!(s.word && s.word.trim() && s.lyrics && countWord(s) > 0);
+
+function generateBoard(g) {
+  if (g.songs.length < BOARD_SIZE) throw new Error(`Need at least ${BOARD_SIZE} songs. This group has ${g.songs.length}.`);
+  const target = Math.max(0, Math.min(BOARD_SIZE, g.countTarget ?? 10));
+  const countPool = shuffle(g.songs.filter(canCount));
+  // put songs that can't be used for "10 sec guess" first, so they get used for counting
+  const pref = [...countPool.filter(s => !canGuess(s)), ...countPool.filter(canGuess)];
+  const attempt = k => {
+    const cs = pref.slice(0, k), used = new Set(cs.map(s => s.id));
+    const gs = shuffle(g.songs.filter(s => !used.has(s.id) && canGuess(s)));
+    return gs.length >= BOARD_SIZE - k ? { cs, gs: gs.slice(0, BOARD_SIZE - k) } : null;
+  };
+  let k = Math.min(target, countPool.length), r = attempt(k);
+  while (!r && k < countPool.length) r = attempt(++k);
+  if (!r) throw new Error('Not enough playable songs. "10 sec guess" songs need a Spotify link and a duration, or an audio file.');
+  const tiles = shuffle([...r.cs.map(s => ({ type: 'count', songId: s.id })), ...r.gs.map(s => ({ type: 'guess', songId: s.id }))])
+    .map(t => ({ ...t, status: 'open', result: null }));
+  return { createdAt: Date.now(), tiles, countTiles: k, target };
+}
+
+/* ------------------------------ Spotify embed ------------------------------ */
+const SP = { api: null, ctl: null, uri: null, st: null, ready: false, waiters: [] };
+window.onSpotifyIframeApiReady = api => { SP.api = api; SP.waiters.splice(0).forEach(f => f()); };
+function spApi() {
+  if (SP.api) return Promise.resolve(SP.api);
+  return new Promise((res, rej) => { SP.waiters.push(() => res(SP.api)); setTimeout(() => rej(new Error('Spotify player did not load. Check the internet connection.')), 15000); });
+}
+async function spLoad(uri) {
+  const api = await spApi();
+  if (!SP.ctl) {
+    await new Promise(res => api.createController($('#sp-embed'), { uri, width: '100%', height: 152 }, ctl => {
+      SP.ctl = ctl;
+      ctl.addListener('ready', () => { SP.ready = true; });
+      ctl.addListener('playback_update', e => { SP.st = { ...e.data, at: now() }; });
+      res();
+    }));
+    SP.uri = uri; SP.st = null;
+    await waitFor(() => SP.ready, 10000).catch(() => {});
+    await sleep(500);
+    return;
+  }
+  if (SP.uri !== uri) { SP.st = null; SP.ctl.loadUri(uri); SP.uri = uri; await sleep(1300); }
+}
+function spIsPreview(expectedSec) { return SP.st && SP.st.duration > 0 && SP.st.duration <= 30500 && expectedSec > 35; }
+
+/* ------------------------------ player (Spotify or local file) ------------------------------ */
+const Player = {
+  kind: null, audio: new Audio(), url: null, song: null, iv: null, cancel: null,
+  async load(song) {
+    this.stop(); this.song = song;
+    if (song.hasAudio) {
+      const blob = await audioGet(song.id);
+      if (!blob) throw new Error('The audio file for this song is not on this device.');
+      if (this.url) URL.revokeObjectURL(this.url);
+      this.url = URL.createObjectURL(blob); this.kind = 'file';
+      await new Promise((res, rej) => { this.audio.onloadedmetadata = res; this.audio.onerror = () => rej(new Error('Could not read the audio file.')); this.audio.src = this.url; this.audio.load(); });
+      return this.audio.duration;
+    }
+    const uri = spUri(song.spotify); if (!uri) throw new Error('This song has no Spotify link or audio file.');
+    this.kind = 'spotify'; await spLoad(uri);
+    return song.duration || (SP.st && SP.st.duration ? SP.st.duration / 1000 : 0);
+  },
+  // Plays [start, start+len). Resolves when finished. onProg(0..1)
+  async playSegment(start, len, onProg) {
+    this.stop();
+    let cancelled = false; this.cancel = () => { cancelled = true; };
+    let startedAt, offset = 0;
+    if (this.kind === 'file') {
+      const a = this.audio; a.currentTime = start;
+      await new Promise(r => { if (!a.seeking) return r(); a.addEventListener('seeked', r, { once: true }); });
+      await a.play(); startedAt = now();
+    } else {
+      const c = SP.ctl;
+      try { c.pause(); } catch {}
+      c.seek(start);                                    // seek while paused so the intro never leaks
+      await waitFor(() => SP.st && Math.abs(SP.st.position / 1000 - start) < 2, 2500).catch(() => {});
+      c.resume();
+      let ok = false, lastSeek = now(); const t0 = now();
+      while (now() - t0 < 10000 && !cancelled) {
+        const s = SP.st;
+        if (s && !s.isPaused && !s.isBuffering) {
+          const p = s.position / 1000;
+          if (p >= start - 1 && p < start + 3) { ok = true; offset = Math.max(0, p - start) + (now() - s.at) / 1000; break; }
+          if (now() - lastSeek > 700) { c.seek(start); lastSeek = now(); }
+        }
+        await sleep(50);
+      }
+      if (cancelled) return;
+      if (!ok) { try { c.pause(); } catch {} throw new Error('Spotify did not start playing. Open Admin → Settings → Spotify check.'); }
+      if (spIsPreview(this.song.duration)) toast('⚠ Spotify is only playing 30-second previews. Log in to Spotify in this browser.', 7000);
+      startedAt = now() - offset * 1000;
+    }
+    return new Promise(res => {
+      this.iv = setInterval(() => {
+        if (cancelled) { clearInterval(this.iv); return res(); }
+        const el = this.kind === 'file' ? this.audio.currentTime - start : (now() - startedAt) / 1000;
+        onProg && onProg(Math.min(1, el / len));
+        if (el >= len) { clearInterval(this.iv); this.iv = null; this.pauseNow(); res(); }
+      }, 30);
+    });
+  },
+  pauseNow() { if (this.kind === 'file') this.audio.pause(); else if (SP.ctl) { try { SP.ctl.pause(); } catch {} } },
+  stop() { if (this.cancel) this.cancel(); clearInterval(this.iv); this.iv = null; this.pauseNow(); }
+};
+
+/* ------------------------------ sound effects ------------------------------ */
+let AC;
+function tone(freq, dur, type = 'sine', vol = .2, when = 0) {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const t = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.value = freq; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur + .02);
+  } catch {}
+}
+const sfx = {
+  tick: () => tone(880, .09, 'square', .07),
+  buzzer: () => { tone(130, .8, 'sawtooth', .22); tone(138, .8, 'sawtooth', .18); },
+  correct: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .3, 'triangle', .18, i * .1)),
+  wrong: () => { tone(240, .35, 'sawtooth', .18); tone(170, .6, 'sawtooth', .18, .3); },
+  reveal: () => { tone(440, .15, 'triangle', .15); tone(880, .3, 'triangle', .15, .12); }
+};
+
+/* ------------------------------ host console link ------------------------------ */
+const CH = 'BroadcastChannel' in window ? new BroadcastChannel('kmq-host') : null;
+function broadcast() {
+  if (!CH || !S.vault) return;
+  const g = G();
+  CH.postMessage({ kind: 'state', title: S.vault.title, group: g && g.name,
+    q: Q ? { no: Q.i + 1, type: Q.t.type, title: Q.song.title, word: Q.song.word, count: Q.t.type === 'count' ? countWord(Q.song) : null,
+             phase: Q.phase, plays: Q.plays, start: Q.start, result: Q.t.result } : null });
+}
+
+/* ------------------------------ board ------------------------------ */
+function renderHeader() {
+  const g = G();
+  $('#gameTitle').textContent = S.vault ? S.vault.title || 'Music Quiz' : 'Music Quiz';
+  $('#groupName').textContent = g ? g.name : '';
+  document.title = (g ? g.name + ' · ' : '') + ($('#gameTitle').textContent);
+}
+function renderBoard() {
+  renderHeader();
+  const g = G(), grid = $('#grid'), em = $('#emptyMsg');
+  if (!S.vault || !g || !g.board) {
+    grid.innerHTML = Array.from({ length: BOARD_SIZE }, () => '<button class="tile used" disabled></button>').join('');
+    em.hidden = !S.vault;
+    em.innerHTML = !g ? 'No group yet.<br>Open ⚙ Admin → Groups to create one.' : 'No board yet.<br>Open ⚙ Admin → add at least 25 songs → Board → Generate.';
+    return;
+  }
+  em.hidden = true;
+  grid.innerHTML = g.board.tiles.map((t, i) => `<button class="tile ${t.status === 'used' ? 'used ' + (t.result || '') : ''}" data-i="${i}">${i + 1}</button>`).join('');
+}
+$('#grid').addEventListener('click', e => { const b = e.target.closest('.tile'); if (b && b.dataset.i != null) openTile(+b.dataset.i); });
+
+/* ------------------------------ question flow ------------------------------ */
+let Q = null, CD = null;
+const qv = $('#qview');
+
+function openTile(i) {
+  const g = G(); if (!g || !g.board || Q) return;
+  const t = g.board.tiles[i];
+  if (t.status !== 'open') { const el = $(`.tile[data-i="${i}"]`); el && (el.classList.remove('shake'), void el.offsetWidth, el.classList.add('shake')); toast('That question has already been played.'); return; }
+  const song = songById(g, t.songId);
+  if (!song) { toast('The song for this tile was deleted. Swap it in Admin.'); return; }
+  t.status = 'used'; t.result = 'pending'; t.openedAt = Date.now();   // locked the moment it's picked
+  save(); renderBoard();
+  Q = { i, t, song, phase: 'intro', plays: 0, start: null, duration: 0, loadErr: null, loading: null };
+  sfx.reveal();
+  qv.hidden = false;
+  qv.innerHTML = head() + `<div class="qtype big">${t.type === 'guess' ? '10 Sec<br>Guess' : 'Count<br>the Word'}</div>`;
+  broadcast();
+  if (t.type === 'guess') {
+    Q.loading = Player.load(song).then(d => { Q && (Q.duration = d); }).catch(e => { Q && (Q.loadErr = e.message); });
+    setTimeout(() => Q && Q.i === i && showPick(), 1800);
+  } else setTimeout(() => Q && Q.i === i && showCountQuestion(), 1800);
+}
+const head = () => `<div class="qno">Tile ${Q.i + 1}</div><button class="qvoid" onclick="voidQ()">Void ✕</button>`;
+
+async function showPick() {
+  Q.phase = 'pick'; broadcast();
+  qv.innerHTML = head() + `<div class="qtype">10 Sec Guess</div><div class="qsub">Loading song…</div>`;
+  await Q.loading; if (!Q) return;
+  if (Q.loadErr || !Q.duration) {
+    qv.innerHTML = head() + `<div class="qtype">10 Sec Guess</div><div class="err">⚠ ${esc(Q.loadErr || 'Song length unknown. Set the duration in Admin → Songs.')}</div>
+      <div class="row"><button class="btn" onclick="retryLoad()">Retry</button></div><div class="hint">Or Void this tile and re-open it from Admin.</div>`;
+    return;
+  }
+  const max = Math.max(0, Math.floor(Q.duration - SEG_LEN));
+  Q.start = 0;
+  qv.innerHTML = head() + `
+    <div class="qtype">10 Sec Guess</div>
+    <div class="qsub">Choose where the song starts</div>
+    <div class="bigtime" id="qt">0:00</div>
+    <input type="range" class="qrange" id="qr" min="0" max="${max}" step="1" value="0">
+    <div class="row">${[-10, -1, 1, 10].map(d => `<button class="btn" data-d="${d}">${d > 0 ? '+' : '−'}${Math.abs(d)}s</button>`).join('')}</div>
+    <div class="hint">Anywhere from 0:00 to ${fmt(max)}</div>
+    <button class="btn primary" id="lockin">Lock in start</button>`;
+  const r = $('#qr'), upd = () => { Q.start = +r.value; $('#qt').textContent = fmt(Q.start); };
+  r.oninput = upd;
+  $$('[data-d]', qv).forEach(b => b.onclick = () => { r.value = Math.min(max, Math.max(0, +r.value + +b.dataset.d)); upd(); });
+  $('#lockin').onclick = () => { sfx.reveal(); showPlay(); };
+}
+function retryLoad() { Q.loadErr = null; Q.loading = Player.load(Q.song).then(d => { Q && (Q.duration = d); }).catch(e => { Q && (Q.loadErr = e.message); }); showPick(); }
+
+function showPlay(err) {
+  Q.phase = 'ready'; broadcast();
+  const left = MAX_PLAYS - Q.plays;
+  qv.innerHTML = head() + `
+    <div class="qtype">10 Sec Guess</div>
+    <div class="qsub">Start locked at</div>
+    <div class="bigtime" style="font-size:11cqmin">${fmt(Q.start)} → ${fmt(Q.start + SEG_LEN)}</div>
+    <div class="prog"><i id="pf"></i></div>
+    <div class="dots">${Array.from({ length: MAX_PLAYS }, (_, k) => `<i class="${k < Q.plays ? 'on' : ''}"></i>`).join('')}</div>
+    ${err ? `<div class="err">⚠ ${esc(err)}</div>` : ''}
+    <div class="row">
+      <button class="btn primary" id="playBtn">▶ Play ${Q.plays + 1} of ${MAX_PLAYS}</button>
+      ${Q.plays > 0 ? `<button class="btn" id="earlyBtn">I'm ready to answer</button>` : ''}
+    </div>
+    <div class="hint">${left === MAX_PLAYS ? `You can play this segment up to ${MAX_PLAYS} times. The ${ANSWER_SECS}-second clock starts automatically after play ${MAX_PLAYS}.` : `${left} play${left === 1 ? '' : 's'} left`}</div>`;
+  $('#playBtn').onclick = playOnce;
+  const eb = $('#earlyBtn'); if (eb) eb.onclick = startCountdown;
+}
+async function playOnce() {
+  if (!Q || Q.phase !== 'ready') return;
+  Q.phase = 'playing'; broadcast();
+  $('#playBtn').disabled = true; const eb = $('#earlyBtn'); if (eb) eb.disabled = true;
+  $('#playBtn').textContent = '♪ Playing…';
+  const pf = $('#pf');
+  try { await Player.playSegment(Q.start, SEG_LEN, p => { pf.style.width = (p * 100) + '%'; }); }
+  catch (e) { if (Q) { Q.phase = 'ready'; showPlay(e.message); } return; }
+  if (!Q || Q.phase !== 'playing') return;
+  Q.plays++;
+  if (Q.plays >= MAX_PLAYS) startCountdown(); else showPlay();
+}
+
+function showCountQuestion() {
+  Q.phase = 'read'; broadcast();
+  qv.innerHTML = head() + `
+    <div class="qtype">Count the Word</div>
+    <div class="songname">${esc(Q.song.title)}</div>
+    <div class="question">How many times does the word <b>“${esc(Q.song.word.trim())}”</b> appear in the lyrics?</div>
+    <button class="btn primary" id="cdBtn">Start ${ANSWER_SECS}-second clock</button>`;
+  $('#cdBtn').onclick = startCountdown;
+}
+
+function startCountdown() {
+  if (!Q) return;
+  Player.stop();
+  Q.phase = 'countdown'; broadcast();
+  const top = Q.t.type === 'guess' ? `<div class="qtype">Name the song!</div>`
+    : `<div class="qsub">${esc(Q.song.title)} · “<b style="color:var(--gold)">${esc(Q.song.word.trim())}</b>”</div><div class="qtype">How many?</div>`;
+  const C = 2 * Math.PI * 45;
+  qv.innerHTML = head() + top + `
+    <div class="ring" id="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="#1f2256" stroke-width="7"/>
+      <circle id="rc" cx="50" cy="50" r="45" fill="none" stroke="#8fd0ff" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></svg>
+      <div class="n" id="rn">${ANSWER_SECS}</div></div>
+    <div id="tu"></div>
+    <div class="row"><button class="btn ok" onclick="judge(true)">✔ Correct</button><button class="btn bad" onclick="judge(false)">✖ Wrong</button></div>
+    <div class="hint">Host: press Y for correct, N for wrong</div>`;
+  const end = now() + ANSWER_SECS * 1000; let shown = ANSWER_SECS; sfx.tick();
+  clearInterval(CD);
+  CD = setInterval(() => {
+    const rem = Math.max(0, end - now()), s = Math.ceil(rem / 1000);
+    const rc = $('#rc'); if (!rc) return clearInterval(CD);
+    rc.setAttribute('stroke-dashoffset', C * (1 - rem / (ANSWER_SECS * 1000)));
+    if (s !== shown) { shown = s; $('#rn').textContent = s; if (s > 0) sfx.tick(); if (s <= 2) $('#ring').classList.add('low'); }
+    if (rem <= 0) { clearInterval(CD); CD = null; sfx.buzzer(); Q.phase = 'timeup'; $('#tu').innerHTML = `<div class="timeup">Time's up!</div>`; broadcast(); }
+  }, 40);
+}
+
+function judge(ok) {
+  if (!Q || Q.phase === 'done' || Q.phase === 'intro') return;
+  clearInterval(CD); CD = null; Player.stop();
+  const g = G(); Q.phase = 'done';
+  Q.t.result = ok ? 'correct' : 'wrong'; Q.t.judgedAt = Date.now();
+  const cnt = Q.t.type === 'count' ? countWord(Q.song) : null;
+  g.log.unshift({ at: Date.now(), tile: Q.i + 1, type: Q.t.type, title: Q.song.title, word: Q.t.type === 'count' ? Q.song.word.trim() : null,
+                  answer: cnt, start: Q.start, plays: Q.plays, result: Q.t.result });
+  save(); ok ? sfx.correct() : sfx.wrong();
+  qv.innerHTML = head().replace(/<button class="qvoid".*?<\/button>/, '') + `
+    <div class="verdict ${ok ? 'ok' : 'bad'}">${ok ? '✔ Correct!' : '✖ Wrong'}</div>
+    ${Q.t.type === 'guess'
+      ? `<div class="qsub">The song was</div><div class="songname">${esc(Q.song.title)}</div>`
+      : `<div class="question">“<b>${esc(Q.song.word.trim())}</b>” appears</div><div class="songname" style="font-size:16cqmin">${cnt}</div><div class="qsub">time${cnt === 1 ? '' : 's'} in ${esc(Q.song.title)}</div>`}
+    <button class="btn primary" id="backBtn">Back to board</button>`;
+  $('#backBtn').onclick = closeQ;
+  broadcast();
+}
+function voidQ() {
+  if (!Q) return;
+  if (!confirm('Void this question?\nThe tile stays used. You can re-open it from Admin → Board.')) return;
+  const g = G(); Q.t.result = 'void';
+  g.log.unshift({ at: Date.now(), tile: Q.i + 1, type: Q.t.type, title: Q.song.title, result: 'void' });
+  save(); closeQ();
+}
+function closeQ() { clearInterval(CD); CD = null; Player.stop(); Q = null; qv.hidden = true; qv.innerHTML = ''; renderBoard(); broadcast(); }
+
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input,textarea,select')) return;
+  if (Q && (Q.phase === 'countdown' || Q.phase === 'timeup')) { if (e.key === 'y' || e.key === 'Y') judge(true); if (e.key === 'n' || e.key === 'N') judge(false); }
+  else if (Q && Q.phase === 'done' && e.key === 'Enter') closeQ();
+  else if (!Q && (e.key === 'a' || e.key === 'A') && S.key && $('#admin').hidden) openAdmin();
+});
+if (CH) CH.onmessage = e => { const m = e.data || {}; if (m.kind === 'hello') broadcast(); if (m.kind === 'judge' && S.key) judge(!!m.ok); };
+
+/* ------------------------------ lock / unlock ------------------------------ */
+let lockMode = 'unlock', pendingEnvelope = null;
+function showLock(mode) {
+  lockMode = mode; $('#lock').hidden = false; $('#lockErr').textContent = ''; $('#pw1').value = ''; $('#pw2').value = '';
+  $('#pw2').hidden = mode !== 'create'; $('#resetBox').hidden = mode === 'create';
+  $('#lockTitle').textContent = mode === 'create' ? '✨ Set up Music Quiz' : '🔒 Music Quiz';
+  $('#lockMsg').textContent = mode === 'create'
+    ? 'Create an admin password. All songs, lyrics and boards are encrypted with it. If you forget it, the data cannot be recovered.'
+    : 'Enter the admin password to unlock the game.';
+  $('#lockBtn').textContent = mode === 'create' ? 'Create & start' : 'Unlock';
+  setTimeout(() => $('#pw1').focus(), 50);
+}
+async function doLock() {
+  const pw = $('#pw1').value, err = $('#lockErr'); err.textContent = '';
+  if (!pw) return err.textContent = 'Enter a password.';
+  $('#lockBtn').disabled = true; $('#lockBtn').textContent = 'Working…';
+  try {
+    if (lockMode === 'create') {
+      if (pw.length < 6) throw new Error('Use at least 6 characters.');
+      if (pw !== $('#pw2').value) throw new Error('Passwords do not match.');
+      S.salt = crypto.getRandomValues(new Uint8Array(16)); S.key = await deriveKey(pw, S.salt); S.vault = newVault();
+      await save();
+    } else {
+      const env = pendingEnvelope || JSON.parse(localStorage.getItem(LS_KEY));
+      let r; try { r = await openVault(env, pw); } catch { throw new Error('Wrong password.'); }
+      Object.assign(S, r);
+      if (pendingEnvelope) { localStorage.setItem(LS_KEY, JSON.stringify(pendingEnvelope)); pendingEnvelope = null; }
+    }
+    $('#lock').hidden = true; renderBoard(); broadcast();
+    if (!S.vault.groups.length) openAdmin('groups');
+  } catch (e) { err.textContent = e.message; }
+  $('#lockBtn').disabled = false; $('#lockBtn').textContent = lockMode === 'create' ? 'Create & start' : 'Unlock';
+}
+$('#lockBtn').onclick = doLock;
+$$('#pw1,#pw2').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') doLock(); }));
+$('#resetAll').onclick = async () => {
+  if (!confirm('Erase ALL quiz data (groups, songs, boards, audio) on this device?')) return;
+  if (prompt('Type ERASE to confirm') !== 'ERASE') return;
+  localStorage.removeItem(LS_KEY); pendingEnvelope = null; try { await IDB.run('readwrite', st => st.clear()); } catch {}
+  showLock('create');
+};
+function lockNow() {
+  if (Q) closeQ();
+  $('#admin').hidden = true; hideSpotify();
+  S.key = null; S.vault = null; S.salt = null;
+  renderBoard(); broadcast(); showLock('unlock');
+}
+$('#tbLock').onclick = lockNow;
+$('#tbAdmin').onclick = () => S.key && openAdmin();
+$('#tbHost').onclick = () => window.open(location.pathname + location.search + '#host', 'kmqhost', 'width=520,height=720');
+
+/* ------------------------------ admin ------------------------------ */
+let admTab = 'board', selTile = null;
+function openAdmin(tab) { if (Q) { toast('Finish or void the current question first.'); return; } admTab = tab || admTab; $('#admin').hidden = false; renderAdmin(); }
+$('#admClose').onclick = () => { $('#admin').hidden = true; hideSpotify(); Player.stop(); renderBoard(); };
+$$('.tab').forEach(b => b.onclick = () => { admTab = b.dataset.tab; selTile = null; hideSpotify(); Player.stop(); renderAdmin(); });
+function renderAdmin() {
+  $$('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === admTab));
+  const body = $('#admBody'); body.scrollTop = 0;
+  ({ board: admBoard, songs: admSongs, groups: admGroups, log: admLog, settings: admSettings })[admTab](body);
+}
+const needGroup = body => { body.innerHTML = `<p>No group selected. <button class="a-btn p" onclick="admTab='groups';renderAdmin()">Go to Groups</button></p>`; };
+
+/* --- Board & overrides --- */
+function admBoard(body) {
+  const g = G(); if (!g) return needGroup(body);
+  const eligible = g.songs.filter(canCount).length, playable = g.songs.filter(canGuess).length;
+  let h = `<h4>${esc(g.name)}: board</h4>
+    <div class="a-row"><label>“Count the word” tiles: <input class="a-in" id="ctT" type="number" min="0" max="25" style="width:70px" value="${g.countTarget ?? 10}"></label>
+      <button class="a-btn p" id="genB">${g.board ? 'Generate a NEW board' : 'Generate board'}</button></div>
+    <p class="note">${g.songs.length} songs · ${playable} playable for “10 sec guess” · ${eligible} with an English word for “Count the word”.
+      If there aren't enough songs with English words, the board automatically uses fewer “Count the word” tiles. Each song appears at most once per board.</p>`;
+  if (g.board) {
+    const used = g.board.tiles.filter(t => t.status === 'used').length;
+    h += `<p class="note">This board has ${g.board.countTiles} “Count the word” and ${BOARD_SIZE - g.board.countTiles} “10 sec guess” tiles · ${used}/${BOARD_SIZE} played.
+      ${g.board.countTiles < g.board.target ? `<span class="warn">Only ${g.board.countTiles} of the ${g.board.target} requested “Count the word” tiles were possible.</span>` : ''}</p>
+      <h4>Tiles (click one for overrides)</h4><div class="agrid">` +
+      g.board.tiles.map((t, i) => { const s = songById(g, t.songId);
+        return `<button class="atile ${t.status === 'used' ? 'used' : ''} ${selTile === i ? 'sel' : ''}" data-i="${i}">
+          <span class="n">${i + 1}</span> ${t.type === 'guess' ? '🎵' : '🔢'} ${t.status === 'used' ? resultPill(t.result) : '<span class="pill g">open</span>'}
+          <span class="s">${s ? esc(s.title) : '<span class="warn">song deleted</span>'}</span></button>`; }).join('') + `</div><div id="tpanel"></div>`;
+  }
+  body.innerHTML = h;
+  $('#ctT').onchange = e => { g.countTarget = Math.max(0, Math.min(25, +e.target.value || 0)); save(); };
+  $('#genB').onclick = () => {
+    if (g.board && g.board.tiles.some(t => t.status === 'used') && !confirm('Replace the current board? All tiles will reset.')) return;
+    try { g.board = generateBoard(g); selTile = null; save(); renderBoard(); renderAdmin();
+      toast(g.board.countTiles < g.board.target ? `Board ready. Only ${g.board.countTiles} “Count the word” tiles were possible.` : 'New board generated.');
+    } catch (e) { toast('⚠ ' + e.message, 6000); }
+  };
+  $$('.atile', body).forEach(b => b.onclick = () => { selTile = +b.dataset.i; admBoard(body); });
+  if (g.board && selTile != null) tilePanel(g, selTile);
+}
+const resultPill = r => ({ correct: '<span class="pill g">✔ correct</span>', wrong: '<span class="pill r">✖ wrong</span>', void: '<span class="pill">void</span>', pending: '<span class="pill y">picked</span>' }[r] || '<span class="pill">used</span>');
+function tilePanel(g, i) {
+  const t = g.board.tiles[i], s = songById(g, t.songId);
+  const onBoard = new Set(g.board.tiles.map(x => x.songId));
+  const spare = g.songs.filter(x => !onBoard.has(x.id));
+  const opts = type => spare.filter(type === 'guess' ? canGuess : canCount);
+  const p = $('#tpanel');
+  p.className = 'tpanel';
+  p.innerHTML = `<b>Tile ${i + 1}</b> · ${t.type === 'guess' ? '🎵 10 sec guess' : '🔢 Count the word'} · ${s ? esc(s.title) : 'song deleted'}
+    ${t.type === 'count' && s ? ` · word “${esc(s.word)}” = <b>${countWord(s)}</b>` : ''} · ${t.status === 'used' ? resultPill(t.result) : '<span class="pill g">open</span>'}
+    <div class="a-row" style="margin-top:12px">
+      <button class="a-btn p" id="reopen" ${t.status === 'open' ? 'disabled' : ''}>↺ Re-open tile</button>
+      <button class="a-btn" id="markU" ${t.status === 'used' ? 'disabled' : ''}>Mark as used</button>
+      <button class="a-btn" id="swapR">⇄ Swap with a random spare song</button>
+    </div>
+    <div class="a-row">Swap to: <select class="a-in" id="swT"><option value="guess">🎵 10 sec guess</option><option value="count">🔢 Count the word</option></select>
+      <select class="a-in" id="swS" style="max-width:320px"></select><button class="a-btn" id="swGo">Apply swap</button></div>
+    <p class="note">Swapping replaces this tile's question with a song that isn't on the board yet (${spare.length} spare) and re-opens the tile.</p>`;
+  const fill = () => { const list = opts($('#swT').value); $('#swS').innerHTML = list.length ? list.map(x => `<option value="${x.id}">${esc(x.title)}</option>`).join('') : '<option value="">No eligible spare songs</option>'; };
+  $('#swT').value = t.type; $('#swT').onchange = fill; fill();
+  const done = msg => { save(); renderBoard(); admBoard($('#admBody')); toast(msg); };
+  $('#reopen').onclick = () => {
+    if ((t.result === 'correct' || t.result === 'wrong') && !confirm(`Tile ${i + 1} was already judged (${t.result}). Re-open it anyway?`)) return;
+    t.status = 'open'; t.result = null; g.log.unshift({ at: Date.now(), tile: i + 1, type: t.type, title: s && s.title, result: 'reopened' }); done(`Tile ${i + 1} re-opened.`);
+  };
+  $('#markU').onclick = () => { t.status = 'used'; t.result = 'void'; done(`Tile ${i + 1} marked as used.`); };
+  $('#swapR').onclick = () => { const list = opts(t.type); if (!list.length) return toast('No eligible spare songs for this question type.'); applySwap(g, i, t.type, list[randInt(list.length)]); done(`Tile ${i + 1} swapped.`); };
+  $('#swGo').onclick = () => { const sid = $('#swS').value; if (!sid) return toast('No eligible spare song selected.'); applySwap(g, i, $('#swT').value, songById(g, sid)); done(`Tile ${i + 1} swapped.`); };
+}
+function applySwap(g, i, type, song) {
+  const t = g.board.tiles[i], old = songById(g, t.songId);
+  g.log.unshift({ at: Date.now(), tile: i + 1, type, title: song.title, result: 'swapped', note: old ? 'replaced ' + old.title : '' });
+  const nc = g.board.tiles.filter((x, k) => k !== i && x.type === 'count').length + (type === 'count' ? 1 : 0);
+  Object.assign(t, { type, songId: song.id, status: 'open', result: null }); g.board.countTiles = nc;
+}
+
+/* --- Songs --- */
+function admSongs(body) {
+  const g = G(); if (!g) return needGroup(body);
+  const onBoard = new Set(g.board ? g.board.tiles.map(t => t.songId) : []);
+  body.innerHTML = `<h4>${esc(g.name)}: songs (${g.songs.length}, at least ${BOARD_SIZE} needed)</h4>
+    <div class="a-row"><button class="a-btn p" id="addS">+ Add song</button><button class="a-btn" id="bulkS">Bulk add</button></div>
+    <table class="t"><thead><tr><th>#</th><th>Title</th><th>Audio</th><th>Length</th><th>Count the word</th><th>Usable as</th><th></th></tr></thead><tbody>
+    ${g.songs.map((s, k) => `<tr><td>${k + 1}</td><td>${esc(s.title)} ${onBoard.has(s.id) ? '<span class="pill">on board</span>' : ''}</td>
+      <td>${s.hasAudio ? '<span class="pill g">file</span>' : spUri(s.spotify) ? '<span class="pill g">Spotify</span>' : '<span class="pill r">none</span>'}</td>
+      <td>${s.duration ? fmt(s.duration) : '—'}</td>
+      <td>${s.word ? `“${esc(s.word)}” × ${countWord(s)}` : '—'}</td>
+      <td>${canGuess(s) ? '🎵' : ''} ${canCount(s) ? '🔢' : ''} ${!canGuess(s) && !canCount(s) ? '<span class="pill r">not usable</span>' : ''}</td>
+      <td><button class="a-btn" data-e="${s.id}">Edit</button></td></tr>`).join('') || '<tr><td colspan="7" class="note">No songs yet.</td></tr>'}
+    </tbody></table>
+    <p class="note">🎵 = can be a “10 sec guess” (needs a Spotify link plus length, or an audio file). 🔢 = can be a “Count the word” (needs lyrics and an English word that appears at least once).</p>`;
+  $('#addS').onclick = () => songEditor(null);
+  $('#bulkS').onclick = () => bulkAdd(body);
+  $$('[data-e]', body).forEach(b => b.onclick = () => songEditor(songById(g, b.dataset.e)));
+}
+function bulkAdd(body) {
+  const g = G();
+  body.innerHTML = `<h4>Bulk add songs to ${esc(g.name)}</h4>
+    <p class="note">One song per line: <code>Title | Spotify link | length (m:ss)</code>. Length is optional; you can detect it later in each song's editor. Lyrics and words are added per song afterwards.</p>
+    <textarea class="a-in" id="bulkT" style="width:100%;min-height:300px" placeholder="Girls Never Die | https://open.spotify.com/track/... | 3:12"></textarea>
+    <div class="a-row"><button class="a-btn p" id="bulkGo">Add songs</button><button class="a-btn" onclick="renderAdmin()">Cancel</button></div>`;
+  $('#bulkGo').onclick = () => {
+    let n = 0;
+    $('#bulkT').value.split('\n').map(l => l.trim()).filter(Boolean).forEach(line => {
+      let parts = line.split(/\s*[|\t]\s*/);
+      if (parts.length === 1) { const m = line.match(/(https?:\/\/\S*spotify\S*|spotify:track:\S+)/); if (m) parts = [line.replace(m[0], '').trim(), m[0]]; }
+      const [title, link = '', dur = ''] = parts; if (!title) return;
+      g.songs.push({ id: uid(), title, spotify: link, duration: parseTime(dur), lyrics: '', word: '', hasAudio: false }); n++;
+    });
+    save(); toast(`Added ${n} song${n === 1 ? '' : 's'}.`); renderAdmin();
+  };
+}
+function songEditor(song) {
+  const g = G(), isNew = !song;
+  const s = song ? { ...song } : { id: uid(), title: '', spotify: '', duration: 0, lyrics: '', word: '', hasAudio: false };
+  let newFile = null, removeAudio = false;
+  const body = $('#admBody');
+  body.innerHTML = `<h4>${isNew ? 'Add song' : 'Edit song'}</h4>
+  <div class="ed"><div>
+    <label>Song title (the answer for “10 sec guess”)</label><input class="a-in" id="eT" value="${esc(s.title)}">
+    <label>Spotify track link</label><input class="a-in" id="eL" value="${esc(s.spotify)}" placeholder="https://open.spotify.com/track/…">
+    <label>Length (m:ss)</label><div class="a-row" style="margin:0"><input class="a-in" id="eD" style="width:90px" value="${s.duration ? fmt(s.duration) : ''}">
+      <button class="a-btn" id="eDet">Detect from Spotify</button></div>
+    <label>Audio file (optional, used instead of Spotify, stays on this device only)</label>
+    <div class="a-row" style="margin:0"><input type="file" id="eF" accept="audio/*"> <span id="eFs" class="note">${s.hasAudio ? '✔ audio file saved' : ''}</span>
+      ${s.hasAudio ? '<button class="a-btn d" id="eFr">Remove file</button>' : ''}</div>
+    <label>Test: play 10 s starting at (m:ss)</label><div class="a-row" style="margin:0"><input class="a-in" id="eTs" style="width:90px" value="1:00">
+      <button class="a-btn" id="eTest">▶ Test</button><button class="a-btn" id="eStop">■ Stop</button></div>
+    <label>English word to count (optional, for “Count the word”)</label><input class="a-in" id="eW" value="${esc(s.word)}" placeholder="e.g. love">
+    <label>Lyrics (paste in full, with repeated choruses written out)</label><textarea id="eLy" placeholder="Paste lyrics here">${esc(s.lyrics)}</textarea>
+  </div><div>
+    <label>Count check: every match is highlighted. Check this carefully before prizes are on the line.</label>
+    <div class="a-row" style="margin:0 0 8px"><span class="count" id="eC">0</span><span class="note" id="eCn"></span></div>
+    <div id="eWarn"></div>
+    <div class="preview" id="ePv"></div>
+    <p class="note">Rules: case-insensitive; whole words only (“love” doesn't match “lovely” or “love's”); ad-libs in (parentheses) count; text inside [square brackets], like [Chorus], is ignored; Korean text is ignored. An English word stuck to Korean (e.g. “baby야”) still counts.</p>
+  </div></div>
+  <div class="a-row" style="margin-top:14px"><button class="a-btn p" id="eSave">Save song</button><button class="a-btn" id="eCancel">Cancel</button>
+    ${isNew ? '' : '<button class="a-btn d" id="eDel" style="margin-left:auto">Delete song</button>'}</div>`;
+  const pv = () => {
+    const ly = $('#eLy').value, w = $('#eW').value; const ms = findMatches(ly, w); let html = '', p = 0;
+    for (const m of ms) { html += esc(ly.slice(p, m.s)) + '<mark>' + esc(ly.slice(m.s, m.e)) + '</mark>'; p = m.e; }
+    $('#ePv').innerHTML = (html + esc(ly.slice(p))) || '<span class="note">Lyrics preview</span>';
+    $('#eC').textContent = ms.length; $('#eCn').textContent = w.trim() ? `match${ms.length === 1 ? '' : 'es'} for “${w.trim()}”` : 'enter a word';
+    $('#eWarn').innerHTML = lyricWarnings(ly, w).map(x => `<p class="warn">⚠ ${esc(x)}</p>`).join('');
+  };
+  $('#eLy').oninput = pv; $('#eW').oninput = pv; pv();
+  $('#eF').onchange = e => { newFile = e.target.files[0] || null; removeAudio = false; $('#eFs').textContent = newFile ? 'will save: ' + newFile.name : ''; };
+  const fr = $('#eFr'); if (fr) fr.onclick = () => { removeAudio = true; newFile = null; $('#eFs').textContent = 'file will be removed'; };
+  $('#eDet').onclick = async () => {
+    const uri = spUri($('#eL').value); if (!uri) return toast('Paste a valid Spotify track link first.');
+    toast('Detecting… (it may play for a moment)');
+    try {
+      await spLoad(uri);
+      let d = await waitFor(() => SP.st && SP.st.duration > 0 && SP.st.duration, 1500).catch(() => 0);
+      if (!d) { SP.ctl.resume(); d = await waitFor(() => SP.st && SP.st.duration > 0 && SP.st.duration, 8000).catch(() => 0); try { SP.ctl.pause(); } catch {} }
+      if (!d) return toast('Could not detect the length. Type it in.');
+      if (d <= 30500) toast('⚠ Spotify reported 30 s, which means it is in preview mode. Log in to Spotify (Settings → Spotify check), then try again.', 8000);
+      else { $('#eD').value = fmt(d / 1000); toast('Length detected: ' + fmt(d / 1000)); }
+    } catch (e) { toast('⚠ ' + e.message); }
+  };
+  $('#eTest').onclick = async () => {
+    const tmp = { ...s, spotify: $('#eL').value, duration: parseTime($('#eD').value), hasAudio: s.hasAudio && !removeAudio };
+    if (newFile) return toast('Save the song first to test the new audio file.');
+    try { await Player.load(tmp); await Player.playSegment(parseTime($('#eTs').value), SEG_LEN); } catch (e) { toast('⚠ ' + e.message, 6000); }
+  };
+  $('#eStop').onclick = () => Player.stop();
+  $('#eCancel').onclick = () => { Player.stop(); renderAdmin(); };
+  $('#eSave').onclick = async () => {
+    Player.stop();
+    s.title = $('#eT').value.trim(); if (!s.title) return toast('Enter a title.');
+    s.spotify = $('#eL').value.trim(); s.duration = parseTime($('#eD').value); s.word = $('#eW').value.trim(); s.lyrics = $('#eLy').value;
+    if (s.spotify && !spUri(s.spotify)) return toast('That Spotify link doesn\'t look like a track link.');
+    try {
+      if (newFile) { await audioPut(s.id, newFile); s.hasAudio = true; const a = new Audio(URL.createObjectURL(newFile)); await new Promise(r => { a.onloadedmetadata = r; a.onerror = r; }); if (a.duration && !s.duration) s.duration = Math.floor(a.duration); }
+      else if (removeAudio) { await audioDel(s.id); s.hasAudio = false; }
+    } catch (e) { return toast('⚠ Audio file error: ' + e.message); }
+    if (isNew) g.songs.push(s); else Object.assign(song, s);
+    await save(); toast('Saved.'); renderAdmin();
+  };
+  const del = $('#eDel'); if (del) del.onclick = async () => {
+    const used = g.board && g.board.tiles.some(t => t.songId === s.id);
+    if (!confirm(`Delete “${s.title}”?${used ? '\nIt is on the current board. Swap that tile afterwards.' : ''}`)) return;
+    g.songs = g.songs.filter(x => x.id !== s.id); if (s.hasAudio) await audioDel(s.id).catch(() => {});
+    save(); renderBoard(); renderAdmin();
+  };
+}
+
+/* --- Groups --- */
+function admGroups(body) {
+  const v = S.vault;
+  body.innerHTML = `<h4>Groups</h4>
+    <table class="t"><thead><tr><th>Active</th><th>Group</th><th>Songs</th><th>Board</th><th></th></tr></thead><tbody>
+    ${v.groups.map(g => `<tr><td><input type="radio" name="ag" value="${g.id}" ${g.id === v.activeGroupId ? 'checked' : ''}></td><td>${esc(g.name)}</td><td>${g.songs.length}</td>
+      <td>${g.board ? g.board.tiles.filter(t => t.status === 'used').length + '/25 played' : '—'}</td>
+      <td><button class="a-btn" data-r="${g.id}">Rename</button> <button class="a-btn d" data-x="${g.id}">Delete</button></td></tr>`).join('') || '<tr><td colspan="5" class="note">No groups yet. Add one below.</td></tr>'}
+    </tbody></table>
+    <div class="a-row" style="margin-top:12px"><input class="a-in" id="ngN" placeholder="Group name, e.g. tripleS"><button class="a-btn p" id="ngB">+ Add group</button></div>
+    <p class="note">The active group is the one played on the board. Each group keeps its own songs, board and results log.</p>`;
+  $$('[name=ag]', body).forEach(r => r.onchange = () => { v.activeGroupId = r.value; selTile = null; save(); renderBoard(); broadcast(); });
+  const add = () => { const n = $('#ngN').value.trim(); if (!n) return; const g = newGroup(n); v.groups.push(g); if (!v.activeGroupId) v.activeGroupId = g.id; save(); renderBoard(); renderAdmin(); };
+  $('#ngB').onclick = add; $('#ngN').onkeydown = e => e.key === 'Enter' && add();
+  $$('[data-r]', body).forEach(b => b.onclick = () => { const g = v.groups.find(x => x.id === b.dataset.r); const n = prompt('Rename group', g.name); if (n && n.trim()) { g.name = n.trim(); save(); renderBoard(); renderAdmin(); } });
+  $$('[data-x]', body).forEach(b => b.onclick = async () => {
+    const g = v.groups.find(x => x.id === b.dataset.x);
+    if (prompt(`Delete “${g.name}” with all ${g.songs.length} songs? Type the group name to confirm.`) !== g.name) return;
+    for (const s of g.songs) if (s.hasAudio) await audioDel(s.id).catch(() => {});
+    v.groups = v.groups.filter(x => x !== g); if (v.activeGroupId === g.id) v.activeGroupId = v.groups[0] ? v.groups[0].id : null;
+    save(); renderBoard(); renderAdmin();
+  });
+}
+
+/* --- Log --- */
+function admLog(body) {
+  const g = G(); if (!g) return needGroup(body);
+  const lbl = { correct: '<span class="pill g">✔ correct</span>', wrong: '<span class="pill r">✖ wrong</span>', void: '<span class="pill">void</span>', reopened: '<span class="pill y">re-opened</span>', swapped: '<span class="pill y">swapped</span>' };
+  body.innerHTML = `<h4>${esc(g.name)}: results log</h4>
+    <table class="t"><thead><tr><th>Time</th><th>Tile</th><th>Type</th><th>Song</th><th>Details</th><th>Result</th></tr></thead><tbody>
+    ${g.log.map(l => `<tr><td>${new Date(l.at).toLocaleString()}</td><td>${l.tile}</td><td>${l.type === 'guess' ? '🎵' : '🔢'}</td><td>${esc(l.title)}</td>
+      <td class="note">${l.type === 'guess' && l.start != null ? `start ${fmt(l.start)}, ${l.plays} play${l.plays === 1 ? '' : 's'}` : ''}${l.word ? `“${esc(l.word)}” = ${l.answer}` : ''}${l.note ? esc(l.note) : ''}</td>
+      <td>${lbl[l.result] || esc(l.result)}</td></tr>`).join('') || '<tr><td colspan="6" class="note">Nothing played yet.</td></tr>'}
+    </tbody></table>
+    <div class="a-row" style="margin-top:12px"><button class="a-btn d" id="clrLog">Clear log</button></div>`;
+  $('#clrLog').onclick = () => { if (confirm('Clear the results log for this group?')) { g.log = []; save(); renderAdmin(); } };
+}
+
+/* --- Settings --- */
+function admSettings(body) {
+  const v = S.vault;
+  body.innerHTML = `<h4>Game title</h4>
+    <div class="a-row"><input class="a-in" id="gT" value="${esc(v.title)}" style="width:320px"><button class="a-btn p" id="gTs">Save</button></div>
+
+    <h4>Spotify check</h4>
+    <p class="note">For full songs (not 30-second previews), this browser must be logged in to Spotify (Premium recommended). Click below, then press play in the Spotify player that appears and check that it plays past 0:30. If it only plays previews, log in at open.spotify.com in this browser and reload.</p>
+    <div class="a-row"><button class="a-btn p" id="spShow">Show Spotify player</button><button class="a-btn" id="spHide">Hide it</button><span class="note" id="spState"></span></div>
+
+    <h4>Host console</h4>
+    <p class="note">Opens a second window (put it on your laptop screen while the game is on the projector or TV). It shows the answer for the current tile and has big ✔/✖ buttons, so you can judge without the contestant seeing the answer.</p>
+    <div class="a-row"><button class="a-btn" onclick="$('#tbHost').click()">🎧 Open host console</button></div>
+
+    <h4>Backup &amp; other devices</h4>
+    <p class="note">Export saves an <b>encrypted</b> file. To play on another device, either import it there, or upload it to your GitHub repo next to this page as <code>${DATA_FILE}</code>. The page loads it automatically on a device that has no data yet. Audio files are not included in backups.</p>
+    <div class="a-row"><button class="a-btn" id="exp">⬇ Export encrypted backup</button><label class="a-btn">⬆ Import backup<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
+
+    <h4>Change password</h4>
+    <div class="a-row"><input class="a-in" type="password" id="cp0" placeholder="Current password"><input class="a-in" type="password" id="cp1" placeholder="New password"><input class="a-in" type="password" id="cp2" placeholder="Confirm new"><button class="a-btn p" id="cpGo">Change</button></div>
+
+    <h4>Lock</h4>
+    <div class="a-row"><button class="a-btn d" onclick="lockNow()">🔒 Lock game now</button></div>`;
+  $('#gTs').onclick = () => { v.title = $('#gT').value.trim() || 'Music Quiz'; save(); renderHeader(); broadcast(); toast('Saved.'); };
+  $('#spShow').onclick = async () => {
+    const g = G(), s = g && g.songs.find(x => spUri(x.spotify));
+    if (!s && !SP.ctl) return toast('Add a song with a Spotify link first.');
+    try { if (!SP.ctl) await spLoad(spUri(s.spotify)); $('#sp-host').classList.add('visible'); $('#spState').textContent = 'Player shown bottom-right.'; }
+    catch (e) { toast('⚠ ' + e.message); }
+  };
+  $('#spHide').onclick = hideSpotify;
+  $('#exp').onclick = () => {
+    const blob = new Blob([localStorage.getItem(LS_KEY)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = DATA_FILE; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  $('#imp').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const env = JSON.parse(await f.text()); if (env.app !== 'kmq') throw new Error('Not a Music Quiz backup.');
+      const pw = prompt('Password for this backup file:'); if (pw == null) return;
+      let r; try { r = await openVault(env, pw); } catch { throw new Error('Wrong password for that backup.'); }
+      if (!confirm('Replace ALL current data with this backup? From now on you will use the backup\'s password.')) return;
+      await audioRekey(S.key, r.key); Object.assign(S, r); await save(); renderBoard(); renderAdmin(); toast('Backup imported.');
+    } catch (err) { toast('⚠ ' + err.message, 6000); }
+    e.target.value = '';
+  };
+  $('#cpGo').onclick = async () => {
+    const [a, b, c] = ['#cp0', '#cp1', '#cp2'].map(x => $(x).value);
+    if (b.length < 6) return toast('New password: at least 6 characters.'); if (b !== c) return toast('New passwords do not match.');
+    try { await openVault(JSON.parse(localStorage.getItem(LS_KEY)), a); } catch { return toast('Current password is wrong.'); }
+    const salt = crypto.getRandomValues(new Uint8Array(16)), key = await deriveKey(b, salt);
+    await audioRekey(S.key, key); S.key = key; S.salt = salt; await save();
+    ['#cp0', '#cp1', '#cp2'].forEach(x => $(x).value = ''); toast('Password changed. Export a fresh backup if you keep one.');
+  };
+}
+function hideSpotify() { $('#sp-host').classList.remove('visible'); }
+
+/* ------------------------------ host console (second window) ------------------------------ */
+function hostConsole() {
+  document.body.className = 'host';
+  document.body.innerHTML = `<div class="hc"><h1>🎧 Host console</h1><div class="note" id="hg">Waiting for the game window…</div><div id="hq"></div></div><div id="toast"></div>`;
+  if (!CH) { $('#hq').innerHTML = '<div class="box">This browser does not support the host console.</div>'; return; }
+  const phaseTxt = { intro: 'Revealing tile…', pick: 'Contestant is choosing a start point', ready: 'Ready to play', playing: '♪ Segment playing', read: 'Question shown, clock not started', countdown: '⏱ Clock running', timeup: '⏰ Time\'s up. Judge now', done: 'Judged' };
+  CH.onmessage = e => {
+    const m = e.data; if (m.kind !== 'state') return;
+    $('#hg').textContent = m.group ? `${m.title} · ${m.group}` : 'Game is locked or has no group.';
+    const q = m.q;
+    if (!q) { $('#hq').innerHTML = '<div class="box"><div class="lbl">Status</div><div style="font-size:20px;margin-top:6px">On the board. Waiting for a tile.</div></div>'; return; }
+    $('#hq').innerHTML = `<div class="box">
+      <div class="lbl">Tile ${q.no} · ${q.type === 'guess' ? '10 sec guess' : 'Count the word'}</div>
+      <div class="ans">${q.type === 'guess' ? esc(q.title) : `“${esc(q.word)}” × ${q.count}`}</div>
+      ${q.type === 'count' ? `<div class="note">in ${esc(q.title)}</div>` : ''}
+      <div class="lbl" style="margin-top:12px">Status</div><div style="font-size:17px;margin-top:4px">${phaseTxt[q.phase] || q.phase}
+        ${q.type === 'guess' && q.start != null && q.phase !== 'pick' ? ` · start ${fmt(q.start)} · plays ${q.plays}/${MAX_PLAYS}` : ''}${q.phase === 'done' ? ' · ' + q.result : ''}</div>
+      <div class="jr"><button class="ok" ${['intro', 'done'].includes(q.phase) ? 'disabled' : ''} onclick="CH.postMessage({kind:'judge',ok:true})">✔ Correct</button>
+        <button class="bad" ${['intro', 'done'].includes(q.phase) ? 'disabled' : ''} onclick="CH.postMessage({kind:'judge',ok:false})">✖ Wrong</button></div></div>`;
+  };
+  CH.postMessage({ kind: 'hello' });
+}
+
+/* ------------------------------ boot ------------------------------ */
+function confetti() {
+  const bg = $('#bg'), cols = ['#5ee0ff', '#ffffff', '#ff6fb1', '#8fb8ff', '#3fd0ff'];
+  for (let i = 0; i < 46; i++) {
+    const c = document.createElement('i'); c.className = 'cf';
+    c.style.cssText = `left:${Math.random() * 100}%;background:${cols[i % cols.length]};animation-duration:${14 + Math.random() * 18}s;animation-delay:${-Math.random() * 30}s;width:${6 + Math.random() * 8}px`;
+    bg.appendChild(c);
+  }
+}
+async function boot() {
+  if (location.hash === '#host') return hostConsole();
+  confetti(); renderBoard();
+  if (localStorage.getItem(LS_KEY)) return showLock('unlock');
+  try {
+    const r = await fetch(DATA_FILE, { cache: 'no-store' });
+    if (r.ok) { const env = await r.json(); if (env && env.app === 'kmq') { pendingEnvelope = env; return showLock('unlock'); } }
+  } catch {}
+  showLock('create');
+}
+boot();
+</script>
+<script src="https://open.spotify.com/embed/iframe-api/v1" async></script>
+</body>
+</html>
