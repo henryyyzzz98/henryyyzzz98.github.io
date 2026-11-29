@@ -1276,6 +1276,19 @@ select:disabled{opacity:.6;cursor:not-allowed}
 .slot-del{color:#ff6b6b}.slot-warn{color:#ffd166}
 .dkst td.sv-revwin{background:#3ddc84;color:#111;font-weight:800}
 .ep-badge.low{background:#ff6b6b!important;color:#111}
+.cr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.cr-cell{border:1px solid #ffffff14;border-radius:4px;padding:8px;background:#ffffff05}
+.cr-cell.on{border-color:#4aa3ff66;background:#4aa3ff10}
+.cr-h{display:flex;gap:6px;align-items:center;margin-bottom:5px;cursor:pointer}
+.cr-h input{margin:0}
+.cr-note{margin-top:4px;line-height:1.35}
+.cr-ers table{width:100%}.cr-ers td,.cr-ers th{padding:2px 6px;text-align:left}
+.cr-sec{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#8fb4ff;margin:12px 0 6px;font-weight:700}
+.cr-sec:first-child{margin-top:0}
+.sim-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.sim-g{border:1px solid #ffffff14;border-radius:4px;padding:8px;display:flex;flex-direction:column;gap:4px}
+.sim-r{gap:6px;align-items:center}.sim-r input:not([type=checkbox]){width:80px;text-align:right}.sim-r input.chg{border-color:#f5a623}
+.sim-r textarea{width:100%;font:inherit;font-size:12px;background:#0b1220;color:inherit;border:1px solid #ffffff22;border-radius:3px;padding:4px}
 </style></head><body><div id="app"></div><script>
 // ===== DATA: teams, drivers, tracks =====
 const ENGINES = {
@@ -1736,7 +1749,7 @@ class Race {
         e, d: e.d, t: e.t, grid: i + 1, dist: -i * 14 - 5, laps: 0, tyre, wear: 0, age: 0, mode: 'std',
         auto: e.t.id !== G.player || e.auto !== false, fav: G.follow === e.d.id, pitReq: null, pitT: 0, out: null, finished: false, finishT: 0,
         cross: [0], lastLap: null, best: null, curLT: 90, used: new Set([tyre]), setup: e.setup, tyreKnow: e.tyreKnow,
-        stops: 0, penalty: 0, outLap: false, spin: 0, dnfLap: 0, planStop: rnd(0.62, 0.78), player: !!G.player && e.t.id === G.player
+        stops: 0, penalty: 0, outLap: false, spin: 0, dnfLap: 0, dmg: 0, planStop: simC('pitWear') * rnd(0.95, 1.12), player: !!G.player && e.t.id === G.player
       };
     });
     xh('raceInit', this);
@@ -1802,8 +1815,9 @@ class Race {
     return opts[0]; // softest that lasts
   }
   doPit(c, comp) {
-    const loss = this.track.pit * (this.sc ? 0.55 : this.vsc ? 0.65 : 1);
-    let svc = xh('pitService', this, c) ?? rnd(2.1, 3.2); if (Math.random() < (c.player ? (xh('slowStopP', this, c) ?? 0.03) : 0.03)) { svc += rnd(3, 9); this.msg(`🐢 Slow stop for ${c.d.code}`, c.player || c.fav); }
+    const loss = simC('pitLoss') * (this.track.pit || 21) / 21 * (this.sc ? 0.55 : this.vsc ? 0.65 : 1);
+    let svc = xh('pitService', this, c) ?? rnd(2.1, 3.2); if (Math.random() < simC('pitFail') * (c.player ? (xh('slowStopP', this, c) ?? 0.03) / 0.03 : 1)) { svc += rnd(simC('pitFailMin'), simC('pitFailMax')); this.msg(`🐢 Slow stop for ${c.d.code}`, c.player || c.fav); }
+    if (c.dmg > 0) { svc += 6 + c.dmg * 20; this.msg(`🔧 ${c.d.code}: repairs to the damaged car (+${(6 + c.dmg * 20).toFixed(1)}s)`, c.player || c.fav); c.dmg = 0; }
     c.pitT = loss + svc; c.tyre = comp; c.wear = xh('pitTyre', this, c, comp) || 0; c.age = 0; xh('onPit', this, c, comp, svc); c.used.add(comp); c.stops++; c.outLap = true; c.pitReq = null;
     this.msg(`🔧 ${c.d.code} pits → ${TYRES[comp].name}s (${svc.toFixed(1)}s)`, false);
   }
@@ -1813,8 +1827,10 @@ class Race {
     if (!this.incidentsOn) return;
     if (!this.rules.sc) { if (flag) this.msg('🟨 Yellow flags — no safety car in this era', false); return; }
     if (!this.rules.vsc && flag === 'vsc') flag = 'auto';
-    if (flag === 'sc' || (flag === 'auto' && Math.random() < 0.45)) this.startSC();
-    else if (this.rules.vsc && (flag === 'vsc' || (flag === 'auto' && Math.random() < 0.6))) this.startVSC();
+    if (!flag) return;
+    if (Math.random() < simC('scDeploy')) this.startSC();
+    else if (this.rules.vsc && Math.random() < simC('vscDeploy')) this.startVSC();
+    else this.msg('🟨 Yellow flags', false);
   }
   makeRain() { this.wetTarget = rnd(0.45, 0.9); this.msg('🌧️ Rain is starting to fall!', true); }
   stopRain() { this.wetTarget = 0; this.msg('🌤️ The rain has stopped, track drying', true); }
@@ -1836,22 +1852,8 @@ class Race {
       if (this.sc) { this.scLapsLeft--; if (this.scLapsLeft <= 0) { this.sc = 0; this.flag = 'green'; this.msg('🟩 Safety car in — racing resumes!', true); } }
     }
     if (n >= this.laps || this.chequered) { if (!this.chequered) { this.chequered = true; this.msg(`🏁 ${c.d.name} wins!`, true); } c.finished = true; c.finishT = tc; return; }
-    // incidents
-    if (this.incidentsOn) {
-      const mism = (this.wet > 0.3 && 'SMH'.includes(c.tyre)) ? 6 : 0;
-      let pc = 0.0011 * (1 + (100 - c.d.cons) / 25) * (c.mode === 'push' ? 1.7 : c.mode === 'save' ? 0.6 : 1) * (1 + this.wet * 4 + mism) * (n === 1 ? 3 : 1) * (xh('crashMul', this, c) || 1);
-      if (Math.random() < pc) {
-        if (Math.random() < 0.5) this.retire(c, typeof dkWhy === 'function' ? dkWhy(this.G, 'c') : pick(['Crash', 'Collision', 'Hit the wall', 'Spun into the gravel']), Math.random() < 0.65 ? 'sc' : 'vsc');
-        else { c.spin = rnd(6, 14); c.wear = clamp(c.wear + 0.1, 0, 1); this.msg(`🌀 ${c.d.code} spins!`, c.player || c.fav); }
-        if (c.out) return;
-      }
-      const rel = teamRel(this.G, c.t);
-      if (Math.random() < 0.00075 * Math.pow((100 - rel) / 15, 1.6) * (xh('relMul', this, c) || 1)) { this.retire(c, typeof dkWhy === 'function' ? dkWhy(this.G, 'm') : pick(['Power unit failure', 'Gearbox', 'Hydraulics', 'Brakes', 'Electrical issue', 'Engine']), Math.random() < 0.5 ? 'vsc' : null); return; }
-      if (c.wear > 0.88 && Math.random() < 0.18) {
-        if (Math.random() < 0.25) { this.retire(c, 'Tyre failure', 'auto'); return; }
-        c.spin = rnd(15, 25); this.msg(`💥 Puncture for ${c.d.code}!`, true); c.pitReq = c.pitReq || this.slick(c, this.laps - n) || 'M';
-      }
-    }
+    // incidents (crashes, spins, collisions, lock-ups, failures, punctures): see simcfg.js
+    if (this.incidentsOn && simIncidents(this, c, n)) return;
     // pit decisions
     let comp = null;
     if (c.auto) comp = this.aiPit(c);
@@ -1874,7 +1876,7 @@ class Race {
     let ahead = null;
     for (const c of ord) {
       if (c.pitT > 0) { c.pitT -= dt; continue; }
-      let v = this.L / c.curLT; const sm = xh('speedMul', this, c, dt); if (sm != null) v *= sm;
+      let v = this.L / c.curLT; const sm = xh('speedMul', this, c, dt); c._sm = sm != null && sm > 0 ? sm : 1; if (sm != null) v *= sm;
       if (c.spin > 0) { c.spin -= dt; v *= 0.25; }
       if (this.vsc) v = Math.min(v, this.L / (base * 1.4));
       if (this.sc) {
@@ -1883,17 +1885,18 @@ class Race {
       }
       let nd = c.dist + v * dt;
       if (ahead && !ahead.finished) {
-        const minGap = v * 0.22;
+        const minGap = v * 0.15; // cars can run within 0.15 s of each other (close enough for contact)
         if (nd > ahead.dist - minGap && c.dist < ahead.dist && ahead.dist - c.dist < this.L / 2) {
           let pass = false;
           if (!this.sc && !this.vsc && c.laps >= 0 && ahead.pitT <= 0) {
-            const delta = ahead.curLT - c.curLT;
+            const delta = ahead.curLT - c.curLT + clamp(((c._sm || 1) - (ahead._sm || 1)) * c.curLT * 0.3, -0.6, 0.6); // pace + a share of the tow / DRS
+            const rePass = ahead.lastPassOver === c.d.id && this.t - ahead.lastPassT < 5; // no instant switch-backs
             const ease = 0.15 + this.track.ot * 1.6;
             const pm = xh('passMul', this, c, ahead); const mul = pm == null ? 1 : pm;
             const chance = dt * (0.015 + Math.max(0, delta) * 0.35) * ease * (c.d.craft / ahead.d.craft) * (c.dist < 400 ? 2 : 1) * mul;
-            if (mul === Infinity || (mul > 0 && delta > 0.05 && Math.random() < chance)) pass = true;
+            if (mul === Infinity || (!rePass && mul > 0 && delta > 0.05 && Math.random() < chance)) pass = true;
           }
-          if (pass) { nd = Math.max(nd, ahead.dist + 0.5); const key = c.d.id + ahead.d.id + c.laps; if ((c.player || ahead.player || c.fav || ahead.fav || (this.order().indexOf(c) < 4)) && this.lastPass !== key && c.laps >= 1) { this.lastPass = key; this.msg(`⚔️ ${c.d.code} passes ${ahead.d.code}`, false); } }
+          if (pass) { nd = Math.max(nd, ahead.dist + 0.5); c.lastPassOver = ahead.d.id; c.lastPassT = this.t; const key = c.d.id + ahead.d.id + c.laps; if ((c.player || ahead.player || c.fav || ahead.fav || (this.order().indexOf(c) < 4)) && this.lastPass !== key && c.laps >= 1) { this.lastPass = key; this.msg(`⚔️ ${c.d.code} passes ${ahead.d.code}`, false); } }
           else nd = Math.min(nd, ahead.dist - minGap);
         }
       }
@@ -3608,7 +3611,7 @@ function checkAutoPause() {
   const ev = RACE.events.splice(0);
   if (!G.autoPause) return false;
   const mine = myEntries().map(e => e.d.code); if (G.follow && G.drivers[G.follow]) mine.push(G.drivers[G.follow].code);
-  const hit = ev.find(s => /SAFETY CAR|VIRTUAL|stopped/.test(s) || mine.some(c => s.includes(c) && /❌|Puncture/.test(s)));
+  const hit = ev.find(s => (/SAFETY CAR|VIRTUAL|stopped/.test(s) && !/rain|drying/i.test(s)) || mine.some(c => s.includes(c) && /❌|Puncture/.test(s)));
   if (hit) { PAUSED = true; raceBanner = hit + ' — paused. Pick a speed to continue.'; const b = document.getElementById('rbanner'); if (b) { b.className = 'banner'; b.textContent = raceBanner; } document.querySelectorAll('.spd').forEach(x => x.classList.toggle('on', x.dataset.v === 'pause')); return true; }
   return false;
 }
@@ -4328,7 +4331,7 @@ function puState(G, did) { const X = G.xp; if (!X.pu[did]) X.pu[did] = { units: 
 function tyreAllocation(G, sprint) { if (G.year < 2007) return null; return sprint ? { S: 6, M: 4, H: 2 } : { S: 8, M: 3, H: 2 }; }
 function initSets(WK) {
   const al = tyreAllocation(G, WK.sprint); WK.sets = null; if (!al) return;
-  WK.sets = {}; WK.entries.forEach(e => { WK.sets[e.d.id] = { S: Array(al.S).fill(0), M: Array(al.M).fill(0), H: Array(al.H).fill(0) }; });
+  WK.sets = {}; WK.entries.forEach(e => { const o = {}; Object.keys(al).forEach(k => { o[k] = Array(al[k]).fill(0); }); WK.sets[e.d.id] = o; });
 }
 function takeSet(did, comp, prefer) {
   if (!WK || !WK.sets || !WK.sets[did] || !WK.sets[did][comp]) return 0;
@@ -4683,6 +4686,10 @@ function applyAccessibility(G) {
 // PITWALL EXPANSION — race-time systems (hooks into the Race engine)
 // ===================================================================
 function ersOn(G) { return G.year >= 2014; }
+function drsOn(G) { return !!G && G.year >= 2011 && G.year <= 2025; } // real DRS era (2026 rules dropped it)
+// ERS unit factors (spec unit = 1 everywhere; open ERS development changes them per team)
+function ersK(race, c) { return (XPH.ersUnit && XPH.ersUnit(race, c)) || ERS_K1; }
+const ERS_K1 = { drain: 1, gain: 1, dmul: 1, pmul: 1, rel: 1 };
 function modeNames(G) { return ersOn(G) ? { harvest: 'Harvest', balanced: 'Balanced', overtake: 'Overtake' } : { harvest: 'Lean mix', balanced: 'Standard', overtake: 'Rich mix' }; }
 
 XPH.raceInit = race => {
@@ -4696,7 +4703,7 @@ XPH.raceInit = race => {
 };
 XPH.lapDelta = (race, c) => {
   if (!c.ers) return 0;
-  if (c.ers === 'overtake' && c.battery > 0) return -0.35;
+  if (c.ers === 'overtake' && c.battery > 0) return -0.35 * ersK(race, c).dmul;
   if (c.ers === 'harvest') return 0.25;
   return 0;
 };
@@ -4706,9 +4713,9 @@ XPH.passMul = (race, c, ahead) => {
     if (ahead.yieldTo === c.d.id) return Infinity;
     if (race.teamOrder === 'hold' && !c.ignoring) return 0;
   }
-  if (c.ers === 'overtake' && c.battery > 0) m *= 1.6;
-  if (ahead.ers === 'overtake' && ahead.battery > 0) m *= 0.75;
-  if (race.G.year >= 2011 && c.laps >= 2) m *= 1.25; // DRS
+  if (c.ers === 'overtake' && c.battery > 0) m *= 1 + 0.6 * ersK(race, c).pmul;
+  if (ahead.ers === 'overtake' && ahead.battery > 0) m *= 1 - 0.25 * ersK(race, ahead).pmul;
+  if (drsOn(race.G) && c.laps >= 2 && !race.sc && !race.vsc) m *= 1.25; // DRS: designated zones from lap 3
   return m;
 };
 XPH.pitService = (race, c) => {
@@ -4726,16 +4733,16 @@ XPH.onPit = (race, c, comp, svc) => {
 XPH.relMul = (race, c) => {
   const st = race.G.xp && race.G.xp.pu[c.d.id]; let m = 1;
   if (st && st.wear > 0.8) m *= 1 + (st.wear - 0.8) * 9;
-  if (c.ers === 'overtake') m *= 1.1;
+  if (c.ers === 'overtake') m *= 1 + 0.1 * ersK(race, c).rel;
   return m;
 };
 XPH.onLap = (race, c, n) => {
   const G = race.G; const ord = race.order(); const pos = ord.indexOf(c); const ahead = ord[pos - 1];
   const gapAhead = ahead && !ahead.out ? (ahead.dist - c.dist) / (race.L / c.curLT) : 99;
   // battery / engine mode
-  if (c.ers === 'overtake') { c.battery -= 28; c.puStress += 0.02; if (c.battery <= 0) { c.battery = 0; c.ers = 'balanced'; if (c.player) radio(race, c, 'Battery is empty, back to balanced mode.'); } }
-  else if (c.ers === 'harvest') c.battery = Math.min(100, c.battery + 22);
-  else c.battery = Math.min(100, c.battery + 4);
+  if (c.ers === 'overtake') { c.battery -= 28 * ersK(race, c).drain; c.puStress += 0.02; if (c.battery <= 0) { c.battery = 0; c.ers = 'balanced'; if (c.player) radio(race, c, 'Battery is empty, back to balanced mode.'); } }
+  else if (c.ers === 'harvest') c.battery = Math.min(100, c.battery + 22 * ersK(race, c).gain);
+  else c.battery = Math.min(100, c.battery + 4 * ersK(race, c).gain);
   if (!c.player || c.auto) c.ers = gapAhead < 1 && c.battery > 40 ? 'overtake' : c.battery < 25 ? 'harvest' : 'balanced';
   // lap chart snapshot when the leader completes a lap
   if (pos === 0 && n > race.lapPos.length) race.lapPos.push(ord.filter(x => !x.out).map(x => x.d.id));
@@ -6426,7 +6433,7 @@ function dkRegsForm(r, act) {
 const _dk3_viewSetup = viewSetup;
 viewSetup = function () {
   let html = _dk3_viewSetup(); const S = SETUP;
-  if (S.mode === 'spectator' || S.era === 'custom') {
+  if (false) { // regulations panel removed (real rules only) — kept here so it can be brought back
     S.regs = S.regs || Object.assign({}, DK_REG0);
     const card = `<div class="card" style="margin-top:12px"><h3>Regulations — alternative history</h3><div class="small mut" style="margin-bottom:8px">Rewrite the rulebook and see how history changes. Leave everything on “real” for the genuine rules of ${S.era === 'hist' ? 'each season' : 'today'}.</div>${dkRegsForm(S.regs, 'dkreg')}</div>`;
     html = html.replace('<div class="row" style="margin:16px 0 40px">', card + '<div class="row" style="margin:16px 0 40px">');
@@ -6437,7 +6444,7 @@ const _dk3_newGame = newGame; newGame = function (opts) { const g = _dk3_newGame
 const _dk3_newTL = newTimelineGame; newTimelineGame = function (opts) { const g = _dk3_newTL.apply(this, arguments); if (g && g.spectator && SETUP.regs && dkRegsActive(SETUP.regs)) { g.regs = Object.assign({}, SETUP.regs); dkApplyRegs(g); } return g; };
 const _dk3_hqMenu = hqMenu;
 hqMenu = function () {
-  if (!G.spectator && !G.custom) return _dk3_hqMenu();
+  return _dk3_hqMenu(); // regulations panel removed (real rules only)
   const r = G.regs || Object.assign({}, DK_REG0);
   return _dk3_hqMenu() + `<div class="card" style="margin-top:12px"><h3>Regulations</h3><div class="small mut" style="margin-bottom:8px">Changes apply from the next session onwards. Points already scored stay as they are.</div>${dkRegsForm(r, 'dkreg2')}</div>`;
 };
@@ -7798,6 +7805,9 @@ makeWeather = function (track, enabled) {
 };
 
 // ---------- no safety car / team orders / refuelling (race-time behaviour) ----------
+// fuel tank size limit (kg); no limit unless a tank-capacity regulation sets one
+var XR_TANK = race => Infinity;
+function xrTankLaps(race) { const kg = XR_TANK(race); return kg === Infinity ? Infinity : Math.max(3, Math.floor(kg / Math.min(0.31 * race.track.km, 104 / race.laps))); }
 hxChain('raceInit', race => {
   const R = race.G.rules; if (!R) return;
   if (xr(race.G, 'scr') === 'none') race.rules = Object.assign({}, race.rules, { sc: false, vsc: false });
@@ -7805,7 +7815,8 @@ hxChain('raceInit', race => {
   if (R.refuel && !race.sprint && !race.endu) {
     race.refuel = true;
     race.cars.forEach(c => { c.stopsPlan = race.laps > 40 ? pick([2, 2, 2, 3, 1]) : pick([1, 1, 2]); c.stopsDone = 0;
-      const stint = Math.max(4, Math.round(race.laps / (c.stopsPlan + 1) * rnd(0.82, 1.08))); c.fuelLaps = stint + 1; });
+      const maxL = xrTankLaps(race); c.stopsPlan = Math.max(c.stopsPlan, Math.ceil(race.laps / maxL) - 1);
+      const stint = Math.max(4, Math.round(race.laps / (c.stopsPlan + 1) * rnd(0.82, 1.08))); c.fuelLaps = Math.min(stint + 1, maxL); });
     race.msg('⛽ Refuelling race: cars start light and must stop for fuel', false);
   }
 });
@@ -7829,9 +7840,9 @@ Race.prototype.doPit = function (c, comp) {
   if (this.refuel && c.fuelLaps != null) {
     const left = this.laps - c.laps; c.stopsDone++;
     const stopsLeft = Math.max(0, c.stopsPlan - c.stopsDone), stint = stopsLeft > 0 ? Math.ceil(left / (stopsLeft + 1)) : left;
-    const add = Math.max(0, stint + 1 - c.fuelLaps), secs = add * 0.32;
+    const add = Math.max(0, Math.min(stint + 1, xrTankLaps(this)) - c.fuelLaps), kg = add * Math.min(0.31 * this.track.km, 104 / this.laps), secs = kg / 10 * 1.5; // 1.5 s per 10 kg, after tyre service
     c.fuelLaps += add; c.pitT = (c.pitT || 0) + secs;
-    if (c.player || c.fav) this.msg(`⛽ ${c.d.code} takes on fuel for ${stint} laps (+${secs.toFixed(1)}s)`, false);
+    if (add > 0 && (c.player || c.fav)) this.msg(`⛽ ${c.d.code} takes on ${kg.toFixed(0)} kg of fuel for ${stint} laps (+${secs.toFixed(1)}s)`, false);
   }
   return r;
 };
@@ -7992,7 +8003,7 @@ loadSeason = function (G0, y) {
 const _mix_viewSetup = viewSetup;
 viewSetup = function () {
   let html = _mix_viewSetup.apply(this, arguments); const S = SETUP;
-  if (S.era !== 'hist') return html;
+  return html; // mix-eras option removed — kept here so it can be brought back
   const ys = HIST_YEARS.slice().reverse();
   const card = `<div class="card" style="margin-top:12px"><h3>Alternative history — mix eras</h3><div class="small mut" style="margin-bottom:8px">Race the ${S.year} line-up on another year's calendar. Each new season loads the real calendar of the following year.</div>
   <div class="grid g2" style="gap:10px"><label class="small">Calendar (and sporting rules)<select data-dkc="mixcal" style="width:100%"><option value="">Same as the line-up — ${S.year}</option>${ys.filter(y => y !== S.year).map(y => `<option value="${y}" ${S.mixCal === y ? 'selected' : ''}>${y} calendar</option>`).join('')}</select></label>
@@ -8755,7 +8766,7 @@ function bcRefreshText() {
     const [a, b] = C.cars, g = bcGap(R, a, b), tr = bcTrend(a, b), d = tr.length >= 2 ? (tr[tr.length - 1] - tr[0]) / (tr.length - 1) : 0;
     C.text = `${bcName(a)} vs ${bcName(b)} · ${g.toFixed(2)} s${Math.abs(d) > 0.05 ? ` · ${d < 0 ? 'closing' : 'pulling away'} ${Math.abs(d).toFixed(2)} s/lap` : ''}`;
     C.spark = bcSpark(tr);
-    const drsEra = G.year >= 2011 && G.year <= 2025, DR = BC.drsR || (BC.drsR = {});
+    const drsEra = drsOn(G), DR = BC.drsR || (BC.drsR = {});
     if (drsEra && R.started && !PAUSED && !R.sc && !R.vsc && b.laps >= 2 && g < 0.6 && DR[b.d.id] !== b.laps && Math.random() < 0.3) { DR[b.d.id] = b.laps; C.drs = b.laps; bcRadio(R, b, 'eng', `Gap ${g.toFixed(1)}. DRS next lap, go for it.`); }
   } else C.spark = '';
   if (C.kind === 'pitwin') {
@@ -10627,8 +10638,7 @@ function cxEditor() {
   <div class="card"><h3>Calendar · ${S.cal.length} rounds · ${S.cal.filter(r => r.sprint).length} sprints</h3>
     <div class="row cx-add"><button class="sm" data-a="cxaddrd">+ Add round</button><button class="sm" data-a="cxcopy26">2026 calendar</button><button class="sm" data-a="cxclrcal">Clear</button></div>
     ${S.cal.map(roundRow).join('')}</div></div>
-  <div class="card"><h3>Regulations — alternative history</h3><div class="small mut" style="margin-bottom:8px">These apply on top of the rules of ${S.rulesY || S.year}. Leave everything on “real” to use those rules unchanged.</div>${typeof dkRegsForm === 'function' ? dkRegsForm(G.regs || Object.assign({}, DK_REG0), 'dkreg2') : ''}</div>
-  <div class="card cx-go">${errs.length ? `<div class="warn small">${errs.join(' ')}</div>` : `<div class="small mut">${S.teams.length} constructors, ${nDrivers} drivers, ${S.cal.length} rounds.</div>`}<span class="sp"></span><button class="pri" data-a="cxstart" ${errs.length ? 'disabled' : ''}>Start the ${S.year} season →</button></div></div>`;
+    <div class="card cx-go">${errs.length ? `<div class="warn small">${errs.join(' ')}</div>` : `<div class="small mut">${S.teams.length} constructors, ${nDrivers} drivers, ${S.cal.length} rounds.</div>`}<span class="sp"></span><button class="pri" data-a="cxstart" ${errs.length ? 'disabled' : ''}>Start the ${S.year} season →</button></div></div>`;
 }
 // form controls
 document.addEventListener('change', ev => { const el = ev.target; if (el.dataset && el.dataset.cx) cxChange(el, ev.type); }, true);
@@ -11264,7 +11274,7 @@ elimTimeTxt = function (r) { const t = _fy_elimTimeTxt.apply(this, arguments); r
 // =====================================================================
 // 107% RULE: cars whose best time in the first qualifying session is more than 107% of the fastest don't start.
 // =====================================================================
-const r107On = () => !!(G && G.regs && G.regs.r107 === 'on');
+const r107On = () => !!(G && ((G.regs && G.regs.r107 === 'on') || (typeof simC === 'function' && simC('q107'))));
 function apply107(sq) {
   const QS = sq ? WK.SQ : WK.Q; if (!QS || !QS.rounds || !QS.rounds.length) return;
   const res = QS.rounds[0].res || [], times = res.filter(r => r.t != null && r.e), best = Math.min(...times.map(r => r.t));
@@ -11301,6 +11311,7 @@ function svView(G0) {
 const _sv_viewSetup = viewSetup;
 viewSetup = function () {
   let html = _sv_viewSetup.apply(this, arguments);
+  return html; // Competition choice removed (points championship only) — kept here so it can be brought back
   const c = SETUP.comp || 'points';
   if (SETUP.regs && SETUP.regs.format === 'exempt') return html.replace('<div class="row" style="margin:16px 0 40px">', `<div class="card sv-setup" style="margin-top:12px"><h3>Competition</h3><div class="small mut">🏁 Exemption weekend runs its own survival season: no points, a random 1–3 drivers out every weekend, revival rounds bring 2 back, and exactly 4 drivers race an endless final — the last driver running is champion.</div></div><div class="row" style="margin:16px 0 40px">`);
   const card = `<div class="card sv-setup" style="margin-top:12px"><h3>Competition</h3><div class="row">${[['points', '🏆 Points championship'], ['survival', '🏁 Survival season']].map(([k, v]) => `<button data-a="setcomp" data-v="${k}" class="${c === k ? 'on' : ''}">${v}</button>`).join('')}</div>
@@ -12451,7 +12462,7 @@ function pitProgress(c) { // where along the lane: drive in, stop at the box for
   return P.box + (el - tin - P.svc) / Math.max(0.1, drive - tin) * (1 - P.box);
 }
 hxChain('onPit', (race, c, comp, svc) => { c.pitInfo = { T: c.pitT, svc: svc || 0, base: c.dist / race.L, box: pitBox(race, c) }; });
-function mapDrsOn() { const y = G && G.year; return y >= 2011 && y <= 2025; }
+function mapDrsOn() { return drsOn(G); }
 const _mp_clearGeo = clearGeo; clearGeo = function () { _mp_clearGeo(); Object.keys(MAPF).forEach(k => delete MAPF[k]); };
 // ---- broadcast 3D view (tilted ground, red track with kerbs, number|code tags) ----
 let MAP3D = (() => { try { return localStorage.getItem('pw_map3d') !== '0'; } catch (e) { return true; } })();
@@ -12761,4 +12772,902 @@ Object.assign(A, {
   trmrenum() { if (TR.marks.corners) TR.marks.corners.forEach(c => { c[1] = null; }); refreshTracerSide(); }
 });
 const _trm_mode = A.trmode; A.trmode = function (el) { if (TR) TR.drsA = null; return _trm_mode.call(this, el); };
+// ===================== Real rules only =====================
+// Also removed: the Competition choice (survival season) and the mix-eras option (line-up of one year, calendar of another).
+// The alternative-history regulations panel has been removed. Every game runs on the real rules of its season;
+// any rule changes stored in an older save are cleared when it is loaded. (The rule code stays in the source,
+// switched off, so individual options can be brought back one at a time.)
+dkRegsActive = function () { return false; };
+function nrClear(G0) {
+  if (!G0) return G0;
+  if (G0.survival) { G0.survival = false; G0.exSeason = false; G0.exSurv = false; delete G0.sv; } // survival season removed: back to the points championship
+  if (G0.mix) { delete G0.mix; delete G0.lineYear; }                                             // mix eras removed: next season uses its own line-up
+  if (!G0.regs) return G0;
+  const ex = G0.regs.format === 'exempt';
+  delete G0.regs;
+  G0.rules = G0.timeline ? rulesFor(dkRulesYear(G0)) : (G0.rules && G0.rules.year === G0.year ? Object.assign({}, G0.rules, { polePts: 0 }) : G0.rules);
+  if (G0.rules) ['endu', 'elimRace', 'heats', 'hybrid', 'intruder', 'poleElim', 'groups', 'academy', 'forkRace', 'yieldRace', 'endlessGP', 'polePts'].forEach(k => delete G0.rules[k]);
+  if (ex) { G0.exSeason = false; G0.exSurv = false; } // an exemption-weekend season carries on as a plain survival season
+  return G0;
+}
+if (typeof SETUP !== "undefined" && SETUP) { SETUP.regs = null; SETUP.comp = 'points'; SETUP.mixCal = null; SETUP.mixMode = 'advance'; }
+const _nr_newGame = newGame; newGame = function () { if (SETUP) { SETUP.regs = null; SETUP.comp = 'points'; SETUP.mixCal = null; SETUP.mixMode = 'advance'; } return nrClear(_nr_newGame.apply(this, arguments)); };
+const _nr_newTL = newTimelineGame; newTimelineGame = function () { if (SETUP) { SETUP.regs = null; SETUP.comp = 'points'; SETUP.mixCal = null; SETUP.mixMode = 'advance'; } return nrClear(_nr_newTL.apply(this, arguments)); };
+const _nr_loadSeason = loadSeason; loadSeason = function (G0) { nrClear(G0); return _nr_loadSeason.apply(this, arguments); };
+const _nr_startWeekend = startWeekend; startWeekend = function () { nrClear(G); return _nr_startWeekend.apply(this, arguments); };
+A.dkreg = A.dkreg2 = function () { };
+const _nr_render = render; render = function () { if (typeof G !== "undefined" && G && (G.regs || G.survival || G.mix)) nrClear(G); return _nr_render.apply(this, arguments); };
+
+const _nr_startgame = A.startgame; A.startgame = function () { if (SETUP) { SETUP.regs = null; SETUP.comp = 'points'; SETUP.mixCal = null; SETUP.mixMode = 'advance'; } return _nr_startgame.apply(this, arguments); };
+A.setcomp = A.mixcal = A.mixmode = function () { };
+// ===================== CUSTOM REGULATIONS (batch 1) =====================
+// Each regulation can be switched on or off. Off = the real rules of each season. On = the chosen option.
+// State: SETUP.cr (new game) / G.cr (in game) = { key: value } for every regulation that is switched on.
+const CR_PTS_SETS = [['p50', '1950–59 · 8-6-4-3-2', [8, 6, 4, 3, 2]], ['p60', '1960 · 8-6-4-3-2-1', [8, 6, 4, 3, 2, 1]], ['p61', '1961–90 · 9-6-4-3-2-1', [9, 6, 4, 3, 2, 1]],
+  ['p91', '1991–2002 · 10-6-4-3-2-1', [10, 6, 4, 3, 2, 1]], ['p03', '2003–09 · 10-8-6-5-4-3-2-1', [10, 8, 6, 5, 4, 3, 2, 1]], ['p10', '2010–today · 25-18-15-12-10-8-6-4-2-1', [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]]];
+const CR_ERS_LIM = { cap: 8.0, mul: 2.5, rel: 100 }, CR_ERS_SPEC = { cap: 4.0, mul: 1.6, rel: 85 };
+const CR_DEF = [
+  { k: 'entMax', name: 'Maximum entries per team', desc: 'A constructor may register at most N cars.', opts: [['1', '1 car'], ['2', '2 cars'], ['3', '3 cars']] },
+  { k: 'entReq', name: 'Entry count requirement', opts: [['upto', 'Up to the maximum', 'Each constructor registers between one car and the maximum.'], ['exact', 'Exactly the maximum', 'Every constructor registers exactly the maximum. DNS and DNQ remain possible.']] },
+  { k: 'reserve', name: 'Compulsory reserve sessions', desc: 'Each team must field a reserve in N completed practice sessions per season.', opts: [['0', 'Off']].concat([...Array(10)].map((_, i) => [String(i + 1), `On — ${i + 1}`])) },
+  { k: 'sc', name: 'Safety cars', opts: [['none', 'No Safety Cars', 'Race control never deploys a physical or virtual safety car.'], ['phys', 'Physical Safety Cars', 'Only the physical safety car may neutralise a race.'], ['all', 'All Safety Car Types', 'Race control may deploy either a physical or virtual safety car.']] },
+  { k: 'refuel', name: 'Race refuelling', opts: [['ban', 'Banned', 'Cars start with race fuel. No tank limit or refuelling controls apply.'], ['allow', 'Refuelling Allowed', 'Teams plan fuel stints. Refuelling adds 1.5 seconds per 10 kg after tyre service.']] },
+  { k: 'tyre', name: 'Mandatory tyre compound usage', opts: [['on', 'Enabled', 'Use two different dry compounds. Track wetness above 0.5 mm exempts the entire field.'], ['off', 'Disabled', 'No compound-change requirement. Zero-stop races are permitted.']] },
+  { k: 'drs', name: 'DRS policy', opts: [['on', 'Enabled', 'Available in designated zones from lap 3 onward.'], ['off', 'Disabled', 'DRS is banned for all race sessions.']] },
+  { k: 'ers', name: 'ERS deployment', opts: [['spec', 'Spec ERS', 'Standardised battery deployment and harvest systems are legal.'], ['open', 'Open ERS Development', 'Teams develop and manufacture their own ERS units within legal limits: capacity cap 8.0 MJ, acceleration multiplier cap 2.5x, reliability cap 100.'], ['off', 'Disabled', 'No battery deployment is allowed in race sessions.']] },
+  { k: 'pts', name: 'Points system', opts: CR_PTS_SETS.map(([v, l]) => [v, l]).concat([['custom', 'Custom…', 'Type the points for each position, best first.']]) },
+  { k: 'pole', name: 'Pole point', opts: [['off', 'Off'], ['on', 'On', '+1 point for the qualifying pole winner before grid penalties, credited once after the race.']] },
+  { k: 'fl', name: 'Fastest lap point', opts: [['off', 'Off'], ['on', 'On', "+1 point for the race's final fastest-lap holder, credited once after the race."]] },
+  { k: 'quali', name: 'Qualifying format', opts: [['hour', '60-minute qualifying', 'One hour-long session: the fastest lap takes pole.'], ['ko', 'Knockout qualifying', 'Q1, Q2 and Q3: the slowest cars drop out each round, the top 10 shoot out for pole.']] },
+];
+const crOf = G0 => (G0 && G0.cr) || {};
+const crAny = G0 => Object.keys(crOf(G0)).some(k => k !== 'ptsC');
+
+// ---------- settings form ----------
+const CR_SECS = [['A', 'Section A · Sporting rules'], ['B', 'Section B · Technical rules'], ['C', 'Section C · Commercial rules']];
+function crForm(r, ctx) {
+  return CR_SECS.map(([sk, sl]) => { const defs = CR_DEF.filter(D => (D.sec || 'A') === sk); return defs.length ? `<div class="cr-sec">${sl}</div>${crCells(r, ctx, defs)}` : ''; }).join('');
+}
+function crCells(r, ctx, defs) {
+  const cells = defs.map(D => {
+    const on = r[D.k] != null, v = on ? r[D.k] : D.opts[0][0], o = D.opts.find(x => x[0] === v) || D.opts[0];
+    const sel = `<select data-crk="${D.k}" data-ctx="${ctx}" style="width:100%">${D.opts.map(([ov, ol]) => `<option value="${ov}" ${ov === v ? 'selected' : ''}>${esc(ol)}</option>`).join('')}</select>`;
+    const custom = on && D.k === 'pts' && v === 'custom' ? `<input data-crc="ptsC" data-ctx="${ctx}" value="${esc(r.ptsC || '25,18,15,12,10,8,6,4,2,1')}" style="width:100%;margin-top:4px" placeholder="25,18,15,12,10,8,6,4,2,1">` : '';
+    let note = on ? (o[2] || D.desc || '') : 'Real rules of each season';
+    if (on && D.need && !D.need(r)) note = D.needTxt + ' ' + note;
+    return `<div class="cr-cell ${on ? 'on' : ''}"><label class="cr-h"><input type="checkbox" data-crt="${D.k}" data-ctx="${ctx}" ${on ? 'checked' : ''}><b>${esc(D.name)}</b></label>
+      ${on ? sel + custom : ''}<div class="small ${on ? '' : 'mut'} cr-note">${esc(note)}</div></div>`;
+  }).join('');
+  return `<div class="cr-grid">${cells}</div>`;
+}
+function crTarget(ctx) { if (ctx === 'g') { G.cr = G.cr || {}; return G.cr; } SETUP.cr = SETUP.cr || {}; return SETUP.cr; }
+function crChanged(ctx) {
+  if (ctx === 'g' && G) { crApply(G); G.crY = null; if (typeof autosave === 'function') autosave(); }
+  render();
+}
+document.addEventListener('change', ev => {
+  const el = ev.target; if (!el || !el.dataset || !el.dataset.ctx) return;
+  if (el.dataset.crt) { const r = crTarget(el.dataset.ctx), D = CR_DEF.find(x => x.k === el.dataset.crt); if (el.checked) r[D.k] = D.opts[0][0]; else delete r[D.k]; crChanged(el.dataset.ctx); }
+  else if (el.dataset.crk) { crTarget(el.dataset.ctx)[el.dataset.crk] = el.value; crChanged(el.dataset.ctx); }
+  else if (el.dataset.crc) { crTarget(el.dataset.ctx)[el.dataset.crc] = el.value; crChanged(el.dataset.ctx); }
+}, true);
+
+const _cr_viewSetup = viewSetup;
+viewSetup = function () {
+  const html = _cr_viewSetup.apply(this, arguments);
+  SETUP.cr = SETUP.cr || {};
+  const card = `<div class="card" style="margin-top:12px"><h3>Regulations</h3><div class="small mut" style="margin-bottom:8px">Tick a regulation to change it; unticked regulations follow the real rules of each season. They can be changed again from HQ during the game.</div>${crForm(SETUP.cr, 's')}</div>`;
+  return html.replace('<div class="row" style="margin:16px 0 40px">', card + '<div class="row" style="margin:16px 0 40px">');
+};
+const _cr_hqMenu = hqMenu;
+hqMenu = function () {
+  const n = Object.keys(crOf(G)).filter(k => k !== 'ptsC').length;
+  return _cr_hqMenu.apply(this, arguments) + `<div class="card" style="margin-top:12px"><div class="row"><h3 class="sp" style="margin:0">Regulations</h3><span class="chip">${n ? n + ' custom' : 'Real rules'}</span></div><div class="small mut" style="margin:6px 0 8px">Changes apply from the next session onwards. Points already scored stay as they are.</div>${crForm(crOf(G), 'g')}${crErsTable()}</div>`;
+};
+const _cr_startgame = A.startgame;
+A.startgame = function () {
+  const r = _cr_startgame.apply(this, arguments);
+  if (G && !(G.results || []).length) { G.cr = JSON.parse(JSON.stringify(SETUP.cr || {})); crApply(G); }
+  return r;
+};
+
+// ---------- sporting rules ----------
+function crBaseRules(G0) {
+  return G0.timeline ? rulesFor(dkRulesYear(G0)) : { year: G0.year, points: POINTS, bestN: 0, fl: null, sprintPts: SPRINT_POINTS, twoCompound: true, sc: true, vsc: true, quali: 'knockout', capOn: true, constructors: true, wearMul: 1 };
+}
+function crApply(G0) {
+  if (!G0) return;
+  if (!crAny(G0)) { if (G0.crOn) { G0.rules = G0.timeline ? rulesFor(dkRulesYear(G0)) : undefined; G0.crOn = false; } return; }
+  const r = crOf(G0), b = crBaseRules(G0);
+  if (r.pts === 'custom') { const p = String(r.ptsC || '').split(/[^0-9.]+/).map(Number).filter(x => x > 0); if (p.length) b.points = p; }
+  else if (r.pts) { const s = CR_PTS_SETS.find(x => x[0] === r.pts); if (s) b.points = s[2].slice(); }
+  if (r.quali) b.quali = r.quali === 'hour' ? 'single' : 'knockout';
+  if (r.sc) { b.sc = r.sc !== 'none'; b.vsc = r.sc === 'all'; }
+  if (r.tyre) b.twoCompound = r.tyre === 'on';
+  if (r.refuel) b.refuel = r.refuel === 'allow';
+  if (r.fl) b.fl = null; // credited by crBonus below
+  b.polePts = 0;
+  G0.rules = b; G0.crOn = true;
+}
+ersOn = (function (prev) { return function (G0) { const v = crOf(G0).ers; return v ? v !== 'off' : prev.apply(this, arguments); }; })(ersOn);
+drsOn = (function (prev) { return function (G0) { const v = crOf(G0).drs; return v ? v === 'on' : prev.apply(this, arguments); }; })(drsOn);
+
+const _cr_startWeekend = startWeekend;
+startWeekend = function () {
+  if (G) { crApply(G); crSeason(G); }
+  CR_LIM = 0;
+  const r = _cr_startWeekend.apply(this, arguments);
+  if (WK) { WK.crLim = CR_LIM || 0; crPlanWeekend(G, WK); }
+  return r;
+};
+const _cr_applyRaceResult = applyRaceResult;
+applyRaceResult = function (G0, race, wk) {
+  crApply(G0);
+  const out = _cr_applyRaceResult.apply(this, arguments);
+  try { crBonus(G0, race, wk); } catch (e) { console.error('crBonus', e); }
+  try { crErsDev(G0); } catch (e) { console.error('crErs', e); }
+  return out;
+};
+// pole point (quali pole before grid penalties) and fastest-lap point (final holder), once after the race
+function crBonus(G0, race, wk) {
+  const r = crOf(G0); if (race.sprint || (r.pole !== 'on' && r.fl !== 'on')) return;
+  const s = G0.results[G0.results.length - 1]; if (!s) return;
+  const give = (d, what) => {
+    if (!d) return; const row = s.rows.find(x => x.id === d.id); if (!row) return;
+    row.pts += 1; row[what] = 1; d.pts += 1; if (d.res && d.res.length) d.res[d.res.length - 1] += 1;
+    if (G0.teams[row.team]) G0.teams[row.team].pts += 1;
+  };
+  if (r.pole === 'on') { const q = wk.Q && wk.Q.top && wk.Q.top[0]; give(q ? q.e.d : (wk.grid[0] && wk.grid[0].d), 'pole'); }
+  if (r.fl === 'on' && race.fastest && race.fastest.c) give(race.fastest.c.d, 'fl');
+  if (G0.rules && G0.rules.bestN && typeof recomputePoints === 'function') recomputePoints(G0);
+}
+
+// ---------- tyre rule: a wet track (over 0.5 mm of water) lifts the two-compound rule for the whole field ----------
+hxChain('onStep', race => {
+  if (race.crWet || race.sprint || crOf(race.G).tyre !== 'on' || !(race.rules && race.rules.twoCompound)) return;
+  if (race.wet * 9 > 0.5) { race.crWet = true; race.rules = Object.assign({}, race.rules, { twoCompound: false }); race.msg('🌧️ Track wetness over 0.5 mm — the two-compound rule no longer applies to anyone', true); }
+});
+
+// ---------- entries ----------
+let CR_LIM = 0;
+const CR_NEAR = y => [1, -1, 2, -2, 3, -3, 4, -4, 5, -5].map(k => y + k);
+function crHistDriver(G0, id) { // a driver from a neighbouring season, for reserve / extra seats
+  for (const y of CR_NEAR(G0.year)) {
+    const H = HIST.years[y]; if (!H) continue;
+    const row = H.drivers.find(x => HIST.drivers[x[0]][0] === id) || (H.free || []).find(x => HIST.drivers[x[0]][0] === id); if (!row) continue;
+    const D = HIST.drivers[row[0]], team = H.drivers.includes(row), q = team ? row.slice(3) : row.slice(1);
+    return { id: D[0], name: D[1], code: D[2], num: 0, nat: D[3], age: G0.year - D[4], pace: q[0] - 1, craft: q[1], cons: q[2], wet: q[3], tyre: q[4], salary: 0, until: G0.year, pot: 0, team: null, pts: 0, res: [], wins: 0, pods: 0, poles: 0, careerWins: 0, titles: 0, next: null, crGen: true };
+  }
+  return null;
+}
+// drivers without a seat this season, best first (adds rookies / veterans from neighbouring seasons if the pool is thin)
+function crPool(G0, used) {
+  const L = () => Object.values(G0.drivers).filter(d => !d.team && !d.retired && !used.has(d.id) && !d.crSeat);
+  if (G0.timeline && L().length < Object.keys(G0.teams).length + 6) {
+    for (const y of CR_NEAR(G0.year)) {
+      const H = HIST.years[y]; if (!H) continue;
+      H.drivers.concat(H.free || []).forEach(row => { const id = HIST.drivers[row[0]][0]; if (G0.drivers[id]) return; const D = HIST.drivers[row[0]]; if (G0.year - D[4] < 17 || G0.year - D[4] > 45) return; const d = crHistDriver(G0, id); if (d) G0.drivers[id] = d; });
+      if (L().length >= Object.keys(G0.teams).length + 6) break;
+    }
+  }
+  return L().sort((a, b) => (b.pace + b.craft) - (a.pace + a.craft));
+}
+function crNum(G0, d) {
+  if (d.num) return; const taken = new Set(Object.values(G0.drivers).map(x => x.num).filter(Boolean));
+  let n = 40; while (taken.has(n)) n++; d.num = n;
+}
+const _cr_weekendEntries = weekendEntries;
+weekendEntries = function (G0) {
+  let L = _cr_weekendEntries.apply(this, arguments);
+  const r = crOf(G0); if (!r.entMax && r.entReq !== 'exact') return L;
+  const base = L.length, byT = new Map();
+  L.forEach(e => { if (!byT.has(e.t.id)) byT.set(e.t.id, []); byT.get(e.t.id).push(e); });
+  if (r.entReq === 'exact') Object.values(G0.teams).forEach(t => { if (!t.xt && !byT.has(t.id)) byT.set(t.id, []); });
+  const used = new Set(L.map(e => e.d.id)); let out = [];
+  byT.forEach((list, tid) => {
+    const t = G0.teams[tid]; if (!t) return;
+    const max = r.entMax ? +r.entMax : Math.max(1, t.cars || list.length || 2);
+    list = list.slice().sort((a, b) => (a.standin ? 1 : 0) - (b.standin ? 1 : 0)).slice(0, max);
+    if (r.entReq === 'exact' && list.length < max) {
+      const own = Object.values(G0.drivers).filter(d => d.team === tid && !used.has(d.id) && !d.retired);
+      const res = G0.crRes && G0.drivers[G0.crRes[tid]] && !used.has(G0.crRes[tid]) ? [G0.drivers[G0.crRes[tid]]] : [];
+      const cand = own.concat(res, crPool(G0, used).filter(d => d.hteam === tid), crPool(G0, used));
+      for (const d of cand) { if (list.length >= max) break; if (used.has(d.id)) continue; used.add(d.id); crNum(G0, d);
+        list.push({ d, t, setup: rnd(0.3, 0.45), tyreKnow: rnd(0.15, 0.4), qualiPrep: rnd(0.15, 0.4), crExtra: true }); }
+    }
+    out = out.concat(list);
+  });
+  if (out.length > base) CR_LIM = Math.max(base, 26);
+  return out;
+};
+// cars beyond the grid limit do not qualify (the slowest in qualifying)
+function crCut() {
+  if (!WK || !WK.crLim) return;
+  ['grid', 'sgrid'].forEach(k => {
+    const g = WK[k]; if (!g || g.length <= WK.crLim) return;
+    const cut = g.slice(WK.crLim); WK[k] = g.slice(0, WK.crLim);
+    if (k === 'grid') { WK.crDnq = cut.map(e => e.d.id); news(G, `🚫 DNQ at ${WK.track.short}: ${cut.map(e => e.d.name).join(', ')} (${WK.crLim}-car grid)`); }
+  });
+}
+const _cr_togrid = A.togrid; A.togrid = function () { const r = _cr_togrid.apply(this, arguments); crCut(); return r; };
+const _cr_startrace = A.startrace; A.startrace = function () { crCut(); return _cr_startrace.apply(this, arguments); };
+const _cr_deskGrid = deskGrid;
+deskGrid = function (sprint) {
+  let html = _cr_deskGrid.apply(this, arguments);
+  if (!sprint && WK.crDnq && WK.crDnq.length) html = html.replace(/(<div class="dk-mut dkg-note">)/, `<div class="dk-mut dkg-note bad">🚫 Did not qualify (${WK.crLim}-car grid): ${WK.crDnq.map(id => esc(G.drivers[id] ? G.drivers[id].name : id)).join(', ')}</div>$1`);
+  return html;
+};
+// DNS: with every seat filled, a car occasionally fails to take the start
+hxChain('raceInit', race => {
+  if (race.sprint || crOf(race.G).entReq !== 'exact') return;
+  race.cars.forEach(c => { const rel = (c.t.rel || 80); if (Math.random() < 0.004 + Math.max(0, 90 - rel) * 0.0006) { race.retire(c, 'Did not start'); } });
+});
+
+// ---------- compulsory reserve sessions ----------
+function crSeason(G0) {
+  if (G0.crY === G0.year + ':' + (crOf(G0).reserve || 0) + ':' + G0.cal.length) return;
+  G0.crY = G0.year + ':' + (crOf(G0).reserve || 0) + ':' + G0.cal.length;
+  const n = +(crOf(G0).reserve || 0);
+  if (!n) { G0.crPlan = null; return; }
+  // reserve driver for each team: one per team, nobody racing
+  const keep = G0.crRes && G0.crRes._y === G0.year ? G0.crRes : { _y: G0.year };
+  const taken = new Set(Object.values(G0.drivers).filter(d => d.team).map(d => d.id).concat(Object.values(keep)));
+  Object.values(G0.teams).filter(t => !t.xt).forEach(t => {
+    if (keep[t.id] && G0.drivers[keep[t.id]] && !G0.drivers[keep[t.id]].team) return;
+    const pool = crPool(G0, taken), d = pool.find(x => x.hteam === t.id) || pool[0]; if (!d) return;
+    keep[t.id] = d.id; taken.add(d.id); crNum(G0, d);
+  });
+  G0.crRes = keep;
+  // spread the sessions over the season: FP1 first, more sessions only if there are more sessions than rounds
+  const R = G0.cal.length, done = (G0.crPlan && G0.crPlan.y === G0.year && G0.crPlan.done) || {}, sched = {};
+  Object.keys(keep).filter(k => k !== '_y').forEach((tid, ti) => {
+    const left = Math.max(0, n - (done[tid] || 0)), from = Math.min(R - 1, G0.round), span = R - from, list = [];
+    for (let j = 0; j < left; j++) {
+      const lap = Math.floor(j / Math.max(1, span)), slot = j % Math.max(1, span);
+      const k = Math.min(left, span);
+      list.push([from + (Math.floor((slot + 0.5) * span / Math.max(1, k)) + ti) % span, 1 + lap]);
+    }
+    sched[tid] = list;
+  });
+  G0.crPlan = { y: G0.year, n, sched, done };
+}
+// at the start of each weekend: which team runs its reserve in which session (anything that doesn't fit moves on)
+function crPlanWeekend(G0, wk) {
+  const P = G0.crPlan; wk.crRes = {}; if (!P || wk.sprint && wk.sessions < 1) return;
+  Object.entries(P.sched).forEach(([tid, list]) => {
+    const here = list.filter(x => x[0] === wk.round); if (!here.length) return;
+    const left = P.n - (P.done[tid] || 0);
+    const fps = [...new Set(here.map(x => Math.min(x[1], wk.sessions)))].slice(0, Math.max(0, left));
+    const lost = here.length - fps.length;
+    P.sched[tid] = list.filter(x => x[0] !== wk.round);
+    if (lost > 0 && wk.round + 1 < G0.cal.length) for (let i = 0; i < lost; i++) P.sched[tid].push([wk.round + 1, 1 + i]);
+    if (!fps.length && left > 0 && wk.round + 1 >= G0.cal.length) fps.push(1);
+    if (fps.length) wk.crRes[tid] = fps;
+  });
+  // last weekend of the season: anyone still short runs the reserve in every session needed
+  if (wk.round === G0.cal.length - 1) Object.keys(P.sched).forEach(tid => { const left = P.n - (P.done[tid] || 0); if (left > 0) wk.crRes[tid] = [...Array(Math.min(left, wk.sessions))].map((_, i) => i + 1); });
+}
+const _cr_runPractice = runPractice;
+runPractice = function (G0, wk, session) {
+  const P = G0.crPlan, swaps = [];
+  if (P && wk.crRes && G0.crRes) Object.entries(wk.crRes).forEach(([tid, fps]) => {
+    if (!fps.includes(session)) return;
+    const res = G0.drivers[G0.crRes[tid]]; if (!res || wk.entries.some(e => e.d.id === res.id)) return;
+    const mine = wk.entries.filter(e => e.t.id === tid); if (!mine.length) return;
+    const e = mine[(P.done[tid] || 0) % mine.length];
+    swaps.push({ e, r: { d: res, t: e.t, setup: e.setup * 0.85, tyreKnow: e.tyreKnow, qualiPrep: e.qualiPrep, crReserve: e.d.id } });
+  });
+  if (!swaps.length) return _cr_runPractice.apply(this, arguments);
+  const orig = wk.entries; wk.entries = orig.map(e => { const s = swaps.find(x => x.e === e); return s ? s.r : e; });
+  let rows; try { rows = _cr_runPractice.apply(this, arguments); } finally { wk.entries = orig; }
+  swaps.forEach(({ e, r }) => {
+    P.done[e.t.id] = (P.done[e.t.id] || 0) + 1;
+    (wk.crLog = wk.crLog || []).push({ session, tid: e.t.id, res: r.d.id, out: e.d.id });
+  });
+  news(G0, `🧢 FP${session} at ${wk.track.short}: ${swaps.map(({ e, r }) => `${r.d.name} in for ${e.d.name} (${e.t.name}, ${P.done[e.t.id]}/${P.n})`).join(' · ')}`);
+  return rows;
+};
+
+// ---------- open ERS development ----------
+function crErsU(G0, tid) {
+  G0.crErs = G0.crErs || {};
+  if (!G0.crErs[tid]) G0.crErs[tid] = Object.assign({}, CR_ERS_SPEC);
+  return G0.crErs[tid];
+}
+XPH.ersUnit = (race, c) => {
+  if (crOf(race.G).ers !== 'open') return null;
+  const u = crErsU(race.G, c.t.id);
+  return { drain: CR_ERS_SPEC.cap / u.cap, gain: CR_ERS_SPEC.cap / u.cap, dmul: u.mul / CR_ERS_SPEC.mul, pmul: u.mul / CR_ERS_SPEC.mul, rel: Math.max(0, (100 - u.rel) / (100 - CR_ERS_SPEC.rel)) };
+};
+const CR_ERS_K = { cap: { name: 'Battery capacity', unit: ' MJ', per: 0.25, dp: 2 }, mul: { name: 'Acceleration multiplier', unit: 'x', per: 0.06, dp: 2 }, rel: { name: 'ERS reliability', unit: '', per: 2, dp: 1 } };
+function crErsDev(G0) {
+  if (crOf(G0).ers !== 'open') return;
+  Object.values(G0.teams).forEach(t => {
+    const u = crErsU(G0, t.id);
+    if (t.id === G0.player) return;
+    const m = (t.dev || 1) * (t.money > 0 ? 1 : 0.5) * (t.works ? 1.15 : 0.9);
+    u.cap = Math.min(CR_ERS_LIM.cap, u.cap + rnd(0, 0.09) * m * (CR_ERS_LIM.cap - u.cap) / 4);
+    u.mul = Math.min(CR_ERS_LIM.mul, u.mul + rnd(0, 0.04) * m * (CR_ERS_LIM.mul - u.mul) / 0.9);
+    u.rel = Math.min(CR_ERS_LIM.rel, u.rel + rnd(-0.4, 1.2) * m * (CR_ERS_LIM.rel - u.rel) / 15);
+  });
+  const P = G0.crErsProj; if (!P) return;
+  if (--P.left > 0) return;
+  G0.crErsProj = null;
+  const me = G0.teams[G0.player]; if (!me) return;
+  const sz = RD_SIZES[P.size], K = CR_ERS_K[P.k], u = crErsU(G0, me.id);
+  const g = sz.fail && Math.random() < sz.fail ? 0 : rnd(sz.min, sz.max) * K.per, before = u[P.k];
+  u[P.k] = clamp(u[P.k] + g, P.k === 'rel' ? 40 : P.k === 'cap' ? 1 : 1, CR_ERS_LIM[P.k]);
+  news(G0, `🔋 ERS ${K.name.toLowerCase()} ${sz.name.toLowerCase()} project delivered: ${before.toFixed(K.dp)} → ${u[P.k].toFixed(K.dp)}${K.unit}`);
+}
+function crErsTable() {
+  if (!G || crOf(G).ers !== 'open') return '';
+  const rows = Object.values(G.teams).filter(t => !t.xt).map(t => ({ t, u: crErsU(G, t.id) })).sort((a, b) => (b.u.cap / 8 + b.u.mul / 2.5 + b.u.rel / 100) - (a.u.cap / 8 + a.u.mul / 2.5 + a.u.rel / 100));
+  return `<div class="cr-ers"><div class="small" style="margin:10px 0 4px"><b>🔋 ERS units</b> <span class="mut">· caps 8.0 MJ · 2.5x · 100</span></div><table class="small"><tr><th></th><th>Team</th><th>Capacity</th><th>Multiplier</th><th>Reliability</th></tr>${rows.map(({ t, u }, i) => `<tr class="${t.id === G.player ? 'me' : ''}"><td>${i + 1}</td><td>${tbar(t.id)}${esc(t.name)}</td><td>${u.cap.toFixed(2)} MJ</td><td>${u.mul.toFixed(2)}x</td><td>${u.rel.toFixed(1)}</td></tr>`).join('')}</table></div>`;
+}
+// the player's design office gets an ERS card when open ERS development is allowed
+function crErsCard() {
+  if (!G || G.spectator || crOf(G).ers !== 'open' || !G.teams[G.player]) return '';
+  const me = G.teams[G.player], u = crErsU(G, me.id), P = G.crErsProj, capLeft = capFor(G) - me.spent;
+  const btns = k => Object.entries(RD_SIZES).map(([sk, s]) => `<button class="sm" data-a="crers" data-k="${k}" data-size="${sk}" ${P || capLeft < s.cost || me.money < s.cost || G.round >= G.cal.length || u[k] >= CR_ERS_LIM[k] ? 'disabled' : ''}>${s.name} ${fmtM(s.cost)} · ${s.races}r</button>`).join('');
+  return `<div class="card" style="grid-column:1/-1"><div class="row"><h3 class="sp" style="margin:0">🔋 ERS development</h3><span class="chip">One ERS project at a time</span></div>
+    <div class="small mut" style="margin:4px 0 8px">Open ERS: build your own unit within the legal limits. A bigger battery lasts longer in overtake mode, a higher multiplier gives more speed and passing power, reliability lowers the failure risk when deploying.</div>
+    ${P ? `<div class="row news"><b class="sp">${RD_SIZES[P.size].name} ${CR_ERS_K[P.k].name}</b><span class="mut">${P.left} race${P.left > 1 ? 's' : ''} to go</span></div>` : ''}
+    <div class="grid g3">${Object.entries(CR_ERS_K).map(([k, K]) => `<div class="card" style="background:var(--panel2);padding:10px"><div class="row"><b class="sp">${K.name}</b><span class="small">${u[k].toFixed(K.dp)}${K.unit} / ${CR_ERS_LIM[k].toFixed(k === 'rel' ? 0 : 1)}${K.unit}</span></div><div class="row" style="margin-top:6px">${btns(k)}</div></div>`).join('')}</div></div>`;
+}
+A.crers = function (el) {
+  const s = RD_SIZES[el.dataset.size], me = G.teams[G.player];
+  if (G.crErsProj || me.spent + s.cost > capFor(G) || me.money < s.cost) return toast('Not possible right now');
+  me.money -= s.cost; me.spent += s.cost; G.crErsProj = { k: el.dataset.k, size: el.dataset.size, left: s.races };
+  toast(`${s.name} ERS ${CR_ERS_K[el.dataset.k].name.toLowerCase()} project started`); autosave(); render();
+};
+if (typeof hqCar === 'function') { const _cr_hqCar = hqCar; hqCar = function () { const h = _cr_hqCar.apply(this, arguments), c = crErsCard(); return c ? h.replace(/<\/div>\s*$/, c + '</div>') : h; }; }
+// ===================== CUSTOM REGULATIONS · SECTION B: TECHNICAL RULES =====================
+const CRB_CAR = { slow: { corner: 0.95, accel: 0.93, brake: 0.9, drag: 1.04 }, std: { corner: 1, accel: 1, brake: 1, drag: 1 }, fast: { corner: 1.05, accel: 1.07, brake: 1.1, drag: 0.96 } };
+const CRB_REL = { bullet: 0.0006, high: 0.0010, good: 0.0020, meddle: 0.0030, bad: 0.0045 };
+const CRB_HAND = { stab: 1, drv: 1.5, prec: 0.5 };
+const CRB_TYRE = { bal: 1, aggr: 1.2, endu: 0.8 };
+const CRB_CONCEPTS = { highRake: 'High Rake', lowRake: 'Low Rake', outwash: 'Extreme Outwash', sizeZero: 'Size Zero', conservative: 'Conservative', brakeDuct: 'Aggressive Brake Duct' };
+// era → concept rating shift (car-rating points; scaled by how much the circuit rewards downforce or straight-line speed)
+const CRB_ERA = { bal: {}, hdf: { highRake: 1.2, outwash: 1.0, lowRake: -0.8 }, ldrag: { lowRake: 1.2, sizeZero: 1.0, highRake: -0.8, outwash: -0.8 }, cons: { conservative: 1.0, brakeDuct: -0.8 } };
+const CRB_AIDS = { as: 'Active Suspension', tc: 'Traction Control', abs: 'ABS', aa: 'Active Aero', tpms: 'Advanced TPMS' };
+const CRB_BAN = { legacy: ['as', 'tc', 'abs'], total: ['as', 'tc', 'abs', 'aa', 'tpms'], modern: [], asus: ['as'], aero: ['aa'], tc: ['tc'], abs: ['abs'], tpms: ['tpms'], elec: ['tc', 'abs', 'tpms'], split: ['as', 'aa'] };
+const CRB_WMIN = { '620': 620, '640': 640, '660': 660 };
+
+CR_DEF.push(
+  { sec: 'B', k: 'car', name: 'Car profile', opts: [['slow', 'Slower Cars', 'Lower corner speed 0.95x, weaker base acceleration 0.93x and braking 0.9x, and more drag 1.04x. Lap-time effects vary by circuit.'], ['std', 'Standard Cars', 'All values set at 1x.'], ['fast', 'Faster Cars', 'Higher corner speed 1.05x, stronger base acceleration 1.07x and braking 1.1x, and less drag 0.96x. Lap-time effects vary by circuit.']] },
+  { sec: 'B', k: 'rel', name: 'Reliability profile', opts: [['bullet', 'Bulletproof Machinery', 'Mechanical DNFs are almost unheard of with a 0.06% per-lap failure chance.'], ['high', 'High Reliability', 'Baseline 0.10% per-lap mechanical failure chance remains in force.'], ['good', 'Good Reliability', 'Teams face a 0.20% per-lap mechanical failure chance.'], ['meddle', 'Meddling Reliability', 'Mechanical trouble creeps up to a 0.30% per-lap failure chance.'], ['bad', 'Bad Reliability', 'Reliability nosedives to a 0.45% per-lap mechanical failure chance.']] },
+  { sec: 'B', k: 'tank', name: 'Fuel tank capacity', desc: 'Maximum N kg on board. Active only when race refuelling is allowed.', need: r => r.refuel === 'allow', needTxt: '⚠️ Inactive until Race refuelling is set to Refuelling Allowed.', opts: [['60', '60 kg Tank', 'Maximum 60 kg on board. Active only when race refuelling is allowed.'], ['80', '80 kg Tank', 'Maximum 80 kg on board. Active only when race refuelling is allowed.'], ['100', '100 kg Tank', 'Maximum 100 kg on board. Active only when race refuelling is allowed.']] },
+  { sec: 'B', k: 'era', name: 'Technical regulation era', opts: [['bal', 'Balanced Era', 'Neutral technical rules leave concept strengths largely untouched. Affected concepts: none — neutral environment.'], ['hdf', 'High Downforce Era', 'High-downforce concepts gain extra value while slippery, conservative ideas lose some edge. Affected concepts: High Rake, Extreme Outwash, Low Rake.'], ['ldrag', 'Low-Drag Era', 'Low-drag concepts gain extra value while higher-downforce solutions become less rewarding. Affected concepts: Low Rake, Size Zero, High Rake, Extreme Outwash.'], ['cons', 'Conservative Packaging Era', 'Stable, robust packaging concepts gain some value while aggressive brake-duct ideas lose some edge. Affected concepts: Conservative, Aggressive Brake Duct.']] },
+  { sec: 'B', k: 'hand', name: 'Handling rules', opts: [['stab', 'Stability-Assisted Era', 'Cornering and braking skill translate to the usual 0.05 s per point. Driver skill effect 1.00x · cornering gain/point 0.150 km/h · braking gain/point 0.120 m/s².'], ['drv', 'Driver Dominant Era', 'Driver technique shines with a 50% larger cornering/braking impact. Driver skill effect 1.50x · cornering gain/point 0.200 km/h · braking gain/point 0.160 m/s².'], ['prec', 'Precision Assisted Era', 'Advanced stability tools halve the per-point lap-time gain to 0.025 s. Driver skill effect 0.50x · cornering gain/point 0.120 km/h · braking gain/point 0.080 m/s².']] },
+  { sec: 'B', k: 'weight', name: 'Minimum chassis weight', opts: [['620', '620 kg', 'Teams may develop chassis mass down to 620.0 kg, but no lower.'], ['640', '640 kg', 'The baseline 640.0 kg minimum chassis weight remains in force.'], ['660', '660 kg', 'Cars must weigh at least 660.0 kg, forcing heavier chassis into the next season.']] },
+  { sec: 'B', k: 'aids', name: 'Driver aid rules', opts: [['legacy', 'Legacy Electronics Ban', 'Traditional bans keep suspension trickery and launch aids illegal. Banned: Active Suspension, Traction Control, ABS.'], ['total', 'Total Driver Aid Prohibition', 'All electronic driver assists are outlawed across the grid. Banned: Active Suspension, Traction Control, ABS, Active Aero, Advanced TPMS.'], ['modern', 'Modern Relaxation', 'Electronics arms race allowed; no driver aids are banned.'], ['asus', 'Active Suspension Clampdown', 'Active suspension remains outlawed while other aids slipped through. Banned: Active Suspension.'], ['aero', 'Active Aero Restriction', 'Movable aero surfaces are deemed illegal driver assists. Banned: Active Aero.'], ['tc', 'Traction Control Crackdown', 'Electronics that tame wheelspin are once again outlawed. Banned: Traction Control.'], ['abs', 'ABS Clampdown', 'Brake modulation systems are prohibited to keep braking skill central. Banned: ABS.'], ['tpms', 'Thermal Management Limits', 'Advanced TPMS packages are outlawed to spice up tyre wear. Banned: Advanced TPMS.'], ['elec', 'Electronics Clampdown', 'Launch and braking aids are removed alongside tyre telemetry. Banned: Traction Control, ABS, Advanced TPMS.'], ['split', 'Aero & Suspension Split', 'Movable aero and platform tricks are both outlawed this era. Banned: Active Suspension, Active Aero.']] },
+  { sec: 'B', k: 'tyreP', name: 'Tyre profile', opts: [['bal', 'Balanced Compounds', 'Base compound wear stays unchanged across the tyre range. Base tyre wear +0% · expected effect: balanced baseline.'], ['aggr', 'Aggressive Compounds', 'Base compound wear rises 20% across the tyre range. Base tyre wear +20% · expected effect: shorter tyre life.'], ['endu', 'Endurance Focus', 'Base compound wear falls 20% across the tyre range. Base tyre wear −20% · expected effect: longer tyre life.']] },
+);
+
+// which driver aids are legal (null = regulation not set: aids are not modelled, as before)
+function crbAids(G0) { const v = crOf(G0).aids; if (!v) return null; const ban = CRB_BAN[v] || []; return Object.fromEntries(Object.keys(CRB_AIDS).map(k => [k, !ban.includes(k)])); }
+
+// ---------- rules: tyre wear ----------
+crApply = (function (prev) { return function (G0) {
+  prev.apply(this, arguments);
+  if (!G0 || !G0.rules || !crAny(G0)) return;
+  const r = crOf(G0), a = crbAids(G0);
+  let m = r.tyreP ? CRB_TYRE[r.tyreP] : 1;
+  if (a && a.tpms) m *= 0.92;
+  G0.rules.wearMul = (G0.rules.wearMul || 1) * m;
+}; })(crApply);
+XR_TANK = race => { const r = crOf(race.G); return r.refuel === 'allow' && r.tank ? +r.tank : Infinity; };
+
+// ---------- lap time: car profile, handling, driver aids, concepts, chassis weight ----------
+function crbTrackMix(track) { const s = (track.df || 0.5) + (track.pw || 0.5); return { df: (track.df || 0.5) / s, pw: (track.pw || 0.5) / s }; }
+const _crb_lapTimeFor = lapTimeFor;
+lapTimeFor = function (G0, c, track, o) {
+  let lt = _crb_lapTimeFor.apply(this, arguments);
+  const r = crOf(G0); if (!crAny(G0) || !c || !c.d || !c.t) return lt;
+  const mx = crbTrackMix(track), base = track.base;
+  if (r.car && r.car !== 'std') { const P = CRB_CAR[r.car];
+    lt *= 1 - (0.30 * mx.df * (P.corner - 1) + 0.10 * (P.accel - 1) + 0.05 * (P.brake - 1) - 0.20 * mx.pw * (P.drag - 1)); }
+  const a = crbAids(G0);
+  let k = r.hand ? CRB_HAND[r.hand] : 1;
+  if (a) k *= (a.tc ? 0.9 : 1) * (a.abs ? 0.9 : 1); // traction control and ABS take some of the driver's skill out of it
+  if (k !== 1) lt += (k - 1) * (85 - c.d.pace) * 0.0006 * base;
+  if (a) lt *= 1 - ((a.as ? 0.0035 : 0) + (a.aa ? 0.003 * (0.5 + mx.pw) : 0) + (a.tc ? 0.001 : 0) + (a.abs ? 0.001 : 0));
+  if (r.era && r.era !== 'bal') { const con = crbConcept(G0, c.t.id), v = (CRB_ERA[r.era] || {})[con] || 0;
+    if (v) lt -= v * (r.era === 'hdf' ? 0.5 + mx.df : r.era === 'ldrag' ? 0.5 + mx.pw : 1) * 0.0011 * base; }
+  if (r.weight) lt += (crbWeight(G0, c.t.id) - 640) * 0.03 * base / 90;
+  return lt;
+};
+// traction control and ABS make spins and lock-ups less likely
+{ const prev = XPH.crashMul; XPH.crashMul = function (race, c) { const m = prev ? prev.apply(this, arguments) || 1 : 1; const a = crbAids(race.G); return a ? m * (a.tc ? 0.8 : 1) * (a.abs ? 0.9 : 1) : m; }; }
+// reliability profile: the field's average per-lap mechanical failure chance is set; better teams still fail less
+{ const prev = XPH.relMul; XPH.relMul = function (race, c) {
+  const m = prev ? prev.apply(this, arguments) || 1 : 1, p = CRB_REL[crOf(race.G).rel]; if (!p) return m;
+  if (race.crRelAvg == null) { const f = race.cars.map(x => Math.pow(Math.max(1, 100 - teamRel(race.G, x.t)) / 15, 1.6)); race.crRelAvg = f.reduce((s, x) => s + x, 0) / Math.max(1, f.length); }
+  return m * p / (simC('mech') * race.crRelAvg);
+}; }
+
+// ---------- car concepts ----------
+function crbConcepts(G0) {
+  if (!G0.crCon || G0.crCon.y !== G0.year) {
+    const prev = (G0.crCon && G0.crCon.map) || {}, keys = Object.keys(CRB_CONCEPTS), map = {};
+    Object.values(G0.teams).forEach(t => { map[t.id] = prev[t.id] && Math.random() < 0.55 ? prev[t.id] : pick(keys); });
+    G0.crCon = { y: G0.year, map };
+  }
+  return G0.crCon.map;
+}
+function crbConcept(G0, tid) { const m = crbConcepts(G0); if (!m[tid]) m[tid] = pick(Object.keys(CRB_CONCEPTS)); return m[tid]; }
+A.crcon = function (el) { if (!G || G.round > 0 || !G.teams[G.player]) return; crbConcepts(G)[G.player] = el.value; autosave(); render(); };
+
+// ---------- chassis weight ----------
+function crbWmin(G0) { return CRB_WMIN[crOf(G0).weight] || 640; }
+function crbWeights(G0) {
+  const min = crbWmin(G0);
+  if (!G0.crWt || G0.crWt.y !== G0.year) { // a new car each season: starts a few kilos over the limit
+    const prev = (G0.crWt && G0.crWt.w) || {}, w = {};
+    Object.values(G0.teams).forEach(t => { w[t.id] = Math.max(min, (prev[t.id] || min) + rnd(3, 9) - (t.id === G0.player ? 0 : rnd(0, 2) * (t.dev || 1))); });
+    G0.crWt = { y: G0.year, w };
+  }
+  Object.keys(G0.crWt.w).forEach(k => { if (G0.crWt.w[k] < min) G0.crWt.w[k] = min; });
+  return G0.crWt.w;
+}
+function crbWeight(G0, tid) { const w = crbWeights(G0); if (w[tid] == null) w[tid] = crbWmin(G0) + rnd(3, 10); return w[tid]; }
+const CRB_WSIZE = { minor: [0.8, 2.0, 0], major: [2.0, 5.0, 0.1], radical: [-2.0, 8.0, 0] };
+function crbDev(G0) {
+  const r = crOf(G0); if (!r.weight) return;
+  const min = crbWmin(G0), w = crbWeights(G0);
+  Object.values(G0.teams).forEach(t => { if (t.id === G0.player) return; const m = (t.dev || 1) * (t.money > 0 ? 1 : 0.5); w[t.id] = Math.max(min, crbWeight(G0, t.id) - rnd(0, 0.55) * m); });
+  const P = G0.crWtProj; if (!P || --P.left > 0) return;
+  G0.crWtProj = null; const me = G0.teams[G0.player]; if (!me) return;
+  const [lo, hi, fail] = CRB_WSIZE[P.size], g = fail && Math.random() < fail ? 0 : rnd(lo, hi), before = crbWeight(G0, me.id);
+  w[me.id] = Math.max(min, before - g);
+  news(G0, `⚖️ Weight-saving ${RD_SIZES[P.size].name.toLowerCase()} project delivered: ${before.toFixed(1)} → ${w[me.id].toFixed(1)} kg${w[me.id] <= min ? ' (at the limit)' : ''}`);
+}
+A.crwt = function (el) {
+  const s = RD_SIZES[el.dataset.size], me = G.teams[G.player];
+  if (G.crWtProj || me.spent + s.cost > capFor(G) || me.money < s.cost) return toast('Not possible right now');
+  me.money -= s.cost; me.spent += s.cost; G.crWtProj = { size: el.dataset.size, left: s.races };
+  toast(`${s.name} weight-saving project started`); autosave(); render();
+};
+
+const _crb_startWeekend = startWeekend;
+startWeekend = function () { if (G && crAny(G)) { if (crOf(G).era) crbConcepts(G); if (crOf(G).weight) crbWeights(G); } return _crb_startWeekend.apply(this, arguments); };
+const _crb_applyRaceResult = applyRaceResult;
+applyRaceResult = function (G0) { const out = _crb_applyRaceResult.apply(this, arguments); try { crbDev(G0); } catch (e) { console.error('crbDev', e); } return out; };
+
+// ---------- HQ: technical overview table / manager's car page ----------
+function crbTechTable() {
+  if (!G) return '';
+  const r = crOf(G), con = r.era, wt = r.weight; if (!con && !wt) return '';
+  const rows = Object.values(G.teams).filter(t => !t.xt);
+  return `<div class="cr-ers"><div class="small" style="margin:10px 0 4px"><b>🔧 Technical picture</b>${wt ? ` <span class="mut">· minimum weight ${crbWmin(G)} kg</span>` : ''}${con && con !== 'bal' ? ` <span class="mut">· ${esc(CR_DEF.find(d => d.k === 'era').opts.find(o => o[0] === con)[1])}</span>` : ''}</div>
+    <table class="small"><tr><th>Team</th>${con ? '<th>Concept</th><th>Era effect</th>' : ''}${wt ? '<th>Chassis weight</th>' : ''}</tr>${rows.map(t => { const c = con ? crbConcept(G, t.id) : null, v = c ? (CRB_ERA[con] || {})[c] || 0 : 0;
+      return `<tr class="${t.id === G.player ? 'me' : ''}"><td>${tbar(t.id)}${esc(t.name)}</td>${con ? `<td>${CRB_CONCEPTS[c]}</td><td class="${v > 0 ? 'good' : v < 0 ? 'bad' : 'mut'}">${v > 0 ? '▲ gains' : v < 0 ? '▼ loses' : '—'}</td>` : ''}${wt ? `<td>${crbWeight(G, t.id).toFixed(1)} kg</td>` : ''}</tr>`; }).join('')}</table></div>`;
+}
+const _crb_hqMenu = hqMenu;
+hqMenu = function () { const h = _crb_hqMenu.apply(this, arguments), t = crbTechTable(); return t ? h.replace(/<\/div>\s*$/, t + '</div>') : h; };
+function crbCarCard() {
+  if (!G || G.spectator || !G.teams[G.player]) return '';
+  const r = crOf(G), me = G.teams[G.player]; if (!r.era && !r.weight) return '';
+  const capLeft = capFor(G) - me.spent, P = G.crWtProj;
+  const con = r.era ? `<div class="card" style="background:var(--panel2);padding:10px"><div class="row"><b class="sp">Car concept</b>${r.era !== 'bal' ? `<span class="small mut">${esc(CR_DEF.find(d => d.k === 'era').opts.find(o => o[0] === r.era)[1])}</span>` : ''}</div>
+      <select data-a="crcon" ${G.round > 0 ? 'disabled' : ''} style="width:100%;margin-top:6px">${Object.entries(CRB_CONCEPTS).map(([k, n]) => { const v = (CRB_ERA[r.era] || {})[k] || 0; return `<option value="${k}" ${crbConcept(G, me.id) === k ? 'selected' : ''}>${n}${v > 0 ? ' ▲' : v < 0 ? ' ▼' : ''}</option>`; }).join('')}</select>
+      <div class="small mut" style="margin-top:6px">${G.round > 0 ? 'The concept is locked for this season — choose again before round 1 next year.' : 'Choose before round 1: the concept is locked once the season starts. ▲ gains / ▼ loses under the current era.'}</div></div>` : '';
+  const wt = r.weight ? `<div class="card" style="background:var(--panel2);padding:10px"><div class="row"><b class="sp">Chassis weight</b><span class="small">${crbWeight(G, me.id).toFixed(1)} kg · limit ${crbWmin(G)} kg</span></div>
+      ${P ? `<div class="small" style="margin-top:6px">${RD_SIZES[P.size].name} weight-saving project · ${P.left} race${P.left > 1 ? 's' : ''} to go</div>` : `<div class="row" style="margin-top:6px">${Object.entries(RD_SIZES).map(([sk, s]) => `<button class="sm" data-a="crwt" data-size="${sk}" ${capLeft < s.cost || me.money < s.cost || G.round >= G.cal.length || crbWeight(G, me.id) <= crbWmin(G) ? 'disabled' : ''}>${s.name} ${fmtM(s.cost)} · ${s.races}r</button>`).join('')}</div>`}
+      <div class="small mut" style="margin-top:6px">Every kilo over the limit costs about 0.03 s a lap. Each new season's car starts a few kilos heavier.</div></div>` : '';
+  return `<div class="card" style="grid-column:1/-1"><h3>🔧 Technical regulations</h3><div class="grid g2">${con}${wt}</div></div>`;
+}
+if (typeof hqCar === 'function') { const _crb_hqCar = hqCar; hqCar = function () { const h = _crb_hqCar.apply(this, arguments), c = crbCarCard(); return c ? h.replace(/<\/div>\s*$/, c + '</div>') : h; }; }
+document.addEventListener('change', ev => { const el = ev.target; if (el && el.dataset && el.dataset.a === 'crcon') A.crcon(el); }, true);
+// ===================== CUSTOM REGULATIONS · SECTION C: COMMERCIAL RULES =====================
+const CRC_PRIZE = {
+  bal: [250, 200, 165, 135, 115, 100, 85, 75, 65, 55, 45, 40, 30, 30],
+  top: [400, 260, 180, 135, 130, 95, 80, 70, 60, 50, 45, 35, 10, 10],
+  trophy: [300, 200, 150, 100, 100, 100, 75, 75, 75, 58, 58, 58, 30, 30],
+  even: [130, 128, 126, 124, 122, 121, 120, 119, 118, 116, 114, 112, 110, 100],
+};
+const CRC_TEST = { none: Infinity, gen: 1000, strict: 250, show: 100 };
+const CRC_COMP = { x6: 6, x8: 8, x10: 10, none: Infinity };
+const CRC_TYRES = { none: null, light: { S: 9, M: 4, H: 2, I: 4, W: 3 }, strict: { S: 7, M: 3, H: 2, I: 4, W: 3 } };
+const crcList = a => a.map((v, i) => `P${i + 1} $${v}M`).join(', ');
+CR_DEF.push(
+  { sec: 'C', k: 'prize', name: 'Prize distribution', opts: [
+    ['bal', 'Balanced Payout', `Current balanced payout curve used as the baseline. Constructor prize money: ${crcList(CRC_PRIZE.bal)}.`],
+    ['top', 'Top-Heavy Purse', `Championship leaders claim the lion's share of the prize pot. Constructor prize money: ${crcList(CRC_PRIZE.top)}.`],
+    ['trophy', 'Trophy Style', `Smaller gap between first and last, supporting the whole field. Constructor prize money: ${crcList(CRC_PRIZE.trophy)}.`],
+    ['even', 'Even Spread', `Smaller gap between first and last, supporting the whole field. Constructor prize money: ${crcList(CRC_PRIZE.even)}.`]] },
+  { sec: 'C', k: 'test', name: 'Private testing limits', opts: [['none', 'No Testing Limits', 'Teams may run unlimited private test laps, constrained only by budget.'], ['gen', 'Generous Testing Limits', 'Teams may run up to 1,000 private test laps per season.'], ['strict', 'Strict Testing Limits', 'Teams may run up to 250 private test laps per season.'], ['show', 'Only Showruns', 'Teams may run up to 100 private test laps per season.']] },
+  { sec: 'C', k: 'comp', name: 'Component limits', opts: [['x6', 'Extreme Cap', 'Hard cap of 6 engines and 6 gearboxes per season.'], ['x8', 'Moderate Cap', 'Cap of 8 engines and 8 gearboxes per season.'], ['x10', 'Generous Cap', 'Cap of 10 engines and 10 gearboxes per season.'], ['none', 'No Cap', 'No seasonal allocation cap; teams may negotiate any supply.']] },
+  { sec: 'C', k: 'wtyre', name: 'Weekend tyres', opts: [['none', 'No Tyre Allocation Rules', 'Teams may fit a fresh set whenever required. Dry sets per driver: unlimited · intermediate sets: 0 · wet sets: 0.'], ['light', 'Light Tyre Allocation', 'Each driver receives 15 chosen dry sets for the complete weekend. Dry sets per driver: 15 · intermediate sets: 4 · wet sets: 3.'], ['strict', 'Strict Tyre Allocation', 'Each driver receives only 12 chosen dry sets for the complete weekend. Dry sets per driver: 12 · intermediate sets: 4 · wet sets: 3.']] },
+);
+
+// ---------- prize money ----------
+function crcPrize(G0, i) { const L = CRC_PRIZE[crOf(G0).prize]; return L ? L[Math.min(i, L.length - 1)] : null; }
+function crcPrizeWrap(fn, oldP) {
+  return function (G0) {
+    if (!crOf(G0).prize || G0._crcIn) return fn.apply(this, arguments);
+    if (typeof recomputePoints === 'function' && G0.rules && G0.rules.bestN) recomputePoints(G0);
+    const ts = standingsTeams(G0), np = {};
+    ts.forEach((t, i) => { np[t.id] = crcPrize(G0, i); t.money += np[t.id] - oldP(i); }); // the season code then adds its own amount on top
+    let s; G0._crcIn = true; try { s = fn.apply(this, arguments); } finally { delete G0._crcIn; }
+    if (s && s.prizes) { Object.keys(s.prizes).forEach(k => { if (np[k] != null) s.prizes[k] = np[k]; }); if (s.myPrize != null && G0.player) s.myPrize = np[G0.player] ?? s.myPrize; }
+    news(G0, `💰 Prize money (${CR_DEF.find(d => d.k === 'prize').opts.find(o => o[0] === crOf(G0).prize)[1]}): ${ts.slice(0, 3).map((t, i) => `${t.name} $${np[t.id]}M`).join(', ')}…`);
+    return s;
+  };
+}
+endSeason = crcPrizeWrap(endSeason, i => 140 - i * 9);
+endSeasonTimeline = crcPrizeWrap(endSeasonTimeline, i => Math.max(20, 140 - i * 9));
+
+// ---------- private testing ----------
+function crcTest(G0) { if (!G0.crTest || G0.crTest.y !== G0.year) G0.crTest = { y: G0.year, laps: {} }; return G0.crTest; }
+function crcTestLeft(G0, tid) { const lim = CRC_TEST[crOf(G0).test]; return lim === Infinity ? Infinity : Math.max(0, lim - (crcTest(G0).laps[tid] || 0)); }
+const CRC_LAPCOST = 0.04; // $M per test lap
+// gains shrink as a team piles on laps in a season
+function crcRunTest(G0, t, laps) {
+  const T = crcTest(G0), done = T.laps[t.id] || 0; T.laps[t.id] = done + laps;
+  const eff = laps / 100 * 0.55 / (1 + done / 400);
+  const g = { aero: rnd(0.2, 1) * eff, chassis: rnd(0.2, 1) * eff, rel: rnd(0.4, 1.4) * eff };
+  Object.keys(g).forEach(k => { t[k] = Math.min(99, t[k] + g[k] * (typeof devMult === 'function' ? devMult(t[k]) : 1)); });
+  if (G0.timeline && t.id === G0.player && G0.bonus) Object.keys(g).forEach(k => { G0.bonus[k] = (G0.bonus[k] || 0) + g[k]; });
+  t.money -= laps * CRC_LAPCOST; t.spent = (t.spent || 0) + laps * CRC_LAPCOST;
+  return g;
+}
+A.crtest = function (el) {
+  const me = G.teams[G.player], laps = Math.min(+el.dataset.v, crcTestLeft(G, me.id)), cost = laps * CRC_LAPCOST;
+  if (laps <= 0 || me.money < cost || me.spent + cost > capFor(G)) return toast('Not possible right now');
+  const g = crcRunTest(G, me, laps);
+  news(G, `🧪 Private test: ${laps} laps for $${cost.toFixed(1)}M — aero +${g.aero.toFixed(2)}, chassis +${g.chassis.toFixed(2)}, reliability +${g.rel.toFixed(2)}`);
+  toast(`${laps} test laps done`); autosave(); render();
+};
+// computer-run teams test between races as budget (and the limit) allows
+function crcAiTest(G0) {
+  if (!crOf(G0).test) return;
+  const left = Math.max(1, G0.cal.length - G0.round);
+  Object.values(G0.teams).forEach(t => {
+    if (t.id === G0.player || t.xt) return;
+    const lim = crcTestLeft(G0, t.id), want = Math.round(rnd(0.6, 1.4) * Math.max(0, t.money - 40) * 0.5 * (t.dev || 1));
+    const laps = Math.max(0, Math.min(lim === Infinity ? want : Math.ceil(lim / left * rnd(0.7, 1.3)), want, 150));
+    if (laps >= 10) crcRunTest(G0, t, laps);
+  });
+}
+
+// ---------- component limits: engines and gearboxes ----------
+const CRC_LIFE = { eng: 4, gb: 5 }; // races a unit lasts on average
+function crcCompOn(G0) { return !!crOf(G0).comp; }
+function crcComp(G0, did) {
+  if (!G0.crComp || G0.crComp.y !== G0.year) G0.crComp = { y: G0.year, d: {} };
+  if (!G0.crComp.d[did]) G0.crComp.d[did] = { eng: { units: 1, wear: 0 }, gb: { units: 1, wear: 0 } };
+  return G0.crComp.d[did];
+}
+// the game's own power-unit allocation steps aside while this regulation is set
+puRules = (function (prev) { return function (G0) { return crcCompOn(G0 || G) ? null : prev.apply(this, arguments); }; })(puRules);
+function crcPreRace() {
+  if (!G || !WK || !WK.grid || WK.crcDone || !crcCompOn(G)) return; WK.crcDone = true;
+  const cap = CRC_COMP[crOf(G).comp], pens = [];
+  WK.grid.slice().forEach(e => {
+    const st = crcComp(G, e.d.id);
+    [['eng', 'engine', 10], ['gb', 'gearbox', 5]].forEach(([k, name, n]) => {
+      const u = st[k]; if (u.wear < 0.92 + rnd(-0.05, 0.05)) return;
+      u.units++; u.wear = 0;
+      if (u.units > cap) { applyGridPenalty(e, n, `${name} ${u.units} of ${cap}`); pens.push(e.d.code); }
+    });
+  });
+}
+const _crc_startrace = A.startrace; A.startrace = function () { if (WK && WK.stage !== 'sgrid') crcPreRace(); return _crc_startrace.apply(this, arguments); };
+const _crc_deskGrid = deskGrid;
+deskGrid = function (sprint) { if (!sprint) crcPreRace(); return _crc_deskGrid.apply(this, arguments); };
+// worn units fail more often
+{ const prev = XPH.relMul; XPH.relMul = function (race, c) {
+  const m = prev ? prev.apply(this, arguments) || 1 : 1; if (!crcCompOn(race.G)) return m;
+  const st = crcComp(race.G, c.d.id);
+  return m * (1 + Math.max(0, st.eng.wear - 0.85) * 6) * (1 + Math.max(0, st.gb.wear - 0.9) * 5);
+}; }
+
+// ---------- weekend tyres ----------
+tyreAllocation = (function (prev) { return function (G0, sprint) { const v = crOf(G0).wtyre; if (!v) return prev.apply(this, arguments); return CRC_TYRES[v] ? Object.assign({}, CRC_TYRES[v]) : null; }; })(tyreAllocation);
+
+// ---------- after each race: component wear, AI testing ----------
+const _crc_applyRaceResult = applyRaceResult;
+applyRaceResult = function (G0, race) {
+  const out = _crc_applyRaceResult.apply(this, arguments);
+  try {
+    if (crcCompOn(G0) && !race.sprint) race.cars.forEach(c => { const st = crcComp(G0, c.d.id), f = (race.laps / 58) * (c.puStress || 1);
+      st.eng.wear = clamp(st.eng.wear + f / CRC_LIFE.eng * rnd(0.85, 1.15), 0, 1.3); st.gb.wear = clamp(st.gb.wear + f / CRC_LIFE.gb * rnd(0.85, 1.15), 0, 1.3); });
+    if (!race.sprint) crcAiTest(G0);
+  } catch (e) { console.error('crc', e); }
+  return out;
+};
+
+// ---------- HQ: tables and the manager's cards ----------
+function crcTable() {
+  if (!G) return ''; const r = crOf(G); if (!r.test && !r.comp) return '';
+  const cap = CRC_COMP[r.comp], lim = CRC_TEST[r.test];
+  const rows = Object.values(G.teams).filter(t => !t.xt);
+  const dr = t => Object.values(G.drivers).filter(d => d.team === t.id);
+  return `<div class="cr-ers"><div class="small" style="margin:10px 0 4px"><b>💼 Commercial picture</b></div><table class="small"><tr><th>Team</th>${r.test ? `<th>Test laps${lim !== Infinity ? ' / ' + lim : ''}</th>` : ''}${r.comp ? `<th>Engines used${cap !== Infinity ? ' (cap ' + cap + ')' : ''}</th><th>Gearboxes used</th>` : ''}</tr>
+    ${rows.map(t => `<tr class="${t.id === G.player ? 'me' : ''}"><td>${tbar(t.id)}${esc(t.name)}</td>${r.test ? `<td>${crcTest(G).laps[t.id] || 0}</td>` : ''}${r.comp ? `<td>${dr(t).map(d => `${esc(d.code)} ${crcComp(G, d.id).eng.units}`).join(' · ')}</td><td>${dr(t).map(d => `${esc(d.code)} ${crcComp(G, d.id).gb.units}`).join(' · ')}</td>` : ''}</tr>`).join('')}</table></div>`;
+}
+const _crc_hqMenu = hqMenu;
+hqMenu = function () { const h = _crc_hqMenu.apply(this, arguments), t = crcTable(); return t ? h.replace(/<\/div>\s*$/, t + '</div>') : h; };
+function crcCarCard() {
+  if (!G || G.spectator || !G.teams[G.player]) return ''; const r = crOf(G); if (!r.test && !r.comp) return '';
+  const me = G.teams[G.player], left = r.test ? crcTestLeft(G, me.id) : 0, capLeft = capFor(G) - me.spent, cap = CRC_COMP[r.comp];
+  const test = r.test ? `<div class="card" style="background:var(--panel2);padding:10px"><div class="row"><b class="sp">🧪 Private testing</b><span class="small">${crcTest(G).laps[me.id] || 0} laps run${left === Infinity ? '' : ` · ${left} left`}</span></div>
+      <div class="row" style="margin-top:6px">${[25, 50, 100].map(n => { const l = Math.min(n, left), c = l * CRC_LAPCOST; return `<button class="sm" data-a="crtest" data-v="${n}" ${l <= 0 || me.money < c || capLeft < c ? 'disabled' : ''}>${n} laps · ${fmtM(n * CRC_LAPCOST)}</button>`; }).join('')}</div>
+      <div class="small mut" style="margin-top:6px">Small gains to aero, chassis and reliability. The more laps you've already run this season, the less each new lap teaches you.</div></div>` : '';
+  const comp = r.comp ? `<div class="card" style="background:var(--panel2);padding:10px"><b>⚙️ Components</b> <span class="small mut">${cap === Infinity ? 'no cap' : `cap ${cap} engines · ${cap} gearboxes per driver`} · beyond the cap: engine 10 places, gearbox 5 places</span>
+      ${Object.values(G.drivers).filter(d => d.team === me.id).map(d => { const st = crcComp(G, d.id); return `<div class="row" style="margin:5px 0"><span class="sp">${esc(d.name)}</span><span class="small">Engine ${st.eng.units} · wear <b class="${st.eng.wear > 0.8 ? 'bad' : ''}">${Math.round(st.eng.wear * 100)}%</b> &nbsp; Gearbox ${st.gb.units} · wear <b class="${st.gb.wear > 0.8 ? 'bad' : ''}">${Math.round(st.gb.wear * 100)}%</b></span></div>`; }).join('')}
+      <div class="small mut">Worn-out units are swapped automatically before the race.</div></div>` : '';
+  return `<div class="card" style="grid-column:1/-1"><h3>💼 Commercial regulations</h3><div class="grid g2">${test}${comp}</div></div>`;
+}
+if (typeof hqCar === 'function') { const _crc_hqCar = hqCar; hqCar = function () { const h = _crc_hqCar.apply(this, arguments), c = crcCarCard(); return c ? h.replace(/<\/div>\s*$/, c + '</div>') : h; }; }
+// ===================== SIMULATION SETTINGS =====================
+// Every race-simulation constant in one place. A save can override any of them (G.sim) from HQ ▸ Menu ▸ Simulation settings.
+const SIM_DEF = {
+  // dirty air / slipstream (time gap s → km/h)
+  dirty: [[0, 5.5, 0.3], [0.2, 4.5, 0.2], [0.4, 3.25, 0.1], [0.6, 2.25, 0.01], [0.8, 1.25, 0.005], [1, 0.25, 0.001], [2, 0, 0]],
+  slip: [[0, 7], [0.4, 5.5], [0.6, 4.5], [0.8, 3], [1, 1.5], [1.2, 0.25]],
+  // DRS
+  drsLap: 3, drsWetMm: 1, drsGap: 1, drsBoost: 8, drsAccBase: 0.01, drsAccPer: 0.003, drsAccCap: 0.012,
+  // qualifying
+  q107: true,
+  // race start
+  stall: 0.02, stallMin: 3, stallMax: 4,
+  // pre-season
+  preTest: true, preLaps: 250, preRelPen: 0.02, preRelRating: 2,
+  // pit stops
+  pitWear: 0.55, pitLoss: 18.5, pitFail: 0.00003, pitFailMin: 1, pitFailMax: 6,
+  // incidents
+  spin: 0.0025, spinMin: 1, spinMax: 10,
+  coll: 0.005, collGap: 0.2, collMin: 1, collMax: 10,
+  wBoth: 0.2, wSingle: 0.2, wMinor: 0.3, wSpin: 0.3,
+  dmgMinor: 0.2, dmgSingle: 0.25, dmgSpin: 0.1,
+  mech: 0.001, crash: 0.001, lockup: 0.00025,
+  // relationships (collision risk)
+  relNeutral: 50, rel100: 0.5, rel0: 5, relFriendly: 1.25, relRival: 1.75,
+  // safety car
+  scDeploy: 0.15, vscDeploy: 0.35,
+  // injuries
+  injury: 0.01, severe: 0.1, minorWeeks: 5, severeWeeks: 20, fatal: 0.005,
+  malusMinorP: 0.975, malusMajorP: 0.025, malusMinor: 1, malusMajor: 2, malusMin: 0,
+  // red flags
+  red: 0.02, redMax: 2, redCool: 2, redStall: 0.02, redStallMin: 3, redStallMax: 4, redTyreWear: 0.75,
+};
+function simC(k) { const o = typeof G !== 'undefined' && G && G.sim; return o && o[k] != null ? o[k] : SIM_DEF[k]; }
+function simLerp(tab, x, col) { // piecewise-linear table lookup; beyond the last row → last value (0 for the tables here)
+  if (x <= tab[0][0]) return tab[0][col];
+  for (let i = 1; i < tab.length; i++) if (x <= tab[i][0]) { const a = tab[i - 1], b = tab[i], f = (x - a[0]) / (b[0] - a[0]); return a[col] + (b[col] - a[col]) * f; }
+  return tab[tab.length - 1][col];
+}
+const simMm = race => race.wet > 0.05 ? race.wet * 9 : 0; // track water in mm (same as the weather display)
+function simMix(track) { const s = (track.df || 0.5) + (track.pw || 0.5); return { df: (track.df || 0.5) / s, pw: (track.pw || 0.5) / s }; }
+
+// ---------- dirty air, slipstream, DRS (and the red flag hold) ----------
+function simDrsOk(race, c, gap) { return drsOn(race.G) && c.laps >= simC('drsLap') - 1 && !race.sc && !race.vsc && !race.red && simMm(race) <= simC('drsWetMm') && gap <= simC('drsGap'); }
+{ const prev = XPH.speedMul; XPH.speedMul = function (race, c, dt) {
+  let m = prev ? prev.apply(this, arguments) : null; if (m == null) m = 1;
+  if (race.red) return 0;
+  if (race.sc || race.vsc || !race._ord) return m;
+  const i = race._ord.indexOf(c), a = i > 0 ? race._ord[i - 1] : null; if (!a || a.out || a.finished) { c.drsOn = false; return m; }
+  const v = race.L / c.curLT * 3.6, gap = (a.dist - c.dist) / (race.L / c.curLT); if (!(gap >= 0) || gap > 3) { c.drsOn = false; return m; }
+  const mx = simMix(race.track), dirty = simC('dirty'), slip = simC('slip');
+  let kmh = -simLerp(dirty, gap, 1) * mx.df * 0.8 + (gap <= slip[slip.length - 1][0] ? simLerp(slip, gap, 1) : 0) * mx.pw * 0.6;
+  let f = 1 - simLerp(dirty, gap, 2) * 0.02;
+  c.drsOn = simDrsOk(race, c, gap);
+  if (c.drsOn) { const boost = simC('drsBoost'); kmh += boost * mx.pw * 0.6; f *= 1 + Math.min(simC('drsAccCap'), simC('drsAccBase') + simC('drsAccPer') * boost) * mx.pw * 0.5; }
+  return m * f * (1 + kmh / v);
+}; }
+// DRS as an overtaking aid follows the same rules (lap 3, wet limit, gap)
+{ const prev = XPH.passMul; XPH.passMul = function (race, c, ahead) {
+  let m = prev ? prev.apply(this, arguments) : 1; if (m == null) m = 1; if (m === Infinity || m === 0) return m;
+  if (drsOn(race.G) && c.laps >= 2 && !race.sc && !race.vsc && !c.drsOn) m /= 1.25; // engine's DRS factor only when DRS is really open
+  return m;
+}; }
+
+// ---------- per-lap incidents ----------
+function simGapAhead(race, c) { const o = race.order(), i = o.indexOf(c), a = i > 0 ? o[i - 1] : null; return a && !a.out && !a.finished && a.pitT <= 0 ? { a, gap: (a.dist - c.dist) / (race.L / c.curLT) } : null; }
+function simCrashIncident(race, cars, flagCar) { // a crash that ended a race: injuries, red flag, safety car
+  cars.forEach(c => simInjury(race, c));
+  if (!simRedFlag(race)) return 'sc'; return null;
+}
+function simIncidents(race, c, n) {
+  const risk = (1 + (100 - c.d.cons) / 25) * (c.mode === 'push' ? 1.7 : c.mode === 'save' ? 0.6 : 1) * (1 + race.wet * 4 + ((race.wet > 0.3 && 'SMH'.includes(c.tyre)) ? 6 : 0)) * (n === 1 ? 3 : 1) * (xh('crashMul', race, c) || 1);
+  const why = k => typeof dkWhy === 'function' ? dkWhy(race.G, k) : (k === 'c' ? 'Accident' : 'Mechanical');
+  // solo crash
+  if (Math.random() < simC('crash') * risk / 2.2) { const f = simCrashIncident(race, [c]); race.retire(c, why('c').replace(/Collision.*/, 'Accident'), f); return true; }
+  // spin
+  if (Math.random() < simC('spin') * risk / 2.2) { const loss = rnd(simC('spinMin'), simC('spinMax')); c.spin = loss / 0.75; c.wear = clamp(c.wear + 0.05, 0, 1); race.msg(`🌀 ${c.d.code} spins! (−${loss.toFixed(1)}s)`, c.player || c.fav); }
+  // lock-ups: per braking zone
+  const zones = Math.max(5, Math.round((race.track.km || 5) * 1.6));
+  if (Math.random() < 1 - Math.pow(1 - simC('lockup') * risk / 2.2, zones)) { const loss = rnd(0.4, 1.8); c.spin = Math.max(c.spin, loss / 0.75); c.wear = clamp(c.wear + 0.04, 0, 1); race.msg(`💨 ${c.d.code} locks up (−${loss.toFixed(1)}s, flat-spotted tyre)`, false); }
+  // collisions with the car in front
+  const g = simGapAhead(race, c);
+  if (g && g.gap <= simC('collGap') && !race.sc && !race.vsc && Math.random() < simC('coll') * simRelMul(race.G, c.d.id, g.a.d.id) * (1 + race.wet * 2)) { if (simCollision(race, c, g.a)) return true; }
+  // mechanical failure
+  const rel = teamRel(race.G, c.t);
+  if (Math.random() < simC('mech') * Math.pow(Math.max(1, 100 - rel) / 15, 1.6) * (xh('relMul', race, c) || 1)) { race.retire(c, why('m'), Math.random() < 0.5 ? 'vsc' : null); return true; }
+  // punctures from worn tyres
+  if (c.wear > 0.88 && Math.random() < 0.18) {
+    if (Math.random() < 0.25) { race.retire(c, 'Tyre failure', 'auto'); return true; }
+    c.spin = rnd(15, 25); race.msg(`💥 Puncture for ${c.d.code}!`, true); c.pitReq = c.pitReq || race.slick(c, race.laps - n) || 'M';
+  }
+  // damaged cars come in for repairs
+  if (c.dmg >= 0.2 && c.auto && !c.pitReq && race.laps - n > 4) c.pitReq = race.slick(c, race.laps - n) || c.tyre;
+  return false;
+}
+function simCollision(race, c, a) {
+  const W = [['both', simC('wBoth')], ['single', simC('wSingle')], ['minor', simC('wMinor')], ['spin', simC('wSpin')]], tot = W.reduce((s, x) => s + x[1], 0);
+  let r = Math.random() * tot, kind = 'minor'; for (const [k, w] of W) { r -= w; if (r <= 0) { kind = k; break; } }
+  const loss = () => rnd(simC('collMin'), simC('collMax'));
+  simRelHit(race.G, c.d.id, a.d.id, kind === 'both' ? 25 : kind === 'single' ? 18 : 10);
+  if (kind === 'both') { const f = simCrashIncident(race, [c, a]); race.retire(a, 'Collision', null); race.retire(c, 'Collision', f); race.msg(`💥 ${c.d.code} and ${a.d.code} collide — both out!`, true); return true; }
+  if (kind === 'single') {
+    const [out, on] = Math.random() < 0.5 ? [c, a] : [a, c];
+    on.dmg = Math.min(1, (on.dmg || 0) + simC('dmgSingle')); on.spin = Math.max(on.spin, loss() / 0.75);
+    race.msg(`💥 Contact between ${c.d.code} and ${a.d.code} — ${out.d.code} is out, ${on.d.code} continues with damage`, true);
+    const f = simCrashIncident(race, [out]); race.retire(out, 'Collision', f); return out === c;
+  }
+  if (kind === 'minor') { [c, a].forEach(x => { x.dmg = Math.min(1, (x.dmg || 0) + simC('dmgMinor')); x.spin = Math.max(x.spin, loss() / 0.75 / 2); }); race.msg(`🟠 Contact between ${c.d.code} and ${a.d.code} — both carry on with damage`, c.player || a.player || c.fav || a.fav); return false; }
+  const s = Math.random() < 0.5 ? c : a; s.spin = Math.max(s.spin, loss() / 0.75); s.dmg = Math.min(1, (s.dmg || 0) + simC('dmgSpin'));
+  race.msg(`🌀 ${c.d.code} and ${a.d.code} touch — ${s.d.code} spins`, c.player || a.player || c.fav || a.fav); return false;
+}
+// damage costs lap time until it's repaired at a stop
+{ const prev = XPH.lapDelta; XPH.lapDelta = function (race, c) { const a = prev ? prev.apply(this, arguments) || 0 : 0; return a + (c.dmg || 0) * 3; }; }
+
+// ---------- relationships between drivers (0–100, 50 = neutral): change the collision risk ----------
+function simRel(G0, a, b) { const k = a < b ? a + '|' + b : b + '|' + a, R = G0.simRel || (G0.simRel = {}); if (R[k] == null) { const da = G0.drivers[a], db = G0.drivers[b]; R[k] = da && db && da.team && da.team === db.team ? 60 : simC('relNeutral'); } return { k, R }; }
+function simRelVal(G0, a, b) { const { k, R } = simRel(G0, a, b); return R[k]; }
+function simRelMul(G0, a, b) {
+  const v = simRelVal(G0, a, b), n = simC('relNeutral');
+  if (v >= n) return 1 - (1 - simC('rel100')) * Math.pow((v - n) / (100 - n), simC('relFriendly'));
+  return 1 + (simC('rel0') - 1) * Math.pow((n - v) / n, simC('relRival'));
+}
+function simRelHit(G0, a, b, d) { const { k, R } = simRel(G0, a, b); R[k] = clamp(R[k] - d, 0, 100); if (R[k] < 25 && G0.drivers[a] && G0.drivers[b]) news(G0, `😠 ${G0.drivers[a].name} and ${G0.drivers[b].name}: the relationship is at breaking point (${Math.round(R[k])}/100)`); }
+function simRelHeal(G0) { const R = G0.simRel || {}, n = simC('relNeutral'); Object.keys(R).forEach(k => { R[k] += (n - R[k]) * 0.04; }); }
+
+// ---------- race start stalls ----------
+hxChain('raceInit', race => {
+  race._ord = race.cars.slice(); race.redN = 0; race.redLap = -99;
+  race.cars.forEach(c => { if (Math.random() < simC('stall')) { c.pitT = rnd(simC('stallMin'), simC('stallMax')); c.stalled = true; race.msg(`🐌 ${c.d.code} stalls on the grid!`, c.player || c.fav); } });
+});
+hxChain('onStep', (race, dt) => {
+  race._ord = race.order().filter(c => !c.out && !c.finished);
+  if (race.red && race.t >= race.red.until) simRestart(race);
+});
+
+// ---------- red flags ----------
+function simRedFlag(race) {
+  if (race.sprint && race.laps < 6) return false;
+  if (race.redN >= simC('redMax') || race.leaderLap < race.redLap + simC('redCool') || race.leaderLap >= race.laps - 1 || race.red || race.chequered) return false;
+  if (Math.random() >= simC('red')) return false;
+  race.redN++; race.sc = 0; race.vsc = 0; race.flag = 'red';
+  race.red = { until: race.t + 45 };
+  race.msg(`🟥 RED FLAG — the race is stopped (${race.redN}/${simC('redMax')})`, true);
+  // everyone lines up in order behind the leader, gaps gone (nobody gains a lap)
+  const ord = race.order().filter(c => !c.out && !c.finished);
+  for (let i = 1; i < ord.length; i++) { const c = ord[i], p = ord[i - 1], tgt = Math.min(p.dist - 14, (c.laps + 1) * race.L - 1); if (tgt > c.dist) c.dist = tgt; }
+  // free tyre change: the AI picks the softest tyre that lasts to the flag at the target wear
+  ord.forEach(c => {
+    c.pitT = 0; c.spin = 0;
+    const left = race.laps - c.laps, ideal = race.idealTyre();
+    let comp = ideal;
+    if (!comp) { const rate = s => TYRES[s].wear * (0.5 + race.track.wear) * (1.35 - c.d.tyre / 150) * (race.rules.wearMul || 1); comp = ['S', 'M', 'H'].find(s => left * rate(s) <= simC('redTyreWear')) || 'H'; }
+    c.tyre = comp; c.wear = 0; c.age = 0; c.used.add(comp); c.dmg = 0; c.pitReq = null;
+  });
+  return true;
+}
+function simRestart(race) {
+  race.red = null; race.flag = 'green'; race.redLap = race.leaderLap;
+  const st = [];
+  race.cars.forEach(c => { if (!c.out && !c.finished && Math.random() < simC('redStall')) { c.pitT = rnd(simC('redStallMin'), simC('redStallMax')); st.push(c.d.code); } });
+  race.msg(`🟢 Race restarted (standing start)${st.length ? ` — ${st.join(', ')} stall${st.length > 1 ? '' : 's'}!` : ''}`, true);
+}
+
+// ---------- injuries ----------
+function simWeek(G0, i) { const ci = G0.calInfo && G0.calInfo[i]; if (ci && ci.date) { const d = new Date(ci.date); if (!isNaN(d)) return Math.floor(d.getTime() / 6048e5); } return G0.year * 52 + 10 + i * 2; }
+function simInjury(race, c) {
+  if (Math.random() >= simC('injury')) return;
+  const G0 = race.G, I = G0.simInj || (G0.simInj = {});
+  if (Math.random() < simC('fatal')) {
+    (G0.simDead = G0.simDead || []).push(c.d.id);
+    race.msg(`🕯️ ${c.d.name} has suffered fatal injuries.`, true);
+    news(G0, `🕯️ Tragedy at ${race.track.short}: ${c.d.name} has lost his life following his accident.`);
+    return;
+  }
+  const sev = Math.random() < simC('severe'), wk = sev ? simC('severeWeeks') : simC('minorWeeks');
+  I[c.d.id] = { until: simWeek(G0, G0.round) + wk, sev };
+  race.msg(`🚑 ${c.d.code} is taken to the medical centre`, true);
+  news(G0, `🚑 ${c.d.name} is injured (${sev ? 'severe' : 'minor'}) and will be out for about ${wk} weeks.`);
+}
+// injured / deceased drivers miss races: the team's reserve or a spare driver steps in
+const _sim_weekendEntries = weekendEntries;
+weekendEntries = function (G0) {
+  let L = _sim_weekendEntries.apply(this, arguments);
+  const I = G0.simInj || {}, dead = new Set(G0.simDead || []), now = simWeek(G0, G0.round);
+  Object.keys(I).forEach(id => { if (I[id].until <= now) { simRecover(G0, id, I[id]); delete I[id]; } });
+  const out = L.filter(e => dead.has(e.d.id) || I[e.d.id]); if (!out.length) return L;
+  const used = new Set(L.map(e => e.d.id));
+  out.forEach(e => {
+    const res = G0.crRes && G0.drivers[G0.crRes[e.t.id]] && !used.has(G0.crRes[e.t.id]) ? G0.drivers[G0.crRes[e.t.id]] : null;
+    const d = res || (typeof crPool === 'function' ? crPool(G0, used).find(x => !dead.has(x.id) && !I[x.id]) : null);
+    const i = L.indexOf(e);
+    if (!d) { L.splice(i, 1); return; }
+    used.add(d.id); if (typeof crNum === 'function') crNum(G0, d);
+    L[i] = { d, t: e.t, setup: rnd(0.3, 0.45), tyreKnow: rnd(0.15, 0.4), qualiPrep: rnd(0.15, 0.4), standin: true, simFor: e.d.id };
+    news(G0, `🔁 ${d.name} stands in for ${e.d.name} at ${e.t.name}.`);
+  });
+  return L;
+};
+function simRecover(G0, id, inj) {
+  const d = G0.drivers[id]; if (!d) return;
+  const major = Math.random() < simC('malusMajorP') / (simC('malusMajorP') + simC('malusMinorP')), dl = major ? simC('malusMajor') : simC('malusMinor');
+  ['pace', 'craft'].forEach(k => { if (d[k] != null) d[k] = Math.max(simC('malusMin'), d[k] - dl); });
+  news(G0, `💪 ${d.name} is fit again after his ${inj.sev ? 'severe' : 'minor'} injury (pace and racecraft −${dl}).`);
+}
+// a driver who died doesn't come back in later seasons
+const _sim_loadSeason = loadSeason;
+loadSeason = function (G0) { const r = _sim_loadSeason.apply(this, arguments); (G0.simDead || []).forEach(id => { const d = G0.drivers[id]; if (d) { d.retired = true; d.team = null; } }); return r; };
+
+// ---------- pre-season testing: teams short of mileage start the season with a reliability penalty ----------
+function simPreseason(G0) {
+  if (!simC('preTest') || G0.round !== 0 || G0.simPreY === G0.year) return;
+  // the previous season's mileage penalty ends with that season (teams carry over between seasons in the 2026 game)
+  if (G0.simPre && G0.simPre.y !== G0.year && !G0.timeline) G0.simPre.short.forEach(id => { const t = G0.teams[id]; if (t) t.rel += simC('preRelRating'); });
+  G0.simPreY = G0.year;
+  // three test days (the old pre-season test programme), plus any private test laps already run
+  if (typeof xrRunTestDay === 'function') { const R = G0.rules; if (R) R.testing = true; try { while (!(G0.testing && G0.testing.y === G0.year && G0.testing.days.length >= 3)) xrRunTestDay(G0); } catch (e) { console.warn('pretest', e); } }
+  const laps = {}; ((G0.testing && G0.testing.y === G0.year && G0.testing.days) || []).forEach(D => D.rows.forEach(r => { laps[r.team] = (laps[r.team] || 0) + r.laps; }));
+  if (G0.crTest && G0.crTest.y === G0.year) Object.entries(G0.crTest.laps).forEach(([t, n]) => { laps[t] = (laps[t] || 0) + n; });
+  G0.simPre = { y: G0.year, laps, short: [] };
+  Object.values(G0.teams).filter(t => !t.xt).forEach(t => {
+    if ((laps[t.id] || 0) >= simC('preLaps')) return;
+    t.rel = Math.max(1, t.rel - simC('preRelRating')); G0.simPre.short.push(t.id);
+  });
+  if (G0.simPre.short.length) news(G0, `🧪 Short of pre-season mileage (under ${simC('preLaps')} laps): ${G0.simPre.short.map(id => G0.teams[id].name).join(', ')} — reliability −${simC('preRelRating')}, failure risk +${Math.round(simC('preRelPen') * 100)}%.`);
+}
+{ const prev = XPH.relMul; XPH.relMul = function (race, c) { const m = prev ? prev.apply(this, arguments) || 1 : 1; const P = race.G.simPre; return P && P.y === race.G.year && P.short.includes(c.t.id) ? m * (1 + simC('preRelPen')) : m; }; }
+const _sim_startWeekend = startWeekend;
+startWeekend = function () { if (G) { try { simPreseason(G); } catch (e) { console.warn(e); } } return _sim_startWeekend.apply(this, arguments); };
+const _sim_applyRaceResult = applyRaceResult;
+applyRaceResult = function (G0) { const out = _sim_applyRaceResult.apply(this, arguments); try { simRelHeal(G0); } catch (e) { } return out; };
+
+// ---------- HQ ▸ Menu: simulation settings ----------
+const SIM_UI = [
+  ['Dirty air', [['dirty', 'Time gap (s) · km/h loss · braking loss', 'tab3']]],
+  ['Slipstream', [['slip', 'Time gap (s) · speed gain (km/h)', 'tab2']]],
+  ['DRS', [['drsLap', 'Activation lap'], ['drsWetMm', 'Wet disable threshold (mm)'], ['drsGap', 'Gap threshold (s)'], ['drsBoost', 'Boost (km/h)'], ['drsAccBase', 'Acceleration multiplier base', '%'], ['drsAccPer', 'Acceleration multiplier per km/h'], ['drsAccCap', 'Acceleration multiplier cap', '%']]],
+  ['Qualifying', [['q107', '107% rule', 'bool']]],
+  ['Race start', [['stall', 'Stall chance'], ['stallMin', 'Stall delay min (s)'], ['stallMax', 'Stall delay max (s)']]],
+  ['Pre-season', [['preTest', 'Pre-season testing (3 days)', 'bool'], ['preLaps', 'Laps needed to avoid penalty'], ['preRelPen', 'Reliability penalty'], ['preRelRating', 'Reliability penalty rating']]],
+  ['Pit stops', [['pitWear', 'Wear threshold'], ['pitLoss', 'Pit lane loss (s)'], ['pitFail', 'Fail probability', '%'], ['pitFailMin', 'Fail extra min (s)'], ['pitFailMax', 'Fail extra max (s)']]],
+  ['Incidents', [['spin', 'Spin chance per lap', '%'], ['spinMin', 'Spin loss min (s)'], ['spinMax', 'Spin loss max (s)'], ['crash', 'Solo crash DNF chance per lap', '%'], ['mech', 'Mechanical DNF chance per lap', '%'], ['lockup', 'Lock-up chance per braking zone', '%']]],
+  ['Collisions', [['coll', 'Collision chance per lap', '%'], ['collGap', 'Close gap (s)'], ['collMin', 'Time loss min (s)'], ['collMax', 'Time loss max (s)'], ['wBoth', 'Both retire weight'], ['wSingle', 'Single-car retire weight'], ['wMinor', 'Minor contact weight'], ['wSpin', 'Spin contact weight'], ['dmgMinor', 'Minor contact part damage'], ['dmgSingle', 'Single-car contact part damage'], ['dmgSpin', 'Spin contact part damage']]],
+  ['Relationship collision modifier', [['relNeutral', 'Neutral relationship'], ['rel100', '100 relationship multiplier'], ['rel0', '0 relationship multiplier'], ['relFriendly', 'Friendly curve'], ['relRival', 'Rival curve']]],
+  ['Safety car', [['scDeploy', 'DNF deploy chance'], ['vscDeploy', 'Otherwise: VSC chance']]],
+  ['Injuries', [['injury', 'DNF injury chance'], ['severe', 'Severe chance'], ['minorWeeks', 'Minor weeks'], ['severeWeeks', 'Severe weeks'], ['fatal', 'Fatality chance'], ['malusMinorP', 'Recovery malus · minor chance'], ['malusMajorP', 'Recovery malus · major chance'], ['malusMinor', 'Recovery malus · minor attribute delta'], ['malusMajor', 'Recovery malus · major attribute delta'], ['malusMin', 'Recovery malus · minimum attribute']]],
+  ['Red flags', [['red', 'Red flag chance per incident', '%'], ['redMax', 'Maximum red flags per race'], ['redCool', 'Restart cooldown (laps)'], ['redStall', 'Restart stall chance per car', '%'], ['redStallMin', 'Restart stall minimum (s)'], ['redStallMax', 'Restart stall maximum (s)'], ['redTyreWear', 'AI target tyre wear', '%']]],
+];
+function simFmt(k, u) { const v = simC(k); if (u === 'tab3' || u === 'tab2') return v.map(r => r.join(' / ')).join('\n'); if (u === 'bool') return v; return u === '%' ? +(v * 100).toPrecision(6) : v; }
+function simPanel() {
+  const n = Object.keys(G.sim || {}).length;
+  return `<div class="card" style="margin-top:12px"><div class="row"><h3 class="sp" style="margin:0">Simulation settings</h3><span class="chip">${n ? n + ' changed' : 'Defaults'}</span>${n ? '<button class="sm" data-a="simreset">Reset to defaults</button>' : ''}<button class="sm" data-a="simtog">${DK.simOpen ? 'Hide' : 'Show'}</button></div>
+    ${DK.simOpen ? `<div class="small mut" style="margin:6px 0 8px">The numbers behind the race simulation. Changes apply from the next session.</div><div class="sim-grid">${SIM_UI.map(([h, rows]) => `<div class="sim-g"><b>${h}</b>${rows.map(([k, l, u]) =>
+      u === 'bool' ? `<label class="row sim-r"><input type="checkbox" data-simk="${k}" ${simC(k) ? 'checked' : ''}> <span>${l}</span></label>`
+      : u && u.startsWith('tab') ? `<label class="sim-r"><span class="small mut">${l}</span><textarea data-simk="${k}" data-simu="${u}" rows="${simC(k).length}">${simFmt(k, u)}</textarea></label>`
+      : `<label class="row sim-r"><span class="sp small">${l}${u === '%' ? ' (%)' : ''}</span><input data-simk="${k}" data-simu="${u || ''}" value="${simFmt(k, u)}" class="${G.sim && G.sim[k] != null ? 'chg' : ''}"></label>`).join('')}</div>`).join('')}</div>` : ''}</div>`;
+}
+document.addEventListener('change', ev => {
+  const el = ev.target; if (!el || !el.dataset || !el.dataset.simk || !G) return;
+  const k = el.dataset.simk, u = el.dataset.simu; G.sim = G.sim || {};
+  let v;
+  if (el.type === 'checkbox') v = el.checked;
+  else if (u === 'tab3' || u === 'tab2') { v = el.value.split('\n').map(l => l.split(/[\/,\s]+/).filter(Boolean).map(Number)).filter(r => r.length >= (u === 'tab3' ? 3 : 2) && r.every(x => isFinite(x))).sort((a, b) => a[0] - b[0]); if (!v.length) return; }
+  else { v = parseFloat(el.value); if (!isFinite(v)) return; if (u === '%') v /= 100; }
+  if (JSON.stringify(v) === JSON.stringify(SIM_DEF[k])) delete G.sim[k]; else G.sim[k] = v;
+  if (typeof autosave === 'function') autosave(); render();
+}, true);
+A.simreset = () => { G.sim = {}; autosave(); render(); };
+A.simtog = () => { DK.simOpen = !DK.simOpen; render(); };
+const _sim_hqMenu = hqMenu;
+hqMenu = function () { return _sim_hqMenu.apply(this, arguments) + simPanel(); };
 </script></body></html>
