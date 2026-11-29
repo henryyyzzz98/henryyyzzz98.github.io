@@ -234,6 +234,8 @@ async function contestConfig() {
 }
 
 export async function main() {
+  const cfgFile = await readJSON(process.env.CONTEST_CONFIG || "contest-config.json", null);
+  if (cfgFile?.active === false) { log("The contest has been ended on the website (contest-config.json: active false). Nothing to count."); return; }
   const { season, collections: colls, topPerMember, checkHolders } = await contestConfig();
   const t0 = Date.now();
   log(`Contest: ${season} ${colls.join(" + ")} · time budget ${BUDGET_MS / 60000} min`);
