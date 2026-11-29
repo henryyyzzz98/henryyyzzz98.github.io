@@ -137,6 +137,13 @@
   body[data-view="collections"] #browse { display: block; }
   body:not([data-view="collections"]) #browse { display: none !important; }
   body[data-view="contest"] #contest { display: block; }
+  #contest.ended > :not(#ctOff) { display: none !important; }
+  .ctOffMsg { text-align: center; padding: 70px 20px 60px; }
+  .ctOffMsg .ctOffIcon { font-size: 44px; opacity: .5; }
+  .ctOffMsg p { font-family: var(--disp); font-weight: 700; font-size: 20px; margin: 12px 0 6px; }
+  .ctOffMsg small[hidden] { display: none; }
+  .ctOffMsg small { display: block; color: var(--dim); max-width: 440px; margin: 0 auto; }
+  #contest:not(.ended) .ctOffMsg { padding: 30px 20px 26px; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
   body:not([data-view="contest"]) #contest { display: none !important; }
   body:not([data-view="sales"]) #sales { display: none !important; }
   body:not([data-view="live"]) #copies { display: none !important; }
@@ -675,6 +682,11 @@
 </section>
 
 <section id="contest">
+  <div id="ctOff" class="ctOffMsg" hidden>
+    <div class="ctOffIcon">🏆</div>
+    <p>There's no top buyer contest at the moment.</p>
+    <small id="ctOffAdmin" hidden>Visitors only see this message. To start a new contest, fill in the season and collections below and press <b>Make this the hourly contest</b>.</small>
+  </div>
   <div class="head">
     <h2>🏆 Top buyer per member</h2>
   </div>
@@ -692,6 +704,7 @@
   </div>
   <div id="ctAdmin" class="note" style="margin-top:12px" hidden>
     <button class="chip" id="ctMakeHourly">📌 Make this the hourly contest</button>
+    <button class="chip" id="ctEnd">⏹ End the contest</button>
     <div id="ctAdminMsg" style="margin-top:8px"></div>
   </div>
   <div id="ctSaved" class="note" style="margin-top:12px"></div>
@@ -1453,7 +1466,43 @@ async function ownerLookupFast(ids, run, onProgress) {
 }
 
 // Admin: save the season + collections typed above as the contest the hourly GitHub job tracks
-function ctShowAdmin() { $("ctAdmin").hidden = !isAdmin(); }
+function ctShowAdmin() { $("ctAdmin").hidden = !isAdmin(); showContestOff(); }
+
+/* ----- Ending a contest: contest-config.json → active: false shows everyone a "no contest" message
+   and makes the hourly contest job do nothing. "Make this the hourly contest" starts a new one. ----- */
+let ctOff = false;
+async function checkContestOff() {
+  try { const r = await fetch("contest-config.json?t=" + Date.now(), { cache: "no-store" }); if (r.ok) ctOff = (await r.json()).active === false; } catch {}
+  showContestOff();
+}
+function showContestOff() {
+  const admin = isAdmin();
+  $("ctOff").hidden = !ctOff;
+  $("ctOffAdmin").hidden = !admin;
+  $("contest").classList.toggle("ended", ctOff && !admin);   // visitors: only the message
+  $("ctEnd").hidden = ctOff;
+}
+async function saveContestConfig(change, message) {
+  const branch = ls.get("ghBranch") || "main", path = "contest-config.json";
+  const cur = await gh(`/contents/${path}?ref=${encodeURIComponent(branch)}`);
+  let body = {}; if (cur.ok) try { body = JSON.parse(b64dec(cur.j.content)); } catch {}
+  body = change(body);
+  const put = await gh(`/contents/${path}`, { method: "PUT", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ branch, message, content: b64enc(JSON.stringify(body, null, 1) + "\n"), ...(cur.ok ? { sha: cur.j.sha } : {}) }) });
+  if (!put.ok) throw new Error(`GitHub ${put.status}: ${put.j.message || "save failed"}`);
+}
+$("ctEnd").onclick = async () => {
+  const msg = t => { $("ctAdminMsg").innerHTML = t; }, btn = $("ctEnd");
+  if (!confirm("End the contest?\nEveryone will see \"There's no top buyer contest at the moment\" and the hourly contest job stops counting.")) return;
+  btn.disabled = true; msg("Saving…");
+  try {
+    await saveContestConfig(b => ({ ...b, active: false, ended: new Date().toISOString() }), "Contest ended");
+    ctOff = true; showContestOff();
+    msg("✅ Contest ended. Visitors see the message once the site updates (about 1–2 minutes). To start a new one, fill in the fields and press <b>Make this the hourly contest</b>.");
+  } catch (e) { msg(`⚠️ ${esc(e.message)}`); }
+  btn.disabled = false;
+};
+
 $("ctMakeHourly").onclick = async () => {
   const season = $("ctSeason").value.trim();
   const colls = $("ctColls").value.split(/[,\s]+/).map(c => c.trim().toUpperCase()).filter(Boolean);
@@ -1468,6 +1517,7 @@ $("ctMakeHourly").onclick = async () => {
     const put = await gh(`/contents/${path}`, { method: "PUT", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ branch, message: `Contest: ${season} ${colls.join(", ")}`, content: b64enc(JSON.stringify(body, null, 1) + "\n"), ...(cur.ok ? { sha: cur.j.sha } : {}) }) });
     if (!put.ok) throw new Error(`GitHub ${put.status}: ${put.j.message || "save failed"}`);
+    ctOff = false; showContestOff();
     // start the job now instead of waiting for the next hour (needs the token's Actions permission)
     const run = await gh(`/actions/workflows/contest.yml/dispatches`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ref: branch }) });
     msg(run.ok || run.status === 204
@@ -1981,6 +2031,7 @@ function openContest() {
   $("contest").classList.add("open");
   if (!saved) loadSaved();
   ctShowAdmin();
+  checkContestOff();
   if (osKey()) $("ctKey").placeholder = "saved ✓ (paste to replace)";
 }
 
@@ -2123,7 +2174,11 @@ window.addEventListener("hashchange", () => {
   else if (!h) setView("collections", { push: false });
 });
 setTimeout(() => loadOverrides(), 0);   // after the whole script has loaded
-setView(["live", "contest", "sales"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "collections", { push: false });
+{ // open the first section once the whole script has loaded (helpers defined further down are needed)
+  const v0 = ["live", "contest", "sales"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "collections";
+  document.body.dataset.view = v0;
+  setTimeout(() => setView(v0, { push: false }), 0);
+}
 
 /* ===== Serials: estimated for physical (A) objekts, with admin corrections ===== */
 // How COSMO numbers physicals (from apollo.cafe's research): each print run gets token IDs reserved in
