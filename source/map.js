@@ -148,7 +148,10 @@ dkDrawMap = function (cv, kind, S, mini) {
       if (c.phase === 'out' && c.frac < PIT_LEN && !mini) [x, y] = pitLanePt3(g, 0, c.frac / PIT_LEN, X, Y, threeD); }
     list.push({ c, x, y, dim, i, k: threeD ? K(p) : 1 });
   });
-  if (threeD) { m3Cars(ctx, w, h, list, kind, r0); return; }
+  // the safety car runs just ahead of the leader while it's deployed
+  let scPt = null;
+  if (kind === 'race' && RACE.sc && RACE.started && !RACE.red) { const lead = ord.find(c => !c.out && !c.finished && !(c.pitT > 0)); if (lead) { const p = pointAt(g, (lead.dist + Math.min(90, RACE.L * 0.02)) / RACE.L); scPt = [X(p), Y(p)]; } }
+  if (threeD) { m3Cars(ctx, w, h, list, kind, r0); if (scPt) mapDrawSC(ctx, scPt[0], scPt[1], false); return; }
   const tags = [];
   for (let k = list.length - 1; k >= 0; k--) { const { c, x, y, dim, i } = list[k]; const hi = c.player || c.fav, r = hi ? r0 + 1.5 : r0;
     ctx.globalAlpha = dim ? 0.5 : 1;
@@ -166,8 +169,17 @@ dkDrawMap = function (cv, kind, S, mini) {
     if (hi) { ctx.fillStyle = c.t.color; ctx.fillRect(tx, ty - 8, tw2, 16); ctx.fillStyle = dkInk(c.t.color); }
     else { ctx.fillStyle = 'rgba(18,19,26,0.75)'; ctx.fillRect(tx, ty - 8, tw2, 16); ctx.fillStyle = c.t.color; ctx.fillRect(tx, ty - 8, 2.5, 16); ctx.fillStyle = '#fff'; }
     ctx.fillText(t, tx + 5 + (hi ? 0 : 1), ty + 0.5); ctx.globalAlpha = 1; });
+  if (scPt) mapDrawSC(ctx, scPt[0], scPt[1], mini);
   ctx.textBaseline = 'alphabetic';
 };
+function mapDrawSC(ctx, x, y, mini) {
+  const w = mini ? 18 : 26, h = mini ? 11 : 15;
+  ctx.save(); ctx.globalAlpha = 1; ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 4;
+  ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - w / 2, y - h / 2, w, h, 3); else ctx.rect(x - w / 2, y - h / 2, w, h); ctx.fill(); ctx.stroke();
+  ctx.shadowBlur = 0; ctx.fillStyle = '#111'; ctx.font = `800 ${mini ? 8 : 10}px "JetBrains Mono",Consolas,ui-monospace,monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('SC', x, y + 0.5); ctx.restore();
+}
 // screen-space unit normal of the track at frac (works for the flat and the tilted view)
 function m3Norm(g, f, X, Y) { const a = pointAt(g, f - 0.0015), b = pointAt(g, f + 0.0015), dx = X(b) - X(a), dy = Y(b) - Y(a), l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; }
 function pitLanePt3(g, base, sv, X, Y, threeD) {
