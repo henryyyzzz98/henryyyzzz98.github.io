@@ -437,7 +437,8 @@
   #slAdmin h3 { font-family: var(--disp); font-weight: 800; font-size: 18px; margin: 0 0 6px; }
   .slAdRow { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin: 10px 0; }
   .slAdRow label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; }
-  .slTimes { display: grid; grid-template-columns: minmax(90px, 140px) minmax(0, 230px); gap: 6px 10px; align-items: center; font-size: 13px; }
+  .slTimes { display: grid; grid-template-columns: minmax(80px, 140px) minmax(0, 210px) minmax(0, 210px); gap: 6px 10px; align-items: center; font-size: 13px; }
+  .slTimes > b { font-size: 12px; } .slTimes > b small { font-weight: 500; color: var(--dim); }
   .slTimes input { min-width: 0; }
   #slAdmin .chip { color: var(--ink); border-color: var(--ink); background: transparent; }
   #slAdmin .chip.run { background: var(--ink); color: var(--accent); }
@@ -712,14 +713,14 @@
 
 <section id="sales">
   <div class="slHead">
-    <h2>First Class sales</h2>
+    <h2 id="slTitle">First Class sales</h2>
     <div class="slOpts">
-      <label id="slPickWrap" hidden>Season <select id="slPick"></select></label>
+      <label id="slPickWrap" hidden>Sale <select id="slPick"></select></label>
       <button type="button" class="slSort" id="slSort" aria-pressed="false" title="Show members in S-number order (S1, S2, S3…). Press again for the standings.">S1 → S24</button>
       <span class="slTz" role="group" aria-label="Show times in"><button type="button" data-tz="local">Your time</button><button type="button" data-tz="kst">KST</button></span>
     </div>
   </div>
-  <p class="slIntro">Copies sold during each member's 24-hour sale, and the Premier objekts that came with them (same wallet, same transaction or within a minute).</p>
+  <p class="slIntro" id="slIntroTxt">Copies sold during each member's 24-hour sale, and the Premier objekts that came with them (same wallet, same transaction or within a minute).</p>
   <div id="slNote" class="note"></div>
   <div id="slEditions"></div>
   <div id="slAdmin" hidden></div>
@@ -1674,7 +1675,33 @@ const SALES_EDITIONS = { 1: { name: "1st edition", from: 101, to: 108 }, 2: { na
 const TRIPLES_MEMBERS = ["SeoYeon", "HyeRin", "JiWoo", "ChaeYeon", "YooYeon", "SooMin", "NaKyoung", "YuBin", "Kaede", "DaHyun", "Kotone", "YeonJi",
   "Nien", "SoHyun", "Xinyu", "Mayu", "Lynn", "JooBin", "HaYeon", "ShiOn", "ChaeWon", "Sullin", "SeoAh", "JiYeon"];
 const SALE_MS = 24 * 3600_000;
+// salesSeason = what's picked: a First Class season ("Cream02") or a custom sale ("c:<id>")
 let salesCfg = null, salesOut = null, salesSeason = null, salesTimer = null, salesLoaded = 0;
+const isCustomPick = p => String(p || "").startsWith("c:");
+const isTripleS = artist => /^triples$/i.test(String(artist || "").trim());
+// a sale window in sales-config.json: "2026-11-01T10:00:00Z" (24 hours from then) or { start, end }
+function winOf(v) {
+  const start = Date.parse(typeof v === "string" ? v : v?.start);
+  if (!Number.isFinite(start)) return null;
+  const e = typeof v === "object" && v?.end ? Date.parse(v.end) : NaN;
+  return { start, end: Number.isFinite(e) && e > start ? e : start + SALE_MS };
+}
+// "301Z-305Z, 310Z" → ["301Z", …, "305Z", "310Z"]
+function parseColls(text) {
+  const out = [];
+  for (const part of String(text || "").split(/[,\s]+/).filter(Boolean)) {
+    const m = part.match(/^(\d+)([A-Za-z]?)\s*[-–~]\s*(\d+)([A-Za-z]?)$/);
+    if (m) { const suf = (m[2] || m[4] || "Z").toUpperCase(); for (let n = +m[1]; n <= +m[3] && out.length < 200; n++) out.push(n + suf); }
+    else { const one = part.match(/^(\d+)([A-Za-z]?)$/); if (one) out.push(one[1] + (one[2] || "Z").toUpperCase()); }
+  }
+  return [...new Set(out)];
+}
+// "101Z…108Z" → "101Z–108Z"; anything else is listed
+function collsText(colls) {
+  const n = colls.map(c => parseInt(c, 10)), suf = colls.map(c => c.replace(/^\d+/, ""));
+  const run = colls.length > 2 && n.every((v, i) => !i || v === n[i - 1] + 1) && suf.every(s => s === suf[0]);
+  return run ? `${colls[0]}–${colls[colls.length - 1]}` : colls.join(", ");
+}
 
 async function openSales() {
   if (!salesLoaded || Date.now() - salesLoaded > 5 * 60_000) {
@@ -1683,7 +1710,7 @@ async function openSales() {
     [salesCfg, salesOut] = await Promise.all([get("sales-config.json"), get("data/sales.json")]);
     salesLoaded = Date.now();
   }
-  salesSeason ||= salesCfg?.current || salesOut?.current || null;
+  salesSeason ||= salesCfg?.current || salesOut?.current || Object.keys(salesCfg?.custom || {}).map(k => "c:" + k)[0] || null;
   renderSales();
   clearInterval(salesTimer);
   salesTimer = setInterval(() => { if (document.body.dataset.view === "sales") renderSalesStatus(); else clearInterval(salesTimer); }, 30_000);
@@ -1693,18 +1720,18 @@ async function openSales() {
 let salesTz = (() => { try { return localStorage.getItem("salesTz") === "kst" ? "kst" : "local"; } catch { return "local"; } })();
 const fmtWhen = ms => new Date(ms).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
   ...(salesTz === "kst" ? { timeZone: "Asia/Seoul" } : {}) });
-// row order: standings (default) or S-number order (S1, S2, S3…), remembered in this browser
+// row order: standings (default) or member order (S1, S2, S3… for tripleS), remembered in this browser
 let salesBySNo = (() => { try { return localStorage.getItem("salesOrder") === "s"; } catch { return false; } })();
 const tzName = () => salesTz === "kst" ? "KST" : "your time";
 const hm = ms => { const m = Math.max(1, Math.ceil(ms / 60000)); return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`; };
-function saleStatus(start, now = Date.now()) {
+function saleStatus(start, end = start + SALE_MS, now = Date.now()) {
   if (now < start) return { k: "upcoming", t: start - now < SALE_MS ? `Starts in ${hm(start - now)}` : "Upcoming" };
-  if (now < start + SALE_MS) return { k: "live", t: `Live · ${hm(start + SALE_MS - now)} left` };
+  if (now < end) return { k: "live", t: `Live · ${hm(end - now)} left` };
   return { k: "ended", t: "Ended" };
 }
 
-// admin corrections (sales-config.json → seasons[season].adjust[edition][member] = { "101Z": 1, premier: 1 })
-// are added on top of what the counter found, so the job never overwrites them
+// admin corrections (sales-config.json → seasons[season].adjust[edition][member] or custom[id].adjust[member]
+// = { "101Z": 1, premier: 1 }) are added on top of what the counter found, so the job never overwrites them
 function withCorrections(got, adj, started) {
   if (!adj || !Object.keys(adj).length) return got;
   if (!got && !started) return got;
@@ -1717,8 +1744,16 @@ function withCorrections(got, adj, started) {
   g.corrected = adj;
   return g;
 }
-const adjText = adj => Object.entries(adj || {}).filter(([, n]) => n).map(([k, n]) => `${n > 0 ? "+" : ""}${n} ${k === "premier" ? "Premier" : k}`).join(", ");
+const adjText = adj => Object.entries(adj || {}).filter(([, n]) => n).map(([k, n]) => `${n > 0 ? "+" : ""}${n} ${k === "premier" ? "bonus" : k}`).join(", ");
 const collList = def => Array.from({ length: def.to - def.from + 1 }, (_, i) => `${def.from + i}Z`);
+// rows for one sheet: each member's window and what was counted
+function saleRows(windows, resMembers, adjust) {
+  return Object.entries(windows || {}).map(([member, v]) => {
+    const w = winOf(v); if (!w) return null;
+    const raw = resMembers?.find(m => m.member === member && Date.parse(m.start) === w.start && (!m.end || Date.parse(m.end) === w.end));
+    return { member, start: w.start, end: w.end, got: withCorrections(raw, adjust?.[member], Date.now() >= w.start), adj: adjust?.[member] };
+  }).filter(Boolean).sort((a, b) => a.start - b.start);
+}
 function renderSales() {
   $("slSort").setAttribute("aria-pressed", salesBySNo);
   $("slSort").onclick = () => { salesBySNo = !salesBySNo; try { localStorage.setItem("salesOrder", salesBySNo ? "s" : "rank"); } catch {} renderSales(); };
@@ -1727,38 +1762,73 @@ function renderSales() {
     b.onclick = () => { salesTz = b.dataset.tz; try { localStorage.setItem("salesTz", salesTz); } catch {} renderSales(); };
   });
   const seasons = [...new Set([...Object.keys(salesCfg?.seasons || {}), ...(salesOut?.seasons || [])])];
-  $("hSales").textContent = salesSeason ? `${salesSeason} sales` : "Sales";
-  $("slPickWrap").hidden = seasons.length < 2;
-  $("slPick").innerHTML = seasons.map(s => `<option${s === salesSeason ? " selected" : ""}>${esc(s)}</option>`).join("");
-  $("slPick").onchange = e => { salesSeason = e.target.value; renderSales(); };
+  const customs = Object.entries(salesCfg?.custom || {});
+  const picks = [...seasons.map(s => [s, `First Class · ${s}`]), ...customs.map(([id, c]) => ["c:" + id, c.name || id])];
+  if (salesSeason && !picks.some(p => p[0] === salesSeason) && !(isAdmin() && !isCustomPick(salesSeason))) salesSeason = picks[0]?.[0] || null;
+  const custom = isCustomPick(salesSeason) ? salesCfg?.custom?.[salesSeason.slice(2)] : null;
+  const tri = custom ? isTripleS(custom.artist) : true;
+  $("hSales").textContent = custom ? custom.name : salesSeason ? `${salesSeason} sales` : "Sales";
+  $("hSales").previousElementSibling.textContent = custom ? `${custom.artist} · ${custom.season}`.toUpperCase() : "FIRST CLASS";
+  $("slTitle").textContent = custom ? custom.name : "First Class sales";
+  $("slIntroTxt").textContent = custom
+    ? `Copies of ${custom.artist} ${custom.season} ${collsText(custom.colls || [])} sold during each member's sale window${custom.bonus?.length ? `, and the ${custom.bonus.join(", ")} objekts that came with them (same wallet, same transaction or within a minute)` : ""}.`
+    : "Copies sold during each member's sale, and the Premier objekts that came with them (same wallet, same transaction or within a minute).";
+  const g = artistGroup(custom ? custom.artist : "tripleS");
+  $("slSort").textContent = g?.prefix ? `${g.prefix}1 → ${g.prefix}${g.members.length}` : "Member order";
+  $("slPickWrap").hidden = picks.length < 2;
+  $("slPick").innerHTML = picks.map(([v, t]) => `<option value="${esc(v)}"${v === salesSeason ? " selected" : ""}>${esc(t)}</option>`).join("");
+  $("slPick").onchange = e => { salesSeason = e.target.value; delete $("slAdmin").dataset.mode; delete $("slAdmin").dataset.cid; renderSales(); };
+  const updated = () => salesOut?.updated
+    ? `Counts updated <b>${ago(salesOut.updated)}</b>. During a sale they refresh about every 30 minutes.`
+    : "The first counts appear shortly after a sale starts.";
 
-  const conf = salesCfg?.seasons?.[salesSeason], res = salesOut?.data?.[salesSeason];
-  if (!salesSeason || !conf) {
-    $("slNote").innerHTML = isAdmin() ? "No sales set up yet. Add the season and sale times below." : "No First Class sales have been set up yet.";
-    $("slEditions").innerHTML = "";
+  if (custom) {
+    $("slNote").innerHTML = updated();
+    const id = salesSeason.slice(2), colls = (custom.colls || []).map(String);
+    const rows = saleRows(custom.windows, salesOut?.custom?.[id]?.members, custom.adjust);
+    $("slEditions").innerHTML = rows.length ? salesSheet({ key: salesSeason, title: custom.name, sub: collsText(colls), colls, season: custom.season,
+      artist: custom.artist, colour: custom.colour, members: custom.members, bonus: custom.bonus || [], rows })
+      : `<p class="slIntro">No sale times set for this sale yet.</p>`;
   } else {
-    $("slNote").innerHTML = salesOut?.updated
-      ? `Counts updated <b>${ago(salesOut.updated)}</b>. During a sale they refresh about every 30 minutes.`
-      : "The first counts appear shortly after a sale starts.";
-    $("slEditions").innerHTML = Object.entries(SALES_EDITIONS).map(([ed, def]) => {
-      const starts = conf.windows?.[ed] || {};
-      const rows = Object.entries(starts).map(([member, iso]) => {
-        const start = Date.parse(iso);
-        const raw = res?.editions?.[ed]?.members?.find(m => m.member === member && Date.parse(m.start) === start);
-        return { member, start, got: withCorrections(raw, conf.adjust?.[ed]?.[member], Date.now() >= start), adj: conf.adjust?.[ed]?.[member] };
-      }).filter(r => Number.isFinite(r.start)).sort((a, b) => a.start - b.start);
-      if (!rows.length) return "";
-      return salesSheet(ed, def, rows);
-    }).join("") || `<p class="slIntro">No sale times set for ${esc(salesSeason)} yet.</p>`;
+    const conf = salesCfg?.seasons?.[salesSeason], res = salesOut?.data?.[salesSeason];
+    if (!salesSeason || !conf) {
+      $("slNote").innerHTML = isAdmin() ? "No sales set up yet. Add one below." : "No sales have been set up yet.";
+      $("slEditions").innerHTML = "";
+    } else {
+      $("slNote").innerHTML = updated();
+      $("slEditions").innerHTML = Object.entries(SALES_EDITIONS).map(([ed, def]) => {
+        const rows = saleRows(conf.windows?.[ed], res?.editions?.[ed]?.members, conf.adjust?.[ed]);
+        if (!rows.length) return "";
+        return salesSheet({ key: ed, title: def.name, sub: `${def.from}Z–${def.to}Z`, colls: collList(def), season: salesSeason,
+          artist: "tripleS", colour: conf.colour, members: conf.members, bonus: null, rows });
+      }).join("") || `<p class="slIntro">No sale times set for ${esc(salesSeason)} yet.</p>`;
+    }
   }
   if (!salesKeepAdmin) renderSalesAdmin(); // a timed redraw leaves the admin form (and anything typed in it) alone
 }
-/* ----- the sales sheet: ranked like the spreadsheet (member colours, units, gaps, Premier share, team totals) ----- */
+/* ----- the sales sheet: ranked like the spreadsheet (member colours, units, gaps, bonus share, team totals) ----- */
 // tripleS member colours and units (Neptune / Sun / Zenith / Moon); S-numbers follow TRIPLES_MEMBERS
-const MEMBER_COLOURS = { SeoYeon: "#2faffc", HyeRin: "#920dfc", JiWoo: "#fefe33", ChaeYeon: "#98c651", YooYeon: "#cf066f", SooMin: "#fa82a4",
-  NaKyoung: "#6799a3", YuBin: "#ffe3e2", Kaede: "#fec844", DaHyun: "#fe9ad5", Kotone: "#fcdf2d", YeonJi: "#5c75fc", Nien: "#fd9448",
-  SoHyun: "#1925b2", Xinyu: "#d30e1d", Mayu: "#fc8d79", Lynn: "#aa61b6", JooBin: "#b8f558", HaYeon: "#57d9ba", ShiOn: "#fd418a",
-  ChaeWon: "#c7a3df", Sullin: "#7bba8d", SeoAh: "#d0f2fe", JiYeon: "#fdaa67" };
+const MEMBER_COLOURS = { SeoYeon: "#22aeff", HyeRin: "#9200ff", JiWoo: "#fff800", ChaeYeon: "#98f21d", YooYeon: "#db0c74", SooMin: "#fc83a4",
+  NaKyoung: "#6799a0", YuBin: "#ffe3e2", Kaede: "#ffc935", DaHyun: "#ff9ad6", Kotone: "#ffde00", YeonJi: "#5974ff", Nien: "#ff953f",
+  SoHyun: "#1222b5", Xinyu: "#d51313", Mayu: "#fe8e76", Lynn: "#ac62b7", JooBin: "#b7f54c", HaYeon: "#52d9bb", ShiOn: "#ff428a",
+  ChaeWon: "#c7a3e0", Sullin: "#7bba8d", SeoAh: "#cff3ff", JiYeon: "#ffab62" };
+// every group's members in their numbered order (S1…, id1…), with their official colours
+// (no colour yet = null: they get one from OTHER_COLOURS until it's announced)
+const GROUPS = {
+  triples: { prefix: "S", members: TRIPLES_MEMBERS, colours: MEMBER_COLOURS },
+  artms: { prefix: "", members: ["HeeJin", "HaSeul", "KimLip", "JinSoul", "Choerry"],
+    colours: { HeeJin: "#ed0090", HaSeul: "#00a652", KimLip: "#ef1841", JinSoul: "#1924a7", Choerry: "#5a2b92" } },
+  idntt: { prefix: "id", members: ["DoHun", "HeeJu", "SunJae", "TaeIn", "JaeYoung", "JuHo", "JiWoon", "HwanHee", "CheongMyeong", "Towa", "KyuHyuk", "NuRi",
+      "SeongJun", "YeJoon", "GyeongBeen", "EunSoo", "GiWoong", "JooHeon", "GyungHo", "EunChan", "EunSung", "DoHyung", "GyeongRyul", "JiHoo"],
+    colours: { DoHun: "#ff3600", HeeJu: "#7dd0f4", TaeIn: "#564fed", JaeYoung: "#b8ace8", JuHo: "#ff833e", JiWoon: "#8ad363", HwanHee: "#ffed4a",
+      CheongMyeong: "#f99bbb", Towa: "#338ce5", KyuHyuk: "#c6e800", NuRi: "#ffd72e", SeongJun: "#94a8d6", YeJoon: "#49369a", GyeongBeen: "#4edd9c",
+      EunSoo: "#ff7364", GiWoong: "#0050a4", JooHeon: "#62d3d1", GyungHo: "#fed480", EunChan: "#846eea", EunSung: "#7499b6" } },
+};
+const artistGroup = artist => GROUPS[String(artist || "").trim().toLowerCase()] || null;
+const ciGet = (obj, k) => { const key = Object.keys(obj || {}).find(x => x.toLowerCase() === String(k).toLowerCase()); return key ? obj[key] : undefined; };
+const groupNo = (g, m) => { const i = g ? g.members.findIndex(x => x.toLowerCase() === String(m).toLowerCase()) : -1; return i < 0 || !g.prefix ? "" : `${g.prefix}${i + 1} `; };
+// other groups' members get these, in the order they're listed
+const OTHER_COLOURS = ["#f4a9a8", "#a8d5f4", "#c9e7a7", "#f7d794", "#d4b5f0", "#9fe0d6", "#f6b8d9", "#ffd3a8", "#b9c4f5", "#e3e3a1", "#a7e3b9", "#f2c1a0"];
 const UNITS = [
   { name: "Neptune", colour: "#9aaccb", members: ["SeoYeon", "NaKyoung", "DaHyun", "Kotone", "Nien", "SeoAh"] },
   { name: "Sun", colour: "#e2b4c8", members: ["HyeRin", "ChaeYeon", "YooYeon", "Xinyu", "Mayu", "ChaeWon"] },
@@ -1785,64 +1855,76 @@ function rankColour(i, n) {
   const [a, b, k] = t < .5 ? [[87, 187, 138], [255, 214, 102], t * 2] : [[255, 214, 102], [230, 124, 115], (t - .5) * 2];
   return "#" + [0, 1, 2].map(j => lerp(a[j], b[j], k).toString(16).padStart(2, "0")).join("");
 }
-function salesSheet(ed, def, rows) {
-  const colls = collList(def), fmt = n => (n || 0).toLocaleString();
+// o: { key, title, sub, colls, season, artist, colour, members, bonus (null = tripleS Premier), rows }
+function salesSheet(o) {
+  const { colls, rows } = o, fmt = n => (n || 0).toLocaleString();
+  const tri = isTripleS(o.artist);
+  const grp = artistGroup(o.artist);
+  const order = (o.members?.length ? o.members : grp ? grp.members : rows.map(r => r.member)).map(m => m.toLowerCase());
+  const mIdx = m => { const i = order.indexOf(String(m).toLowerCase()); return i < 0 ? 999 : i; };
+  const colourOf = m => ciGet(grp?.colours, m)
+    || OTHER_COLOURS[(mIdx(m) < 999 ? mIdx(m) : rows.findIndex(r => r.member === m)) % OTHER_COLOURS.length];
+  const label = m => groupNo(grp, m) + m;
   const started = rows.filter(r => r.got && Date.now() >= r.start).sort((a, b) => (b.got.sold || 0) - (a.got.sold || 0));
   const waiting = rows.filter(r => !started.includes(r));
   const lead = started[0]?.got.sold || 0;
   const premColls = new Set(started.flatMap(r => Object.keys(r.got.premierColl || {})));
-  const code = seasonCode(salesSeason) || "CC", sc = seasonColour(salesSeason), scInk = inkOn(sc);
-  const premHead = premColls.size === 1 ? code + parseInt([...premColls][0], 10) : "Premier";
+  const code = seasonCode(o.season), sc = hexOk(o.colour) ? o.colour : seasonColour(o.season), scInk = inkOn(sc);
+  const head = c => code ? code + parseInt(c, 10) : c;
+  const bonusList = o.bonus === null ? [...premColls] : o.bonus;
+  const hasBonus = o.bonus === null || o.bonus.length > 0;
+  const premHead = bonusList.length === 1 ? head(bonusList[0]) : o.bonus === null ? "Premier" : "Bonus";
+  const unitCol = tri && rows.some(r => unitOf(r.member));
   const tot = { coll: Object.fromEntries(colls.map(c => [c, 0])), sold: 0, prem: 0 };
   const pct = (p, t) => t ? (p / t * 100).toFixed(2) + "%" : "0.00%";
-  const status = r => { const st = saleStatus(r.start);
-    return `<span class="shSt ${st.k}" data-start="${r.start}" title="${esc(fmtWhen(r.start) + " – " + fmtWhen(r.start + SALE_MS) + " (" + tzName() + ")")}">${st.t}</span>`; };
-  const nameCell = r => { const bg = memColour(r.member);
-    return `<td class="shMem" style="background:${bg};color:${inkOn(bg)}">${esc(sNo(r.member) + r.member)}${r.got?.corrected && isAdmin() ? ` <span class="slAdj" title="Includes manual corrections: ${esc(adjText(r.got.corrected))}">✎</span>` : ""}</td>`; };
-  const unitCell = r => { const bg = memColour(r.member), u = unitOf(r.member);
+  const status = r => { const st = saleStatus(r.start, r.end);
+    return `<span class="shSt ${st.k}" data-start="${r.start}" data-end="${r.end}" title="${esc(fmtWhen(r.start) + " – " + fmtWhen(r.end) + " (" + tzName() + ")")}">${st.t}</span>`; };
+  const nameCell = r => { const bg = colourOf(r.member);
+    return `<td class="shMem" style="background:${bg};color:${inkOn(bg)}">${esc(label(r.member))}${r.got?.corrected && isAdmin() ? ` <span class="slAdj" title="Includes manual corrections: ${esc(adjText(r.got.corrected))}">✎</span>` : ""}</td>`; };
+  const unitCell = r => { if (!unitCol) return ""; const bg = colourOf(r.member), u = unitOf(r.member);
     return `<td class="shUnit" style="background:${bg};color:${inkOn(bg)}">${u ? esc(u.name) : ""}</td>`; };
-  const sIdx = m => { const i = TRIPLES_MEMBERS.findIndex(x => x.toLowerCase() === String(m).toLowerCase()); return i < 0 ? 999 : i; };
-  // once every member's 24-hour sale is over (and counted), the Status column is dropped
-  const allDone = !waiting.length && started.every(r => saleStatus(r.start).k === "ended" && !r.got.stale);
+  const nameCols = unitCol ? 2 : 1;
+  // once every member's sale is over (and counted), the Status column is dropped
+  const allDone = !waiting.length && started.every(r => saleStatus(r.start, r.end).k === "ended" && !r.got.stale);
   const rowHtml = new Map();
   started.forEach((r, i) => {
-    const g = r.got, bg = memColour(r.member), ink = inkOn(bg);
+    const g = r.got, bg = colourOf(r.member), ink = inkOn(bg);
     colls.forEach(c => tot.coll[c] += g.perColl?.[c]?.sold || 0); tot.sold += g.sold || 0; tot.prem += g.premier || 0;
     const above = i ? started[i - 1].got.sold - g.sold : 0, behind = lead - g.sold;
     rowHtml.set(r, `<tr>${nameCell(r)}${unitCell(r)}
       ${colls.map(c => `<td class="n" style="background:${bg};color:${ink}">${fmt(g.perColl?.[c]?.sold)}</td>`).join("")}
       <td class="n shTot" style="background:${bg};color:${ink}">${fmt(g.sold)}</td>
       ${i ? `<td class="shDiff">- ${fmt(above)}</td><td class="shDiff">- ${fmt(behind)}</td>` : `<td class="shDiff lead" colspan="2">LEADER</td>`}
-      <td class="n" style="background:${bg};color:${ink}">${fmt(g.premier)}</td>
-      <td class="n" style="background:${bg};color:${ink}">${pct(g.premier, g.sold)}</td>
+      ${hasBonus ? `<td class="n" style="background:${bg};color:${ink}">${fmt(g.premier)}</td>
+      <td class="n" style="background:${bg};color:${ink}">${pct(g.premier, g.sold)}</td>` : ""}
       <td class="n shRank" style="background:${rankColour(i, started.length)}">${i + 1}</td>
       ${allDone ? "" : `<td class="shStCell">${status(r)}${g.stale ? `<div class="shNote" title="${esc(g.error || "")}">${g.error && isAdmin() ? "⚠️ error" : "counting…"}</div>` : ""}</td>`}</tr>`);
   });
-  waiting.forEach(r => rowHtml.set(r, `<tr class="shWait">${nameCell(r)}${unitCell(r)}<td class="n" colspan="${colls.length + 5}">—</td><td class="shRank"></td><td class="shStCell">${status(r)}</td></tr>`));
-  const order = salesBySNo ? [...started, ...waiting].sort((a, b) => sIdx(a.member) - sIdx(b.member)) : [...started, ...waiting];
-  const body = order.map(r => rowHtml.get(r)).join("");
-  // teams: each unit's members with their copies, the unit total and its rank
-  const teams = UNITS.map(u => {
+  waiting.forEach(r => rowHtml.set(r, `<tr class="shWait">${nameCell(r)}${unitCell(r)}<td class="n" colspan="${colls.length + 3 + (hasBonus ? 2 : 0)}">—</td><td class="shRank"></td><td class="shStCell">${status(r)}</td></tr>`));
+  const ordered = salesBySNo ? [...started, ...waiting].sort((a, b) => mIdx(a.member) - mIdx(b.member)) : [...started, ...waiting];
+  const body = ordered.map(r => rowHtml.get(r)).join("");
+  // teams (tripleS only): each unit's members with their copies, the unit total and its rank
+  const teams = !tri ? [] : UNITS.map(u => {
     const mem = u.members.map(m => rows.find(r => r.member.toLowerCase() === m.toLowerCase())).filter(Boolean);
     return { u, mem, total: mem.reduce((a, r) => a + (started.includes(r) ? r.got.sold || 0 : 0), 0) };
   }).filter(t => t.mem.length);
   const teamRank = [...teams].sort((a, b) => b.total - a.total);
   const teamHtml = teams.length ? `<table class="sh shTeams"><thead><tr><th>Team</th><th>Team members</th><th>Copies</th><th>Team<br>total</th><th>Team<br>rank</th></tr></thead><tbody>
-    ${teams.map(t => t.mem.map((r, k) => { const bg = memColour(r.member);
+    ${teams.map(t => t.mem.map((r, k) => { const bg = colourOf(r.member);
       return `<tr>${k ? "" : `<td class="shTeam" rowspan="${t.mem.length}" style="background:${t.u.colour}">${esc(t.u.name)}</td>`}
-        <td class="shMem" style="background:${bg};color:${inkOn(bg)}">${esc(sNo(r.member) + r.member)}</td>
+        <td class="shMem" style="background:${bg};color:${inkOn(bg)}">${esc(label(r.member))}</td>
         <td class="n" style="background:${bg};color:${inkOn(bg)}">${started.includes(r) ? fmt(r.got.sold) : "—"}</td>
         ${k ? "" : `<td class="n shTeamTot" rowspan="${t.mem.length}" style="background:${t.u.colour}">${fmt(t.total)}</td>
                    <td class="n shTeamTot" rowspan="${t.mem.length}" style="background:${t.u.colour}">${teamRank.indexOf(t) + 1}</td>`}</tr>`; }).join("")).join("")}
     </tbody></table>` : "";
   return `<div class="slEd" style="--sc:${sc};--scInk:${scInk}">
-    <div class="slEdHead"><h3>${def.name}<small>${def.from}Z–${def.to}Z</small></h3><button class="chip shSave" data-ed="${ed}" type="button">Save as picture</button></div>
+    <div class="slEdHead"><h3>${esc(o.title)}<small>${esc(o.sub)}</small></h3><button class="chip shSave" data-name="${esc(o.title)}" type="button">Save as picture</button></div>
     <div class="shWrap"><div class="shScroll"><table class="sh">
-      <thead><tr><th class="shHead">Sale stats</th><th class="shHead"></th>${colls.map(c => `<th class="cc">${code}${parseInt(c, 10)}</th>`).join("")}<th class="cc">Total</th>
-        <th class="shHead" colspan="2">Difference</th><th class="pm">${esc(premHead)}</th><th class="pm">% of Total</th><th class="shHead">Rank</th>${allDone ? "" : `<th class="shHead">Status</th>`}</tr></thead>
+      <thead><tr><th class="shHead" colspan="${nameCols}">Sale stats</th>${colls.map(c => `<th class="cc">${esc(head(c))}</th>`).join("")}<th class="cc">Total</th>
+        <th class="shHead" colspan="2">Difference</th>${hasBonus ? `<th class="pm">${esc(premHead)}</th><th class="pm">% of Total</th>` : ""}<th class="shHead">Rank</th>${allDone ? "" : `<th class="shHead">Status</th>`}</tr></thead>
       <tbody>${body}</tbody>
-      <tfoot><tr><td class="shHead" colspan="2">TOTAL:</td>${colls.map(c => `<td class="n cc">${fmt(tot.coll[c])}</td>`).join("")}<td class="n cc">${fmt(tot.sold)}</td>
-        <td colspan="2"></td><td class="n pm">${fmt(tot.prem)}</td><td class="n pm">${pct(tot.prem, tot.sold)}</td><td colspan="${allDone ? 1 : 2}"></td></tr></tfoot>
+      <tfoot><tr><td class="shHead" colspan="${nameCols}">TOTAL:</td>${colls.map(c => `<td class="n cc">${fmt(tot.coll[c])}</td>`).join("")}<td class="n cc">${fmt(tot.sold)}</td>
+        <td colspan="2"></td>${hasBonus ? `<td class="n pm">${fmt(tot.prem)}</td><td class="n pm">${pct(tot.prem, tot.sold)}</td>` : ""}<td colspan="${allDone ? 1 : 2}"></td></tr></tfoot>
     </table></div>
     ${teamHtml ? `<div class="shScroll">${teamHtml}</div>` : ""}</div></div>`;
 }
@@ -1862,14 +1944,15 @@ async function saveSalesPicture(btn) {
     const lib = await loadH2I();
     ed.classList.add("shCapture");
     await document.fonts?.ready;
-    // just the sales table: no edition header, no team table, transparent around its rounded corners
+    // just the sales table: no header, no team table
     const box = ed.querySelector(".shScroll");
     const blob = await lib.toBlob(box, {
       pixelRatio: 2, cacheBust: false, width: box.scrollWidth, height: box.scrollHeight,
       filter: n => !(n.classList && (n.classList.contains("shSave") || n.classList.contains("slAdj"))),
     });
     if (!blob) throw new Error("empty picture");
-    const name = `${(salesSeason || "sales").replace(/\W+/g, "")}-${SALES_EDITIONS[btn.dataset.ed].name.replace(/\s+/g, "-")}-sales.png`;
+    const pick = isCustomPick(salesSeason) ? "" : `${(salesSeason || "sales").replace(/\W+/g, "")}-`;
+    const name = `${pick}${btn.dataset.name.replace(/[^\w]+/g, "-").replace(/^-|-$/g, "")}-sales.png`;
     const file = new File([blob], name, { type: "image/png" });
     if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
       try { await navigator.share({ files: [file] }); } catch (e) { if (e.name !== "AbortError") throw e; }
@@ -1887,14 +1970,14 @@ let salesKeepAdmin = false;
 function renderSalesStatus() {
   let changed = false;
   document.querySelectorAll("#slEditions .shSt[data-start]").forEach(el => {
-    const st = saleStatus(+el.dataset.start);
+    const st = saleStatus(+el.dataset.start, +el.dataset.end);
     if (!el.classList.contains(st.k)) changed = true;
     el.textContent = st.t; el.className = "shSt " + st.k;
   });
   if (changed) { salesKeepAdmin = true; try { renderSales(); } finally { salesKeepAdmin = false; } } // a sale just started or ended: redraw (e.g. to drop the Status column)
 }
 
-/* ----- admin: season, members and sale start times, saved to sales-config.json ----- */
+/* ----- admin: sales and their times, saved to sales-config.json ----- */
 async function putSalesConfig(next, message) {
   const branch = ls.get("ghBranch") || "main", path = "sales-config.json";
   const cur = await gh(`/contents/${path}?ref=${encodeURIComponent(branch)}`);
@@ -1902,73 +1985,70 @@ async function putSalesConfig(next, message) {
     body: JSON.stringify({ branch, message, content: b64enc(JSON.stringify(next, null, 1) + "\n"), ...(cur.ok ? { sha: cur.j.sha } : {}) }) });
   if (!put.ok) throw new Error(`GitHub ${put.status}: ${put.j.message || "save failed"}`);
 }
+async function startSalesJob() {
+  const run = await gh(`/actions/workflows/sales.yml/dispatches`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ref: ls.get("ghBranch") || "main" }) });
+  return run.ok || run.status === 204;
+}
 const toLocalInput = ms => { const d = new Date(ms); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
-function renderSalesAdmin() {
-  const box = $("slAdmin");
-  box.hidden = !isAdmin();
-  if (box.hidden) return;
-  const cfg = salesCfg ? JSON.parse(JSON.stringify(salesCfg)) : { current: "", seasons: {} };
-  const season = salesSeason || "";
-  const conf = cfg.seasons[season] || { members: TRIPLES_MEMBERS, windows: {} };
-  const members = conf.members?.length ? conf.members : TRIPLES_MEMBERS;
-  const ed = box.dataset.ed || "1";
-  const starts = conf.windows?.[ed] || {};
-  box.innerHTML = `
-    <h3>🔒 Admin · sale times</h3>
+// the per-member start / end inputs (end blank = 24 hours after the start)
+function timesHtml(members, windows) {
+  return `<div class="slTimes"><b></b><b>Start</b><b>End <small>(blank = 24 h)</small></b>${members.map(m => {
+    const v = windows?.[m], w = winOf(v), hasEnd = v && typeof v === "object" && v.end;
+    return `<span>${esc(m)}</span><input type="datetime-local" data-m="${esc(m)}" data-k="start" value="${w ? toLocalInput(w.start) : ""}">
+      <input type="datetime-local" data-m="${esc(m)}" data-k="end" value="${w && hasEnd ? toLocalInput(w.end) : ""}">`; }).join("")}</div>`;
+}
+function readTimes(box) {
+  const out = {};
+  box.querySelectorAll('.slTimes input[data-k="start"]').forEach(i => {
+    if (!i.value) return;
+    const start = new Date(i.value).toISOString();
+    const e = box.querySelector(`.slTimes input[data-k="end"][data-m="${CSS.escape(i.dataset.m)}"]`)?.value;
+    const end = e ? new Date(e).toISOString() : null;
+    out[i.dataset.m] = end && Date.parse(end) > Date.parse(start) ? { start, end } : start;
+  });
+  return out;
+}
+function wireTimeButtons(box, msg) {
+  const starts = () => [...box.querySelectorAll('.slTimes input[data-k="start"]')];
+  $("slFill").onclick = () => {
+    const inputs = starts(), firstIdx = inputs.findIndex(i => i.value);
+    if (firstIdx < 0) { msg("Enter the first member's start time, then press this again."); return; }
+    let t = new Date(inputs[firstIdx].value).getTime();
+    for (let k = firstIdx + 1; k < inputs.length; k++) { if (inputs[k].value) t = new Date(inputs[k].value).getTime(); else { t += SALE_MS; inputs[k].value = toLocalInput(t); } }
+    msg("Filled in. Check them, then press Save.");
+  };
+  $("slSame").onclick = () => {
+    const inputs = starts(), first = inputs.find(i => i.value);
+    if (!first) { msg("Enter the first member's start (and end) time, then press this again."); return; }
+    const end = box.querySelector(`.slTimes input[data-k="end"][data-m="${CSS.escape(first.dataset.m)}"]`).value;
+    box.querySelectorAll(".slTimes input").forEach(i => { i.value = i.dataset.k === "start" ? first.value : end; });
+    msg("Every member now has the same times. Check them, then press Save.");
+  };
+  $("slClear").onclick = () => box.querySelectorAll(".slTimes input").forEach(i => i.value = "");
+}
+// manual corrections for one sheet; work = { member: { coll: n, premier: n } }
+function correctionsHtml(title, members, colls, bonusName) {
+  return `<h3 style="margin-top:22px">✎ Manual corrections</h3>
+    <p class="slIntro" style="margin:4px 0 8px">For copies the counter missed (or counted wrongly) in ${esc(title)}. These are added on top of the counted figures and are never overwritten by the counter.</p>
     <div class="slAdRow">
-      <label>Season <input id="slSeason" value="${esc(season)}" placeholder="e.g. Cream02" size="10"></label>
-      <label>Season colour <span style="display:flex;gap:6px;align-items:center"><input type="color" id="slColour" value="${esc(seasonColour(season))}" style="width:44px;height:36px;padding:2px"><input id="slColourHex" value="${esc(seasonColour(season).toUpperCase())}" size="8" maxlength="7"></span></label>
-      <label>Edition <select id="slEd">${Object.entries(SALES_EDITIONS).map(([k, d]) => `<option value="${k}"${k === ed ? " selected" : ""}>${d.name} (${d.from}Z–${d.to}Z)</option>`).join("")}</select></label>
-    </div>
-    <div class="slAdRow" style="align-items:stretch"><label style="flex:1">Members, in sale order (comma-separated)
-      <textarea id="slMembers" rows="2">${esc(members.join(", "))}</textarea></label></div>
-    <p class="slIntro" style="margin:4px 0 8px">Sale start for each member, in your time zone. Each sale is counted for 24 hours from its start. Leave a member blank if she isn't in this edition.</p>
-    <div class="slTimes">${members.map(m => `<span>${esc(m)}</span><input type="datetime-local" data-m="${esc(m)}" value="${starts[m] ? toLocalInput(Date.parse(starts[m])) : ""}">`).join("")}</div>
-    <div class="slAdRow">
-      <button class="chip" id="slFill" type="button">Fill the blanks 24 h apart</button>
-      <button class="chip" id="slClear" type="button">Clear this edition</button>
-      <button class="chip run" id="slSave" type="button">Save sale times &amp; colour</button>
-    </div>
-    <div id="slMsg" class="note"></div>
-    <h3 style="margin-top:22px">✎ Manual corrections</h3>
-    <p class="slIntro" style="margin:4px 0 8px">For copies the counter missed (or counted wrongly) in ${esc(SALES_EDITIONS[ed].name)}. These are added on top of the counted figures and are never overwritten by the counter.</p>
-    <div class="slAdRow">
-      <label>Member <select id="slAdjMem">${Object.keys(starts).map(m => `<option>${esc(m)}</option>`).join("") || `<option value="">(set sale times first)</option>`}</select></label>
-      <label>Collection <select id="slAdjColl">${collList(SALES_EDITIONS[ed]).map(c => `<option>${c}</option>`).join("")}<option value="premier">Premier</option></select></label>
+      <label>Member <select id="slAdjMem">${members.map(m => `<option>${esc(m)}</option>`).join("") || `<option value="">(set sale times first)</option>`}</select></label>
+      <label>Collection <select id="slAdjColl">${colls.map(c => `<option>${c}</option>`).join("")}${bonusName ? `<option value="premier">${esc(bonusName)}</option>` : ""}</select></label>
       <label>Amount <input type="number" id="slAdjN" value="1" step="1" style="width:80px"></label>
       <button class="chip" id="slAdjAdd" type="button">Add</button>
     </div>
     <div id="slAdjList"></div>
     <div class="slAdRow"><button class="chip run" id="slAdjSave" type="button">Save corrections</button></div>
     <div id="slAdjMsg" class="note"></div>`;
-  const readTimes = () => Object.fromEntries([...box.querySelectorAll("input[data-m]")].filter(i => i.value).map(i => [i.dataset.m, new Date(i.value).toISOString()]));
-  const syncColour = v => { if (/^#?[0-9a-f]{6}$/i.test(v)) { v = "#" + v.replace("#", "").toLowerCase(); $("slColour").value = v; $("slColourHex").value = v.toUpperCase(); } };
-  $("slColour").oninput = e => syncColour(e.target.value);
-  $("slColourHex").oninput = e => syncColour(e.target.value.trim());
-  $("slEd").onchange = e => { box.dataset.ed = e.target.value; renderSalesAdmin(); };
-  $("slMembers").onchange = () => {
-    const list = $("slMembers").value.split(/[,\n]/).map(x => x.trim()).filter(Boolean);
-    salesCfg = cfg; (cfg.seasons[season] ||= { windows: {} }).members = list; renderSalesAdmin();
-  };
-  $("slFill").onclick = () => {
-    const inputs = [...box.querySelectorAll("input[data-m]")];
-    const firstIdx = inputs.findIndex(i => i.value);
-    if (firstIdx < 0) { $("slMsg").textContent = "Enter the first member's start time, then press this again."; return; }
-    let t = new Date(inputs[firstIdx].value).getTime();
-    for (let k = firstIdx + 1; k < inputs.length; k++) { if (inputs[k].value) t = new Date(inputs[k].value).getTime(); else { t += SALE_MS; inputs[k].value = toLocalInput(t); } }
-    $("slMsg").textContent = "Filled in. Check them, then press Save.";
-  };
-  $("slClear").onclick = () => box.querySelectorAll("input[data-m]").forEach(i => i.value = "");
-  // corrections: edited in a working copy, saved with their own button
+}
+function wireCorrections(box, workKey, initial, bonusName, save) {
   box._adj ||= {};
-  const adjKey = `${season}|${ed}`;
-  const work = box._adj[adjKey] ||= JSON.parse(JSON.stringify(conf.adjust?.[ed] || {}));
+  const work = box._adj[workKey] ||= JSON.parse(JSON.stringify(initial || {}));
   const drawAdj = () => {
     const rows = Object.entries(work).flatMap(([m, a]) => Object.entries(a).filter(([, n]) => n).map(([k, n]) => [m, k, n]));
     $("slAdjList").innerHTML = rows.length ? `<table class="slTable" style="max-width:520px"><tbody>${rows.map(([m, k, n]) =>
-      `<tr><td class="mem">${esc(m)}</td><td>${k === "premier" ? "Premier" : esc(k)}</td><td class="num">${n > 0 ? "+" : ""}${n}</td>
+      `<tr><td class="mem">${esc(m)}</td><td>${k === "premier" ? esc(bonusName || "Bonus") : esc(k)}</td><td class="num">${n > 0 ? "+" : ""}${n}</td>
        <td class="num"><button class="linkish" data-rm="${esc(m)}|${esc(k)}" type="button">remove</button></td></tr>`).join("")}</tbody></table>`
-      : `<p class="slIntro">No corrections for this edition.</p>`;
+      : `<p class="slIntro">No corrections here.</p>`;
     $("slAdjList").querySelectorAll("[data-rm]").forEach(b => b.onclick = () => {
       const [m, k] = b.dataset.rm.split("|"); delete work[m][k]; if (!Object.keys(work[m]).length) delete work[m]; drawAdj();
       $("slAdjMsg").textContent = "Not saved yet: press Save corrections.";
@@ -1977,54 +2057,230 @@ function renderSalesAdmin() {
   drawAdj();
   $("slAdjAdd").onclick = () => {
     const m = $("slAdjMem").value, k = $("slAdjColl").value, n = parseInt($("slAdjN").value, 10);
-    if (!m) { $("slAdjMsg").textContent = "Set this edition's sale times first."; return; }
+    if (!m) { $("slAdjMsg").textContent = "Set the sale times first."; return; }
     if (!n) { $("slAdjMsg").textContent = "Enter an amount such as 1 or -1."; return; }
     const a = (work[m] ||= {}); a[k] = (a[k] || 0) + n; if (!a[k]) delete a[k]; if (!Object.keys(a).length) delete work[m];
     drawAdj(); $("slAdjMsg").textContent = "Not saved yet: press Save corrections.";
   };
   $("slAdjSave").onclick = async () => {
-    if (!season || !salesCfg?.seasons?.[season]) { $("slAdjMsg").textContent = "Save the season's sale times first."; return; }
-    const next = JSON.parse(JSON.stringify(salesCfg));
-    const sc = next.seasons[season];
-    sc.adjust ||= {};
-    if (Object.keys(work).length) sc.adjust[ed] = JSON.parse(JSON.stringify(work)); else delete sc.adjust[ed];
-    if (!Object.keys(sc.adjust).length) delete sc.adjust;
-    next.updated = new Date().toISOString();
     const btn = $("slAdjSave"); btn.disabled = true; $("slAdjMsg").textContent = "Saving…";
     try {
-      await putSalesConfig(next, `Sales: ${season} ${SALES_EDITIONS[ed].name} corrections`);
-      salesCfg = next; delete box._adj[adjKey];
+      await save(JSON.parse(JSON.stringify(work)));
+      delete box._adj[workKey];
       renderSales();
       $("slAdjMsg").textContent = "✅ Saved. The figures above include them now; visitors see them once the site republishes (a minute or two).";
     } catch (e) { $("slAdjMsg").textContent = "⚠️ " + e.message; }
     btn.disabled = false;
   };
+}
+function renderSalesAdmin() {
+  const box = $("slAdmin");
+  box.hidden = !isAdmin();
+  if (box.hidden) return;
+  const mode = isCustomPick(salesSeason) || box.dataset.mode === "custom" ? "custom" : "fc";
+  const tabs = `<div class="slAdRow slModes">
+      <button class="chip${mode === "fc" ? " run" : ""}" data-mode="fc" type="button">tripleS First Class</button>
+      <button class="chip${mode === "custom" ? " run" : ""}" data-mode="custom" type="button">Other sales (any group)</button></div>`;
+  const wireTabs = () => box.querySelectorAll(".slModes [data-mode]").forEach(b => b.onclick = () => {
+    box.dataset.mode = b.dataset.mode;
+    if (b.dataset.mode === "custom" && !isCustomPick(salesSeason)) { const first = Object.keys(salesCfg?.custom || {})[0]; if (first) { salesSeason = "c:" + first; renderSales(); return; } }
+    if (b.dataset.mode === "fc" && isCustomPick(salesSeason)) { salesSeason = salesCfg?.current || Object.keys(salesCfg?.seasons || {})[0] || null; renderSales(); return; }
+    renderSalesAdmin();
+  });
+  if (mode === "custom") { renderCustomAdmin(box, tabs); wireTabs(); return; }
+
+  const cfg = salesCfg ? JSON.parse(JSON.stringify(salesCfg)) : { current: "", seasons: {} };
+  const season = isCustomPick(salesSeason) ? (salesCfg?.current || "") : salesSeason || "";
+  const conf = cfg.seasons[season] || { members: TRIPLES_MEMBERS, windows: {} };
+  const members = conf.members?.length ? conf.members : TRIPLES_MEMBERS;
+  const ed = box.dataset.ed || "1";
+  const windows = conf.windows?.[ed] || {};
+  box.innerHTML = `
+    <h3>🔒 Admin · sales</h3>${tabs}
+    <div class="slAdRow">
+      <label>Season <input id="slSeason" value="${esc(season)}" placeholder="e.g. Cream02" size="10"></label>
+      <label>Season colour <span style="display:flex;gap:6px;align-items:center"><input type="color" id="slColour" value="${esc(seasonColour(season))}" style="width:44px;height:36px;padding:2px"><input id="slColourHex" value="${esc(seasonColour(season).toUpperCase())}" size="8" maxlength="7"></span></label>
+      <label>Edition <select id="slEd">${Object.entries(SALES_EDITIONS).map(([k, d]) => `<option value="${k}"${k === ed ? " selected" : ""}>${d.name} (${d.from}Z–${d.to}Z)</option>`).join("")}</select></label>
+    </div>
+    <div class="slAdRow" style="align-items:stretch"><label style="flex:1">Members, in sale order (comma-separated)
+      <textarea id="slMembers" rows="2">${esc(members.join(", "))}</textarea></label></div>
+    <p class="slIntro" style="margin:4px 0 8px">Sale start and end for each member, in your time zone. Leave the end blank for a 24-hour sale. Leave a member blank if she isn't in this edition.</p>
+    ${timesHtml(members, windows)}
+    <div class="slAdRow">
+      <button class="chip" id="slFill" type="button">Fill the blank starts 24 h apart</button>
+      <button class="chip" id="slSame" type="button">Same times for everyone</button>
+      <button class="chip" id="slClear" type="button">Clear this edition</button>
+      <button class="chip run" id="slSave" type="button">Save sale times &amp; colour</button>
+    </div>
+    <div id="slMsg" class="note"></div>
+    ${correctionsHtml(SALES_EDITIONS[ed].name, Object.keys(windows), collList(SALES_EDITIONS[ed]), "Premier")}`;
+  wireTabs();
+  const msg = t => { $("slMsg").innerHTML = t; };
+  const syncColour = v => { if (/^#?[0-9a-f]{6}$/i.test(v)) { v = "#" + v.replace("#", "").toLowerCase(); $("slColour").value = v; $("slColourHex").value = v.toUpperCase(); } };
+  $("slColour").oninput = e => syncColour(e.target.value);
+  $("slColourHex").oninput = e => syncColour(e.target.value.trim());
+  $("slEd").onchange = e => { box.dataset.ed = e.target.value; renderSalesAdmin(); };
+  $("slMembers").onchange = () => {
+    const list = $("slMembers").value.split(/[,\n]/).map(x => x.trim()).filter(Boolean);
+    salesCfg = cfg; (cfg.seasons[season] ||= { windows: {} }).members = list; renderSalesAdmin();
+  };
+  wireTimeButtons(box, msg);
+  wireCorrections(box, `${season}|${ed}`, conf.adjust?.[ed], "Premier", async work => {
+    if (!season || !salesCfg?.seasons?.[season]) throw new Error("Save the season's sale times first.");
+    const next = JSON.parse(JSON.stringify(salesCfg)), sc = next.seasons[season];
+    sc.adjust ||= {};
+    if (Object.keys(work).length) sc.adjust[ed] = work; else delete sc.adjust[ed];
+    if (!Object.keys(sc.adjust).length) delete sc.adjust;
+    next.updated = new Date().toISOString();
+    await putSalesConfig(next, `Sales: ${season} ${SALES_EDITIONS[ed].name} corrections`);
+    salesCfg = next;
+  });
 
   $("slSave").onclick = async () => {
     const name = $("slSeason").value.trim();
-    if (!name) { $("slMsg").textContent = "Enter the season name first (e.g. Cream02)."; return; }
+    if (!name) { msg("Enter the season name first (e.g. Cream02)."); return; }
     const list = $("slMembers").value.split(/[,\n]/).map(x => x.trim()).filter(Boolean);
     const next = JSON.parse(JSON.stringify(salesCfg || { seasons: {} }));
+    next.seasons ||= {};
     if (season && season !== name && next.seasons[season] && !Object.keys(next.seasons[season].windows || {}).length) delete next.seasons[season];
     const sc = (next.seasons[name] ||= { windows: {} });
-    sc.members = list; sc.windows ||= {}; sc.windows[ed] = readTimes();
+    sc.members = list; sc.windows ||= {}; sc.windows[ed] = readTimes(box);
     sc.colour = $("slColour").value.toLowerCase();
     if (!Object.keys(sc.windows[ed]).length) delete sc.windows[ed];
     next.current = name; next.updated = new Date().toISOString();
-    const btn = $("slSave"); btn.disabled = true; $("slMsg").textContent = "Saving…";
+    const btn = $("slSave"); btn.disabled = true; msg("Saving…");
     try {
-      const branch = ls.get("ghBranch") || "main", path = "sales-config.json";
-      const cur = await gh(`/contents/${path}?ref=${encodeURIComponent(branch)}`);
-      const put = await gh(`/contents/${path}`, { method: "PUT", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ branch, message: `Sales: ${name} ${SALES_EDITIONS[ed].name} times`, content: b64enc(JSON.stringify(next, null, 1) + "\n"), ...(cur.ok ? { sha: cur.j.sha } : {}) }) });
-      if (!put.ok) throw new Error(`GitHub ${put.status}: ${put.j.message || "save failed"}`);
+      await putSalesConfig(next, `Sales: ${name} ${SALES_EDITIONS[ed].name} times`);
       salesCfg = next; salesSeason = name;
-      const run = await gh(`/actions/workflows/sales.yml/dispatches`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ref: branch }) });
+      const ran = await startSalesJob();
       renderSales();
-      $("slMsg").innerHTML = run.ok || run.status === 204 ? "✅ Saved. Counting has started; numbers appear in a few minutes." : "✅ Saved. Counting picks it up at its next run (within 30 minutes).";
-    } catch (e) { $("slMsg").textContent = "⚠️ " + e.message; }
+      msg(ran ? "✅ Saved. Counting has started; numbers appear in a few minutes." : "✅ Saved. Counting picks it up at its next run (within 30 minutes).");
+    } catch (e) { msg("⚠️ " + e.message); }
     btn.disabled = false;
   };
+}
+/* ----- admin: any other sale (any artist, season and collections) → sales-config.json custom[id] ----- */
+function renderCustomAdmin(box, tabs) {
+  const all = salesCfg?.custom || {};
+  const id = box.dataset.cid === "new" ? null : isCustomPick(salesSeason) && all[salesSeason.slice(2)] ? salesSeason.slice(2) : null;
+  const c = id ? JSON.parse(JSON.stringify(all[id])) : (box._draft ||= { name: "", artist: "", season: "", colls: [], bonus: [], members: [], windows: {} });
+  const members = c.members?.length ? c.members : artistGroup(c.artist)?.members || [];
+  const colour = hexOk(c.colour) ? c.colour : seasonColour(c.season);
+  box.innerHTML = `
+    <h3>🔒 Admin · sales</h3>${tabs}
+    <div class="slAdRow">
+      <label>Sale <select id="slCid">${Object.entries(all).map(([k, v]) => `<option value="${esc(k)}"${k === id ? " selected" : ""}>${esc(v.name || k)}</option>`).join("")}
+        <option value="new"${id ? "" : " selected"}>+ New sale</option></select></label>
+    </div>
+    <div class="slAdRow">
+      <label>Name <input id="slcName" value="${esc(c.name || "")}" placeholder="e.g. ARTMS Atom01 First Class" size="26"></label>
+      <label>Artist <input id="slcArtist" value="${esc(c.artist || "")}" placeholder="tripleS, ARTMS, idntt…" size="10" list="slcArtists">
+        <datalist id="slcArtists"><option>tripleS</option><option>ARTMS</option><option>idntt</option></datalist></label>
+      <label>Season <input id="slcSeason" value="${esc(c.season || "")}" placeholder="e.g. Atom01" size="10"></label>
+      <label>Colour <span style="display:flex;gap:6px;align-items:center"><input type="color" id="slColour" value="${esc(colour)}" style="width:44px;height:36px;padding:2px"><input id="slColourHex" value="${esc(colour.toUpperCase())}" size="8" maxlength="7"></span></label>
+    </div>
+    <div class="slAdRow">
+      <label style="flex:1;min-width:220px">Collections (a range, a list, or both)
+        <input id="slcColls" value="${esc(collsText(c.colls || []))}" placeholder="e.g. 101Z-108Z  or  301Z, 302Z"></label>
+      <label style="min-width:160px">Bonus collection (optional)
+        <input id="slcBonus" value="${esc((c.bonus || []).join(", "))}" placeholder="e.g. 402Z"></label>
+    </div>
+    <div class="slAdRow" style="align-items:stretch"><label style="flex:1">Members, in order (comma-separated)
+      <textarea id="slMembers" rows="2" placeholder="e.g. HeeJin, HaSeul, KimLip, JinSoul, Choerry">${esc(members.join(", "))}</textarea></label>
+      <button class="chip" id="slcFind" type="button" style="align-self:end">Find members</button></div>
+    <p class="slIntro" style="margin:4px 0 8px">Sale start and end for each member, in your time zone. Leave the end blank for a 24-hour sale, or use <b>Same times for everyone</b> for one shared window. Leave a member blank if she isn't in this sale.</p>
+    ${timesHtml(members, c.windows)}
+    <div class="slAdRow">
+      <button class="chip" id="slFill" type="button">Fill the blank starts 24 h apart</button>
+      <button class="chip" id="slSame" type="button">Same times for everyone</button>
+      <button class="chip" id="slClear" type="button">Clear the times</button>
+      <button class="chip run" id="slSave" type="button">Save this sale</button>
+      ${id ? `<button class="chip" id="slcDel" type="button">Delete this sale</button>` : ""}
+    </div>
+    <div id="slMsg" class="note"></div>
+    ${id ? correctionsHtml(c.name || id, Object.keys(c.windows || {}), c.colls || [], c.bonus?.length ? c.bonus.join(", ") : "") : ""}`;
+  const msg = t => { $("slMsg").innerHTML = t; };
+  // keep what's typed when the form redraws (e.g. after changing the members)
+  const readForm = () => ({ ...c, name: $("slcName").value.trim(), artist: $("slcArtist").value.trim(), season: $("slcSeason").value.trim(),
+    colls: parseColls($("slcColls").value), bonus: parseColls($("slcBonus").value), colour: $("slColour").value.toLowerCase(),
+    members: $("slMembers").value.split(/[,\n]/).map(x => x.trim()).filter(Boolean), windows: readTimes(box) });
+  const syncColour = v => { if (/^#?[0-9a-f]{6}$/i.test(v)) { v = "#" + v.replace("#", "").toLowerCase(); $("slColour").value = v; $("slColourHex").value = v.toUpperCase(); } };
+  $("slColour").oninput = e => syncColour(e.target.value);
+  $("slColourHex").oninput = e => syncColour(e.target.value.trim());
+  $("slCid").onchange = e => {
+    if (e.target.value === "new") { box.dataset.cid = "new"; box._draft = null; renderSalesAdmin(); return; }
+    delete box.dataset.cid; salesSeason = "c:" + e.target.value; renderSales();
+  };
+  // a new member list only rebuilds the time rows (keeps everything typed, and the focus)
+  const rebuildTimes = () => {
+    const list = $("slMembers").value.split(/[,\n]/).map(x => x.trim()).filter(Boolean);
+    const now = [...box.querySelectorAll('.slTimes input[data-k="start"]')].map(i => i.dataset.m);
+    if (now.join("\n") === list.join("\n")) return;
+    box.querySelector(".slTimes").outerHTML = timesHtml(list, readTimes(box));
+  };
+  let typing = 0;
+  $("slMembers").oninput = () => { clearTimeout(typing); typing = setTimeout(rebuildTimes, 400); };
+  $("slMembers").onchange = rebuildTimes;
+  $("slcArtist").onchange = () => { const g = artistGroup($("slcArtist").value); if (!$("slMembers").value.trim() && g) { $("slMembers").value = g.members.join(", "); rebuildTimes(); } };
+  // members of this artist and season, from the crawled collections
+  $("slcFind").onclick = async () => {
+    const f = readForm();
+    if (!f.artist || !f.season) { msg("Enter the artist and season first."); return; }
+    msg("Looking…");
+    const ix = await loadObjIndex();
+    const want = new Set(f.colls.map(x => x.toUpperCase()));
+    const found = [...new Set((ix?.collections || []).filter(x => x.artist?.toLowerCase() === f.artist.toLowerCase() && x.season?.toLowerCase() === f.season.toLowerCase()
+      && (!want.size || want.has(String(x.coll).toUpperCase()))).map(x => x.member))];
+    if (!found.length) { msg("No members found for that artist and season in the crawled collections yet. Type them in instead."); return; }
+    const order = (artistGroup(f.artist)?.members || []).map(m => m.toLowerCase());
+    found.sort((a, b) => { const i = order.indexOf(a.toLowerCase()), j = order.indexOf(b.toLowerCase()); return (i < 0 ? 999 : i) - (j < 0 ? 999 : j) || a.localeCompare(b); });
+    $("slMembers").value = found.join(", "); rebuildTimes();
+    msg(`Found ${found.length} members. Remove any who aren't in this sale, then set the times.`);
+  };
+  wireTimeButtons(box, msg);
+  $("slSave").onclick = async () => {
+    const f = readForm();
+    if (!f.artist || !f.season) { msg("Enter the artist and season."); return; }
+    if (!f.colls.length) { msg("Enter the collections, e.g. 101Z-108Z or 301Z, 302Z."); return; }
+    if (!Object.keys(f.windows).length) { msg("Enter at least one member's start time."); return; }
+    f.name ||= `${f.artist} ${f.season} ${collsText(f.colls)}`;
+    if (!f.bonus.length) delete f.bonus;
+    const next = JSON.parse(JSON.stringify(salesCfg || { seasons: {} }));
+    next.custom ||= {};
+    const key = id || (f.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "sale") + "-" + Date.now().toString(36).slice(-4);
+    if (id && next.custom[id]?.adjust) f.adjust = next.custom[id].adjust; else delete f.adjust;
+    next.custom[key] = f; next.updated = new Date().toISOString();
+    const btn = $("slSave"); btn.disabled = true; msg("Saving…");
+    try {
+      await putSalesConfig(next, `Sales: ${f.name}`);
+      salesCfg = next; salesSeason = "c:" + key; delete box.dataset.cid; box._draft = null;
+      const ran = await startSalesJob();
+      renderSales();
+      msg(ran ? "✅ Saved. Counting has started; numbers appear in a few minutes." : "✅ Saved. Counting picks it up at its next run (within 30 minutes).");
+    } catch (e) { msg("⚠️ " + e.message); }
+    btn.disabled = false;
+  };
+  if (id) {
+    $("slcDel").onclick = async () => {
+      if (!confirm(`Delete "${c.name || id}"? Its figures disappear from the Sales page.`)) return;
+      const next = JSON.parse(JSON.stringify(salesCfg)); delete next.custom[id];
+      if (!Object.keys(next.custom).length) delete next.custom;
+      next.updated = new Date().toISOString();
+      msg("Deleting…");
+      try {
+        await putSalesConfig(next, `Sales: delete ${c.name || id}`);
+        salesCfg = next; salesSeason = null; box.dataset.mode = "custom"; box.dataset.cid = "new";
+        await startSalesJob(); openSales();
+      } catch (e) { msg("⚠️ " + e.message); }
+    };
+    wireCorrections(box, `c:${id}`, c.adjust, c.bonus?.join(", ") || "Bonus", async work => {
+      const next = JSON.parse(JSON.stringify(salesCfg)), cc = next.custom[id];
+      if (Object.keys(work).length) cc.adjust = work; else delete cc.adjust;
+      next.updated = new Date().toISOString();
+      await putSalesConfig(next, `Sales: ${cc.name || id} corrections`);
+      salesCfg = next;
+    });
+  }
 }
 
 function openContest() {
