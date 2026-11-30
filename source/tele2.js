@@ -138,7 +138,7 @@ function t2PitWin(kind, S, ord) {
 function t2Radio(kind) {
   const L = kind === 'race' ? (RACE.radio || []).concat(RACE.t2radio || []).sort((a, b) => b.t - a.t).slice(0, 30) : [];
   if (!L.length) return '<div class="t2empty">No team radio yet</div>';
-  return L.map(r => `<div class="t2rr"><span class="dim">L${r.lap || 0}</span><span class="dim">${t2Clock(r.t).slice(0, 8)}</span><span class="t2rc" style="--tc:${r.c.t.color}">${esc(r.c.d.code)}</span><span class="t2play">▶</span><span>${esc(r.txt)}</span></div>`).join('');
+  return L.map(r => `<div class="t2rr"><span class="dim">L${r.lap || 0}</span><span class="dim">${t2Clock(r.t).slice(0, 8)}</span><span class="t2dc" style="--tc:${r.c.t.color}">${esc(r.c.d.code)}</span><span class="t2play">▶</span><span>${esc(r.txt)}</span></div>`).join('');
 }
 function t2Trace(kind, S, ord) {
   if (kind !== 'race') return '<div class="t2empty">Race only</div>';
@@ -160,7 +160,7 @@ function t2Pits(kind, S, ord) {
   const L = (RACE.t2pits || []).slice().sort((a, b) => a.total - b.total).slice(0, 12);
   if (!L.length) return '<div class="t2empty">No pit stops yet</div>';
   const best = L[0].total;
-  return `<table class="t2t"><thead><tr><th>#</th><th class="l">Driver</th><th>Lap</th><th>Stationary</th><th>Tyres</th><th>Pit lane</th></tr></thead><tbody>${L.map((p, i) => `<tr><td>${i + 1}</td><td class="l"><span class="t2rc" style="--tc:${p.c.t.color}">${esc(p.c.d.code)}</span></td><td>L${p.lap}</td><td>≈${p.svc.toFixed(1)}s</td><td>${t2Ty(p.from, 1)} → ${t2Ty(p.to, 1)}</td><td class="${p.total === best ? 'pu' : ''}">${p.total.toFixed(3)}s</td></tr>`).join('')}</tbody></table>`;
+  return `<table class="t2t"><thead><tr><th>#</th><th class="l">Driver</th><th>Lap</th><th>Stationary</th><th>Tyres</th><th>Pit lane</th></tr></thead><tbody>${L.map((p, i) => `<tr><td>${i + 1}</td><td class="l"><span class="t2dc" style="--tc:${p.c.t.color}">${esc(p.c.d.code)}</span></td><td>L${p.lap}</td><td>≈${p.svc.toFixed(1)}s</td><td>${t2Ty(p.from, 1)} → ${t2Ty(p.to, 1)}</td><td class="${p.total === best ? 'pu' : ''}">${p.total.toFixed(3)}s</td></tr>`).join('')}</tbody></table>`;
 }
 function t2Battle(kind, S, ord) {
   if (kind !== 'race') return '<div class="t2empty">Race only</div>';
