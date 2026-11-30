@@ -1361,7 +1361,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
 /* right */
 .t2radio{flex:0 0 23%}
 .t2rr{display:grid;grid-template-columns:30px 56px 40px 16px 1fr;gap:6px;align-items:start;padding:4px 6px;border-bottom:1px solid #1a2130;font-size:10.5px;line-height:1.3}
-.t2rc{font-weight:700;border-left:3px solid var(--tc);padding-left:4px}
+.t2dc{font-weight:700;border-left:3px solid var(--tc);padding-left:4px}
 .t2play{background:#232b3b;text-align:center;font-size:8px;padding:2px 0}
 .t2trace{flex:0 0 24%}.t2svg{width:100%;height:100%;display:block}
 .t2pits{flex:0 0 24%}
@@ -1374,6 +1374,32 @@ select:disabled{opacity:.6;cursor:not-allowed}
 .t2prog{flex:1;height:4px;background:#2a3344;position:relative}.t2prog i{position:absolute;left:0;top:0;bottom:0;background:#4aa3ff}
 .t2bar kbd{background:#1a2030;border:1px solid #2a3344;padding:0 5px}
 .t2battle .t2t,.t2pits .t2t{font-size:10px}.t2battle .t2t td,.t2battle .t2t th,.t2pits .t2t td,.t2pits .t2t th{padding:2px 3px}.t2bt{min-width:34px;padding:1px 3px}
+/* ===== Monitor on phones / narrow screens: one scrolling column, most useful panels first ===== */
+@media (max-width: 899px){
+  .dk.t2{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:0}
+  .t2grid{display:flex;flex-direction:column;gap:6px;padding:6px;flex:0 0 auto}
+  .t2col,.t2pair{display:contents}
+  .t2p{flex:0 0 auto!important;width:100%;min-height:0}
+  .t2b{overflow-x:auto;overflow-y:visible;flex:0 0 auto}
+  .t2tw{order:1}.t2tower{order:2}.t2map{order:3}.t2circ{order:4}.t2battle{order:5}.t2pw{order:6}.t2strat{order:7}.t2trace{order:8}.t2pits{order:9}.t2radio{order:10}.t2rc{order:11}.t2dist{order:12}
+  .t2tw1{flex-wrap:wrap;gap:6px 12px}.t2nm{max-width:none;flex:1 1 100%}.t2flag{margin-left:0}
+  .t2tower .t2b{overflow-x:auto}.t2tw-t{min-width:880px}
+  .t2mapb{height:min(118vw,560px)}
+  .t2circb{height:min(100vw,460px)}
+  .t2battle .t2t{min-width:520px}
+  .t2pits .t2t{min-width:420px}
+  .t2pw .t2b{height:190px;overflow:hidden}.t2pwh{flex-direction:column;gap:2px}
+  .t2pwb{inset:40px 8px 4px}
+  .t2trace .t2b{height:230px}
+  .t2radio .t2b{max-height:45vh;overflow-y:auto}
+  .t2rr{grid-template-columns:28px 40px 14px 1fr}.t2rr>span:nth-child(2){display:none}
+  .t2rc .t2b{max-height:45vh;overflow-y:auto}
+  .t2dist .t2b{height:70vh}
+  .t2st{min-width:0}
+  .t2bar{position:sticky;bottom:0;flex-wrap:wrap;gap:6px;padding:6px;z-index:5}
+  .t2bar .t2prog{flex:1 1 100%;order:9}.t2bar>.dk-mut,.t2bar kbd{display:none}
+  .t2bar button{padding:.5em .7em}
+}
 </style></head><body><div id="app"></div><script>
 // ===== DATA: teams, drivers, tracks =====
 const ENGINES = {
@@ -13907,7 +13933,7 @@ function t2PitWin(kind, S, ord) {
 function t2Radio(kind) {
   const L = kind === 'race' ? (RACE.radio || []).concat(RACE.t2radio || []).sort((a, b) => b.t - a.t).slice(0, 30) : [];
   if (!L.length) return '<div class="t2empty">No team radio yet</div>';
-  return L.map(r => `<div class="t2rr"><span class="dim">L${r.lap || 0}</span><span class="dim">${t2Clock(r.t).slice(0, 8)}</span><span class="t2rc" style="--tc:${r.c.t.color}">${esc(r.c.d.code)}</span><span class="t2play">▶</span><span>${esc(r.txt)}</span></div>`).join('');
+  return L.map(r => `<div class="t2rr"><span class="dim">L${r.lap || 0}</span><span class="dim">${t2Clock(r.t).slice(0, 8)}</span><span class="t2dc" style="--tc:${r.c.t.color}">${esc(r.c.d.code)}</span><span class="t2play">▶</span><span>${esc(r.txt)}</span></div>`).join('');
 }
 function t2Trace(kind, S, ord) {
   if (kind !== 'race') return '<div class="t2empty">Race only</div>';
@@ -13929,7 +13955,7 @@ function t2Pits(kind, S, ord) {
   const L = (RACE.t2pits || []).slice().sort((a, b) => a.total - b.total).slice(0, 12);
   if (!L.length) return '<div class="t2empty">No pit stops yet</div>';
   const best = L[0].total;
-  return `<table class="t2t"><thead><tr><th>#</th><th class="l">Driver</th><th>Lap</th><th>Stationary</th><th>Tyres</th><th>Pit lane</th></tr></thead><tbody>${L.map((p, i) => `<tr><td>${i + 1}</td><td class="l"><span class="t2rc" style="--tc:${p.c.t.color}">${esc(p.c.d.code)}</span></td><td>L${p.lap}</td><td>≈${p.svc.toFixed(1)}s</td><td>${t2Ty(p.from, 1)} → ${t2Ty(p.to, 1)}</td><td class="${p.total === best ? 'pu' : ''}">${p.total.toFixed(3)}s</td></tr>`).join('')}</tbody></table>`;
+  return `<table class="t2t"><thead><tr><th>#</th><th class="l">Driver</th><th>Lap</th><th>Stationary</th><th>Tyres</th><th>Pit lane</th></tr></thead><tbody>${L.map((p, i) => `<tr><td>${i + 1}</td><td class="l"><span class="t2dc" style="--tc:${p.c.t.color}">${esc(p.c.d.code)}</span></td><td>L${p.lap}</td><td>≈${p.svc.toFixed(1)}s</td><td>${t2Ty(p.from, 1)} → ${t2Ty(p.to, 1)}</td><td class="${p.total === best ? 'pu' : ''}">${p.total.toFixed(3)}s</td></tr>`).join('')}</tbody></table>`;
 }
 function t2Battle(kind, S, ord) {
   if (kind !== 'race') return '<div class="t2empty">Race only</div>';
