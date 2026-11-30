@@ -1397,3 +1397,68 @@ select:disabled{opacity:.6;cursor:not-allowed}
   .t2bar .t2prog{flex:1 1 100%;order:9}.t2bar>.dk-mut,.t2bar kbd{display:none}
   .t2bar button{padding:.5em .7em}
 }
+/* ===== Broadcast design 2 (TV timing) ===== */
+.dk.tv{background:#000;padding:0;gap:0;color:#f2f2f2}
+.tvmain{flex:1;display:flex;flex-direction:column;min-height:0;margin:10px 14px 0;border-top:2px solid #3a3a3a}
+.tvhead{position:relative;display:flex;align-items:center;gap:0;border-bottom:2px solid #3a3a3a;padding:6px 0;font-size:1.15em}
+.tvhead #tvsess{width:200px;padding:0 18px;border-right:2px solid #3a3a3a;text-align:center;font-weight:500}
+.tvtitle{flex:1;text-align:center;letter-spacing:.03em;text-transform:uppercase}
+.tv-gantry{position:absolute;left:50%;top:44px;transform:translateX(-50%);z-index:5}
+.tvbody{flex:1;display:flex;min-height:0}
+.tvtab{flex:1;overflow:auto;padding:8px 10px 0 0;min-width:0}
+.tvside{width:27%;min-width:300px;border-left:2px solid #3a3a3a;padding:8px 0 0 12px;display:flex;flex-direction:column;overflow:auto}
+.tvt{border-collapse:collapse;width:100%;font-size:1.05em}
+.tvt th{color:#e6e6e6;font-weight:500;font-size:.88em;padding:4px 6px;white-space:nowrap;text-align:center}
+.tvt td{padding:3px 6px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;height:1.85em}
+.tvt .l{text-align:left}
+.tvt tr[data-a]{cursor:pointer}.tvt tr.me td{background:#ffffff10}.tvt tr.outc td{color:#777}
+.tvp{width:1.7em;background:#f2f2f2;color:#000!important;font-weight:700;border:2px solid #000}
+.tvcb{display:inline-block;width:5px;height:1.25em;vertical-align:middle}
+.tvcode{font-size:1.08em;letter-spacing:.04em}
+.tvty{display:inline-flex;align-items:center;justify-content:center;width:1.45em;height:1.45em;border-radius:50%;border:2px solid;font-style:normal;font-weight:700;font-size:.78em;background:#000}
+.tvty-S{border-color:#e10600;color:#e10600}.tvty-M{border-color:#f5c518;color:#f5c518}.tvty-H{border-color:#eee;color:#eee}.tvty-I{border-color:#2ecc71;color:#2ecc71}.tvty-W{border-color:#3b82f6;color:#3b82f6}
+.tvcur{color:#f5c518}.tvcur.g{color:#3ddc84}.tvcur.p{color:#c77dff}.tvcur.y{color:#f5c518}.tvcur.dim{color:#8a8a8a}.tvcur.cy{color:#5fe1e8}
+.tvq td.tvm{padding:2px 1px;width:1.5em;border-left:1px solid #222}.tvq td.tvm.sb{border-left:2px solid #444}
+.tvm i{display:block;height:1.05em;width:100%}.tvm i.y{background:#f5d327}.tvm i.g{background:#4ade3f}.tvm i.p{background:#a020f0}
+.tvsech{position:relative;text-align:left!important;padding:0!important}
+.tvsech span{display:inline-block;width:33.3%;text-align:center;border-top:2px solid;padding-top:2px}
+.tvsech .s1{border-color:#f5d327}.tvsech .s2{border-color:#e10600}.tvsech .s3{border-color:#3b82f6}
+.tvs th{font-size:.92em}.tvs .s1c{color:#f5d327}.tvs .s2c{color:#e10600}.tvs .s3c{color:#3b82f6}
+.tvs td{height:1.85em}.tvs td.g{color:#3ddc84}.tvs td.p{color:#c77dff}.tvs td.old{opacity:.55}
+.tvtyres{margin:14px 0 6px;border-top:2px solid #3a3a3a;padding-top:8px;text-align:center}
+.tvtyres>div:first-child{margin-bottom:6px;letter-spacing:.06em}.tvtyres .tvty{margin:0 .7em;font-size:1em}
+.tvch.up{color:#3ddc84}.tvch.dn{color:#f5c518}.tvch{color:#ddd}
+.tvdrs{display:inline-block;padding:0 .3em;border:1.5px solid #2c7a3a;color:#2c7a3a;font-size:.72em;border-radius:3px}
+.tvdrs.on{background:#2ecc71;color:#000;border-color:#2ecc71}.tvdrs.off{opacity:.25}
+.tvr th.tvhist{position:relative;width:52%;padding:0}
+.tvr th.tvhist span{position:absolute;transform:translateX(-50%);top:4px}
+.tvr td.tvhist{width:52%;padding:0 10px 0 0}
+.tvr td.tvhist>div{position:relative;height:1.6em;background:repeating-linear-gradient(90deg,#ffffff0a 0 1px,transparent 1px 10%)}
+.tvln{position:absolute;top:50%;height:3px;transform:translateY(-50%)}
+.tvl-S{background:#d11a1a}.tvl-M{background:#d9b21a}.tvl-H{background:#cfcfcf}.tvl-I{background:#2ecc71}.tvl-W{background:#3b82f6}
+.tvmk{position:absolute;top:50%;transform:translate(-30%,-50%);font-size:.7em}
+.tvend{position:absolute;top:50%;transform:translate(-50%,-50%);width:1.45em;height:1.45em;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.68em;color:#000}
+.tvend.tvty-S{background:#d11a1a;color:#fff}.tvend.tvty-M{background:#d9b21a}.tvend.tvty-H{background:#e6e6e6}.tvend.tvty-I{background:#2ecc71}.tvend.tvty-W{background:#3b82f6;color:#fff}.tvdnf{background:#444;color:#fff}
+.tvfoot{display:flex;border-top:2px solid #3a3a3a;height:150px;flex:0 0 auto}
+.tvstrip{flex:1;position:relative;margin:14px 14px 14px 12%;background:linear-gradient(#1a1a1a,#0c0c0c);border:1px solid #333}
+.tvline{position:absolute;left:0;right:0;top:50%;border-top:1px solid #555}
+.tvdot{position:absolute;top:50%;width:0}
+.tvdot i{position:absolute;left:-.45em;top:-.45em;width:.9em;height:.9em;border-radius:50%;border:1px solid #fff}
+.tvdot span{position:absolute;transform:translateX(-50%);top:.8em;font-size:.72em}.tvdot.up span{top:-2em}
+.tvmini{width:220px;border-left:2px solid #3a3a3a;position:relative}.tvmini canvas{display:block;width:100%;height:100%}
+.tvwx{width:230px;padding:12px 10px;text-align:right;font-size:.95em;line-height:1.55}.tvwx b{font-weight:500}.tvrain{color:#5fa8ff}
+.tvbar{display:flex;align-items:center;gap:10px;padding:6px 14px;background:#0a0a0a;border-top:1px solid #222}
+.tvbar button{background:#151515;color:#eee;border:1px solid #333;padding:.4em .8em;cursor:pointer}
+.tvflag{background:#f5c518;color:#000;padding:.2em .8em}
+@media (max-width: 899px){
+  .dk.tv{overflow-y:auto;overflow-x:hidden}
+  .tvmain{margin:6px 6px 0;flex:0 0 auto}
+  .tvhead{flex-wrap:wrap}.tvhead #tvsess{width:auto;border-right:0;padding:0 8px}.tvtitle{flex:1 1 100%;font-size:.85em;padding:4px 8px}
+  .tvbody{flex-direction:column}
+  .tvtab{overflow-x:auto;padding:6px 0 0}.tvq{min-width:900px}.tvr{min-width:860px}
+  .tvside{width:auto;min-width:0;border-left:0;border-top:2px solid #3a3a3a;padding:8px 0}
+  .tvfoot{flex-direction:column;height:auto}.tvstrip{margin:12px 6px;height:80px;flex:0 0 auto}.tvmini{width:100%;height:220px;border-left:0}.tvwx{width:auto;text-align:left}
+  .tvbar{position:sticky;bottom:0;flex-wrap:wrap}
+}
+.dk.tv .tvt th{color:#e6e6e6!important;background:transparent!important}.dk.tv .tvt td{background:transparent}.dk.tv .tvt td.tvp{background:#f2f2f2!important;color:#000!important}.dk.tv .tvt tr.me td:not(.tvp){background:#ffffff14}
+.dk.tv .tvs .s1c{color:#f5d327!important}.dk.tv .tvs .s2c{color:#e10600!important}.dk.tv .tvs .s3c{color:#3b82f6!important}
