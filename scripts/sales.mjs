@@ -1,14 +1,13 @@
-// First Class sales counter — run by GitHub Actions (.github/workflows/sales.yml) every 30 minutes.
+// Sales counter — run by GitHub Actions (.github/workflows/sales.yml) every 30 minutes.
 //
-// For the current tripleS season, counts how many copies of each member's First Class objekts were
-// sold (minted) during that member's 24-hour sale, per edition:
-//   1st edition 101Z–108Z · 2nd edition 109Z–116Z · 3rd edition 117Z–120Z
-// Sale start times come from sales-config.json, which the website's Sales tab saves (as admin).
-//
-// Spins for an edition only open after its last member's sale ends, so every copy minted in a member's
-// 24 hours counts as sold; anything minted after the 24 hours is never counted (the figures are locked).
-// Premier objekts of the same season are counted too when they came with a sale copy: same wallet,
-// same transaction or within a minute (see attributePremier).
+// Counts how many copies were sold (minted) during each member's sale window:
+//  • tripleS First Class, per season and edition (1st 101Z–108Z · 2nd 109Z–116Z · 3rd 117Z–120Z),
+//    with the season's Premier objekts that came with them as the bonus column;
+//  • any other sale added on the website ("custom" sales): any artist, season and list of collections,
+//    with an optional bonus collection (e.g. 402Z).
+// Sale times (a start and an end per member; no end = 24 hours) come from sales-config.json, which the
+// website's Sales tab saves (as admin). Nothing minted outside a member's window is counted (figures lock).
+// A bonus copy counts when it came with a sale copy: same wallet, same transaction or within a minute.
 //
 // Writes data/sales.json for the website, and data/sales-state.json to remember work between runs.
 // How: every copy minted since the first sale started is read from the chain, and COSMO's metadata says
@@ -92,13 +91,44 @@ async function logsInRange(topics, from, to) {
     from: "0x" + l.topics[1].slice(26), to: "0x" + l.topics[2].slice(26), id: BigInt(l.topics[3]).toString() }));
 }
 
-/* ---------- read new mints from the chain and keep this season's First Class copies ---------- */
-async function scanMints(st, season, members, fromBlock, toBlock) {
-  const wantColls = new Set(Object.values(EDITIONS).flatMap(e => e.colls));
-  const wantMembers = new Set(members.map(m => m.toLowerCase()));
-  st.scanned ??= fromBlock;
-  if (st.scanned < fromBlock) st.scanned = fromBlock;
+/* ---------- every sale to count, from sales-config.json ---------- */
+// a window is "2026-11-01T10:00:00Z" (24 hours from then) or { start, end }
+export function windowOf(v) {
+  const start = Date.parse(typeof v === "string" ? v : v?.start);
+  if (!Number.isFinite(start)) return null;
+  const e = typeof v === "object" && v?.end ? Date.parse(v.end) : NaN;
+  return { start, end: Number.isFinite(e) && e > start ? e : start + WINDOW_MS };
+}
+const lc = x => String(x ?? "").trim().toLowerCase();
+export function saleDefs(config) {
+  const defs = [];
+  for (const [sName, sConf] of Object.entries(config?.seasons || {}))
+    for (const [ed, def] of Object.entries(EDITIONS))
+      defs.push({ id: `${sName}#${ed}`, kind: "fc", sName, ed, name: def.name, artist: "tripleS", season: sName, colls: def.colls,
+        cls: "first", bonusCls: "premier", bonusColls: [], windows: sConf.windows?.[ed] || {} });
+  for (const [id, c] of Object.entries(config?.custom || {})) {
+    const colls = (c.colls || []).map(x => String(x).trim().toUpperCase()).filter(Boolean);
+    if (!c.artist || !c.season || !colls.length) continue;
+    defs.push({ id: `c:${id}`, kind: "custom", cid: id, name: c.name || id, artist: c.artist, season: c.season, colls,
+      cls: null, bonusCls: null, bonusColls: (c.bonus || []).map(x => String(x).trim().toUpperCase()).filter(Boolean), windows: c.windows || {} });
+  }
+  return defs;
+}
+const isMain = (d, r) => lc(r.a) === lc(d.artist) && lc(r.s) === lc(d.season) && d.colls.includes(r.c) && (!d.cls || lc(r.k) === d.cls);
+const isBonus = (d, r) => lc(r.a) === lc(d.artist) && lc(r.s) === lc(d.season) && ((d.bonusCls && lc(r.k) === d.bonusCls) || d.bonusColls.includes(r.c));
+
+/* ---------- read new mints from the chain and keep the copies any sale needs ---------- */
+// sales: the sales still being counted (with b0/b1 block ranges and a key); st.cur[key] = first block
+// not yet checked for that sale, so a sale added later with an earlier start gets its own blocks read.
+async function scanMints(st, sales, toBlock) {
+  const memberSets = new Map(sales.map(x => [x, new Set(Object.keys(x.def.windows).map(lc))]));
+  const wanted = r => sales.some(x => isBonus(x.def, r) || (isMain(x.def, r) && memberSets.get(x).has(lc(r.m))));
   let step = 2000, seen = 0, kept = 0;
+  const keep = (id, mint, m) => {
+    if (!m) return;
+    const r = { ...mint, a: m.artist, s: m.season, m: m.member, c: String(m.coll).toUpperCase(), k: m.cls || "" };
+    if (wanted(r)) { st.mints[id] = r; kept++; }
+  };
   // copies whose metadata couldn't be fetched last time get another go first
   const retry = Object.keys(st.retry || {});
   if (retry.length) {
@@ -110,22 +140,16 @@ async function scanMints(st, season, members, fromBlock, toBlock) {
       const { tries, ...mint } = r; keep(id, mint, m); delete st.retry[id];
     }
   }
-  function keep(id, mint, m) {
-    // Premier objekts of this season: counted later if they came with a sale copy
-    if (m && m.season.toLowerCase() === season.toLowerCase() && (m.cls || "").toLowerCase() === "premier") {
-      (st.prem ||= {})[id] = { ...mint, m: m.member, c: m.coll.toUpperCase() }; kept++; return;
-    }
-    if (!m || m.season.toLowerCase() !== season.toLowerCase() || !wantColls.has(m.coll.toUpperCase())
-      || !wantMembers.has(m.member.toLowerCase()) || (m.cls && m.cls.toLowerCase() !== "first")) return;
-    st.mints[id] = { ...mint, m: m.member, c: m.coll.toUpperCase() }; kept++;
-  }
-  while (st.scanned <= toBlock && !outOfTime(4 * 60_000)) {
-    const a = st.scanned, b = Math.min(toBlock, a + step - 1);
+  const cur = x => Math.max(st.cur[x.key] ?? x.b0, x.b0);
+  for (;;) {
+    const open = sales.filter(x => cur(x) < Math.min(x.b1, toBlock + 1));
+    if (!open.length || outOfTime(4 * 60_000)) break;
+    const a = Math.min(...open.map(cur)), b = Math.min(toBlock, a + step - 1);
     let logs;
     try { logs = await rpc("eth_getLogs", [{ address: CONTRACT, fromBlock: "0x" + a.toString(16), toBlock: "0x" + b.toString(16), topics: [TRANSFER, ZERO32] }]); }
     catch (e) { if (step > 50) { step = Math.floor(step / 2); continue; } throw e; }
     const mints = logs.map(l => [BigInt(l.topics[3]).toString(), { to: "0x" + l.topics[2].slice(26), block: Number(l.blockNumber), li: Number(l.logIndex), tx: l.transactionHash }])
-      .filter(([id]) => !st.mints[id] && !st.prem?.[id]);   // already found (e.g. when re-reading): no need to ask COSMO again
+      .filter(([id]) => !st.mints[id] && !st.retry?.[id]);   // already found: no need to ask COSMO again
     const metas = await metaMany(mints.map(x => x[0]));
     for (const [id, mint] of mints) {
       const m = metas.get(id);
@@ -133,34 +157,30 @@ async function scanMints(st, season, members, fromBlock, toBlock) {
       // right after a mint during a rush. Either way, ask again on the next runs rather than dropping the copy.
       if (m === undefined || m === null) (st.retry ||= {})[id] = mint; else keep(id, mint, m);
     }
-    seen += mints.length; st.scanned = b + 1;
+    for (const x of open) if (cur(x) >= a && cur(x) <= b + 1) st.cur[x.key] = b + 1;
+    seen += mints.length;
     if (logs.length < 300 && step < 20000) step *= 2;   // quiet stretch: take bigger steps
   }
-  log(`  scanned to block ${st.scanned - 1}: ${seen.toLocaleString()} new mints, ${kept} for ${season} First Class / Premier`);
+  log(`  checked ${seen.toLocaleString()} new mints, kept ${kept} for the sales being counted`);
 }
 
-/* ---------- Premier objekts that came with a sale copy ---------- */
-// A Premier counts for a member's sale when it went to the same wallet as one of her sale copies, in the same
-// transaction or within PREMIER_SECONDS of it. Premier objekts are per member (e.g. JiWoo 402Z), so her own
-// sale is preferred when a wallet bought from several. Premier minted on their own (e.g. spin prizes) aren't counted.
+/* ---------- bonus objekts (Premier, or the sale's bonus collection) that came with a sale copy ---------- */
+// A bonus copy counts for a member's sale when it went to the same wallet as one of her sale copies, in the same
+// transaction or within PREMIER_SECONDS of it, inside the sale window. Her own sale is preferred when a wallet
+// bought from several. Bonus copies minted on their own (e.g. spin prizes) aren't counted.
 const PREMIER_SECONDS = Number(process.env.PREMIER_SECONDS || 60);
-function attributePremier(st, sales, result, latest, latestTime) {
-  const counted = sales.filter(x => x.saleMints && x.b0 != null);
-  if (!counted.length || !st.prem) return;
-  // rough seconds per block, from the sales' own block ranges (Abstract blocks are about a second apart)
+function attributeBonus(st, counted, latest, latestTime) {
+  if (!counted.length) return;
   const spans = counted.map(x => ({ blocks: Math.min(x.b1, latest) - x.b0, secs: (Math.min(x.end, latestTime) - x.start) / 1000 })).filter(v => v.blocks > 0 && v.secs > 0);
   const secPerBlock = spans.length ? spans.reduce((a, v) => a + v.secs, 0) / spans.reduce((a, v) => a + v.blocks, 0) : 1;
   const near = Math.max(1, Math.round(PREMIER_SECONDS / secPerBlock));
-  const rowOf = x => result.editions[x.ed].members.find(r => r.member === x.member && Date.parse(r.start) === x.start);
-  for (const p of Object.values(st.prem)) {
+  for (const p of Object.values(st.mints)) {
     let best = null;
     for (const x of counted) {
-      // locked to the 24 hours: nothing minted before the start or after the end counts, even a minute over
-      // (spins for an edition open after its last sale ends, and those copies must not touch the sales figures)
-      if (p.block < x.b0 || p.block >= x.b1) continue;
-      const sameMember = x.member.toLowerCase() === String(p.m).toLowerCase();
+      if (!isBonus(x.def, p) || p.block < x.b0 || p.block >= x.b1) continue;   // locked to the window
+      const sameMember = lc(x.member) === lc(p.m);
       for (const s of x.saleMints) {
-        if (s.to !== p.to) continue;
+        if (s === p || s.to !== p.to) continue;
         const gap = s.tx === p.tx ? 0 : Math.abs(s.block - p.block);
         if (s.tx !== p.tx && gap > near) continue;
         // best: same transaction and same member; then same transaction; then same member nearby; then nearest
@@ -169,102 +189,114 @@ function attributePremier(st, sales, result, latest, latestTime) {
       }
     }
     if (!best) continue;
-    const row = rowOf(best.x); if (!row) continue;
+    const row = best.x.row;
     row.premier++; row.premierColl[p.c] = (row.premierColl[p.c] || 0) + 1;
   }
 }
 
+/* ---------- earlier versions kept a separate state per season: move it over (nothing is re-read) ---------- */
+const STATE_VERSION = 4;
+function migrate(old) {
+  if (old?.v === STATE_VERSION) return old;
+  const st = { v: STATE_VERSION, mints: {}, retry: {}, final: {}, blocks: {}, cur: {} };
+  for (const [sName, o] of Object.entries(old || {})) {
+    if (!o || typeof o !== "object" || !o.mints) continue;
+    for (const [id, r] of Object.entries(o.mints)) st.mints[id] = { ...r, a: "tripleS", s: sName, k: "First" };
+    for (const [id, r] of Object.entries(o.prem || {})) st.mints[id] = { ...r, a: "tripleS", s: sName, k: "Premier" };
+    Object.assign(st.retry, o.retry || {}); Object.assign(st.blocks, o.blocks || {});
+    if (o.v !== 3) continue;   // older than that: let it count again
+    for (const k of Object.keys(o.final || {})) {
+      const [ed, member, start] = k.split("|"), s0 = Number(start);
+      st.final[`${sName}#${ed}|${member}|${s0}|${s0 + WINDOW_MS}`] = true;
+    }
+    if (o.scanned != null) st.cur[`season:${sName}`] = o.scanned;   // applied to this season's sales below
+  }
+  log("State moved to the new format");
+  return st;
+}
+
 export async function main() {
   const config = await readJSON(CONFIG_FILE, null);
-  const season = config?.current;
-  if (!season || !config.seasons?.[season]) { log("No sales set up yet (sales-config.json) — nothing to do."); return; }
+  const defs = saleDefs(config).filter(d => Object.keys(d.windows).length);
   await mkdir(OUT_FILE.replace(/\/[^/]+$/, "") || ".", { recursive: true });
-  const state = await readJSON(STATE_FILE, {});
+  if (!defs.length && !config?.current) { log("No sales set up yet (sales-config.json) — nothing to do."); return; }
+  const st = migrate(await readJSON(STATE_FILE, {}));
   const prevOut = await readJSON(OUT_FILE, null);
   const now = Date.now();
   const latest = Number(await rpc("eth_blockNumber", []));
   const latestTime = await blockTime(latest);
 
-  const out = { updated: new Date().toISOString(), chainTime: new Date(latestTime).toISOString(), current: season,
-    seasons: Object.keys(config.seasons), data: { ...(prevOut?.data || {}) } };
-
-  for (const [sName, sConf] of Object.entries(config.seasons)) {
-    const st = state[sName] = { mints: {}, prem: {}, final: {}, blocks: {}, ...(state[sName] || {}) };
-    delete st.copies; delete st.spin;   // from earlier versions
-    // a newer version of this job keeps more (e.g. Premier): read the sale period again from the start, once
-    const STATE_VERSION = 3;   // 3: copies COSMO briefly didn't know are retried instead of dropped
-    // (copies already found are kept, so the figures never drop while it re-reads; it only adds what was missed)
-    if (st.v !== STATE_VERSION) { delete st.scanned; st.final = {}; st.v = STATE_VERSION; log(`${sName}: re-reading the sales from the start (job updated)`); }
-    const prevSeason = prevOut?.data?.[sName];
-
-    // every member's sale in this season, with its block range
-    const sales = [];
-    for (const [ed, def] of Object.entries(EDITIONS)) for (const [member, iso] of Object.entries(sConf.windows?.[ed] || {})) {
-      const start = Date.parse(iso); if (!Number.isFinite(start)) continue;
-      const end = start + WINDOW_MS;
-      sales.push({ ed, def, member, start, end, key: `${ed}|${member}|${start}`,
-        status: now < start ? "upcoming" : latestTime < end ? "live" : "ended" });
-    }
-    // block ranges for every sale that has started (cached, so finished sales cost nothing)
-    const started = sales.filter(x => x.status !== "upcoming");
-    const active = started.filter(x => !st.final[x.key]);
-    let scanErr = null;
-    if (started.length) {
-      log(`${sName}: ${active.length} sale(s) to count`);
-      try {
-        for (const x of started) {
-          x.b0 = st.blocks[new Date(x.start).toISOString()] ??= await blockAt(x.start, latest);
-          x.b1 = x.status === "ended" ? (st.blocks[new Date(x.end).toISOString()] ??= await blockAt(x.end, latest)) : latest + 1;
-        }
-        if (active.length || Object.keys(st.retry || {}).length) {
-          const from = Math.min(...started.map(x => x.b0)), to = Math.min(latest, Math.max(...started.map(x => x.b1 - 1)));
-          const members = [...new Set(sales.map(x => x.member))];
-          await scanMints(st, sName, members, from, to);
-        }
-      } catch (e) { scanErr = e.message; log(`  scan failed: ${e.message}`); }
-    }
-
-    const result = { editions: {} };
-    for (const [ed, def] of Object.entries(EDITIONS)) {
-      const members = [];
-      for (const x of sales.filter(y => y.ed === ed)) {
-        const row = { member: x.member, start: new Date(x.start).toISOString(), end: new Date(x.end).toISOString(),
-          status: x.status, sold: 0, perColl: {} };
-        const old = prevSeason?.editions?.[ed]?.members?.find(m => m.member === x.member && m.start === row.start);
-        if (x.status === "upcoming") { members.push(row); continue; }
-        if (st.final[x.key] && old && !Object.keys(st.mints).length) { const { stale, error, ...keepOld } = old; members.push({ ...keepOld, status: "ended" }); continue; }
-        if (x.b0 == null) { members.push({ ...(old || row), status: x.status, stale: true, ...(scanErr ? { error: scanErr } : {}) }); continue; }
-
-        // this member's sale copies minted inside her 24 hours (spins don't give out these, so every copy is a sale)
-        const inWindow = Object.entries(st.mints).filter(([, m]) => m.m.toLowerCase() === x.member.toLowerCase() && def.colls.includes(m.c) && m.block >= x.b0 && m.block < x.b1);
-        for (const [, mint] of inWindow) { (row.perColl[mint.c] ||= { sold: 0 }).sold++; row.sold++; }
-        x.saleMints = inWindow.map(([, m]) => m);
-        row.premier = 0; row.premierColl = {};
-        const waiting = Object.values(st.retry || {}).some(r => r.block >= x.b0 && r.block < x.b1);
-        const scannedAll = (st.scanned ?? 0) >= Math.min(x.b1, latest + 1) && !waiting;
-        row.checked = scannedAll;
-        if (!row.checked) row.stale = true;
-        if (scanErr) row.error = scanErr;
-        if (x.status === "ended" && row.checked) st.final[x.key] = true;
-        members.push(row);
-      }
-      result.editions[ed] = { name: def.name, colls: def.colls, members };
-    }
-    attributePremier(st, sales, result, latest, latestTime);
-    for (const e of Object.values(result.editions)) {
-      e.sold = e.members.reduce((a, m) => a + (m.sold || 0), 0);
-      e.premier = e.members.reduce((a, m) => a + (m.premier || 0), 0);
-    }
-    // copies from finished sales are no longer needed
-    if (sales.length && sales.every(x => x.status === "ended" && st.final[x.key])) { st.mints = {}; st.prem = {}; }
-    out.data[sName] = result;
-    await writeFile(STATE_FILE, JSON.stringify(state));
+  // every member's sale, with its block range
+  const sales = [];
+  for (const def of defs) for (const [member, v] of Object.entries(def.windows)) {
+    const w = windowOf(v); if (!w) continue;
+    const key = `${def.id}|${member}|${w.start}|${w.end}`;
+    if (def.kind === "fc" && st.cur[`season:${def.sName}`] != null && st.cur[key] == null) st.cur[key] = st.cur[`season:${def.sName}`];
+    sales.push({ def, member, ...w, key, status: now < w.start ? "upcoming" : latestTime < w.end ? "live" : "ended" });
   }
-  for (const s of Object.keys(out.data)) if (!config.seasons[s]) delete out.data[s];
-  await writeFile(STATE_FILE, JSON.stringify(state));
+  for (const k of Object.keys(st.cur)) if (k.startsWith("season:")) delete st.cur[k];
+  const oldRow = x => {
+    const list = x.def.kind === "fc" ? prevOut?.data?.[x.def.sName]?.editions?.[x.def.ed]?.members : prevOut?.custom?.[x.def.cid]?.members;
+    return list?.find(m => m.member === x.member && Date.parse(m.start) === x.start && Date.parse(m.end) === x.end);
+  };
+  const started = sales.filter(x => x.status !== "upcoming");
+  for (const x of started) if (st.final[x.key] && !oldRow(x)) { delete st.final[x.key]; delete st.cur[x.key]; }   // lost its figures: count again
+  const active = started.filter(x => !st.final[x.key]);
+  let scanErr = null;
+  if (started.length) {
+    log(`${active.length} sale(s) to count`);
+    try {
+      for (const x of started) {
+        x.b0 = st.blocks[new Date(x.start).toISOString()] ??= await blockAt(x.start, latest);
+        x.b1 = x.status === "ended" ? (st.blocks[new Date(x.end).toISOString()] ??= await blockAt(x.end, latest)) : latest + 1;
+      }
+      if (active.length || Object.keys(st.retry || {}).length) await scanMints(st, active, latest);
+    } catch (e) { scanErr = e.message; log(`  scan failed: ${e.message}`); }
+  }
+
+  // rows
+  const counted = [];
+  for (const x of sales) {
+    const row = { member: x.member, start: new Date(x.start).toISOString(), end: new Date(x.end).toISOString(), status: x.status, sold: 0, perColl: {} };
+    const old = oldRow(x);
+    if (x.status === "upcoming") { x.row = row; continue; }
+    if (st.final[x.key] && old) { const { stale, error, ...keepOld } = old; x.row = { ...keepOld, status: "ended" }; continue; }
+    if (x.b0 == null) { x.row = { ...(old || row), status: x.status, stale: true, ...(scanErr ? { error: scanErr } : {}) }; continue; }
+    // this member's sale copies minted inside her window
+    const inWindow = Object.values(st.mints).filter(m => isMain(x.def, m) && lc(m.m) === lc(x.member) && m.block >= x.b0 && m.block < x.b1);
+    for (const mint of inWindow) { (row.perColl[mint.c] ||= { sold: 0 }).sold++; row.sold++; }
+    x.saleMints = inWindow; row.premier = 0; row.premierColl = {};
+    const waiting = Object.values(st.retry || {}).some(r => r.block >= x.b0 && r.block < x.b1);
+    row.checked = (st.cur[x.key] ?? 0) >= Math.min(x.b1, latest + 1) && !waiting;
+    if (!row.checked) row.stale = true;
+    if (scanErr) row.error = scanErr;
+    if (x.status === "ended" && row.checked) st.final[x.key] = true;
+    x.row = row; counted.push(x);
+  }
+  attributeBonus(st, counted, latest, latestTime);
+
+  const out = { updated: new Date().toISOString(), chainTime: new Date(latestTime).toISOString(), current: config?.current || null,
+    seasons: Object.keys(config?.seasons || {}), data: {}, custom: {} };
+  const sum = (rows, f) => rows.reduce((a, m) => a + (m[f] || 0), 0);
+  for (const def of saleDefs(config)) {
+    const rows = sales.filter(x => x.def.id === def.id).map(x => x.row);
+    if (def.kind === "fc") {
+      const sd = out.data[def.sName] ||= { editions: {} };
+      sd.editions[def.ed] = { name: def.name, colls: def.colls, members: rows, sold: sum(rows, "sold"), premier: sum(rows, "premier") };
+    } else {
+      out.custom[def.cid] = { name: def.name, artist: def.artist, season: def.season, colls: def.colls, bonus: def.bonusColls,
+        members: rows, sold: sum(rows, "sold"), premier: sum(rows, "premier") };
+    }
+  }
+  // copies no sale still needs are dropped
+  const open = sales.filter(x => x.status !== "upcoming" && !st.final[x.key]);
+  const upcoming = sales.some(x => x.status === "upcoming");
+  if (!open.length && !upcoming) { st.mints = {}; st.cur = Object.fromEntries(Object.entries(st.cur).filter(([k]) => sales.some(x => x.key === k))); }
+  await writeFile(STATE_FILE, JSON.stringify(st));
   // nothing new (e.g. no sale on): leave the file alone so the site isn't republished for nothing
-  const same = prevOut && JSON.stringify(prevOut.data) === JSON.stringify(out.data) && prevOut.current === out.current
-    && JSON.stringify(prevOut.seasons) === JSON.stringify(out.seasons) && !Object.values(out.data).some(sd => Object.values(sd.editions).some(e => e.members.some(m => m.status === "live")));
+  const live = sales.some(x => x.status === "live");
+  const same = prevOut && JSON.stringify(prevOut.data) === JSON.stringify(out.data) && JSON.stringify(prevOut.custom || {}) === JSON.stringify(out.custom)
+    && prevOut.current === out.current && JSON.stringify(prevOut.seasons) === JSON.stringify(out.seasons) && !live;
   if (same) { log("No change"); return; }
   await writeFile(OUT_FILE, JSON.stringify(out));
   log(`Saved ${OUT_FILE}`);
