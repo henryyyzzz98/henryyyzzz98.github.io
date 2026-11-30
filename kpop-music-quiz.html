@@ -73,28 +73,28 @@ input,select,textarea{font:inherit}
 
 .screen{position:absolute;left:13.4%;right:13.4%;top:8.2%;bottom:9.3%;
   background:linear-gradient(#1a1b25,#121219);border:3px solid #2c2e3a;border-radius:4px;
-  box-shadow:inset 0 0 40px rgba(0,0,0,.8);container-type:size;overflow:hidden}
-#grid{position:absolute;inset:3.2%;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);gap:2.6%}
+  box-shadow:inset 0 0 40px rgba(0,0,0,.8);overflow:hidden}
+#grid{position:absolute;inset:3.2%;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);gap:2.6%;container-type:size}
 .tile{position:relative;border-radius:11%;border:2px solid var(--ice);
   background:radial-gradient(circle at 50% 42%,#40449a 0%,#2b2e72 55%,#22255c 100%);
   box-shadow:inset 0 0 14px rgba(160,210,255,.35),0 0 8px rgba(160,210,255,.35);
-  color:rgba(216,241,255,.55);font-family:'Bebas Neue',Impact,'Arial Narrow',sans-serif;font-size:7cqmin;
+  color:rgba(216,241,255,.55);font-family:'Bebas Neue',Impact,'Arial Narrow',sans-serif;font-size:7.5cqmin;
   display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s,filter .15s;padding:0}
 .tile:hover:not(.used){transform:scale(1.05);box-shadow:inset 0 0 18px rgba(190,230,255,.6),0 0 18px rgba(190,230,255,.8);color:#fff}
 .tile.used{background:#101119;border-color:#353a52;box-shadow:none;color:#3e4360;cursor:not-allowed}
-.tile.used::after{position:absolute;right:8%;bottom:4%;font-family:Montserrat;font-size:3.2cqmin}
+.tile.used::after{position:absolute;right:8%;bottom:4%;font-family:Montserrat;font-size:3.4cqmin}
 .tile.used.correct::after{content:'✔';color:var(--ok)}
 .tile.used.wrong::after{content:'✖';color:var(--bad)}
 .tile.used.void::after{content:'—';color:#666}
 .tile.shake{animation:shake .4s}
 @keyframes shake{25%{transform:translateX(-6%)}75%{transform:translateX(6%)}}
 #emptyMsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:10%;
-  color:var(--ice2);font-size:3.4cqmin;line-height:1.5}
+  color:var(--ice2);font-size:max(13px,2.4vmin);line-height:1.5}
 #emptyMsg[hidden]{display:none}
 
 /* ---------- question view ---------- */
 #qview{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 30%,#23266a,#0d0e26 80%);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.6cqh;padding:5cqmin;text-align:center;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.6cqh;padding:5cqmin;text-align:center;container-type:size;
   animation:qin .35s ease-out}
 @keyframes qin{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
 #qview[hidden]{display:none}
@@ -157,6 +157,7 @@ input,select,textarea{font:inherit}
 #admin .shell{background:var(--panel);border:1px solid var(--line);border-radius:16px;width:min(1100px,96vw);height:min(860px,94vh);
   display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .ahead{display:flex;align-items:center;gap:6px;padding:12px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
 .ahead h3{margin:0 12px 0 4px;font-family:'Bebas Neue',Impact,'Arial Narrow',sans-serif;font-weight:400;font-size:26px;letter-spacing:.05em}
 .tab{background:transparent;border:1px solid transparent;color:#aab2e0;border-radius:8px;padding:7px 12px;font-size:14px}
 .tab.on{background:#24286a;border-color:#3a3f80;color:#fff}
@@ -212,6 +213,75 @@ body.host{overflow:auto;background:#0b0c22}
 .hc .jr{display:flex;gap:10px;margin-top:16px}
 .hc .jr button{flex:1;padding:18px;border-radius:12px;font-size:20px;font-weight:800;color:#fff}
 .hc .jr .ok{background:#14663e;border:2px solid var(--ok)} .hc .jr .bad{background:#6d1528;border:2px solid var(--bad)}
+
+/* ---------- phones & touch ---------- */
+@media (hover:none){ #toolbar{opacity:.9} }
+body{height:100dvh}
+@media (max-aspect-ratio:1/1){ #rigWrap{align-items:center;height:calc(100dvh - 11vh - 60px)} }
+@media (max-width:700px){
+  #hdr{height:auto;padding:14px 0 10px}
+  #gameTitle{font-size:clamp(30px,10vw,52px)}
+  #groupName{font-size:12px}
+  .rig{width:100vw}
+  #toolbar{left:0;right:0;bottom:0;justify-content:center;padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom));
+    background:linear-gradient(transparent,rgba(5,6,20,.85))}
+  #toolbar button{padding:10px 14px;font-size:14px}
+  /* question view takes the whole phone screen */
+  #qview{position:fixed;inset:0;z-index:40;padding:max(16px,env(safe-area-inset-top)) 18px max(16px,env(safe-area-inset-bottom));gap:16px}
+  .qno{font-size:22px;left:16px;top:14px}
+  .qvoid{font-size:13px;padding:6px 10px;right:14px;top:14px}
+  .qtype{font-size:clamp(34px,13cqw,64px)} .qtype.big{font-size:clamp(48px,18cqw,90px)}
+  .qsub{font-size:16px} .hint{font-size:13px} .question{font-size:19px} .err{font-size:15px}
+  .bigtime{font-size:clamp(56px,22cqw,110px)}
+  .qrange{width:92%;height:32px}
+  .row{gap:8px}
+  .btn{font-size:16px;padding:12px 16px;min-height:46px}
+  .btn.primary{font-size:19px;padding:14px 26px}
+  .btn.ok,.btn.bad{font-size:18px;padding:14px 22px;flex:1;max-width:170px}
+  .prog{width:92%;height:12px}
+  .dots{gap:10px} .dots i{width:16px;height:16px}
+  .ring{width:min(56cqw,40cqh);height:min(56cqw,40cqh)}
+  .ring .n{font-size:min(32cqw,24cqh)}
+  .timeup{font-size:40px} .songname{font-size:clamp(30px,11cqw,56px)} .verdict{font-size:clamp(52px,18cqw,90px)}
+  #qview .bigtime[style]{font-size:clamp(40px,14cqw,80px)!important}
+  #qview .songname[style]{font-size:clamp(60px,24cqw,120px)!important}
+  /* admin: full screen, scrollable tab strip */
+  #admin{align-items:stretch}
+  #admin .shell{width:100vw;height:100dvh;border-radius:0;border:0}
+  .ahead{padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));gap:8px}
+  .ahead h3{font-size:22px;margin:0}
+  .ahead .x{padding:8px 12px}
+  .tabs{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -4px}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{white-space:nowrap;flex:none;padding:8px 12px}
+  #admBody{padding:14px 14px max(24px,env(safe-area-inset-bottom))}
+  .a-row{gap:8px}
+  .a-row .a-in,.a-row select,.a-row input[type=file]{flex:1 1 100%;width:100%!important;max-width:none!important}
+  .a-btn{padding:10px 14px;font-size:14px}
+  input,select,textarea{font-size:16px!important}   /* stops iPhone zooming in on tap */
+  .ed{grid-template-columns:1fr;gap:0}
+  .ed textarea{min-height:220px}
+  .preview{max-height:300px}
+  /* tables become cards */
+  table.t,table.t tbody,table.t tr,table.t td{display:block;width:100%}
+  table.t thead{display:none}
+  table.t tr{border:1px solid #2c3168;border-radius:10px;padding:8px 10px;margin-bottom:10px;background:#0f1130}
+  table.t td{border:0;padding:4px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  table.t td[data-label]:not([data-label=""])::before{content:attr(data-label);flex:0 0 92px;color:#8f98cc;font-size:12px}
+  table.t td:empty{display:none}
+  .agrid{gap:5px}
+  .atile{min-height:64px;padding:5px;font-size:10px}
+  .atile .n{font-size:12px}
+  .tpanel{padding:12px}
+  .card{padding:22px}
+  .card input{font-size:16px}
+  #sp-host{left:10px;right:10px;width:auto;bottom:70px}
+  .btn{white-space:nowrap}
+  #toast{bottom:calc(76px + env(safe-area-inset-bottom))}
+  .atile .pill.g{display:none}
+  .atile .pill{font-size:9px;padding:1px 4px}
+  #qview .hint:last-child{display:none}
+}
 </style>
 </head>
 <body>
@@ -261,11 +331,11 @@ body.host{overflow:auto;background:#0b0c22}
   <div class="shell">
     <div class="ahead">
       <h3>⚙ Admin</h3>
-      <button class="tab" data-tab="board">Board &amp; overrides</button>
+      <div class="tabs"><button class="tab" data-tab="board">Board &amp; overrides</button>
       <button class="tab" data-tab="songs">Songs</button>
       <button class="tab" data-tab="groups">Groups</button>
       <button class="tab" data-tab="log">Results log</button>
-      <button class="tab" data-tab="settings">Settings</button>
+      <button class="tab" data-tab="settings">Settings</button></div>
       <button class="x" id="admClose">Close ✕</button>
     </div>
     <div id="admBody"></div>
@@ -751,6 +821,11 @@ function renderAdmin() {
   $$('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === admTab));
   const body = $('#admBody'); body.scrollTop = 0;
   ({ board: admBoard, songs: admSongs, groups: admGroups, log: admLog, settings: admSettings })[admTab](body);
+  labelTables(body);
+}
+function labelTables(root) {
+  $$('table.t', root).forEach(t => { const hs = $$('thead th', t).map(th => th.textContent.trim());
+    $$('tbody tr', t).forEach(tr => [...tr.children].forEach((td, k) => { if (td.colSpan === 1) td.dataset.label = hs[k] || ''; })); });
 }
 const needGroup = body => { body.innerHTML = `<p>No group selected. <button class="a-btn p" onclick="admTab='groups';renderAdmin()">Go to Groups</button></p>`; };
 
@@ -919,6 +994,7 @@ function albumPicker(g, albums, el) {
     </tbody></table>
     <div class="a-row" style="margin-top:10px"><button class="a-btn p" id="apAdd"></button></div>`;
   const boxes = $$('input[data-k]', el), upd = () => { const n = boxes.filter(b => b.checked).length; $('#apAdd').textContent = `Add ${n} song${n === 1 ? '' : 's'} to ${g.name}`; $('#apAdd').disabled = !n; };
+  labelTables(el);
   boxes.forEach(b => b.onchange = upd); upd();
   $('#apAll').onclick = () => { boxes.forEach(b => b.checked = true); upd(); };
   $('#apNone').onclick = () => { boxes.forEach(b => b.checked = false); upd(); };
