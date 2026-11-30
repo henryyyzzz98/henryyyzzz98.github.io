@@ -1289,6 +1289,91 @@ select:disabled{opacity:.6;cursor:not-allowed}
 .sim-g{border:1px solid #ffffff14;border-radius:4px;padding:8px;display:flex;flex-direction:column;gap:4px}
 .sim-r{gap:6px;align-items:center}.sim-r input:not([type=checkbox]){width:80px;text-align:right}.sim-r input.chg{border-color:#f5a623}
 .sim-r textarea{width:100%;font:inherit;font-size:12px;background:#0b1220;color:inherit;border:1px solid #ffffff22;border-radius:3px;padding:4px}
+/* ===== Telemetry design 2 (Monitor) ===== */
+.dk.t2{padding:0;gap:0;background:#0a0d13;font-size:11px}
+.t2grid{flex:1;display:grid;grid-template-columns:25% 1fr 24.5%;gap:3px;padding:3px;min-height:0}
+.t2col{display:flex;flex-direction:column;gap:3px;min-height:0;min-width:0}
+.t2pair{display:flex;gap:3px;flex:1;min-height:0}
+.t2p{background:#121721;border:1px solid #1f2633;display:flex;flex-direction:column;min-height:0;min-width:0}
+.t2h{background:#1a2030;padding:3px 7px;display:flex;align-items:center;gap:8px;font-size:11px;color:#dfe5f1;border-bottom:1px solid #262e3e}
+.t2b{flex:1;min-height:0;overflow:auto;position:relative}
+.t2b::-webkit-scrollbar{width:5px;height:5px}.t2b::-webkit-scrollbar-thumb{background:#2c3546}
+.t2empty{padding:10px;color:#7d889c}
+.t2 .dim{color:#5f6a7d}.t2 .g{color:#3ddc84}.t2 .r{color:#ff5a5a}.t2 .y{color:#ffd166}.t2 .pu{color:#c77dff}
+/* left column */
+.t2tw{flex:0 0 auto}
+.t2tw1{display:flex;align-items:center;gap:14px;padding:8px 10px;border-bottom:1px solid #1f2633}
+.t2nm{font-size:13px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t2clock{font-size:14px;font-family:"JetBrains Mono",Consolas,monospace;letter-spacing:.02em}
+.t2flag{margin-left:auto;padding:4px 14px;border-radius:2px;font-weight:700;background:#2ecc71;color:#06210f}
+.t2flag.yellow{background:#f5c518;color:#2a2000}.t2flag.red{background:#e10600;color:#fff}.t2flag.chq{background:#fff;color:#000}.t2flag.grey{background:#56606f;color:#fff}
+.t2tw2{display:flex;flex-wrap:wrap;gap:4px 14px;padding:6px 10px;color:#4aa3ff;font-size:10.5px}
+.t2tw2 span{color:#4aa3ff}.t2tw2 b{font-weight:500}
+.t2wet{background:#2ecc71;color:#06210f!important;padding:1px 10px;border-radius:2px;font-weight:700}.t2wet.w{background:#2d6cdf;color:#fff!important}
+.t2rc{flex:0 0 26%}
+.t2map{flex:1.15}.t2mapb canvas{display:block}.t2dist{flex:0 0 38%}
+.t2t{width:100%;border-collapse:collapse;font-size:10.5px}
+.t2t th{position:sticky;top:0;background:#161c28;color:#aab4c5;font-weight:500;padding:3px 4px;text-align:center;white-space:nowrap;z-index:1}
+.t2t td{padding:2px 4px;text-align:center;border-bottom:1px solid #1a2130;white-space:nowrap;font-variant-numeric:tabular-nums}
+.t2t .l{text-align:left}
+.t2rct td.l{white-space:normal;line-height:1.25;font-size:10px}
+.t2tag{display:inline-block;padding:5px 6px;min-width:52px;color:#fff;font-weight:600}
+.t2dtop{padding:4px 8px;font-weight:700;font-family:"JetBrains Mono",Consolas,monospace}
+.t2dbox{position:absolute;inset:24px 6px 6px 40px}
+.t2dg{position:absolute;left:0;right:0;border-top:1px dashed #ffffff0d}.t2dg span{position:absolute;left:-36px;top:-6px;color:#6c778a;font-size:9px}
+.t2dr{position:absolute;left:0;right:0;display:flex;align-items:center;gap:5px;transform:translateY(-50%);font-size:10px;white-space:nowrap}
+.t2dr i{width:9px;height:9px;border-radius:50%;flex:0 0 auto}.t2dr b{width:30px}.t2dr span{color:#cfd6e4;min-width:44px}
+/* middle */
+.t2tower{flex:0 0 44%}
+.t2tw-t td{padding:1px 3px}.t2tw-t th{padding:3px 3px}.t2tw-t{font-size:10px}
+.t2pos{color:#aab4c5}
+.t2code{display:inline-block;min-width:34px;padding:1px 4px;font-weight:700;background:var(--tc);color:var(--ti);border-radius:1px}
+.t2ty{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;font-style:normal;font-size:9px;font-weight:800;border:2px solid;color:#fff}
+.t2ty.sm{width:13px;height:13px;font-size:8px;border-width:1.5px}
+.t2ty-S{border-color:#e10600;background:#e10600}.t2ty-M{border-color:#f5c518;background:#f5c518;color:#222}.t2ty-H{border-color:#e8e8e8;background:#e8e8e8;color:#222}.t2ty-I{border-color:#2ecc71;background:#2ecc71;color:#05230f}.t2ty-W{border-color:#2d6cdf;background:#2d6cdf}
+.t2sec{font-variant-numeric:tabular-nums}.t2sec.pu.cur{background:#8e44ad;color:#fff}.t2sec.gr.cur{background:#14833b;color:#fff}.t2sec.ye.cur{color:#ffd166}
+.t2sec.pu{color:#c77dff}.t2sec.gr{color:#3ddc84}.t2sec:not(.cur){opacity:.75}
+.t2pub{background:#7b2cbf;color:#fff}
+.t2bgo{background:#f39c12;color:#1b1200}.t2bgr{background:#e74c3c;color:#fff}.t2bgg{background:#14833b;color:#fff}
+.t2mini{display:flex;gap:3px;justify-content:center}
+.t2ms{display:flex;gap:1px}.t2ms i{width:2px;height:10px;background:#3a4252}
+.t2ms.pu i{background:#b45cff}.t2ms.gr i{background:#2ecc71}.t2ms.ye i{background:#f5c518}.t2ms.old i{opacity:.4}
+.t2tower tr.me td{background:#ffffff0d}.t2tower tr.out td{opacity:.45}.t2tower tr{cursor:pointer}
+.t2circ{flex:0 0 42%}.t2circb canvas{display:block}
+.t2strat{flex:1}
+.t2st{position:relative;padding:4px 6px 4px 0}
+.t2sr{display:flex;align-items:center;height:14px;margin-bottom:1px}
+.t2stc{width:42px;flex:0 0 42px;font-weight:700;font-size:10px;padding-left:4px;border-left:3px solid var(--tc)}
+.t2sbar{position:relative;flex:1;height:12px;background:#0d111a}
+.t2seg{position:absolute;top:0;bottom:0;font-style:normal;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;border-right:1px solid #0d111a;color:#222}
+.t2seg.t2ty-S{color:#fff}.t2seg.t2ty-W{color:#fff}
+.t2now{position:absolute;top:0;bottom:0;border-left:1px dashed #3ddc84}.t2now span{position:absolute;top:-2px;left:3px;color:#3ddc84;font-size:9px}
+.t2pw{flex:0 0 20%}
+.t2pwh{display:flex;justify-content:space-between;padding:3px 8px;color:#aab4c5;font-size:10px}
+.t2pwb{position:absolute;inset:22px 10px 4px}
+.t2band{position:absolute;top:0;bottom:18px;background:#f5c51840}.t2band2{position:absolute;top:0;bottom:18px;background:#e1060030}
+.t2axis{position:absolute;left:0;right:0;bottom:44px;border-top:1px solid #8a94a6}
+.t2pd{position:absolute;bottom:38px;width:0}
+.t2pd i{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:var(--tc);border:2px solid #fff}
+.t2pd i.ref{width:16px;height:16px;left:-8px;top:-8px;box-shadow:0 0 0 2px #3ddc84}
+.t2pl{position:absolute;transform:translate(-50%,-48px);background:var(--tc);color:#fff;font-size:9px;font-weight:700;padding:0 3px;white-space:nowrap}
+.t2tick{position:absolute;left:0;right:0;bottom:0;height:16px}.t2tick span{position:absolute;transform:translateX(-50%);color:#8a94a6;font-size:10px}
+/* right */
+.t2radio{flex:0 0 23%}
+.t2rr{display:grid;grid-template-columns:30px 56px 40px 16px 1fr;gap:6px;align-items:start;padding:4px 6px;border-bottom:1px solid #1a2130;font-size:10.5px;line-height:1.3}
+.t2rc{font-weight:700;border-left:3px solid var(--tc);padding-left:4px}
+.t2play{background:#232b3b;text-align:center;font-size:8px;padding:2px 0}
+.t2trace{flex:0 0 24%}.t2svg{width:100%;height:100%;display:block}
+.t2pits{flex:0 0 24%}
+.t2battle{flex:1}
+.t2bt{display:inline-block;min-width:40px;padding:2px 4px;font-weight:700;background:var(--tc);color:var(--ti)}
+/* bottom bar */
+.t2bar{display:flex;align-items:center;gap:12px;padding:4px 8px;background:#0f141d;border-top:1px solid #1f2633;font-size:11px}
+.t2bar button{background:#1a2030;color:#dfe5f1;border:1px solid #2a3344;padding:3px 10px;cursor:pointer}
+.t2tabs{display:flex;gap:2px}.t2tabs b{background:#2a3344;padding:4px 12px}
+.t2prog{flex:1;height:4px;background:#2a3344;position:relative}.t2prog i{position:absolute;left:0;top:0;bottom:0;background:#4aa3ff}
+.t2bar kbd{background:#1a2030;border:1px solid #2a3344;padding:0 5px}
+.t2battle .t2t,.t2pits .t2t{font-size:10px}.t2battle .t2t td,.t2battle .t2t th,.t2pits .t2t td,.t2pits .t2t th{padding:2px 3px}.t2bt{min-width:34px;padding:1px 3px}
 </style></head><body><div id="app"></div><script>
 // ===== DATA: teams, drivers, tracks =====
 const ENGINES = {
@@ -12546,7 +12631,10 @@ dkDrawMap = function (cv, kind, S, mini) {
       if (c.phase === 'out' && c.frac < PIT_LEN && !mini) [x, y] = pitLanePt3(g, 0, c.frac / PIT_LEN, X, Y, threeD); }
     list.push({ c, x, y, dim, i, k: threeD ? K(p) : 1 });
   });
-  if (threeD) { m3Cars(ctx, w, h, list, kind, r0); return; }
+  // the safety car runs just ahead of the leader while it's deployed
+  let scPt = null;
+  if (kind === 'race' && RACE.sc && RACE.started && !RACE.red) { const lead = ord.find(c => !c.out && !c.finished && !(c.pitT > 0)); if (lead) { const p = pointAt(g, (lead.dist + Math.min(90, RACE.L * 0.02)) / RACE.L); scPt = [X(p), Y(p)]; } }
+  if (threeD) { m3Cars(ctx, w, h, list, kind, r0); if (scPt) mapDrawSC(ctx, scPt[0], scPt[1], false); return; }
   const tags = [];
   for (let k = list.length - 1; k >= 0; k--) { const { c, x, y, dim, i } = list[k]; const hi = c.player || c.fav, r = hi ? r0 + 1.5 : r0;
     ctx.globalAlpha = dim ? 0.5 : 1;
@@ -12564,8 +12652,17 @@ dkDrawMap = function (cv, kind, S, mini) {
     if (hi) { ctx.fillStyle = c.t.color; ctx.fillRect(tx, ty - 8, tw2, 16); ctx.fillStyle = dkInk(c.t.color); }
     else { ctx.fillStyle = 'rgba(18,19,26,0.75)'; ctx.fillRect(tx, ty - 8, tw2, 16); ctx.fillStyle = c.t.color; ctx.fillRect(tx, ty - 8, 2.5, 16); ctx.fillStyle = '#fff'; }
     ctx.fillText(t, tx + 5 + (hi ? 0 : 1), ty + 0.5); ctx.globalAlpha = 1; });
+  if (scPt) mapDrawSC(ctx, scPt[0], scPt[1], mini);
   ctx.textBaseline = 'alphabetic';
 };
+function mapDrawSC(ctx, x, y, mini) {
+  const w = mini ? 18 : 26, h = mini ? 11 : 15;
+  ctx.save(); ctx.globalAlpha = 1; ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 4;
+  ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - w / 2, y - h / 2, w, h, 3); else ctx.rect(x - w / 2, y - h / 2, w, h); ctx.fill(); ctx.stroke();
+  ctx.shadowBlur = 0; ctx.fillStyle = '#111'; ctx.font = `800 ${mini ? 8 : 10}px "JetBrains Mono",Consolas,ui-monospace,monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('SC', x, y + 0.5); ctx.restore();
+}
 // screen-space unit normal of the track at frac (works for the flat and the tilted view)
 function m3Norm(g, f, X, Y) { const a = pointAt(g, f - 0.0015), b = pointAt(g, f + 0.0015), dx = X(b) - X(a), dy = Y(b) - Y(a), l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; }
 function pitLanePt3(g, base, sv, X, Y, threeD) {
@@ -13670,4 +13767,315 @@ A.simreset = () => { G.sim = {}; autosave(); render(); };
 A.simtog = () => { DK.simOpen = !DK.simOpen; render(); };
 const _sim_hqMenu = hqMenu;
 hqMenu = function () { return _sim_hqMenu.apply(this, arguments) + simPanel(); };
+// ===================== TELEMETRY · DESIGN 2 ("Monitor") =====================
+// A dense, all-in-one pit-wall monitor: track & weather, race control, track map, lap-time distribution,
+// ranking tower with sectors, circle map, tyre strategy, pit window, team radio, race trace, pit stops, battle insight.
+DK.tdes = (() => { try { return localStorage.getItem('pw_tdes') || '1'; } catch (e) { return '1'; } })();
+const t2Save = v => { DK.tdes = v; try { localStorage.setItem('pw_tdes', v); } catch (e) { } };
+
+// pit stop log (stationary time, tyres, total time in the pit lane)
+hxChain('raceInit', race => { race.t2pits = []; race.cars.forEach(c => { c._t2ty = c.tyre; }); });
+hxChain('onPit', (race, c, comp, svc) => { (race.t2pits = race.t2pits || []).push({ c, lap: c.laps, svc, from: c._t2ty || '?', to: comp, total: c.pitT + 1.5 }); c._t2ty = comp; });
+
+const t2Ty = (ty, sm) => ty ? `<i class="t2ty t2ty-${ty}${sm ? ' sm' : ''}">${ty}</i>` : '';
+const t2Code = c => `<span class="t2code" style="--tc:${c.t.color};--ti:${dkInk(c.t.color)}">${esc(c.d.code)}</span>`;
+const t2Clock = s => { s = Math.max(0, s || 0); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${x.toFixed(3).padStart(6, '0')}`; };
+const t2Ref = ord => ord.find(c => c.fav) || ord.find(c => c.player) || ord[0];
+function t2PitLoss() { const p = (typeof simC === 'function' ? simC('pitLoss') : 21) * (WK.track.pit || 21) / 21 + 2.6; return { g: p, sc: p * 0.55 + 1.2, vsc: p * 0.65 + 1 }; }
+
+// ---------- page ----------
+function deskTele2(kind) {
+  const t = WK.track, race = kind === 'race';
+  const P = (id, title, extra = '', cls = '') => `<section class="t2p ${cls}" id="t2s-${id}"><div class="t2h"><b>${title}</b>${extra}</div><div class="t2b" id="t2-${id}"></div></section>`;
+  return `<div class="dk t2" id="dk">
+  <div class="t2grid">
+    <div class="t2col t2l">
+      <section class="t2p t2tw"><div class="t2h"><b>Track &amp; Weather</b></div><div class="t2b" id="t2-tw"></div></section>
+      ${P('rc', 'Race Control Messages', '', 't2rc')}
+      <div class="t2pair">
+        <section class="t2p t2map"><div class="t2h"><b>Track Map</b><span class="dk-flagst sm" id="dkflag"></span></div><div class="t2b t2mapb"><canvas id="cv"></canvas></div></section>
+        ${P('dist', race ? 'Lap Time Distrib.' : 'Best Lap Distrib.', '', 't2dist')}
+      </div>
+    </div>
+    <div class="t2col t2m">
+      ${P('tower', 'Ranking Tower', '', 't2tower')}
+      <div class="t2pair">
+        <section class="t2p t2circ"><div class="t2h"><b>Circle Map</b></div><div class="t2b t2circb"><canvas id="t2circ"></canvas></div></section>
+        ${P('strat', race ? 'Tyre Strategy' : 'Runs', '', 't2strat')}
+      </div>
+      ${P('pw', race ? 'Pit Window' : 'Session', '', 't2pw')}
+    </div>
+    <div class="t2col t2r">
+      ${P('radio', 'Team Radio', '', 't2radio')}
+      ${P('trace', race ? 'Race Trace' : 'Lap Trace', '', 't2trace')}
+      ${P('pits', race ? 'Pit Stops' : 'Fastest Laps', '', 't2pits')}
+      ${P('battle', 'Battle Insight', '', 't2battle')}
+    </div>
+  </div>
+  <div class="t2bar">
+    <button data-a="dkview" data-v="live">‹ Broadcast</button>
+    <span class="t2tabs"><b class="on">Monitor</b><button data-a="dkview" data-v="tele" data-force="1">Telemetry 1</button></span>
+    <span class="dk-spd" id="rctl">${dkSpd()}</span>
+    <span class="t2prog"><i id="t2prog"></i></span><b id="t2clk"></b>
+    <span class="dk-mut">${G.year} ${esc(t.short)} · ${race ? (RACE.sprint ? 'Sprint' : 'Race') : esc(curQS().live.label)}</span><kbd>T</kbd>
+  </div></div>`;
+}
+
+// ---------- panels ----------
+function t2TW(kind, S, ord) {
+  const race = kind === 'race', leader = ord[0], prog = (race ? RACE.t : S.t) / 3000, env = dkEnv(S.wet || 0, prog), r = seeded(WK.track.id + G.year + WK.round);
+  const hum = Math.round(35 + r() * 30 + (S.wet || 0) * 45), pres = Math.round(WK.track.alt ? 760 - WK.track.alt / 11 : 1013 - r() * 25 - (S.wet || 0) * 8);
+  const [fl, fc] = dkFlagState(kind, S), wet = env.rain > 0;
+  const lap = race ? Math.min(RACE.laps, leader.laps + (leader.finished ? 0 : RACE.started ? 1 : 0)) : 0;
+  return `<div class="t2tw1"><b class="t2nm">${esc(WK.track.name)}</b><b class="t2clock">${race ? t2Clock(RACE.t) : fmtClock(S.clock())}</b>
+    <span>${race ? `Lap ${lap}/${RACE.laps} <span class="dk-mut">(${RACE.laps - lap} left)</span>` : esc(S.label)}</span><span class="t2flag ${fc}">${fl === 'GREEN' || /CLEAR|GREEN/i.test(fl) ? 'Track Clear' : esc(fl)}</span></div>
+    <div class="t2tw2"><span>Air <b>${env.air.toFixed(1)}°C</b></span><span>Track <b>${env.track.toFixed(1)}°C</b></span><span>Humidity <b>${hum}%</b></span><span>Pressure <b>${pres}mb</b></span><span>Wind <b>${(env.wind / 3.6).toFixed(1)}m/s ${dkCompass(env.dir).replace(/[a-z-]/g, '')}</b></span><span class="t2wet ${wet ? 'w' : ''}">${wet ? `Wet ${env.rain.toFixed(1)}mm` : 'Dry'}</span></div>`;
+}
+function t2RcType(s) {
+  if (/penalt|stewards|disqualif/i.test(s)) return ['Penalty', '#2d6cdf'];
+  if (/safety car|vsc|virtual/i.test(s)) return ['SC', '#f39c12'];
+  if (/red flag|stopped|restart|chequered|green flag|yellow/i.test(s)) return ['Flag', /red/i.test(s) ? '#e10600' : /restart|green/i.test(s) ? '#1f9d55' : '#c9a400'];
+  if (/out:|crash|collid|contact|spin|accident|puncture|\blocks? up/i.test(s)) return ['Incident', '#c0392b'];
+  return ['Other', '#3b4252'];
+}
+function t2RC() {
+  const L = (DK.ev || []).filter(e => e.cat === 'inc' || e.cat === 'info').slice(0, 40);
+  if (!L.length) return '<div class="t2empty">No messages yet</div>';
+  return `<table class="t2t t2rct"><thead><tr><th></th><th>Lap</th><th>Type</th><th class="l">Message</th></tr></thead><tbody>${L.map((e, i) => { const [ty, col] = t2RcType(e.s);
+    return `<tr><td class="dim">${L.length - i}</td><td>${esc(String(e.lab).replace(/^L/, ''))}</td><td><span class="t2tag" style="background:${col}">${ty}</span></td><td class="l">${esc(e.s.toUpperCase())}</td></tr>`; }).join('')}</tbody></table>`;
+}
+function t2Dist(kind, S, ord) {
+  const cars = ord.filter(c => c.best != null);
+  if (!cars.length) return '<div class="t2empty">Waiting for lap times</div>';
+  const b0 = Math.min(...cars.map(c => c.best)), span = 3, H = 100;
+  let y = -99; const rows = cars.slice().sort((a, b) => a.best - b.best).map(c => { let top = Math.min(1, (c.best - b0) / span) * H; top = Math.max(top, y + 2.2); y = top; return { c, top }; });
+  const grid = [...Array(16)].map((_, i) => `<div class="t2dg" style="top:${i * 0.2 / span * H}%"><span>${i ? '+' + (i * 0.2).toFixed(1) : ''}</span></div>`).join('');
+  return `<div class="t2dtop">${dkT(b0)}</div><div class="t2dbox">${grid}${rows.map(({ c, top }) => `<div class="t2dr" style="top:${top}%"><i style="background:${c.t.color}"></i><b>${esc(c.d.code)}</b><span>${c.best === b0 ? '' : '+' + (c.best - b0).toFixed(3)}</span>${kind === 'race' ? t2Ty(c.tyre, 1) : ''}</div>`).join('')}</div>`;
+}
+function t2Tower(kind, S, ord) {
+  const race = kind === 'race', leader = ord[0], SB = S._bs || [], fast = race ? RACE.fastest : S.best;
+  const secSt = (c, i) => { let v = race ? (c._cs && c._cs[i] != null ? c._cs[i] : c._ls ? c._ls[i] : null) : (c._ls ? c._ls[i] : null), cur = race && c._cs && c._cs[i] != null;
+    if (v == null) return [null, 'dim', cur];
+    return [v, SB[i] != null && Math.abs(v - SB[i]) < 1e-6 ? 'pu' : c._bs && Math.abs(v - c._bs[i]) < 1e-6 ? 'gr' : 'ye', cur]; };
+  const lts = race ? Object.fromEntries(ord.map(c => [c.d.id, dkLapTimes(c)])) : {};
+  const form = c => { const l = (lts[c.d.id] || []).slice(-5).filter(Boolean); return l.length ? l.reduce((s, x) => s + x, 0) / l.length : null; };
+  const forms = ord.map(form).filter(Boolean).sort((a, b) => a - b), med = forms[Math.floor(forms.length / 2)];
+  const rows = ord.map((c, i) => {
+    const gain = race ? c.grid - (i + 1) : 0, sp = Math.round(dkSpeed(c, kind, S) || 0);
+    DK.vmax = DK.vmax || {}; DK.vmax[c.d.id] = Math.max(DK.vmax[c.d.id] || 0, sp);
+    const secs = [0, 1, 2].map(k => secSt(c, k));
+    const mini = secs.map(([v, cls, cur], k) => `<span class="t2ms ${cls}${cur ? '' : ' old'}">${'<i></i>'.repeat(6)}</span>`).join('');
+    let gl, ga, trend = '—', tcls = '';
+    if (race) {
+      gl = c.out ? 'OUT' : i === 0 ? '0.000s' : gapSeconds(c, leader).toFixed(3) + 's';
+      const p = ord[i - 1]; ga = i === 0 || c.out ? '—' : '+' + Math.max(0, (p.dist - c.dist) / (RACE.L / c.curLT)).toFixed(3) + 's';
+      const n = c.laps; if (i > 0 && n >= 2 && p.cross[n] != null && p.cross[n - 1] != null && c.cross[n] != null && c.cross[n - 1] != null) { const d = (c.cross[n] - p.cross[n]) - (c.cross[n - 1] - p.cross[n - 1]); trend = `${d < 0 ? '▲' : '▼'}${Math.abs(d).toFixed(2)}`; tcls = d < 0 ? 'g' : 'r'; }
+    } else { gl = c.best == null ? '—' : i === 0 ? 'POLE' : '+' + (c.best - leader.best).toFixed(3); const p = ord[i - 1]; ga = c.best == null || i === 0 || p.best == null ? '—' : '+' + (c.best - p.best).toFixed(3); }
+    const last = race ? c.lastLap : c.last, delta = c.best != null && fast ? c.best - fast.t : null;
+    const f = race ? form(c) : null, fp = f && med ? (f / med - 1) * 100 : null;
+    const gaBg = race && i > 0 && tcls === 'g' && parseFloat(ga.slice(1)) < 1 ? ' t2bgg' : '';
+    return `<tr class="${c.player || c.fav ? 'me' : ''} ${c.out ? 'out' : ''}" data-a="follow" data-v="${c.d.id}">
+      <td class="t2pos">${i + 1}</td><td>${t2Code(c)}</td><td class="${gain > 0 ? 'g' : gain < 0 ? 'r' : 'dim'}">${gain > 0 ? '+' + gain : gain < 0 ? gain : '-'}</td>
+      <td>${t2Ty(race ? c.tyre : (S.wet > 0.65 ? 'W' : S.wet > 0.25 ? 'I' : 'S'))}</td><td>${race ? c.age : c.laps}</td><td>${race ? c.stops : '-'}</td>
+      ${secs.map(([v, cls, cur]) => `<td class="t2sec ${v == null ? 'dim' : cls}${cur ? ' cur' : ''}">${v == null ? '' : v.toFixed(3)}</td>`).join('')}
+      <td>${dkT(last)}</td><td class="${fast && fast.c === c ? 't2pub' : ''}">${dkT(c.best)}</td>
+      <td class="${delta == null ? 'dim' : delta < 0.0005 ? 'g' : delta > 2 ? 't2bgo' : ''}">${delta == null ? '' : delta < 0.0005 ? '0.000' : '+' + delta.toFixed(3)}</td>
+      <td>${gl}</td><td class="${gaBg}">${ga}</td><td class="${tcls}">${trend}</td>
+      <td class="${fp == null ? 'dim' : fp > 5 ? 't2bgr' : fp < 0 ? 'g' : ''}">${fp == null ? '—' : (fp >= 0 ? '+' : '') + fp.toFixed(1) + '%'}</td><td>${sp || 0}</td><td class="t2mini">${mini}</td></tr>`;
+  }).join('');
+  return `<table class="t2t t2tw-t"><thead><tr><th>P</th><th>Driver</th><th>+/-</th><th>Tyre</th><th>${race ? 'Age' : 'Laps'}</th><th>Pit</th><th>S1</th><th>S2</th><th>S3</th><th>Last lap</th><th>Best lap</th><th>Delta</th><th>${race ? 'Gap to leader' : 'Gap to pole'}</th><th>Gap ahead</th><th>Trend</th><th title="Average of the last 5 laps vs the field median">5L%</th><th>SPD</th><th>Mini sectors</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function t2Strat(kind, S, ord) {
+  if (kind !== 'race') return `<div class="t2empty">${S.cars.filter(c => c.laps).map(c => `${esc(c.d.code)} ${c.laps}`).join(' · ') || 'No runs yet'}</div>`;
+  const N = RACE.laps, now = Math.min(N, RACE.leaderLap + 1);
+  return `<div class="t2st">${ord.map(c => { const st = c.stints || [{ tyre: c.tyre, from: 0 }], end = c.out ? c.dnfLap : Math.min(N, c.laps + 1);
+    return `<div class="t2sr"><span class="t2stc" style="--tc:${c.t.color}">${esc(c.d.code)}</span><div class="t2sbar">${st.map((s, k) => { const to = st[k + 1] ? st[k + 1].from : end, w = Math.max(0, to - s.from);
+      return w ? `<i class="t2seg t2ty-${s.tyre}" style="left:${s.from / N * 100}%;width:${w / N * 100}%">${w / N > 0.06 ? s.tyre : ''}</i>` : ''; }).join('')}</div></div>`; }).join('')}
+    <div class="t2now" style="left:calc(46px + (100% - 46px) * ${now / N})"><span>L${now}</span></div></div>`;
+}
+function t2PitWin(kind, S, ord) {
+  if (kind !== 'race') { const left = S.clock ? S.clock() : 0; return `<div class="t2empty">${esc(S.label)} · ${fmtClock(left)} · ${S.cars.filter(c => c.phase === 'flying').length} on a flying lap</div>`; }
+  const ref = t2Ref(ord), pl = t2PitLoss(), loss = RACE.sc ? pl.sc : RACE.vsc ? pl.vsc : pl.g, R = 30;
+  const rel = c => c === ref ? 0 : gapSeconds(ref, ord[0]) - gapSeconds(c, ord[0]); // + = ahead of the reference car
+  const on = ord.filter(c => !c.out), far = on.filter(c => Math.abs(rel(c)) > R);
+  const x = v => 50 - v / R * 47; // % from the left (+30 on the left, −30 on the right)
+  const dots = on.filter(c => Math.abs(rel(c)) <= R).map((c, k) => { const v = rel(c); return `<div class="t2pd" style="left:${x(v)}%;--tc:${c.t.color}"><span class="t2pl" style="top:${k % 2 ? 4 : 22}px">${esc(c.d.code)}</span><i class="${c === ref ? 'ref' : ''}"></i></div>`; }).join('');
+  const ticks = [30, 25, 20, 15, 10, 5, 0, -5, -10, -15, -20, -25, -30].map(v => `<span style="left:${x(v)}%">${v > 0 ? '+' + v : v}</span>`).join('');
+  return `<div class="t2pwh"><span>Pit loss ${pl.g.toFixed(1)} / ${pl.sc.toFixed(1)} / ${pl.vsc.toFixed(1)} s (green / SC / VSC) · ref ${esc(ref.d.code)} · ${ref.stops} stop${ref.stops === 1 ? '' : 's'}</span>${far.length ? `<span>◂ beyond ±${R} s: ${far.map(c => esc(c.d.code)).join(' ')}</span>` : ''}</div>
+    <div class="t2pwb"><div class="t2band" style="left:${x(-loss + 2.5)}%;width:${(5 / R * 47).toFixed(2)}%"></div><div class="t2band2" style="left:${x(-loss + 6)}%;width:${(12 / R * 47).toFixed(2)}%"></div><div class="t2axis"></div>${dots}<div class="t2tick">${ticks}</div></div>`;
+}
+function t2Radio(kind) {
+  const L = kind === 'race' ? (RACE.radio || []).concat(RACE.t2radio || []).sort((a, b) => b.t - a.t).slice(0, 30) : [];
+  if (!L.length) return '<div class="t2empty">No team radio yet</div>';
+  return L.map(r => `<div class="t2rr"><span class="dim">L${r.lap || 0}</span><span class="dim">${t2Clock(r.t).slice(0, 8)}</span><span class="t2rc" style="--tc:${r.c.t.color}">${esc(r.c.d.code)}</span><span class="t2play">▶</span><span>${esc(r.txt)}</span></div>`).join('');
+}
+function t2Trace(kind, S, ord) {
+  if (kind !== 'race') return '<div class="t2empty">Race only</div>';
+  const n = RACE.leaderLap; if (DK.t2tk === n + ':' + ord.length && DK.t2tc) return DK.t2tc;
+  const N = Math.max(2, RACE.laps), cars = RACE.cars;
+  const lead = []; for (let k = 1; k <= n; k++) { let m = Infinity; cars.forEach(c => { if (c.cross[k] != null && c.cross[k] < m) m = c.cross[k]; }); lead[k] = m; }
+  const gaps = cars.map(c => { const g = []; for (let k = 1; k <= n; k++) if (c.cross[k] != null && isFinite(lead[k])) g.push([k, c.cross[k] - lead[k]]); return { c, g }; }).filter(o => o.g.length);
+  const maxG = Math.min(120, Math.max(20, ...gaps.map(o => Math.max(...o.g.map(p => p[1]))))), W = 400, H = 170;
+  const X = k => 26 + (k - 1) / (N - 1) * (W - 70), Y = v => 6 + Math.min(v, maxG) / maxG * (H - 22);
+  const lines = gaps.map(({ c, g }) => `<polyline fill="none" stroke="${c.t.color}" stroke-width="${c.fav || c.player ? 2 : 1}" opacity="${c.out ? 0.35 : 0.9}" points="${g.map(([k, v]) => X(k).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ')}"/>`).join('');
+  const labs = ord.slice(0, 22).map((c, i) => `<text x="${W - 40}" y="${10 + i * 7}" fill="${c.t.color}" font-size="7">${esc(c.d.code)}</text>`).join('');
+  const yt = [0, 20, 40, 60, 80, 100, 120].filter(v => v <= maxG).map(v => `<text x="2" y="${Y(v) + 3}" font-size="7" fill="#8a94a6">${v ? '+' + v + 's' : 'LDR'}</text><line x1="24" x2="${W - 44}" y1="${Y(v)}" y2="${Y(v)}" stroke="#ffffff10"/>`).join('');
+  const xt = [1, ...[10, 20, 30, 40, 50, 60, 70].filter(k => k < N), N].map(k => `<text x="${X(k)}" y="${H - 2}" font-size="7" fill="#8a94a6" text-anchor="middle">L${k}</text>`).join('');
+  DK.t2tk = n + ':' + ord.length; DK.t2tc = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="t2svg">${yt}${xt}${lines}${labs}</svg>`;
+  return DK.t2tc;
+}
+function t2Pits(kind, S, ord) {
+  if (kind !== 'race') { const L = S.cars.filter(c => c.best != null).sort((a, b) => a.best - b.best).slice(0, 10); return `<table class="t2t"><thead><tr><th>#</th><th class="l">Driver</th><th>Best</th><th>Laps</th></tr></thead><tbody>${L.map((c, i) => `<tr><td>${i + 1}</td><td class="l">${t2Code(c)}</td><td>${dkT(c.best)}</td><td>${c.laps}</td></tr>`).join('')}</tbody></table>`; }
+  const L = (RACE.t2pits || []).slice().sort((a, b) => a.total - b.total).slice(0, 12);
+  if (!L.length) return '<div class="t2empty">No pit stops yet</div>';
+  const best = L[0].total;
+  return `<table class="t2t"><thead><tr><th>#</th><th class="l">Driver</th><th>Lap</th><th>Stationary</th><th>Tyres</th><th>Pit lane</th></tr></thead><tbody>${L.map((p, i) => `<tr><td>${i + 1}</td><td class="l"><span class="t2rc" style="--tc:${p.c.t.color}">${esc(p.c.d.code)}</span></td><td>L${p.lap}</td><td>≈${p.svc.toFixed(1)}s</td><td>${t2Ty(p.from, 1)} → ${t2Ty(p.to, 1)}</td><td class="${p.total === best ? 'pu' : ''}">${p.total.toFixed(3)}s</td></tr>`).join('')}</tbody></table>`;
+}
+function t2Battle(kind, S, ord) {
+  if (kind !== 'race') return '<div class="t2empty">Race only</div>';
+  const run = ord.filter(c => !c.out && !c.finished), pairs = [];
+  for (let i = 1; i < run.length; i++) { const a = run[i - 1], c = run[i], gap = (a.dist - c.dist) / (RACE.L / c.curLT); if (gap >= 0 && gap < 3.5 && Math.floor(a.dist / RACE.L) - Math.floor(c.dist / RACE.L) <= 1) pairs.push({ c, a, gap }); }
+  if (!pairs.length) return '<div class="t2empty">No close battles</div>';
+  return `<table class="t2t"><thead><tr><th>Attacker</th><th>Ahead</th><th>Gap</th><th>Status</th><th title="Speed-trap difference">Speed</th><th>Tyres</th><th title="Estimated lap the gap is closed">Catch</th><th title="Chance of a pass within the next lap">OT%</th></tr></thead><tbody>${pairs.slice(0, 12).map(({ c, a, gap }) => {
+    const rate = (a.lastLap && c.lastLap) ? a.lastLap - c.lastLap : (a.curLT - c.curLT);
+    const st = gap < 1 && c.drsOn ? 'DRS' : gap < 0.5 ? 'Attack' : rate > 0.15 ? (gap < 1.5 ? 'Hunting' : 'Closing') : rate < -0.15 ? 'Dropping' : 'Holding';
+    const sd = Math.round((DK.vmax[c.d.id] || 0) - (DK.vmax[a.d.id] || 0)); // speed-trap difference
+    const catchL = gap < 1 ? 'Now' : rate > 0.05 ? '≈L' + Math.min(RACE.laps, c.laps + Math.ceil((gap - 0.8) / rate)) : '—';
+    // chance of a pass within the next lap: the engine's passing rate × ~4 s spent in the attack zone (only once close enough)
+    const k = (0.015 + Math.max(0, rate) * 0.35) * (0.15 + WK.track.ot * 1.6) * (c.d.craft / a.d.craft) * (c.drsOn ? 1.25 : 1);
+    const ot = Math.round((gap < 1 ? 1 - Math.exp(-k * 4) : rate > 0.05 && (gap - 0.8) / rate < 1 ? (1 - Math.exp(-k * 2)) : 0) * 100);
+    const ad = c.age - a.age;
+    return `<tr><td><span class="t2bt" style="--tc:${c.t.color};--ti:${dkInk(c.t.color)}">${esc(c.d.code)}</span></td><td><span class="t2bt" style="--tc:${a.t.color};--ti:${dkInk(a.t.color)}">${esc(a.d.code)}</span></td><td>${gap.toFixed(3)}</td>
+      <td class="${st === 'DRS' || st === 'Attack' ? 'g' : st === 'Hunting' || st === 'Closing' ? 'y' : 'dim'}">${st}</td><td class="${sd > 0 ? 'g' : sd < 0 ? 'r' : ''}">${sd > 0 ? '+' : ''}${sd}</td>
+      <td>${t2Ty(c.tyre, 1)} <span class="dim">vs</span> ${t2Ty(a.tyre, 1)}${ad ? ` <span class="${ad > 0 ? 'r' : 'g'}">(${ad > 0 ? '+' : ''}${ad})</span>` : ''}</td><td>${catchL}</td><td>${ot}%</td></tr>`; }).join('')}</tbody></table>`;
+}
+
+// ---------- circle map ----------
+function t2DrawCircle(cv, kind, S) {
+  if (!cv._w) dkSize(cv); const w = cv._w, h = cv._h, x = cv.getContext('2d'); x.setTransform(cv._dpr, 0, 0, cv._dpr, 0, 0); x.clearRect(0, 0, w, h);
+  const cx = w / 2, cy = h / 2 + 6, R = Math.min(w, h) * 0.34;
+  x.strokeStyle = '#5a6577'; x.lineWidth = 6; x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.stroke();
+  x.strokeStyle = '#2a3140'; x.lineWidth = 3; x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.stroke();
+  x.font = '600 10px "JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace'; x.fillStyle = '#cfd6e4'; x.textAlign = 'center';
+  [['FIN', 0], ['S1', 1 / 3], ['S2', 2 / 3]].forEach(([l, f]) => { const a = -Math.PI / 2 + f * Math.PI * 2; x.fillText(l, cx + Math.cos(a) * (R - 22), cy + Math.sin(a) * (R - 22) + 3); x.fillStyle = '#fff'; x.fillRect(cx + Math.cos(a) * R - 1.5, cy + Math.sin(a) * R - 1.5, 3, 3); x.fillStyle = '#cfd6e4'; });
+  const race = kind === 'race', L = race ? RACE.L : 1;
+  const cars = (race ? RACE.cars.filter(c => !c.out && !c.finished) : S.cars.filter(c => !c.out && c.phase !== 'garage')).map(c => ({ c, f: race ? ((c.dist % L) + L) % L / L : c.frac }));
+  cars.sort((a, b) => a.f - b.f);
+  let prevA = -9, flip = 0;
+  cars.forEach(({ c, f }) => {
+    const a = -Math.PI / 2 + f * Math.PI * 2, px = cx + Math.cos(a) * R, py = cy + Math.sin(a) * R;
+    x.fillStyle = c.t.color; x.strokeStyle = '#fff'; x.lineWidth = c.fav || c.player ? 2.5 : 1.2; x.beginPath(); x.arc(px, py, c.fav || c.player ? 7 : 5, 0, Math.PI * 2); x.fill(); x.stroke();
+    flip = a - prevA < 0.22 ? flip + 1 : 0; prevA = a;
+    const off = R + 18 + (flip % 3) * 14, lx = cx + Math.cos(a) * off, ly = cy + Math.sin(a) * off;
+    x.font = '700 9px "JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace'; const tw = x.measureText(c.d.code).width + 8;
+    x.fillStyle = c.t.color; x.fillRect(lx - tw / 2, ly - 7, tw, 13); x.fillStyle = dkInk(c.t.color); x.fillText(c.d.code, lx, ly + 3);
+  });
+  if (race && RACE.sc && RACE.started && !RACE.red) { const lead = RACE.order().find(c => !c.out && !c.finished && !(c.pitT > 0)); if (lead) { const f = ((lead.dist + Math.min(90, L * 0.02)) % L + L) % L / L, a = -Math.PI / 2 + f * Math.PI * 2; mapDrawSC(x, cx + Math.cos(a) * R, cy + Math.sin(a) * R, false); } }
+  x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  x.fillStyle = '#fff'; x.font = '700 20px "JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace';
+  if (race) { const ld = RACE.order()[0]; x.fillText(`Lap ${Math.min(RACE.laps, ld.laps + (ld.finished ? 0 : 1))}/${RACE.laps}`, cx, cy - 2); x.font = '500 13px "JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace'; x.fillStyle = '#cfd6e4'; x.fillText(t2Clock(RACE.t).slice(0, 8), cx, cy + 18); }
+  else { x.fillText(S.label, cx, cy - 2); x.font = '500 13px "JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace'; x.fillStyle = '#cfd6e4'; x.fillText(fmtClock(S.clock()), cx, cy + 18); }
+}
+
+// ---------- wiring ----------
+deskLive = (function (prev) { return function (kind) { if (DK.view === 'tele2') return deskTele2(kind); return prev.apply(this, arguments); }; })(deskLive);
+deskTele = (function (prev) { return function () { return prev.apply(this, arguments).replace('<button data-a="dkview" data-v="live">', '<button data-a="dkview" data-v="tele2">DESIGN 2</button><button data-a="dkview" data-v="live">'); }; })(deskTele);
+dkUpdate = (function (prev) { return function () {
+  if (DK.view !== 'tele2') return prev.apply(this, arguments);
+  const kind = dkStage(); if (!kind || kind === 'fp' || !document.getElementById('dk')) return;
+  const S = kind === 'race' ? RACE : curQS().live; if (!S) return;
+  dkCollect(kind, S);
+  const ord = kind === 'race' ? RACE.order() : S.order();
+  const set = (id, html) => { const el = document.getElementById(id); if (el && el._h !== html) { el.innerHTML = html; el._h = html; } };
+  const [fl, fc] = dkFlagState(kind, S); const fe = document.getElementById('dkflag'); if (fe) { fe.textContent = fl; fe.className = 'dk-flagst sm ' + fc; }
+  const sig = (RACE && RACE.started ? 1 : 0) + ':' + PAUSED + ':' + SPEED + ':' + (LIGHTS ? LIGHTS.phase : '');
+  if (DK.rsig !== sig || !document.querySelector('#rctl .spd, #rctl .dk-go')) { DK.rsig = sig; const rc = document.getElementById('rctl'); if (rc) rc.innerHTML = dkSpd(); }
+  set('t2-tw', t2TW(kind, S, ord)); set('t2-rc', t2RC()); set('t2-dist', t2Dist(kind, S, ord)); set('t2-tower', t2Tower(kind, S, ord));
+  set('t2-strat', t2Strat(kind, S, ord)); set('t2-pw', t2PitWin(kind, S, ord)); set('t2-radio', t2Radio(kind)); set('t2-trace', t2Trace(kind, S, ord));
+  set('t2-pits', t2Pits(kind, S, ord)); set('t2-battle', t2Battle(kind, S, ord));
+  const pr = document.getElementById('t2prog'); if (pr) pr.style.width = (kind === 'race' ? Math.min(1, RACE.leaderLap / RACE.laps) : Math.min(1, 1 - S.clock() / (S.dur || 1))) * 100 + '%';
+  set('t2clk', kind === 'race' ? t2Clock(RACE.t).slice(0, 8) : fmtClock(S.clock()));
+}; })(dkUpdate);
+dkDraw = (function (prev) { return function () {
+  prev.apply(this, arguments);
+  if (DK.view !== 'tele2') return; const kind = dkStage(); if (!kind || kind === 'fp') return;
+  const S = kind === 'race' ? RACE : curQS().live, cv = document.getElementById('t2circ'); if (S && cv) t2DrawCircle(cv, kind, S);
+}; })(dkDraw);
+// the telemetry button / T key open the design you used last
+A.dkview = (function (prev) { return function (el) {
+  const v = el.dataset.v;
+  if (v === 'tele' && DK.tdes === '2' && !el.dataset.force) { DK.view = 'tele2'; return render(); }
+  if (v === 'tele') t2Save('1'); if (v === 'tele2') t2Save('2');
+  return prev.apply(this, arguments);
+}; })(A.dkview);
+document.addEventListener('keydown', e => {
+  if ((e.key !== 't' && e.key !== 'T') || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '') || !document.getElementById('dk')) return;
+  if (DK.view === 'tele2') { DK.view = 'live'; } else if (DK.view !== 'tele' && DK.tdes === '2') { DK.view = 'tele2'; } else return;
+  e.stopImmediatePropagation(); e.preventDefault(); render();
+}, true);
+// the red flag from the simulation settings shows on every flag panel
+dkFlagState = (function (prev) { return function (kind) { if (kind === 'race' && RACE && RACE.red) return ['RED FLAG', 'red']; return prev.apply(this, arguments); }; })(dkFlagState);
+
+// ---------- team radio for every car (the game only generates radio for your own team) ----------
+const T2_RADIO = {
+  box: ['Box, box. Box this lap.', 'Box this lap, box this lap.', 'Okay, box now. Confirm.', 'Stay out, stay out… no, box, box!'],
+  out: ['Good stop. Now head down, push to the line.', 'Copy. Tyres are cold, careful at turn one.', 'Clean stop, P{pos}. Let\'s go.'],
+  wear: ['The tyres are dropping off a cliff here.', 'Rears are gone, I\'m sliding everywhere.', 'How long are we going on these? They\'re finished.', 'I have no grip, mate.'],
+  close: ['I\'m right behind him. Give me the deploy.', 'He\'s slow in the last sector, I can get him.', 'DRS is open, I\'m going for it.', 'He\'s defending hard. Can I have more power?'],
+  fl: ['Fastest lap! Mega, mate.', 'That\'s purple. Keep it up.', 'Nice. Fastest lap of the race.'],
+  chat: ['Gap behind is {gb}. Keep it consistent.', 'Plan A still. Plan A.', 'How are the tyres? — They\'re okay for now.', 'You\'re {ga} behind {ah}. He\'s on older tyres.', 'Lift and coast in turn four if you can.', 'Watch the track limits at the last corner.', 'Strategy is fine, just bring it home.'],
+};
+function t2Say(race, c, kind, vars) {
+  const L = race.t2radio || (race.t2radio = []); if (c._t2last != null && race.t - c._t2last < 90 && kind === 'chat') return;
+  c._t2last = race.t;
+  let txt = pick(T2_RADIO[kind]); Object.entries(vars || {}).forEach(([k, v]) => { txt = txt.replace('{' + k + '}', v); });
+  L.unshift({ t: race.t, lap: race.leaderLap, c, txt }); if (L.length > 60) L.length = 60;
+}
+hxChain('onPit', (race, c) => { if (race.sprint) return; if (Math.random() < 0.5) t2Say(race, c, 'box'); c._t2out = true; });
+hxChain('onLap', (race, c, n) => {
+  if (race.sprint || c.out) return;
+  const ord = race.order(), i = ord.indexOf(c), a = ord[i - 1], b = ord[i + 1];
+  const ga = a ? (a.dist - c.dist) / (race.L / c.curLT) : null, gb = b ? (c.dist - b.dist) / (race.L / b.curLT) : null;
+  if (c._t2out) { c._t2out = false; if (Math.random() < 0.5) t2Say(race, c, 'out', { pos: i + 1 }); return; }
+  if (c.wear > 0.7 && !c._t2wear) { c._t2wear = true; if (Math.random() < 0.6) t2Say(race, c, 'wear'); return; }
+  if (c.wear < 0.3) c._t2wear = false;
+  if (race.fastest && race.fastest.c === c && race.fastest.t === c.lastLap && n > 3 && Math.random() < 0.5) { t2Say(race, c, 'fl'); return; }
+  if (ga != null && ga < 0.9 && Math.random() < 0.12) { t2Say(race, c, 'close'); return; }
+  if (i < 14 && Math.random() < 0.025) t2Say(race, c, 'chat', { gb: gb == null ? '—' : gb.toFixed(1) + ' s', ga: ga == null ? '—' : ga.toFixed(1) + ' s', ah: a ? a.d.code : '—' });
+});
+
+// ---------- telemetry maps: turn the circuit so it fills the panel (vertical in a tall panel) ----------
+const T2ROT = {};
+function t2RotTrack(track, w, h, threeD) {
+  const base = track.pts || trackGeometry(track).P.filter((_, i) => i % 8 === 0).map(p => [p[0], p[1]]);
+  const key = (track.geoKey || track.id) + '|' + (w / h).toFixed(2) + '|' + (threeD ? 1 : 0);
+  if (T2ROT[key]) return T2ROT[key];
+  const sq = threeD ? Math.cos(typeof M3_TILT === 'number' ? M3_TILT : 0.9) : 1;
+  let best = 0, bs = -1;
+  for (let d = 0; d < 180; d += 3) {
+    const a = d * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    base.forEach(([x, y]) => { const u = (x - 50) * c - (y - 50) * s, v = (x - 50) * s + (y - 50) * c; x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, v); y1 = Math.max(y1, v); });
+    const sc = Math.min(w / (x1 - x0 || 1), h / ((y1 - y0) * sq || 1)); if (sc > bs * 1.02) { bs = sc; best = d; }
+  }
+  if (!best || !track.pts && !trackGeometry(track).P) return (T2ROT[key] = track);
+  const a = best * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), rot = ([x, y]) => [50 + (x - 50) * c - (y - 50) * s, 50 + (x - 50) * s + (y - 50) * c];
+  const pts = track.pts ? track.pts.map(rot) : trackGeometry(track).P.filter((_, i) => i % 4 === 0).map(p => rot([p[0], p[1]]));
+  return (T2ROT[key] = Object.assign(Object.create(track), { pts, geoKey: (track.geoKey || track.id) + '@r' + best }));
+}
+dkDrawMap = (function (prev) { return function (cv, kind, S, mini) {
+  const tele = cv && cv._w && ((DK.view === 'tele2' && cv.id === 'cv') || (DK.view === 'tele' && cv.id === 'tgps'));
+  if (!tele || !S || !S.track) return prev.apply(this, arguments);
+  // the telemetry maps keep their own 2D/3D choice (2D by default: the flat view can stand the circuit upright)
+  const keep = MAP3D; MAP3D = DK.tmap3d;
+  try {
+    const rt = t2RotTrack(S.track, cv._w, cv._h, MAP3D && !mini);
+    return prev.call(this, cv, kind, rt === S.track ? S : Object.create(S, { track: { value: rt } }), mini);
+  } finally { MAP3D = keep; }
+}; })(dkDrawMap);
+DK.tmap3d = (() => { try { return localStorage.getItem('pw_tmap3d') === '1'; } catch (e) { return false; } })();
+A.map3d = (function (prev) { return function () {
+  if (DK.view !== 'tele' && DK.view !== 'tele2') return prev.apply(this, arguments);
+  DK.tmap3d = !DK.tmap3d; try { localStorage.setItem('pw_tmap3d', DK.tmap3d ? '1' : '0'); } catch (e) { }
+  MAPF._bg = null; const b = document.getElementById('map3dbtn'); if (b) b.textContent = DK.tmap3d ? '2D map' : '3D map';
+}; })(A.map3d);
 </script></body></html>
