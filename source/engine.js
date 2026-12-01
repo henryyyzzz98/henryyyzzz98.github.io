@@ -344,7 +344,7 @@ class Race {
   finish() {
     if (this.done) return; this.done = true;
     // two-compound rule
-    if (!this.sprint && this.rules.twoCompound) this.cars.forEach(c => { if (!c.out && !this.anyWetUsed(c) && c.used.size < 2) { c.penalty = 30; this.msg(`⚖️ ${c.d.code}: +30s, only one dry compound used`, true); } });
+    if (!this.sprint && this.rules.twoCompound) this.cars.forEach(c => { if (!c.out && !this.anyWetUsed(c) && c.used.size < 2) { c.penalty += 30; this.msg(`⚖️ ${c.d.code}: +30s, only one dry compound used`, true); } });
     this.cars.forEach(c => { if (c.finished) c.finishT += c.penalty; });
     const ord = this.order();
     xh('raceFinish', this);
