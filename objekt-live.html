@@ -382,6 +382,15 @@
   .slSort[aria-pressed="true"] { background: var(--ink); color: var(--accent); }
   .slIntro { color: var(--dim); margin: 8px 0 14px; font-size: 14px; }
   .slEd { border-top: 2px solid var(--ink); padding-top: 12px; margin-top: 20px; }
+  .slNotes { margin: 26px 0 6px; max-width: 640px; background: #000; color: #fff; border-radius: 10px; overflow: hidden; font-family: var(--disp); }
+  .slNotes .ntHead { background: var(--sc); color: var(--scInk); font-weight: 800; font-size: 15px; padding: 9px 14px; }
+  .slNotes .ntBody { padding: 10px 14px 12px; font-size: 13.5px; line-height: 1.5; }
+  .slNotes .ntBody p { margin: 6px 0; }
+  .slNotes .ntEg { font-style: italic; color: #ddd; }
+  .slNotes .ntSmall { font-size: 12px; color: #aaa; }
+  .slNotes .ntTable { border-collapse: collapse; margin: 10px 0; width: 100%; max-width: 420px; font-size: 13px; font-weight: 700; }
+  .slNotes .ntTable th { background: var(--sc); color: var(--scInk); text-align: left; padding: 5px 8px; }
+  .slNotes .ntTable td { border: 1px solid #000; padding: 4px 8px; background: #1c1c1c; width: 50%; }
   .slEdHead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
   .slEdHead h3 { font-family: var(--disp); font-weight: 800; font-size: 20px; margin: 0; }
   .shSave { font-size: 12.5px; padding: 6px 12px; }
@@ -1789,6 +1798,7 @@ function renderSales() {
     $("slEditions").innerHTML = rows.length ? salesSheet({ key: salesSeason, title: custom.name, sub: collsText(colls), colls, season: custom.season,
       artist: custom.artist, colour: custom.colour, members: custom.members, bonus: custom.bonus || [], rows })
       : `<p class="slIntro">No sale times set for this sale yet.</p>`;
+    $("slEditions").innerHTML += notesHtml(custom.notes, custom.colour || seasonColour(custom.season), artistGroup(custom.artist));
   } else {
     const conf = salesCfg?.seasons?.[salesSeason], res = salesOut?.data?.[salesSeason];
     if (!salesSeason || !conf) {
@@ -1802,6 +1812,7 @@ function renderSales() {
         return salesSheet({ key: ed, title: def.name, sub: `${def.from}Z–${def.to}Z`, colls: collList(def), season: salesSeason,
           artist: "tripleS", colour: conf.colour, members: conf.members, bonus: null, rows });
       }).join("") || `<p class="slIntro">No sale times set for ${esc(salesSeason)} yet.</p>`;
+      $("slEditions").innerHTML += notesHtml(conf.notes, seasonColour(salesSeason), GROUPS.triples);
     }
   }
   if (!salesKeepAdmin) renderSalesAdmin(); // a timed redraw leaves the admin form (and anything typed in it) alone
@@ -1927,6 +1938,64 @@ function salesSheet(o) {
         <td colspan="2"></td>${hasBonus ? `<td class="n pm">${fmt(tot.prem)}</td><td class="n pm">${pct(tot.prem, tot.sold)}</td>` : ""}<td colspan="${allDone ? 1 : 2}"></td></tr></tfoot>
     </table></div>
     ${teamHtml ? `<div class="shScroll">${teamHtml}</div>` : ""}</div></div>`;
+}
+/* ----- notes box under the tables (e.g. a reward event), typed by the admin as plain text:
+   first line = title · "[Heading]" starts a table, its lines below are rows ("A & B" = a pair, shown in member colours)
+   · "Label: text" = bold label · lines starting "*" = small print · "e.g." lines in italics · a blank line ends a table ----- */
+function notesHtml(text, sc, grp) {
+  const lines = String(text || "").replace(/\r/g, "").split("\n");
+  if (!lines.some(l => l.trim())) return "";
+  const memCell = name => {
+    const bare = name.trim().replace(/^(S|id)\d+\s+/i, ""), bg = ciGet(grp?.colours, bare);
+    return `<td class="ntMem"${bg ? ` style="background:${bg};color:${inkOn(bg)}"` : ""}>${esc(name.trim())}</td>`;
+  };
+  let html = "", title = "", table = null;
+  const flush = () => { if (table) { html += `<table class="ntTable"><thead><tr><th colspan="${table.cols}">${esc(table.head)}</th></tr></thead><tbody>${table.rows.join("")}</tbody></table>`; table = null; } };
+  const first = lines.findIndex(l => l.trim());
+  lines.forEach((raw, i) => {
+    const l = raw.trim();
+    if (i === first) { title = l.replace(/^[-#•]\s*/, ""); return; }
+    if (!l) { flush(); return; }
+    const h = l.match(/^\[(.+)\]$/);
+    if (h) { flush(); table = { head: h[1], rows: [], cols: 1 }; return; }
+    if (table) {
+      const parts = l.split(/\s+(?:&|x|×)\s+/i);
+      table.cols = Math.max(table.cols, parts.length);
+      table.rows.push(`<tr>${parts.map(memCell).join("")}</tr>`);
+      return;
+    }
+    const lab = l.match(/^([^:]{2,40}):\s+(.+)$/);
+    if (l.startsWith("*")) html += `<p class="ntSmall">${esc(l)}</p>`;
+    else if (/^e\.g\./i.test(l)) html += `<p class="ntEg">${esc(l)}</p>`;
+    else if (lab && !/https?$/i.test(lab[1])) html += `<p><b>${esc(lab[1])}:</b> ${esc(lab[2])}</p>`;
+    else html += `<p>${esc(l)}</p>`;
+  });
+  flush();
+  return `<div class="slNotes" style="--sc:${sc};--scInk:${inkOn(sc)}"><div class="ntHead">${esc(title)}</div><div class="ntBody">${html}</div></div>`;
+}
+// admin: the notes editor (saved with the season, or with the custom sale)
+function notesEditorHtml(text) {
+  return `<h3 style="margin-top:22px">📝 Notes box</h3>
+    <p class="slIntro" style="margin:4px 0 8px">Shown under the tables. First line is the title. A line like <b>[Pairs]</b> starts a table: each line under it is a row, and "A &amp; B" makes two cells in the members' colours. A blank line ends the table. <b>Label:</b> text makes the label bold, lines starting with * are small print. Leave it empty for no notes box.</p>
+    <textarea id="slNotesTxt" rows="10" style="width:100%">${esc(text || "")}</textarea>
+    <div class="slAdRow"><button class="chip run" id="slNotesSave" type="button">Save notes</button></div>
+    <div id="slNotesMsg" class="note"></div>`;
+}
+function wireNotes(apply, message) {
+  $("slNotesSave").onclick = async () => {
+    const btn = $("slNotesSave"), msg = t => { $("slNotesMsg").innerHTML = t; };
+    const text = $("slNotesTxt").value.replace(/\s+$/, "");
+    const next = JSON.parse(JSON.stringify(salesCfg || { seasons: {} }));
+    if (!apply(next, text)) { msg("Save the sale times first."); return; }
+    next.updated = new Date().toISOString();
+    btn.disabled = true; msg("Saving…");
+    try {
+      await putSalesConfig(next, message);
+      salesCfg = next; salesKeepAdmin = true; try { renderSales(); } finally { salesKeepAdmin = false; }
+      msg("✅ Saved. Visitors see it once the site republishes (a minute or two).");
+    } catch (e) { msg("⚠️ " + e.message); }
+    btn.disabled = false;
+  };
 }
 /* ----- save a sales sheet as a PNG (html-to-image, loaded only when needed) ----- */
 let h2iP = null;
@@ -2113,7 +2182,8 @@ function renderSalesAdmin() {
       <button class="chip run" id="slSave" type="button">Save sale times &amp; colour</button>
     </div>
     <div id="slMsg" class="note"></div>
-    ${correctionsHtml(SALES_EDITIONS[ed].name, Object.keys(windows), collList(SALES_EDITIONS[ed]), "Premier")}`;
+    ${correctionsHtml(SALES_EDITIONS[ed].name, Object.keys(windows), collList(SALES_EDITIONS[ed]), "Premier")}
+    ${notesEditorHtml(conf.notes)}`;
   wireTabs();
   const msg = t => { $("slMsg").innerHTML = t; };
   const syncColour = v => { if (/^#?[0-9a-f]{6}$/i.test(v)) { v = "#" + v.replace("#", "").toLowerCase(); $("slColour").value = v; $("slColourHex").value = v.toUpperCase(); } };
@@ -2136,6 +2206,11 @@ function renderSalesAdmin() {
     salesCfg = next;
   });
 
+  wireNotes((next, text) => {
+    const sc = next.seasons?.[season]; if (!season || !sc) return false;
+    if (text) sc.notes = text; else delete sc.notes;
+    return true;
+  }, `Sales: ${season} notes`);
   $("slSave").onclick = async () => {
     const name = $("slSeason").value.trim();
     if (!name) { msg("Enter the season name first (e.g. Cream02)."); return; }
@@ -2198,7 +2273,8 @@ function renderCustomAdmin(box, tabs) {
       ${id ? `<button class="chip" id="slcDel" type="button">Delete this sale</button>` : ""}
     </div>
     <div id="slMsg" class="note"></div>
-    ${id ? correctionsHtml(c.name || id, Object.keys(c.windows || {}), c.colls || [], c.bonus?.length ? c.bonus.join(", ") : "") : ""}`;
+    ${id ? correctionsHtml(c.name || id, Object.keys(c.windows || {}), c.colls || [], c.bonus?.length ? c.bonus.join(", ") : "") : ""}
+    ${id ? notesEditorHtml(c.notes) : ""}`;
   const msg = t => { $("slMsg").innerHTML = t; };
   // keep what's typed when the form redraws (e.g. after changing the members)
   const readForm = () => ({ ...c, name: $("slcName").value.trim(), artist: $("slcArtist").value.trim(), season: $("slcSeason").value.trim(),
@@ -2249,6 +2325,7 @@ function renderCustomAdmin(box, tabs) {
     next.custom ||= {};
     const key = id || (f.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "sale") + "-" + Date.now().toString(36).slice(-4);
     if (id && next.custom[id]?.adjust) f.adjust = next.custom[id].adjust; else delete f.adjust;
+    if (id && next.custom[id]?.notes) f.notes = next.custom[id].notes; else delete f.notes;
     next.custom[key] = f; next.updated = new Date().toISOString();
     const btn = $("slSave"); btn.disabled = true; msg("Saving…");
     try {
@@ -2273,6 +2350,11 @@ function renderCustomAdmin(box, tabs) {
         await startSalesJob(); openSales();
       } catch (e) { msg("⚠️ " + e.message); }
     };
+    wireNotes((next, text) => {
+      const cc = next.custom?.[id]; if (!cc) return false;
+      if (text) cc.notes = text; else delete cc.notes;
+      return true;
+    }, `Sales: ${c.name || id} notes`);
     wireCorrections(box, `c:${id}`, c.adjust, c.bonus?.join(", ") || "Bonus", async work => {
       const next = JSON.parse(JSON.stringify(salesCfg)), cc = next.custom[id];
       if (Object.keys(work).length) cc.adjust = work; else delete cc.adjust;
