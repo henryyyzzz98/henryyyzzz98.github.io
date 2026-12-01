@@ -12997,6 +12997,7 @@ const CR_ERS_LIM = { cap: 8.0, mul: 2.5, rel: 100 }, CR_ERS_SPEC = { cap: 4.0, m
 const CR_DEF = [
   { k: 'entMax', name: 'Maximum entries per team', desc: 'A constructor may register at most N cars.', opts: [['1', '1 car'], ['2', '2 cars'], ['3', '3 cars']] },
   { k: 'entReq', name: 'Entry count requirement', opts: [['upto', 'Up to the maximum', 'Each constructor registers between one car and the maximum.'], ['exact', 'Exactly the maximum', 'Every constructor registers exactly the maximum. DNS and DNQ remain possible.']] },
+  { k: 'share', name: 'Shared drives', opts: [['ban', 'Banned', 'A driver may only race the car he started in. No handing cars over to team-mates during a race.'], ['allow', 'Allowed', 'A driver whose car is out may take over a team-mate\'s car mid-race; the points are split.']] },
   { k: 'reserve', name: 'Compulsory reserve sessions', desc: 'Each team must field a reserve in N completed practice sessions per season.', opts: [['0', 'Off']].concat([...Array(10)].map((_, i) => [String(i + 1), `On — ${i + 1}`])) },
   { k: 'sc', name: 'Safety cars', opts: [['none', 'No Safety Cars', 'Race control never deploys a physical or virtual safety car.'], ['phys', 'Physical Safety Cars', 'Only the physical safety car may neutralise a race.'], ['all', 'All Safety Car Types', 'Race control may deploy either a physical or virtual safety car.']] },
   { k: 'refuel', name: 'Race refuelling', opts: [['ban', 'Banned', 'Cars start with race fuel. No tank limit or refuelling controls apply.'], ['allow', 'Refuelling Allowed', 'Teams plan fuel stints. Refuelling adds 1.5 seconds per 10 kg after tyre service.']] },
@@ -13082,7 +13083,7 @@ drsOn = (function (prev) { return function (G0) { const v = crOf(G0).drs; return
 
 const _cr_startWeekend = startWeekend;
 startWeekend = function () {
-  if (G) { crApply(G); crSeason(G); }
+  if (G) { crApply(G); try { crPrune(G); } catch (e) { console.warn('crPrune', e); } crSeason(G); }
   CR_LIM = 0;
   const r = _cr_startWeekend.apply(this, arguments);
   if (WK) { WK.crLim = CR_LIM || 0; crPlanWeekend(G, WK); }
@@ -13130,7 +13131,7 @@ function crHistDriver(G0, id) { // a driver from a neighbouring season, for rese
 }
 // drivers without a seat this season, best first (adds rookies / veterans from neighbouring seasons if the pool is thin)
 function crPool(G0, used) {
-  const L = () => Object.values(G0.drivers).filter(d => !d.team && !d.retired && !used.has(d.id) && !d.crSeat);
+  const L = () => Object.values(G0.drivers).filter(d => !d.team && !d.retired && !used.has(d.id) && !d.crSeat && d.crOut !== G0.year);
   if (G0.timeline && L().length < Object.keys(G0.teams).length + 6) {
     for (const y of CR_NEAR(G0.year)) {
       const H = HIST.years[y]; if (!H) continue;
@@ -13146,7 +13147,7 @@ function crNum(G0, d) {
 }
 const _cr_weekendEntries = weekendEntries;
 weekendEntries = function (G0) {
-  let L = _cr_weekendEntries.apply(this, arguments);
+  let L = _cr_weekendEntries.apply(this, arguments).filter(e => e.d.crOut !== G0.year);
   const r = crOf(G0); if (!r.entMax && r.entReq !== 'exact') return L;
   const base = L.length, byT = new Map();
   L.forEach(e => { if (!byT.has(e.t.id)) byT.set(e.t.id, []); byT.get(e.t.id).push(e); });
@@ -13168,6 +13169,21 @@ weekendEntries = function (G0) {
   if (out.length > base) CR_LIM = Math.max(base, 26);
   return out;
 };
+const CR_WE = weekendEntries; // entries after the per-team limits (used to find drivers with no seat)
+// shared drives banned: nobody hands a car over mid-race
+hxChain('raceInit', race => { if (crOf(race.G).share === 'ban') race.cars.forEach(c => { c.share = null; }); });
+// drivers with no seat all season under the entry rules are taken out of the season (restored if the rules change)
+function crPrune(G0) {
+  const r = crOf(G0), key = G0.year + ':' + (r.entMax || '') + ':' + (r.entReq || '') + ':' + G0.cal.length;
+  if (G0.crPruneK === key) return; G0.crPruneK = key;
+  Object.values(G0.drivers).forEach(d => { if (d.crOut != null) { if (d.crOut === G0.year && d.crTeam && G0.teams[d.crTeam] && !d.team) d.team = d.crTeam; delete d.crOut; delete d.crTeam; } });
+  if (!r.entMax && r.entReq !== 'exact') return;
+  const used = new Set(), r0 = G0.round, lim = CR_LIM;
+  try { for (let i = G0.round; i < G0.cal.length; i++) { G0.round = i; CR_WE(G0).forEach(e => used.add(e.d.id)); } } finally { G0.round = r0; CR_LIM = lim; }
+  const out = Object.values(G0.drivers).filter(d => d.team && G0.teams[d.team] && !used.has(d.id) && !(d.res && d.res.length));
+  out.forEach(d => { d.crOut = G0.year; d.crTeam = d.team; d.team = null; });
+  if (out.length) news(G0, `📋 No seat under the entry rules — out of the ${G0.year} season: ${out.map(d => d.name).join(', ')}`);
+}
 // cars beyond the grid limit do not qualify (the slowest in qualifying)
 function crCut() {
   if (!WK || !WK.crLim) return;
