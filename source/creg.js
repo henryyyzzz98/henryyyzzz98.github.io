@@ -17,7 +17,14 @@ const CR_DEF = [
   { k: 'pts', name: 'Points system', opts: CR_PTS_SETS.map(([v, l]) => [v, l]).concat([['custom', 'Custom…', 'Type the points for each position, best first.']]) },
   { k: 'pole', name: 'Pole point', opts: [['off', 'Off'], ['on', 'On', '+1 point for the qualifying pole winner before grid penalties, credited once after the race.']] },
   { k: 'fl', name: 'Fastest lap point', opts: [['off', 'Off'], ['on', 'On', "+1 point for the race's final fastest-lap holder, credited once after the race."]] },
-  { k: 'quali', name: 'Qualifying format', opts: [['hour', '60-minute qualifying', 'One hour-long session: the fastest lap takes pole.'], ['ko', 'Knockout qualifying', 'Q1, Q2 and Q3: the slowest cars drop out each round, the top 10 shoot out for pole.']] },
+  { k: 'quali', name: 'Qualifying format', opts: [
+    ['twoday', 'Two-day timed qualifying (1950–1995)', 'Friday and Saturday sessions; each driver\'s best time from either day sets the grid.'],
+    ['single', 'One-hour session (1996–2002)', 'A single 60-minute session with a 12-lap limit; the fastest lap takes pole.'],
+    ['onelap', 'Single-lap qualifying (2003–2004)', 'Each driver runs alone for one flying lap. A first lap in championship order sets the running order; the second lap, run slowest-first, sets the grid.'],
+    ['agg', 'Aggregate single-lap (2005)', 'Two single-lap sessions, one car on track at a time; both times added together set the grid.'],
+    ['kofuel', 'Knockout with race-fuel Q3 (2006–2009)', 'Q1, Q2 and Q3; the top 10 run Q3 with their race fuel on board, so the fastest car doesn\'t always take pole.'],
+    ['knockout', 'Knockout qualifying (2010–present)', 'Q1, Q2 and Q3: the slowest cars drop out each round, the top 10 shoot out for pole.'],
+    ['elim', 'Elimination qualifying (2016)', 'Q1, Q2 and Q3 with the slowest car knocked out every 90 seconds.']] },
 ];
 const crOf = G0 => (G0 && G0.cr) || {};
 const crAny = G0 => Object.keys(crOf(G0)).some(k => k !== 'ptsC');
@@ -80,7 +87,10 @@ function crApply(G0) {
   const r = crOf(G0), b = crBaseRules(G0);
   if (r.pts === 'custom') { const p = String(r.ptsC || '').split(/[^0-9.]+/).map(Number).filter(x => x > 0); if (p.length) b.points = p; }
   else if (r.pts) { const s = CR_PTS_SETS.find(x => x[0] === r.pts); if (s) b.points = s[2].slice(); }
-  if (r.quali) b.quali = r.quali === 'hour' ? 'single' : 'knockout';
+  if (r.quali) { // the chosen format applies to every round, whatever the real season used
+    const q = { hour: 'single', ko: 'knockout' }[r.quali] || r.quali;
+    b.qfmt = q; b.quali = ['twoday', 'onelap', 'agg', 'single'].includes(q) ? 'single' : q === 'kofuel' ? 'knockout' : q;
+  }
   if (r.sc) { b.sc = r.sc !== 'none'; b.vsc = r.sc === 'all'; }
   if (r.tyre) b.twoCompound = r.tyre === 'on';
   if (r.refuel) b.refuel = r.refuel === 'allow';

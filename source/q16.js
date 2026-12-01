@@ -5,7 +5,7 @@ function qElim() {
   if (!G || !WK || WK.stage === 'squali') return false;
   if (G.rules && G.rules.quali === 'elim') return true;
   // real 2016 season, "real format of each season": used at the first two rounds (Australia, Bahrain)
-  const era = !G.regs || G.regs.quali === 'era', H = HIST.years[2016];
+  const era = !(G.cr && G.cr.quali) && (!G.regs || G.regs.quali === 'era'), H = HIST.years[2016];
   return !!(G.timeline && G.year === 2016 && era && G.rules && G.rules.quali === 'knockout' && H && WK.track && [H.cal[0][0], H.cal[1][0]].includes(WK.track.id));
 }
 const _q16_qCut = qCut;
