@@ -66,9 +66,10 @@
       "108Z": 1
      }
     }
-   }
+   },
+   "notes": "- Unit Class Objekt Reward Event\n\nCollect all 4 of the 1st Edition Special Class Objekts for the members of each Divine02 UCO pairing to receive a new UCO!\n\n[Divine02 UCO Pairs]\nS1 SeoYeon & S20 ShiOn\nS2 HyeRin & S8 YuBin\nS3 JiWoo & S9 Kaede\nS4 ChaeYeon & S16 Mayu\nS5 YooYeon & S22 Sullin\nS6 SooMin & S12 YeonJi\nS7 NaKyoung & S19 HaYeon\nS10 DaHyun & S13 Nien\nS11 Kotone & S18 JooBin\nS14 SoHyun & S23 SeoAh\nS15 Xinyu & S21 ChaeWon\nS17 Lynn & S24 JiYeon\n\ne.g. SeoYeon & ShiOn > Collect SeoYeon 201Z, 202Z and ShiOn 201Z, 202Z (4 in total) to receive 1 SeoYeon x ShiOn UCO (602Z).\n* This is a different Objekt from the UCO distributed as a Cream02 Season ranking reward.\n\nData Collection Period: 2026.12.02 11:30 AM - 12:00 PM KST\nEligibility is based on the SCOs you hold at the start of the collection period. Transferring Objekts during the data collection period may result in missing data.\n\nThe drop schedule for the reward UCO will be announced separately after the collection period."
   }
  },
  "current": "Divine02",
- "updated": "2026-11-27T03:50:43.764Z"
+ "updated": "2026-12-01T07:45:27.358Z"
 }
