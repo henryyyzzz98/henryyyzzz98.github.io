@@ -1706,6 +1706,16 @@
     "mode": "flat",
     "text": "white"
    }
+  },
+  "idntt-summer25--401z": {
+   "style": {
+    "mode": "image",
+    "text": "black",
+    "image": "images/backs/idntt-summer25--401z.png?v=mx4l3wb5",
+    "fit": "cover",
+    "tint": 0,
+    "avg": "#e5e0de"
+   }
   }
  },
  "names": {
