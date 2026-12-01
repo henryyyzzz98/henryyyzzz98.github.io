@@ -34,7 +34,8 @@ async function copySite(src = ".", rel = "") {
    → [[startIndex, previousOtherToken | null], …] */
 export function physicalSegments(sortedIds, me, owner) {
   const segs = [];
-  const foreign = id => id < owner.length && owner[id] !== 0 && owner[id] !== me;
+  const mine = me instanceof Set ? me : new Set([me]);   // collection number(s) (index+1) this list is made of
+  const foreign = id => id < owner.length && owner[id] !== 0 && !mine.has(owner[id]);
   for (let k = 0; k < sortedIds.length; k++) {
     const id = sortedIds[k];
     let newSeg = k === 0;
@@ -71,13 +72,21 @@ export async function build() {
   }
 
   const { collections, ids, state, owner } = await loadAll(`${DATA_DIR}/meta`);
-  const index = [];
+  // entries that turned out to be the same collection (e.g. unit objekts once filed under each member) are merged
+  const byKey = new Map();
   for (let i = 0; i < collections.length; i++) {
-    const [artist, season, member, coll, cls, color, image] = collections[i];
+    const [artist, season, member, coll] = collections[i];
     const key = collectionKey(artist, season, member, coll);
-    index.push({ key, artist, season, member, coll, cls, color, image, copies: ids[i].length });
-    const out = { key, artist, season, member, coll, cls, color, image, ids: ids[i] };
-    if (/A$/i.test(coll)) out.segs = physicalSegments(ids[i], i + 1, owner);
+    if (!byKey.has(key)) byKey.set(key, []);
+    byKey.get(key).push(i);
+  }
+  const index = [];
+  for (const [key, list] of byKey) {
+    const i = list[0], [artist, season, member, coll, cls, color, image] = collections[i];
+    const all = list.length === 1 ? ids[i] : list.flatMap(j => ids[j]).sort((a, b) => a - b);
+    index.push({ key, artist, season, member, coll, cls, color, image, copies: all.length });
+    const out = { key, artist, season, member, coll, cls, color, image, ids: all };
+    if (/A$/i.test(coll)) out.segs = physicalSegments(all, new Set(list.map(j => j + 1)), owner);
     await writeFile(`${OUT}/objekts/c/${key}.json`, JSON.stringify(out));
   }
   await writeFile(`${OUT}/objekts/index.json`, JSON.stringify({

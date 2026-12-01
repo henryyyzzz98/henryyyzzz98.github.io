@@ -62,6 +62,17 @@ export async function latestTokenId() {
 }
 
 /* ---------- one token's metadata ---------- */
+// Unit objekts list every member and then the unit itself as "Member" (HyeRin, DaHyun, "S2 X S10"): use the
+// one that appears in the objekt's name ("Cream02 S2 X S10 601A #…"), or the last one if none does
+export function memberOf(m) {
+  const vals = (m.attributes || []).filter(x => x.trait_type === "Member").map(x => String(x.value));
+  if (vals.length <= 1) return vals[0];
+  const name = String(m.name || "").replace(/\s*#\d+$/, "").toLowerCase();
+  const unit = vals.find(v => /\s[x×]\s/i.test(v));   // "S2 X S10", "id6 X id7"
+  if (unit) return unit;
+  const named = vals.filter(v => name.includes(v.toLowerCase())).sort((x, y) => y.length - x.length)[0];
+  return named || vals[vals.length - 1];
+}
 // → { artist, season, member, coll, cls, color, image } | null (not found) ; throws on temporary errors
 export async function fetchMeta(id) {
   const r = await fetch(META_URL + id, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(20_000) });
@@ -69,7 +80,7 @@ export async function fetchMeta(id) {
   if (!r.ok) throw Object.assign(new Error(`HTTP ${r.status}`), { status: r.status });
   const m = await r.json();
   const a = k => (m.attributes || []).find(x => x.trait_type === k)?.value;
-  const season = a("Season"), member = a("Member"), coll = a("Collection");
+  const season = a("Season"), member = memberOf(m), coll = a("Collection");
   if (!season || !member || !coll) return null;
   return { artist: a("Artist") || "", season, member, coll, cls: a("Class") || "", color: m.background_color || "", image: m.image || "" };
 }
@@ -126,6 +137,8 @@ export async function crawl() {
     await writeFile(`${DIR}/state.json`, JSON.stringify(state, null, 1));
   };
 
+  if (!state.unitFix) await fixUnitNames(collections, state);
+
   let target = null;
   try { target = await latestTokenId(); } catch (e) { log(`Couldn't read the newest token from the chain: ${e.message}`); }
   log(`Crawl from #${state.next.toLocaleString()} to ${target ? "#" + target.toLocaleString() : "(unknown end — will stop at a run of missing tokens)"} · ${RPS}/s`);
@@ -179,6 +192,26 @@ export async function crawl() {
   await save();
   log(`Checked ${done.toLocaleString()} tokens · ${newCollections} new collections · ${collections.length} total · next run starts at #${state.next.toLocaleString()}`);
   return { done, newCollections };
+}
+
+/* ---------- one-off repair: unit objekts crawled before unit names were read correctly ----------
+   They were filed under one of their members (e.g. "JiWoon" instead of "id6 X id7"). For each such
+   collection, ask COSMO about one of its tokens again and rename the collection. Done once (state.unitFix). */
+async function fixUnitNames(collections, state) {
+  const suspects = collections.map((c, i) => [c, i]).filter(([c]) => /^unit$/i.test(c[4] || "") && !/\s[x×]\s/i.test(c[2] || ""));
+  if (!suspects.length) { state.unitFix = 1; return; }
+  log(`Checking ${suspects.length} unit collection(s) filed under a single member…`);
+  const { ids } = await loadAll(DIR);
+  let fixed = 0, failed = 0;
+  for (const [c, i] of suspects) {
+    const id = ids[i]?.[0];
+    if (!id) continue;
+    const m = await fetchWithRetry(id);
+    if (m === undefined) { failed++; continue; }
+    if (m && m.member && m.member !== c[2]) { log(`  ${c[1]} ${c[3]}: "${c[2]}" → "${m.member}"`); c[2] = m.member; fixed++; }
+  }
+  if (!failed) state.unitFix = 1;
+  log(`  renamed ${fixed}${failed ? ` · ${failed} couldn't be checked (tried again next run)` : ""}`);
 }
 
 /* ---------- helpers for other scripts: read everything back ---------- */
