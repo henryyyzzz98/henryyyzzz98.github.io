@@ -370,6 +370,8 @@
   /* as wide as the sheet needs (no empty space on the right), never narrower than the rest of the page */
   #sales { width: fit-content; min-width: min(1232px, calc(100% - 48px)); max-width: calc(100% - 48px); margin: 20px auto 60px; background: var(--cream); border: 12px solid #ffffff; border-radius: 28px;
     padding: 22px 24px; color: var(--ink); --text: #111111; --dim: #5d5a52; --line: #d6d2c4; }
+  /* only the tables decide how wide the Sales box gets; long text (intro, admin editor) just wraps */
+  #sales > :not(#slEditions) { width: 0; min-width: 100%; }
   #sales h2 { font-family: var(--disp); font-weight: 800; font-size: 26px; margin: 0; }
   .slHead { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
   .slHead select, #slAdmin input, #slAdmin select, #slAdmin textarea { background: #fff; color: var(--ink); border: 1.5px solid #b9b5a8; border-radius: 10px; padding: 7px 10px; font: inherit; }
@@ -908,10 +910,14 @@ function getMeta(id) {
 const attr = (m, k) => (m.attributes || []).find(a => a.trait_type === k)?.value;
 // Unit objekts list every member and then the unit itself as "Member" (HyeRin, DaHyun, "S2 X S10"): use the
 // one that appears in the objekt's name ("Cream02 S2 X S10 601A #…"), or the last one if none does
+// a unit objekt's member value names the unit: "S2 X S10", "id6 X id7"
+const isUnitMember = member => /\s[x×]\s/i.test(String(member || ""));
 function memberOf(m) {
   const vals = (m.attributes || []).filter(x => x.trait_type === "Member").map(x => String(x.value));
   if (vals.length <= 1) return vals[0];
   const name = String(m.name || "").replace(/\s*#\d+$/, "").toLowerCase();
+  const unit = vals.find(v => /\s[x×]\s/i.test(v));   // unit objekts: "S2 X S10", "id6 X id7"
+  if (unit) return unit;
   const named = vals.filter(v => name.includes(v.toLowerCase())).sort((x, y) => y.length - x.length)[0];
   return named || vals[vals.length - 1];
 }
@@ -3286,7 +3292,7 @@ function renderBackEditor(box) {
       : `Only ${esc(D.m.member)}'s ${esc(D.m.coll)}. This overrides the collection-wide design${shared ? " that's set" : ""}.`}</div>
     <div class="row">${seg("mode", [["flat", "Flat"], ["gradient", "Gradient"], ["image", "Image"]], st.mode)}</div>
     <div class="bePrev" aria-label="Preview">
-      <div class="bpCard" id="bpCard"><div class="bpIn"><span class="lbl">Name</span><b>${esc(D.m.member || "")}</b><span class="lbl">Season</span><i>${esc(D.m.season || "")}</i><div style="flex:1"></div><b class="bpNo">${esc(D.m.coll || "")}</b></div><div class="bpVs">${esc(D.m.artist || "")}</div></div>
+      <div class="bpCard" id="bpCard"><div class="bpIn"><span class="lbl">${isUnitMember(D.m.member) ? "Unit" : "Name"}</span><b>${esc(D.m.member || "")}</b><span class="lbl">Season</span><i>${esc(D.m.season || "")}</i><div style="flex:1"></div><b class="bpNo">${esc(D.m.coll || "")}</b></div><div class="bpVs">${esc(D.m.artist || "")}</div></div>
       <div class="bpSide"><span class="lbl" style="color:#55524a">Preview</span>
         <div class="bpTile"><div class="bpPh"></div><div class="strip" id="bpStrip"><div class="r1"><b>${esc(D.m.member || "")}</b><i>${esc(D.m.coll || "")}</i></div><div class="r2"><span>${esc(D.m.season || "")}</span><span>123</span></div></div></div>
         <div class="help" style="margin:0">Card back (left) and the collection tile (right). Updates as you change things.</div></div>
@@ -3444,7 +3450,7 @@ function applyDetailStyle(override) {
   const backName = backNameOf(D.key, m.member);
   $("dBackIn").innerHTML = `
     <div class="bi">
-      <div class="sec"><span class="lbl">Name</span><span class="val">${esc(backName)}</span></div>
+      <div class="sec"><span class="lbl">${isUnitMember(D.m.member) ? "Unit" : "Name"}</span><span class="val">${esc(backName)}</span></div>
       <div class="sec"><span class="lbl">${clsLabel(D.artist)}</span><span class="val">${esc(D.cls || "—")}</span></div>
       <div class="sec"><span class="lbl">Season</span><span class="val">${esc(sw[1])}<span class="ol">${esc(sw[2])}</span></span></div>
       <div class="box"><div class="no"></div><div class="sq" aria-hidden="true"></div></div>
