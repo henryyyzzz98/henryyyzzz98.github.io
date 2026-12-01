@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Limitless Win: Zero Trivia</title>
+<style>
+:root{
+  --bg:#07051a; --bg2:#120c33; --panel:#1a1245; --line:#3a2b8a;
+  --violet:#8b5cf6; --cyan:#22d3ee; --gold:#fbbf24; --pink:#f472b6;
+  --red:#ef4444; --green:#22c55e; --text:#f4f1ff; --muted:#a59fd0;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;color:var(--text);
+  background:radial-gradient(ellipse at 50% -10%,#2b1a7a 0%,var(--bg2) 40%,var(--bg) 80%);overflow:hidden;user-select:none}
+button{font:inherit;cursor:pointer;border:none;color:inherit}
+.screen{position:absolute;inset:0;display:none;flex-direction:column}
+.screen.on{display:flex}
+.btn{background:linear-gradient(180deg,#7c4dff,#5b21b6);padding:12px 22px;border-radius:12px;font-weight:700;letter-spacing:.5px;
+  box-shadow:0 0 0 2px #a78bfa55,0 6px 20px #5b21b680;transition:transform .08s,filter .2s}
+.btn:active{transform:scale(.96)}
+.btn:disabled{filter:grayscale(1) brightness(.5);cursor:default}
+.btn.gold{background:linear-gradient(180deg,#fcd34d,#d97706);color:#2a1800;box-shadow:0 0 0 2px #fde68a66,0 6px 20px #d9770680}
+.btn.cyan{background:linear-gradient(180deg,#22d3ee,#0e7490);box-shadow:0 0 0 2px #67e8f966,0 6px 20px #0e749080}
+.btn.ghost{background:#ffffff10;box-shadow:0 0 0 1px #ffffff30}
+.btn.red{background:linear-gradient(180deg,#f87171,#b91c1c)}
+
+/* TITLE */
+#title{align-items:center;justify-content:center;gap:22px;padding:20px;text-align:center}
+.logo{font-size:clamp(42px,10vw,86px);font-weight:900;line-height:.9;letter-spacing:-1px;
+  background:linear-gradient(180deg,#fff 0%,#c4b5fd 45%,#22d3ee 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 24px #8b5cf6aa)}
+.logo small{display:block;font-size:.32em;letter-spacing:8px;color:var(--gold);-webkit-text-fill-color:var(--gold);margin-top:10px}
+.card{background:#1a124599;border:1px solid var(--line);border-radius:16px;padding:16px;backdrop-filter:blur(6px)}
+.setup{display:grid;gap:12px;width:min(420px,100%)}
+.setup label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+.setup input,.setup select{background:#0b0826;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 10px;font:inherit;width:60%}
+.rules-link{color:var(--cyan);font-size:14px;background:none;text-decoration:underline}
+
+/* PRELIM */
+#prelim{align-items:center;padding:16px;gap:12px}
+.topbar{width:100%;max-width:720px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pill{background:#0b0826cc;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:700;font-size:15px;white-space:nowrap}
+.pill b{color:var(--gold)}
+.bigclock{font-size:44px;font-weight:900;color:var(--cyan);text-shadow:0 0 18px #22d3ee88;font-variant-numeric:tabular-nums}
+.bigclock.warn{color:var(--red);text-shadow:0 0 18px #ef444488}
+.turn{font-size:18px;color:var(--muted)}
+.turn b{color:var(--pink)}
+.qbox{width:100%;max-width:720px;min-height:110px;display:flex;align-items:center;justify-content:center;text-align:center;
+  font-size:clamp(19px,4.6vw,28px);font-weight:700;padding:18px;border-radius:16px;
+  background:linear-gradient(180deg,#24186099,#120c33cc);border:1px solid #6d5bd0;box-shadow:inset 0 0 30px #8b5cf633}
+.entry{font-size:40px;font-weight:900;min-width:180px;text-align:center;padding:6px 16px;border-radius:12px;background:#0b0826;border:2px solid var(--violet);font-variant-numeric:tabular-nums;min-height:64px}
+.entry.ok{border-color:var(--green);box-shadow:0 0 20px #22c55e88}
+.entry.bad{border-color:var(--red);box-shadow:0 0 20px #ef444488}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(320px,100%)}
+.keypad button{background:#ffffff12;border:1px solid #ffffff22;border-radius:12px;padding:14px 0;font-size:22px;font-weight:700}
+.keypad button:active{background:#ffffff30}
+.keypad .enter{background:linear-gradient(180deg,#22c55e,#15803d)}
+.keypad .pass{background:#f472b633}
+.livesEarned{font-size:20px}
+.livesEarned b{color:var(--gold);font-size:28px}
+
+/* LADDER GAME */
+#game{flex-direction:row}
+#ladderWrap{width:min(230px,30vw);min-width:96px;height:100%;position:relative;border-right:1px solid var(--line);background:#05031299}
+#ladderScroll{position:absolute;inset:0;overflow:hidden}
+#ladder{position:relative;width:100%}
+.stp{position:absolute;left:0;right:0;height:14px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-size:9px;color:#ffffff30;border-top:1px solid #ffffff08}
+.stp.cash{border-top:2px solid #8b5cf699;color:var(--gold);font-size:13px;font-weight:800;justify-content:space-between;padding-left:6px;background:linear-gradient(90deg,#8b5cf622,transparent)}
+.stp.cash .sn{color:#ffffff55;font-size:9px;font-weight:400}
+.stp.banked{background:linear-gradient(90deg,#22c55e44,transparent);border-top-color:var(--green)}
+.stp .ll{position:absolute;left:4px;font-size:11px;background:var(--cyan);color:#012;border-radius:6px;padding:0 4px;font-weight:800}
+.stp .ll.gone{opacity:.25;background:#888}
+#marker{position:absolute;left:0;right:0;height:14px;background:linear-gradient(90deg,var(--pink),#f472b600);box-shadow:0 0 18px var(--pink);
+  transition:bottom .05s linear;z-index:3;display:flex;align-items:center;padding-left:6px;font-size:11px;font-weight:900;color:#fff}
+#reachLine{position:absolute;left:0;right:0;height:2px;background:var(--gold);z-index:2;box-shadow:0 0 8px var(--gold)}
+#main{flex:1;display:flex;flex-direction:column;align-items:center;padding:12px;gap:10px;overflow-y:auto;min-width:0}
+.stats{width:100%;max-width:720px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.stat{background:#0b0826cc;border:1px solid var(--line);border-radius:12px;padding:6px 8px;text-align:center}
+.stat .k{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.stat .v{font-size:clamp(15px,3.6vw,22px);font-weight:900;font-variant-numeric:tabular-nums}
+.stat.lives .v{color:var(--pink)}
+.stat.bank .v{color:var(--green)}
+.stat.cur .v{color:var(--gold)}
+.stat.sd{border-color:var(--red);box-shadow:0 0 16px #ef444488;animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 4px #ef444433}}
+.row{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+.qmeta{display:flex;justify-content:space-between;width:100%;max-width:720px;align-items:center}
+.clock{font-size:26px;font-weight:900;color:var(--cyan);font-variant-numeric:tabular-nums}
+.clock.warn{color:var(--red)}
+.hints{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;min-height:0}
+.hint{background:#22d3ee22;border:1px solid var(--cyan);color:#cffafe;border-radius:999px;padding:4px 12px;font-size:14px;font-weight:700}
+.dialArea{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;max-width:520px}
+.dialRow{display:flex;align-items:center;gap:8px}
+.dialRow button{width:52px;height:52px;border-radius:50%;background:#ffffff14;border:1px solid #ffffff33;font-size:18px;font-weight:800}
+.dial{width:130px;height:130px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:58px;font-weight:900;
+  background:radial-gradient(circle at 50% 35%,#3b2a9a,#130b3a);border:4px solid var(--violet);box-shadow:0 0 30px #8b5cf6aa,inset 0 0 20px #000;font-variant-numeric:tabular-nums}
+.dial.locked{border-color:var(--gold);box-shadow:0 0 30px #fbbf24aa,inset 0 0 20px #000}
+.dial.small{width:84px;height:84px;font-size:36px;border-width:3px}
+input[type=range]{width:100%;accent-color:var(--violet)}
+.twoGuess{display:flex;gap:16px;align-items:center;justify-content:center}
+.twoGuess .lab{font-size:11px;color:var(--muted);text-align:center;margin-top:4px;text-transform:uppercase;letter-spacing:1px}
+.lifeline{display:flex;align-items:center;gap:8px}
+.llbtn{background:linear-gradient(180deg,#0891b2,#155e75);padding:8px 14px;border-radius:999px;font-weight:800;font-size:14px;box-shadow:0 0 14px #22d3ee66}
+.llbtn:disabled{opacity:.35;box-shadow:none}
+.reveal{width:100%;max-width:720px;text-align:center;display:none;flex-direction:column;gap:8px;align-items:center}
+.reveal.on{display:flex}
+.ansBig{font-size:64px;font-weight:900;color:var(--gold);text-shadow:0 0 24px #fbbf24aa;font-variant-numeric:tabular-nums}
+.verdict{font-size:20px;font-weight:800}
+.verdict.good{color:var(--green)} .verdict.bad{color:var(--red)} .verdict.exact{color:var(--gold)}
+.sub{color:var(--muted);font-size:14px}
+
+/* CHALLENGE STAGE */
+.stage{width:100%;max-width:520px;height:240px;position:relative;border-radius:16px;background:#05031299;border:1px solid var(--line);overflow:hidden;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.qmark{font-size:90px;font-weight:900;color:#ffffff22}
+.ready{color:var(--muted);text-align:center;padding:16px;font-size:15px;line-height:1.5}
+.ready b{display:block;font-size:24px;color:var(--cyan);margin-bottom:6px}
+.dot{position:absolute;width:14px;height:14px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.lamp{width:120px;height:120px;border-radius:50%;background:#2a1f55;border:4px solid #4c3d99}
+.lamp.on{background:radial-gradient(circle,#fff,#fbbf24 60%);box-shadow:0 0 60px #fbbf24;border-color:#fde68a}
+.flashNum{font-size:110px;font-weight:900;color:var(--gold);text-shadow:0 0 30px #fbbf24aa;opacity:0}
+.flashNum.on{opacity:1}
+.sumShow{font-size:clamp(20px,5vw,30px);font-weight:800;padding:12px;text-align:center}
+.sumShow b{color:var(--gold)}
+.seq{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:14px;text-align:center}
+.mini{width:14px;height:14px;border-radius:50%;background:var(--gold);box-shadow:0 0 6px var(--gold)}
+.spot{display:grid;gap:2px;width:100%;height:100%;padding:8px;align-content:center}
+.spot span{display:flex;align-items:center;justify-content:center;font-size:clamp(16px,4.4vw,26px);border-radius:6px;line-height:1.25}
+.spot span.hl{background:#fbbf2455;box-shadow:0 0 0 2px var(--gold)}
+.tiles{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;height:92%;aspect-ratio:1}
+.tiles span{background:#1d1550;border-radius:4px}
+.tiles span.lit{background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+.qgrid{display:flex;flex-wrap:wrap;gap:4px 6px;justify-content:center;width:100%;max-width:560px;font-size:clamp(22px,6vw,32px)}
+.dialRow button:disabled,#slider:disabled{opacity:.3}
+#gQ{min-height:70px;padding:12px}
+
+/* MODAL */
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal.on{display:flex}
+.modal .card{width:min(460px,100%);display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center;max-height:90vh;overflow:auto}
+.modal h2{font-size:22px}
+.modal p{color:var(--muted);line-height:1.45;font-size:15px}
+.rules{text-align:left!important}
+.rules li{margin:6px 0 6px 18px;color:var(--text);font-size:14px;line-height:1.4}
+
+/* END */
+#end{align-items:center;justify-content:center;gap:16px;padding:20px;text-align:center}
+.endAmt{font-size:clamp(48px,14vw,96px);font-weight:900;color:var(--gold);text-shadow:0 0 30px #fbbf24aa;font-variant-numeric:tabular-nums}
+.endAmt.zero{color:var(--red);text-shadow:0 0 30px #ef4444aa}
+.flash{animation:fl .5s}
+@keyframes fl{0%{transform:scale(1.15)}100%{transform:scale(1)}}
+.shake{animation:sh .4s}
+@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+
+@media (max-width:600px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .dial{width:104px;height:104px;font-size:46px}
+  .dialRow button{width:44px;height:44px;font-size:16px}
+  .stp.cash{font-size:11px}
+  .ansBig{font-size:50px}
+}
+</style>
+</head>
+<body>
+
+<!-- TITLE -->
+<section id="title" class="screen on">
+  <div class="logo">LIMITLESS<br>WIN<small>ZERO TRIVIA</small></div>
+  <div class="card setup">
+    <label>Player 1 <input id="p1" maxlength="14" value="Player 1"></label>
+    <label>Player 2 <input id="p2" maxlength="14" value="Player 2"></label>
+    <label>Currency
+      <select id="cur"><option value="£">£ Pound</option><option value="$">$ Dollar</option><option value="S$">S$ SGD</option><option value="₩">₩ Won</option></select>
+    </label>
+    <label>Guess timer
+      <select id="tmr"><option value="60">60 seconds</option><option value="90">90 seconds</option><option value="0">Off</option></select>
+    </label>
+  </div>
+  <button class="btn gold" onclick="startPrelim()">START GAME</button>
+  <button class="rules-link" onclick="openModal('rulesModal')">How to play</button>
+</section>
+
+<!-- PRELIM -->
+<section id="prelim" class="screen">
+  <div class="topbar">
+    <div class="pill">Lives <b id="plLives">0</b></div>
+    <div class="bigclock" id="plClock">60</div>
+    <div class="pill">Correct <b id="plCorrect">0</b></div>
+  </div>
+  <div class="turn" id="plTurn"></div>
+  <div class="qbox" id="plQ" style="min-height:60px"></div>
+  <div class="qgrid" id="plGrid"></div>
+  <div class="entry" id="plEntry"></div>
+  <div class="keypad" id="keypad"></div>
+  <div class="sub">Count them. Each correct answer = 5 lives. Passing costs nothing.</div>
+</section>
+
+<!-- LADDER -->
+<section id="game" class="screen">
+  <div id="ladderWrap"><div id="ladderScroll"><div id="ladder"><div id="reachLine"></div><div id="marker"></div></div></div></div>
+  <div id="main">
+    <div class="stats">
+      <div class="stat lives" id="stLivesBox"><div class="k" id="stLivesK">Lives</div><div class="v" id="stLives">0</div></div>
+      <div class="stat"><div class="k">Step</div><div class="v" id="stStep">0</div></div>
+      <div class="stat cur"><div class="k">Ladder value</div><div class="v" id="stCur">0</div></div>
+      <div class="stat bank"><div class="k">Banked</div><div class="v" id="stBank">0</div></div>
+    </div>
+    <div class="qmeta"><div class="pill" id="qNum">Question 1</div><div class="clock" id="qClock"></div></div>
+    <div class="qbox" id="gQ"></div>
+    <div class="stage" id="stage"></div>
+    <button class="btn cyan" id="playBtn" onclick="playChallenge()">▶ WATCH</button>
+    <div class="hints" id="hints"></div>
+
+    <div class="dialArea" id="dialArea">
+      <div id="hostGuessWrap" class="twoGuess" style="display:none">
+        <div><div class="dial small" id="hostDial">–</div><div class="lab">Hosts' guess</div></div>
+        <div class="sub">+</div>
+      </div>
+      <div class="dialRow">
+        <button onclick="nudge(-5)">−5</button><button onclick="nudge(-1)">−1</button>
+        <div class="dial" id="dial">0</div>
+        <button onclick="nudge(1)">+1</button><button onclick="nudge(5)">+5</button>
+      </div>
+      <input type="range" id="slider" min="0" max="50" value="0" oninput="setDial(+this.value)">
+      <div class="row">
+        <div class="lifeline"><button class="llbtn" id="llBtn" onclick="useLifeline()" disabled>No lifeline</button></div>
+        <button class="btn gold" id="lockBtn" onclick="lockIn()">LOCK IN</button>
+      </div>
+      <button class="btn ghost" id="leaveBtn" onclick="confirmLeave()">Take the money &amp; leave</button>
+    </div>
+
+    <div class="reveal" id="reveal">
+      <div class="sub" id="revGuess"></div>
+      <div class="sub">The answer is…</div>
+      <div class="ansBig" id="revAns">0</div>
+      <div class="verdict" id="revVerdict"></div>
+      <div class="sub" id="revSub"></div>
+      <button class="btn" id="nextBtn" onclick="afterReveal()">Next question</button>
+    </div>
+  </div>
+</section>
+
+<!-- END -->
+<section id="end" class="screen">
+  <div class="sub" id="endTitle"></div>
+  <div class="endAmt" id="endAmt"></div>
+  <div class="verdict" id="endMsg"></div>
+  <div class="card sub" id="endStats" style="line-height:1.7"></div>
+  <button class="btn gold" onclick="location.reload()">PLAY AGAIN</button>
+</section>
+
+<!-- MODALS -->
+<div class="modal" id="rulesModal"><div class="card rules">
+  <h2 style="text-align:center">How to play</h2>
+  <p>No general knowledge needed. Every answer is something you <b>see on screen</b>.</p>
+  <p><b>Round 1: Quick Count (60s).</b></p>
+  <ul>
+    <li>A pile of pictures appears. Count the one you're asked about, as fast as you can.</li>
+    <li>Each correct count earns <b>5 lives</b>. Wrong answers and passes cost nothing, but your turn only passes to your partner when you get one right.</li>
+    <li>No correct answers = you go home with nothing.</li>
+  </ul>
+  <p><b>Round 2: The Limitless Ladder.</b></p>
+  <ul>
+    <li>Each step brings a challenge you watch <b>once</b>: <b>Dot Flash</b>, <b>Blink Count</b>, <b>Running Total</b>, <b>Spot Them</b> or <b>Light Grid</b>. They get faster and busier as you climb.</li>
+    <li>Every answer is between 0 and 50. Dial in a guess as close as you can <b>without going over</b>.</li>
+    <li>You climb as many steps as your guess, and lose one life for every number you're short.</li>
+    <li>Go over, or miss by more lives than you have, and you leave with <b>nothing</b>.</li>
+    <li>Hit it exactly: <b>+5 lives</b>, and the highest cash value you've reached gets <b>banked</b>.</li>
+    <li>Lose your last life exactly and you're in <b>Sudden Death</b>. Only an exact answer saves you.</li>
+    <li>You can walk away with your bank any time before you lock in.</li>
+    <li>Lifelines are hidden on the ladder: <b>More Than</b>, <b>Odd or Even</b>, <b>Range</b> and <b>Take Two</b>. You can only hold one at a time.</li>
+    <li>There's no top prize. Past step 110, every 10 steps adds another 250,000.</li>
+  </ul>
+  <button class="btn" style="align-self:center" onclick="closeModal('rulesModal')">Got it</button>
+</div></div>
+
+<div class="modal" id="msgModal"><div class="card">
+  <h2 id="msgTitle"></h2><p id="msgText"></p><div class="row" id="msgBtns"></div>
+</div></div>
+
+<div class="modal" id="moreModal"><div class="card">
+  <h2>More Than</h2>
+  <p>Pick a number. We'll tell you whether the answer is higher than it.</p>
+  <div class="dial small" id="moreDial">25</div>
+  <input type="range" id="moreSlider" min="0" max="49" value="25" oninput="$('moreDial').textContent=this.value">
+  <div class="row"><button class="btn ghost" onclick="closeModal('moreModal')">Cancel</button><button class="btn cyan" onclick="doMoreThan()">Ask</button></div>
+</div></div>
+
+<script>
+/* ================= CHALLENGES (zero trivia) ================= */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const QC_SETS=[['🍎','🍌','🍇','🍓'],['🐶','🐱','🐭','🐰'],['⚽','🏀','🎾','🏈'],['🚗','🚌','🚲','🚀'],['🌸','🌻','🌵','🍄']];
+function genQuickCount(){
+  const set=QC_SETS[rnd(0,QC_SETS.length-1)],target=set[rnd(0,set.length-1)],others=set.filter(x=>x!==target);
+  const total=rnd(16,28),n=rnd(2,12);
+  const items=shuffle([...Array(n).fill(target),...Array.from({length:total-n},()=>others[rnd(0,others.length-1)])]);
+  return {ask:`How many ${target}?`,a:n,items};
+}
+function qmark(st){st.innerHTML='<div class="qmark">?</div>'}
+function drawDots(st,pos){st.innerHTML=pos.map(p=>`<div class="dot" style="left:calc(${p.x}% - 7px);top:calc(${p.y}% - 7px)"></div>`).join('')}
+function genDots(t){
+  const n=rnd(...[[5,15],[10,25],[15,35],[20,50]][t-1]),ms=[3000,2500,2000,1500][t-1];
+  const pos=shuffle([...Array(60).keys()]).slice(0,n).map(c=>({x:((c%10)+.15+Math.random()*.7)*10,y:(Math.floor(c/10)+.15+Math.random()*.7)/6*100}));
+  return {name:'Dot Flash',ask:'How many dots were there?',info:`Dots appear for ${ms/1000} seconds. Count them!`,a:n,
+    async play(st){drawDots(st,pos);await sleep(ms);qmark(st)},show(st){drawDots(st,pos)}};
+}
+function genBlink(t){
+  const n=rnd(...[[3,10],[6,16],[10,22],[14,30]][t-1]),on=[350,260,200,150][t-1],off=[350,240,170,120][t-1];
+  return {name:'Blink Count',ask:'How many times did the light flash?',info:'Watch the light and count the flashes.',a:n,
+    async play(st){st.innerHTML='<div class="lamp"></div>';const L=st.firstChild;await sleep(800);
+      for(let i=0;i<n;i++){L.classList.add('on');await sleep(on);L.classList.remove('on');await sleep(off+(t>=3?rnd(0,off):0))}
+      await sleep(300);qmark(st)},
+    show(st){st.innerHTML=`<div class="seq">${'<span class="mini"></span>'.repeat(n)}<div class="sub" style="width:100%">${n} flashes</div></div>`}};
+}
+function genSum(t){
+  const k=[3,4,6,8][t-1],iv=[1300,1000,800,650][t-1];let nums;
+  do{nums=Array.from({length:k},()=>rnd(1,9))}while(nums.reduce((x,y)=>x+y)>50);
+  const a=nums.reduce((x,y)=>x+y);
+  return {name:'Running Total',ask:'What do the numbers add up to?',info:`${k} numbers will flash one at a time. Keep a running total.`,a,
+    async play(st){st.innerHTML='<div class="flashNum"></div>';const F=st.firstChild;await sleep(700);
+      for(const x of nums){F.textContent=x;F.classList.add('on');await sleep(iv*.7);F.classList.remove('on');await sleep(iv*.3)}
+      qmark(st)},
+    show(st){st.innerHTML=`<div class="sumShow">${nums.join(' + ')} = <b>${a}</b></div>`}};
+}
+const SPOT=[{tg:'⭐',ds:['🌙','☁️','🍀']},{tg:'⭐',ds:['🌟','✨','🌙']},{tg:'🔵',ds:['🟣','🔷','🟢']},{tg:'🔺',ds:['🔻','🔸','🔶','🟥']}];
+function genSpot(t){
+  const [c,r]=[[6,4],[7,5],[8,6],[8,7]][t-1],cells=c*r,ms=[4000,3500,3000,2500][t-1],s=SPOT[t-1];
+  const n=Math.min(rnd(...[[3,8],[5,14],[8,20],[12,28]][t-1]),cells-4);
+  const items=shuffle([...Array(n).fill(s.tg),...Array.from({length:cells-n},()=>s.ds[rnd(0,s.ds.length-1)])]);
+  const draw=(st,hl)=>{st.innerHTML=`<div class="spot" style="grid-template-columns:repeat(${c},1fr)">${items.map(x=>`<span class="${hl&&x===s.tg?'hl':''}">${x}</span>`).join('')}</div>`};
+  return {name:'Spot Them',ask:`How many ${s.tg} were there?`,info:`A grid appears for ${ms/1000} seconds. Count only the ${s.tg}`,a:n,
+    async play(st){draw(st);await sleep(ms);qmark(st)},show(st){draw(st,true)}};
+}
+function genTiles(t){
+  const n=rnd(...[[4,12],[8,20],[12,30],[18,45]][t-1]),ms=[2500,2000,1600,1200][t-1];
+  const lit=new Set(shuffle([...Array(49).keys()]).slice(0,n));
+  const draw=st=>{st.innerHTML=`<div class="tiles">${[...Array(49).keys()].map(i=>`<span class="${lit.has(i)?'lit':''}"></span>`).join('')}</div>`};
+  return {name:'Light Grid',ask:'How many tiles lit up?',info:`The grid lights up for ${ms/1000} seconds.`,a:n,
+    async play(st){draw(st);await sleep(ms);qmark(st)},show:draw};
+}
+const GENS=[genDots,genBlink,genSum,genSpot,genTiles];let lastGen=-1;
+function genChallenge(step){let i;do{i=rnd(0,GENS.length-1)}while(i===lastGen);lastGen=i;return GENS[i](tierFor(step))}
+
+/* ================= HELPERS ================= */
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
+function openModal(id){$(id).classList.add('on')}
+function closeModal(id){$(id).classList.remove('on')}
+function money(n){const c=S.cur;return c+n.toLocaleString('en-GB')}
+function bump(el,cls='flash'){el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)}
+function msg(title,text,buttons){
+  $('msgTitle').textContent=title;$('msgText').innerHTML=text;const b=$('msgBtns');b.innerHTML='';
+  buttons.forEach(([label,cls,fn])=>{const e=document.createElement('button');e.className='btn '+(cls||'');e.textContent=label;e.onclick=()=>{closeModal('msgModal');fn&&fn()};b.appendChild(e)});
+  openModal('msgModal');
+}
+let AC;function beep(f=600,d=.12,type='sine',v=.08){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(AC.destination);const t=AC.currentTime;g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d)}catch(e){}}
+
+/* ================= CASH LADDER ================= */
+const CASH=[500,1000,2500,5000,10000,20000,30000,50000,75000,100000,150000,250000];
+function cashAt(step){const i=Math.floor(step/10);return i<CASH.length?CASH[i]:250000+(i-11)*250000}
+
+/* ================= STATE ================= */
+const S={p:[],cur:'£',tmr:60,lives:0,step:0,bank:0,bankStep:-1,sudden:false,held:null,ll:[],usedQ:new Set(),q:null,qn:0,
+  dial:0,locked:false,hints:[],takeTwo:null,usedThisQ:false,exacts:0,correct:0};
+
+/* ================= PRELIM: QUICK COUNT ================= */
+let pl={q:null,turn:0,time:60,timer:null,entry:''};
+function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function startPrelim(){
+  S.p=[$('p1').value.trim()||'Player 1',$('p2').value.trim()||'Player 2'];
+  S.cur=$('cur').value;S.tmr=+$('tmr').value;
+  msg('Round 1: Quick Count',`You've got <b>60 seconds</b>. Take turns counting the pictures. Every correct count is worth <b>5 lives</b>.<br><br><b>${esc(S.p[0])}</b> goes first.`,[['Go!','gold',beginPrelim]]);
+}
+function beginPrelim(){
+  show('prelim');pl.turn=0;pl.time=60;S.lives=0;S.correct=0;buildKeypad();nextPrelim();updPrelim();
+  pl.timer=setInterval(()=>{pl.time--;updPrelim();if(pl.time<=10&&pl.time>0)beep(880,.05);if(pl.time<=0)endPrelim()},1000);
+}
+function buildKeypad(){
+  const k=$('keypad');k.innerHTML='';
+  ['1','2','3','4','5','6','7','8','9','⌫','0','OK','PASS'].forEach(c=>{
+    const b=document.createElement('button');b.textContent=c;
+    if(c==='OK')b.className='enter';if(c==='PASS'){b.className='pass';b.style.gridColumn='1 / 4'}
+    b.onclick=()=>prelimKey(c);k.appendChild(b);
+  });
+}
+function prelimKey(c){
+  if(!$('prelim').classList.contains('on')||pl.busy)return;
+  if(c==='⌫')pl.entry=pl.entry.slice(0,-1);
+  else if(c==='OK')return submitPrelim();
+  else if(c==='PASS'){beep(300,.08);return nextPrelim();}
+  else if(pl.entry.length<3)pl.entry+=c;
+  $('plEntry').textContent=pl.entry;
+}
+function nextPrelim(){
+  pl.busy=false;pl.q=genQuickCount();pl.entry='';$('plEntry').textContent='';$('plEntry').className='entry';
+  $('plQ').textContent=pl.q.ask;$('plGrid').innerHTML=pl.q.items.map(x=>`<span>${x}</span>`).join('');
+  $('plTurn').innerHTML=`<b>${esc(S.p[pl.turn])}</b>'s turn`;
+}
+function submitPrelim(){
+  if(pl.entry==='')return;pl.busy=true;
+  const ok=+pl.entry===pl.q.a;const e=$('plEntry');
+  if(ok){S.lives+=5;S.correct++;e.className='entry ok';beep(880,.1);setTimeout(()=>beep(1320,.15),90);pl.turn^=1;bump($('plLives'))}
+  else{e.className='entry bad';bump(e,'shake');beep(180,.2,'square',.05);e.textContent=pl.entry+' ✗ ('+pl.q.a+')'}
+  updPrelim();setTimeout(()=>{if(pl.time>0)nextPrelim()},ok?350:700);
+}
+function updPrelim(){$('plClock').textContent=Math.max(0,pl.time);$('plClock').classList.toggle('warn',pl.time<=10);$('plLives').textContent=S.lives;$('plCorrect').textContent=S.correct}
+function endPrelim(){
+  clearInterval(pl.timer);pl.busy=true;beep(220,.5,'sawtooth',.06);
+  if(S.lives===0){return finish(false,'No correct counts in Round 1.')}
+  msg("Time's up!",`You counted <b>${S.correct}</b> correctly and take <b style="color:var(--gold)">${S.lives} lives</b> onto the Limitless Ladder.`,[['Climb the ladder','gold',startLadder]]);
+}
+
+/* ================= LADDER ================= */
+const H=14;let renderedTo=0,qTimer=null,qTime=0;
+const LL_NAMES={more:'More Than',oddeven:'Odd or Even',range:'Range',take2:'Take Two'};
+function startLadder(){
+  show('game');
+  const types=shuffle(['more','oddeven','range','take2']);const bands=[[4,22],[26,48],[53,78],[83,112]];
+  S.ll=types.map((t,i)=>({type:t,step:rnd(bands[i][0],bands[i][1]),claimed:false}));
+  renderLadder(170);updStats();placeMarker(0,true);nextQuestion();
+}
+function renderLadder(to){
+  const L=$('ladder');
+  for(let s=renderedTo;s<=to;s++){
+    const d=document.createElement('div');d.className='stp'+(s%10===0?' cash':'');d.id='s'+s;d.style.bottom=(s*H)+'px';
+    if(s%10===0)d.innerHTML=`<span class="sn">${s}</span><span>${money(cashAt(s))}</span>`;else d.textContent=s;
+    L.appendChild(d);
+  }
+  renderedTo=to+1;L.style.height=(renderedTo*H+40)+'px';markLifelines();
+}
+function markLifelines(){
+  S.ll.forEach(l=>{const d=$('s'+l.step);if(!d)return;let t=d.querySelector('.ll');if(!t){t=document.createElement('span');t.className='ll';d.appendChild(t)}
+    t.textContent=l.claimed?LL_NAMES[l.type]:'?';t.classList.toggle('gone',l.claimed)});
+}
+function placeMarker(s,instant){
+  if(s+40>renderedTo)renderLadder(s+80);
+  const m=$('marker');m.style.bottom=(s*H)+'px';m.textContent=s;
+  const sc=$('ladderScroll'),L=$('ladder');sc.scrollTop=L.offsetHeight-(s*H)-sc.clientHeight*0.55;
+  $('reachLine').style.bottom=((S.bankStep>=0?Math.floor(S.bankStep/10)*10:-5)*H)+'px';
+  $('reachLine').style.display=S.bankStep>=0?'block':'none';
+}
+function updStats(){
+  $('stLives').textContent=S.sudden?'0':S.lives;$('stLivesK').textContent=S.sudden?'SUDDEN DEATH':'Lives';
+  $('stLivesBox').classList.toggle('sd',S.sudden);
+  $('stStep').textContent=S.step;$('stCur').textContent=money(cashAt(S.step));$('stBank').textContent=money(S.bank);
+  const lv=$('leaveBtn');lv.textContent=`Take ${money(S.bank)} & leave`;lv.disabled=S.phase==='playing'||S.locked;
+  const b=$('llBtn');b.disabled=!S.held||S.locked||S.usedThisQ||S.phase==='playing';b.textContent=S.held?'Use '+LL_NAMES[S.held]:'No lifeline';
+}
+function tierFor(step){return step<30?1:step<70?2:step<110?3:4}
+function setGuessEnabled(on){document.querySelectorAll('.dialRow button,#slider,#lockBtn').forEach(b=>b.disabled=!on)}
+function nextQuestion(){
+  S.q=genChallenge(S.step);S.qn++;S.locked=false;S.phase='ready';S.hints=[];S.takeTwo=null;S.usedThisQ=false;
+  $('qNum').textContent='Challenge '+S.qn;
+  $('gQ').innerHTML=`<div><div style="font-size:12px;letter-spacing:3px;color:var(--cyan)">${S.q.name.toUpperCase()}</div>${S.q.ask}</div>`;bump($('gQ'));
+  $('stage').innerHTML=`<div class="ready"><b>Get ready</b>${S.q.info}<br>You only see it once.</div>`;
+  $('playBtn').style.display='inline-block';
+  $('reveal').classList.remove('on');$('dialArea').style.display='flex';$('hostGuessWrap').style.display='none';
+  $('dial').classList.remove('locked');S.dial=0;$('dial').textContent=0;$('slider').value=0;
+  clearInterval(qTimer);$('qClock').textContent='';$('qClock').classList.remove('warn');
+  setGuessEnabled(false);renderHints();updStats();
+}
+async function playChallenge(){
+  if(S.phase!=='ready'||document.querySelector('.modal.on'))return;
+  S.phase='playing';$('playBtn').style.display='none';updStats();
+  await S.q.play($('stage'));
+  S.phase='guess';setGuessEnabled(true);updStats();startQTimer();
+}
+function startQTimer(){
+  clearInterval(qTimer);const c=$('qClock');
+  if(!S.tmr){c.textContent='';return}
+  qTime=S.tmr;c.textContent=qTime;c.classList.remove('warn');
+  qTimer=setInterval(()=>{
+    if(document.querySelector('.modal.on'))return;
+    qTime--;c.textContent=qTime;
+    if(qTime===20){c.classList.add('warn');beep(660,.15);setTimeout(()=>beep(660,.15),200);toastHint('20 seconds left!')}
+    if(qTime<=5&&qTime>0)beep(900,.05);
+    if(qTime<=0){clearInterval(qTimer);lockIn(true)}
+  },1000);
+}
+function toastHint(t){const h=document.createElement('div');h.className='hint';h.style.borderColor='var(--red)';h.style.background='#ef444433';h.textContent=t;$('hints').appendChild(h);setTimeout(()=>h.remove(),2500)}
+function setDial(v){if(S.locked||S.phase!=='guess')return;S.dial=Math.max(0,Math.min(50,v));$('dial').textContent=S.dial;$('slider').value=S.dial;beep(1200,.02,'sine',.03)}
+function nudge(d){setDial(S.dial+d)}
+function renderHints(){$('hints').innerHTML=S.hints.map(h=>`<div class="hint">${h}</div>`).join('')}
+
+/* lifelines */
+function useLifeline(){
+  if(!S.held||S.locked||S.usedThisQ||S.phase==='playing')return;const t=S.held,a=S.q.a;
+  if(t==='more'){$('moreSlider').value=25;$('moreDial').textContent=25;openModal('moreModal');return}
+  consume();
+  if(t==='oddeven'){S.hints.push(`The answer is ${a%2===0?'EVEN':'ODD'}`)}
+  else if(t==='range'){let lo=Math.max(0,a-rnd(0,10));if(lo+10<a)lo=a-10;S.hints.push(`The answer is between ${lo} and ${lo+10}`)}
+  else if(t==='take2'){
+    const spread=Math.max(2,Math.round(a*0.25));let g=a+rnd(-spread,Math.ceil(spread/3));g=Math.max(0,Math.min(50,g));
+    S.takeTwo=g;$('hostDial').textContent=g;$('hostGuessWrap').style.display='flex';
+    S.hints.push(`Take Two: the hosts guess ${g}. The better guess (without going over) counts.`);
+  }
+  renderHints();updStats();
+}
+function doMoreThan(){
+  const v=+$('moreSlider').value;closeModal('moreModal');consume();
+  S.hints.push(S.q.a>v?`The answer is MORE than ${v}`:`The answer is NOT more than ${v}`);renderHints();updStats();
+}
+function consume(){S.held=null;S.usedThisQ=true;beep(1000,.1,'triangle');}
+
+/* lock & reveal */
+function lockIn(auto){
+  if(S.locked||S.phase!=='guess')return;S.locked=true;S.phase='locked';clearInterval(qTimer);
+  setGuessEnabled(false);$('dial').classList.add('locked');updStats();beep(440,.2,'triangle');
+  setTimeout(reveal,auto?300:700);
+}
+function reveal(){
+  const a=S.q.a;let g=S.dial,guessTxt=`You locked in ${S.dial}`;
+  if(S.takeTwo!==null){
+    const opts=[S.dial,S.takeTwo].filter(x=>x<=a);
+    g=opts.length?Math.max(...opts):Math.min(S.dial,S.takeTwo);
+    guessTxt=`Your guess ${S.dial} · Hosts' guess ${S.takeTwo} → counting ${g}`;
+  }
+  $('dialArea').style.display='none';$('reveal').classList.add('on');$('revGuess').textContent=guessTxt;
+  $('revVerdict').textContent='';$('revSub').textContent='';$('nextBtn').style.display='none';
+  S.q.show($('stage'));
+  const el=$('revAns');let n=0;el.textContent=0;
+  const iv=setInterval(()=>{n=Math.min(a,n+Math.max(1,Math.ceil(a/20)));el.textContent=n;beep(500+n*12,.03,'sine',.03);if(n>=a){clearInterval(iv);bump(el);setTimeout(()=>resolve(g,a),400)}},45);
+}
+function resolve(g,a){
+  const V=$('revVerdict'),sub=$('revSub');
+  if(g>a){V.className='verdict bad';V.textContent='Over! That guess is too high.';beep(150,.6,'sawtooth',.07);return gameOverBtn('You went over the answer.')}
+  const err=a-g;
+  if(S.sudden){
+    if(err!==0){V.className='verdict bad';V.textContent=`Out by ${err} in Sudden Death!`;beep(150,.6,'sawtooth',.07);return gameOverBtn('An inexact answer in Sudden Death.')}
+  }else if(err>S.lives){
+    V.className='verdict bad';V.textContent=`Out by ${err}, but you only had ${S.lives} ${S.lives===1?'life':'lives'}!`;beep(150,.6,'sawtooth',.07);return gameOverBtn('You ran out of lives.')
+  }
+  if(!S.sudden)S.lives-=err;
+  if(err===0){V.className='verdict exact';V.textContent='EXACTLY RIGHT!';[880,1100,1320,1760].forEach((f,i)=>setTimeout(()=>beep(f,.15,'triangle'),i*110))}
+  else{V.className='verdict good';V.textContent=`Out by ${err}: you lose ${err} ${err===1?'life':'lives'}`;beep(330,.2)}
+  updStats();
+  climb(g,()=>{
+    const notes=[];
+    if(err===0){
+      S.lives+=5;if(S.sudden){S.sudden=false;notes.push('Sudden Death survived!')}
+      const v=cashAt(S.step);if(v>S.bank){S.bank=v;S.bankStep=S.step;notes.push(`${money(v)} BANKED! +5 lives`)}else notes.push('+5 lives');
+      S.exacts++;bump($('stBank'));
+    }else if(S.lives===0){S.sudden=true;notes.push('No lives left: SUDDEN DEATH. Only an exact answer will save you.')}
+    sub.innerHTML=notes.join('<br>');placeMarker(S.step);updStats();
+    claimLifelines(()=>{$('nextBtn').style.display='inline-block'});
+  });
+}
+let climbFrom=0;
+function climb(n,done){
+  climbFrom=S.step;const target=S.step+n;if(n===0)return done();
+  const delay=Math.max(18,Math.min(70,900/n));
+  const iv=setInterval(()=>{S.step++;placeMarker(S.step);$('stStep').textContent=S.step;$('stCur').textContent=money(cashAt(S.step));
+    if(S.step%10===0){beep(700+(S.step/10)*20,.12,'triangle');bump($('stCur'))}
+    if(S.step>=target){clearInterval(iv);done()}},delay);
+}
+function claimLifelines(done){
+  const got=S.ll.filter(l=>!l.claimed&&l.step>climbFrom&&l.step<=S.step);
+  const next=()=>{
+    if(!got.length){markLifelines();updStats();return done()}
+    const l=got.shift();l.claimed=true;beep(1200,.1,'triangle');
+    if(!S.held){S.held=l.type;msg('Lifeline unlocked!',`You reached step ${l.step} and found <b>${LL_NAMES[l.type]}</b>.<br><br>${llDesc(l.type)}`,[['Nice','cyan',next]])}
+    else{const old=S.held;msg('Lifeline unlocked!',`You found <b>${LL_NAMES[l.type]}</b>, but you can only hold one lifeline. Keep <b>${LL_NAMES[old]}</b> or swap?`,
+      [[`Keep ${LL_NAMES[old]}`,'ghost',next],[`Take ${LL_NAMES[l.type]}`,'cyan',()=>{S.held=l.type;next()}]])}
+    markLifelines();
+  };next();
+}
+function llDesc(t){return{more:'Pick a number and find out if the answer is higher.',oddeven:'Find out if the answer is odd or even.',range:'See a range of 10 that contains the answer.',take2:'The hosts give a second guess. Whichever is closer without going over counts.'}[t]}
+function afterReveal(){nextQuestion()}
+function gameOverBtn(reason){const b=$('nextBtn');b.textContent='See result';b.style.display='inline-block';b.onclick=()=>finish(false,reason)}
+
+function confirmLeave(){
+  if(S.locked||S.phase==='playing')return;
+  const seen=S.phase==='guess';
+  msg('Walk away?',`Leave now with <b style="color:var(--green)">${money(S.bank)}</b>?<br><span style="font-size:13px">You're on step ${S.step} (${money(cashAt(S.step))}) with ${S.sudden?'no lives: Sudden Death':S.lives+' lives'}.</span>`,
+    [['Keep playing','ghost',null],['Take the money','gold',()=>{clearInterval(qTimer);
+      if(seen){S.q.show($('stage'));msg('So… what would you have said?',`The answer was <b style="color:var(--gold)">${S.q.a}</b>.`,[['See result','gold',()=>finish(true)]])}else finish(true)}]]);
+}
+function finish(left,reason){
+  clearInterval(qTimer);clearInterval(pl.timer);show('end');
+  const amt=left?S.bank:0;const e=$('endAmt');e.textContent=money(amt);e.classList.toggle('zero',amt===0);
+  $('endTitle').textContent=`${S.p[0]} & ${S.p[1]}`;
+  $('endMsg').textContent=left?(amt>0?'You walked away with your bank!':'You walked away with nothing banked.'):'Game over: '+(reason||'')+' You leave with nothing.';
+  $('endMsg').className='verdict '+(left&&amt>0?'good':'bad');
+  $('endStats').innerHTML=`Round 1 lives earned: <b>${S.correct*5}</b><br>Ladder challenges played: <b>${S.qn}</b><br>Exact answers: <b>${S.exacts}</b><br>Highest step: <b>${S.step}</b> (${money(cashAt(S.step))})<br>Bank at the end: <b>${money(S.bank)}</b>`;
+  if(amt>0)[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.25,'triangle'),i*150));
+}
+
+/* keyboard */
+document.addEventListener('keydown',e=>{
+  if($('prelim').classList.contains('on')){
+    if(/^[0-9]$/.test(e.key))prelimKey(e.key);else if(e.key==='Backspace')prelimKey('⌫');else if(e.key==='Enter')prelimKey('OK');else if(e.key===' '){e.preventDefault();prelimKey('PASS')}
+  }else if($('game').classList.contains('on')&&!document.querySelector('.modal.on')){
+    if(S.phase==='ready'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();playChallenge()}
+    else if(S.phase==='guess'){
+      if(e.key==='ArrowUp'||e.key==='ArrowRight')nudge(1);else if(e.key==='ArrowDown'||e.key==='ArrowLeft')nudge(-1);else if(e.key==='Enter')lockIn();
+    }
+  }
+});
+window.addEventListener('resize',()=>{if($('game').classList.contains('on'))placeMarker(S.step,true)});
+
+</script>
+</body>
+</html>
