@@ -7650,16 +7650,18 @@ QualiLive = class extends _q16_QualiLive {
     const alive = this.aliveCars();
     if (!this.armed) {
       const a2 = alive.filter(c => !c.out);
-      if (a2.length && (a2.every(c => c.best != null) || this.t > this.base * 8)) {
+      const red = this.rf && this.t < this.rf.until, has = c => this.ideal ? qIdealOf(c) != null : c.best != null;
+      // red-flag time doesn't count towards the "everyone has had long enough" fallback
+      if (!red && a2.length && (a2.every(has) || this.t - (this.redT || 0) > this.base * 8)) {
         this.armed = true; this.lastE = this.t;
-        this.msg(`⏱ Every car has a time — first elimination in ${fmtTime(2 * (this.best ? this.best.t : this.base))} (2 × the pole lap)`, true);
+        this.msg(this.ideal ? `⏱ ${a2.every(has) ? 'Every car has an ideal lap' : 'Time to set a lap is up'} — first elimination in ${fmtTime(this.bestIdeal || this.base)} (the best ideal lap)` : `⏱ Every car has a time — first elimination in ${fmtTime(2 * (this.best ? this.best.t : this.base))} (2 × the pole lap)`, true);
       }
     }
-    this.elim.gap = 2 * (this.best ? this.best.t : this.base);
+    if (!this.ideal) this.elim.gap = 2 * (this.best ? this.best.t : this.base);
     if (this.so) { this.elim.next = Infinity; super.step(dt); if (!this.done) this.shootout(); return; }
     if (!this.done && this.t > 1) this.schedule();
     // elimination due: laps already under way may finish first
-    if (this.armed && !this.pend && this.t >= this.lastE + this.elim.gap) {
+    if (this.armed && !this.pend && !(this.rf && this.t < this.rf.until) && this.t >= this.lastE + this.elim.gap) {
       this.pend = { due: this.lastE + this.elim.gap, wait: new Set(alive.filter(c => !c.out && c.phase === 'flying')) };
       if (this.pend.wait.size) this.msg(`⏱ Elimination due — waiting for ${this.pend.wait.size} lap${this.pend.wait.size > 1 ? 's' : ''} in progress (${[...this.pend.wait].map(c => c.d.code).join(', ')})`, false);
     }
@@ -15247,6 +15249,7 @@ QualiLive = class extends QualiLive {
     return this.cars.filter(c => !c.elim).sort((a, b) => (a.out ? 1 : 0) - (b.out ? 1 : 0) || v(a) - v(b)).concat(out);
   }
   step(dt) {
+    if (this.rf && this.t < this.rf.until) this.redT = (this.redT || 0) + (dt || 0);
     if (!this.ideal) return super.step(dt);
     if (this.done) return;
     const E = this.elim;
