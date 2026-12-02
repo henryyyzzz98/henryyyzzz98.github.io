@@ -1592,3 +1592,16 @@ iframe.doc-pdf{position:fixed;left:-30000px;top:0;width:1600px;height:2400px;bor
 .doc-dl,.doc-mod .dkx-hd .doc-dl{background:#f4f4f4!important;color:#111!important;border:0!important;border-radius:3px;padding:6px 12px;font:700 12px Arial,Helvetica,sans-serif;cursor:pointer;white-space:nowrap}
 .doc-dl:disabled{opacity:.6;cursor:wait}
 @media (max-width:900px){.doc-mod .dkx-hd{flex-wrap:wrap}.doc-dl{padding:7px 10px}}
+/* stewards' documents */
+.fd-p{font-size:15px;line-height:1.35;margin:10px 0 14px;text-align:justify;color:#000}
+.fd-kv{border-collapse:collapse;margin:6px 0 10px;font-size:15px;width:100%}
+.fd-kv th{text-align:left;vertical-align:top;padding:7px 8px;width:130px;font-weight:700;color:#000;white-space:nowrap}
+.fd-kv td{padding:7px 8px;color:#000;line-height:1.35;text-align:justify}.fd-kv td p{margin:0 0 12px}
+.fd-grd{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0 20px}
+.fd-grd th,.fd-grd td{border:1px solid #000!important;padding:5px 8px;text-align:left;color:#000;background:#fff!important}
+.fd-grd th{font-weight:700}
+.fd-note{margin-left:146px;font-size:15px;line-height:1.35;color:#000;text-align:justify}.fd-note p{margin:0 0 14px}
+@media (max-width:900px){.fd-kv th{width:auto}.fd-note{margin-left:0}.fd-grd,.fd-kv,.fd-p,.fd-note{font-size:12px}.fd-grd th,.fd-grd td{padding:4px}}
+.fd-page .fd-kv th,.fd-page .fd-grd th{font-size:15px!important;color:#000!important;background:#fff!important;text-transform:none!important;letter-spacing:0!important}
+.fd-page .fd-grd td,.fd-page .fd-kv td{font-size:15px!important}
+@media (max-width:900px){.fd-page .fd-kv th,.fd-page .fd-grd th,.fd-page .fd-grd td,.fd-page .fd-kv td{font-size:12px!important}}

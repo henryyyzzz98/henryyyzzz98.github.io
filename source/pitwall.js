@@ -57,11 +57,11 @@ function p3OnMsg(S, s, race) {
       if (/both out|is out/.test(s)) S.p3med = { until: S.t + 90, dist: a.dist };
       const why = 'CAUSING A COLLISION';
       p3RC(S, 'STW', `INCIDENT INVOLVING ${p3Car(a)} AND ${p3Car(b)} NOTED — ${why}`, { c: a, why, tag: 'NOTED', cls: 'inv' });
-      (S.p3inv = S.p3inv || []).push({ c: a, other: b, why, at: S.t + rnd(70, 240), stage: 0 });
+      (S.p3inv = S.p3inv || []).push({ c: a, other: b, why, at: S.t + rnd(70, 240), stage: 0, t0: S.t, turn: P3_TURN(S) });
       return;
     }
     m = s.match(/⚖️ (\w+): \+(\d+)s/u);
-    if (m) { const c = p3By(S, m[1]); if (c) p3RC(S, 'STW', `FIA STEWARDS: ${m[2]} SECOND TIME PENALTY FOR ${p3Car(c)} — TYRE REGULATIONS`, { c, why: 'Did not use two dry compounds', tag: '+' + m[2] + 's', cls: 'pen' }); return; }
+    if (m) { const c = p3By(S, m[1]); if (c && typeof stwDec === 'function') stwDec(S, { c, why: 'TYRE REGULATIONS', what: 'TYRE' }, +m[2]); if (c) p3RC(S, 'STW', `FIA STEWARDS: ${m[2]} SECOND TIME PENALTY FOR ${p3Car(c)} — TYRE REGULATIONS`, { c, why: 'Did not use two dry compounds', tag: '+' + m[2] + 's', cls: 'pen' }); return; }
     if (/medical centre/.test(s)) { const c = p3By(S, (s.match(/🚑 (\w+)/u) || [])[1]); if (c) S.p3med = { until: S.t + 120, dist: c.dist }; return; }
     return;
   }
@@ -76,9 +76,10 @@ function p3OnMsg(S, s, race) {
 function p3Stewards(S) {
   (S.p3inv || []).forEach(v => {
     if (v.done || S.t < v.at) return;
-    if (v.stage === 0) { v.stage = 1; v.at = S.t + rnd(60, 200); p3RC(S, 'STW', `${v.what || 'INCIDENT'} INVOLVING ${p3Car(v.c)}${v.other ? ' AND ' + p3Car(v.other) : ''} UNDER INVESTIGATION — ${v.why}`, { c: v.c, why: v.why, tag: 'INV', cls: 'inv' }); return; }
+    if (v.stage === 0) { v.stage = 1; v.at = S.t + rnd(60, 200); if (typeof stwInv === 'function') stwInv(S, v); p3RC(S, 'STW', `${v.what || 'INCIDENT'} INVOLVING ${p3Car(v.c)}${v.other ? ' AND ' + p3Car(v.other) : ''} UNDER INVESTIGATION — ${v.why}`, { c: v.c, why: v.why, tag: 'INV', cls: 'inv' }); return; }
     v.done = true;
     const r = Math.random(), sec = v.fixed != null ? v.fixed : r < 0.5 ? 0 : r < 0.88 ? 5 : 10;
+    if (typeof stwDec === 'function') stwDec(S, v, !sec || v.c.out ? 0 : sec);
     if (!sec || v.c.out) { p3RC(S, 'STW', `FIA STEWARDS: ${v.what || 'INCIDENT'} INVOLVING ${p3Car(v.c)} REVIEWED — NO FURTHER ACTION`, { c: v.c, why: v.why, tag: 'NFA', cls: 'nfa' }); return; }
     v.c.penalty = (v.c.penalty || 0) + sec; v.c.penWhy = v.why.charAt(0) + v.why.slice(1).toLowerCase();
     p3RC(S, 'STW', `FIA STEWARDS: ${sec} SECOND TIME PENALTY FOR ${p3Car(v.c)} — ${v.why}`, { c: v.c, why: v.why, tag: '+' + sec + 's', cls: 'pen' });
@@ -99,9 +100,10 @@ hxChain('onLap', (race, c, n) => {
     const best = race.fastest && race.fastest.c === c && race.fastest.t === lt;
     if (!best) (c.p3del = c.p3del || new Set()).add(n);
     const why = `TRACK LIMITS AT TURN ${turn}`;
+    if (!best && typeof stwTL === 'function') stwTL(race, c, turn, fmtTime(lt));
     if (c.p3tl < 3) p3RC(race, 'STW', `${p3Car(c)} TIME ${fmtTime(lt)} DELETED — ${why} AT ${p3HMS(p3Wall('race', race, race.t))}`, { c, why: `Track limits T${turn} · lap ${n} deleted`, tag: 'WARN', cls: 'warn' });
     else if (c.p3tl === 3) p3RC(race, 'STW', `BLACK AND WHITE FLAG FOR ${p3Car(c)} — TRACK LIMITS`, { c, why: 'Track limits · black and white flag', tag: 'WARN', cls: 'warn' });
-    else if (c.p3tl === 4) { c.penalty = (c.penalty || 0) + 5; c.penWhy = 'Track limits'; p3RC(race, 'STW', `FIA STEWARDS: 5 SECOND TIME PENALTY FOR ${p3Car(c)} — TRACK LIMITS`, { c, why: 'Track limits (4th offence)', tag: '+5s', cls: 'pen' }); }
+    else if (c.p3tl === 4) { c.penalty = (c.penalty || 0) + 5; c.penWhy = 'Track limits'; if (typeof stwDec === 'function') stwDec(race, { c, why: 'TRACK LIMITS', what: 'TL' }, 5); p3RC(race, 'STW', `FIA STEWARDS: 5 SECOND TIME PENALTY FOR ${p3Car(c)} — TRACK LIMITS`, { c, why: 'Track limits (4th offence)', tag: '+5s', cls: 'pen' }); }
   }
 });
 // unsafe releases from the pit box
@@ -109,7 +111,7 @@ hxChain('onPit', (race, c) => {
   if (Math.random() < 0.015) {
     const why = 'UNSAFE RELEASE';
     p3RC(race, 'STW', `${p3Car(c)} — UNSAFE RELEASE NOTED`, { c, why, tag: 'NOTED', cls: 'inv' });
-    race.p3inv.push({ c, why, what: 'UNSAFE RELEASE', at: race.t + rnd(60, 150), stage: 0, fixed: Math.random() < 0.6 ? 5 : 0 });
+    race.p3inv.push({ c, why, what: 'UNSAFE RELEASE', at: race.t + rnd(60, 150), stage: 0, t0: race.t, fixed: Math.random() < 0.6 ? 5 : 0 });
   }
 });
 hxChain('onStep', race => {
@@ -135,7 +137,7 @@ const _p3ld = QualiLive.prototype.lapDone;
 QualiLive.prototype.lapDone = function (c, lt) {
   if (Math.random() < 0.035 && this.t > 30) {
     c.last = lt; c.laps++; (c.p3del = c.p3del || new Set()).add(c.laps);
-    const turn = P3_TURN(this), why = `TRACK LIMITS AT TURN ${turn}`;
+    const turn = P3_TURN(this), why = `TRACK LIMITS AT TURN ${turn}`; if (typeof stwTL === 'function') stwTL(this, c, turn, fmtTime(lt));
     p3RC(this, 'STW', `${p3Car(c)} TIME ${fmtTime(lt)} DELETED — ${why} AT ${p3HMS(p3Wall('quali', this, this.t))}`, { c, why: `Track limits T${turn} · lap deleted`, tag: 'LAP DEL', cls: 'warn' });
     this.msg(`🚫 ${c.d.code}: lap time deleted (track limits)`, c.fav || c.player); return;
   }
