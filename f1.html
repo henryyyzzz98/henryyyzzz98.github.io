@@ -1585,6 +1585,12 @@ i.pit{background:#2a2f3a}i.nil{background:#121722}i.fut{background:#0e121a}i.sb{
   .p3bar{gap:6px;padding:6px}.p3bar .p3bm,.p3bar kbd{display:none}
 }
 .dk-fpfoot #doc-tab.docin{padding:7px 12px;font-size:12px}
+@media (max-width:900px){
+  .dk-fpfoot .sp,.dk-fpfoot .kbhint{display:none}
+  .dk-fpfoot button{flex:1 1 auto;white-space:nowrap;min-width:max-content;padding:.8em .9em}
+  .dk-fpfoot>button:last-child{flex:1 1 100%;padding:.95em}
+  .dk-fpfoot #doc-tab.docin{flex:1 1 auto;justify-content:center;padding:.8em .9em}
+}
 </style></head><body><div id="app"></div><script>
 // ===== DATA: teams, drivers, tracks =====
 const ENGINES = {
@@ -2205,12 +2211,12 @@ class Race {
     // water / speed of wetness
     xh('onStep', this, dt);
     if (this.chequered && this.cars.every(c => c.out || c.finished)) this.finish();
-    if (this.t > this.laps * base * 3) this.finish();
+    if (this.t - (this.rtRed || 0) > (this.laps0 || this.laps) * base * 3) this.finish();
   }
   finish() {
     if (this.done) return; this.done = true;
     // two-compound rule
-    if (!this.sprint && this.rules.twoCompound) this.cars.forEach(c => { if (!c.out && !this.anyWetUsed(c) && c.used.size < 2) { c.penalty += 30; this.msg(`⚖️ ${c.d.code}: +30s, only one dry compound used`, true); } });
+    if (!this.sprint && this.rules.twoCompound && !this.rtNoTyre) this.cars.forEach(c => { if (!c.out && !this.anyWetUsed(c) && c.used.size < 2) { c.penalty += 30; this.msg(`⚖️ ${c.d.code}: +30s, only one dry compound used`, true); } });
     this.cars.forEach(c => { if (c.finished) c.finishT += c.penalty; });
     const ord = this.order();
     xh('raceFinish', this);
@@ -3252,7 +3258,7 @@ function viewSetup() {
   <button class="sm" style="margin-top:6px" data-a="calpreset" data-v="custom">Edit calendar & sprints…</button></div>`;
   const modeRow = `<div class="row" style="margin:10px 0">${[['manager', '🏎️ Manager'], ['spectator', '👀 Spectator']].map(([k, v]) => `<button data-a="setmode" data-v="${k}" class="${S.mode === k ? 'on' : ''}">${v}</button>`).join('')}</div>`;
   const H = S.era === 'hist' ? HIST.years[S.year] : null;
-  const eraRow = `<div class="card" style="margin-bottom:12px"><h3>Era</h3><div class="row">${[['modern', '🏁 2026 season'], ['hist', '🕰️ Historic timeline']].map(([k, v]) => `<button data-a="setera" data-v="${k}" class="${S.era === k ? 'on' : ''}">${v}</button>`).join('')}</div>
+  const eraRow = `<div class="card" style="margin-bottom:12px"><h3>Era</h3><div class="row">${[['hist', '🕰️ Historic timeline']].map(([k, v]) => `<button data-a="setera" data-v="${k}" class="${S.era === k ? 'on' : ''}">${v}</button>`).join('')}</div>
   ${H ? `<div class="row" style="margin-top:10px"><button class="sm" data-a="yearstep" data-v="-10">−10</button><button class="sm" data-a="yearstep" data-v="-1">−1</button><b style="font-size:28px;min-width:80px;text-align:center">${S.year}</b><button class="sm" data-a="yearstep" data-v="1">+1</button><button class="sm" data-a="yearstep" data-v="10">+10</button></div>
   <input type="range" id="yr" min="${HIST_FIRST}" max="${HIST_LAST}" value="${S.year}" style="width:100%;margin-top:6px">
   <div class="small" style="margin-top:4px">${H.cal.length} races · ${H.teams.length} teams · ${H.drivers.length} cars · real champion: <b>${esc(histDriverName(H.champ) || '—')}</b>${H.cchamp ? ` · constructors: ${esc(H.cchamp)}` : ''}</div>
@@ -4022,7 +4028,7 @@ function viewSeasonEnd() {
 
 // ---------- Actions ----------
 const A = {
-  newgame() { SETUP = { era: 'modern', year: 1950, mode: 'manager', team: null, follow: null, difficulty: 'normal', preset: 'off', cal: CAL_2026.slice(), sprints: SPRINT_2026.slice() }; VIEW = 'setup'; render(); window.scrollTo(0, 0); },
+  newgame() { SETUP = { era: 'hist', year: Math.max(...Object.keys(HIST.years).map(Number)), mode: 'manager', team: null, follow: null, difficulty: 'normal', preset: 'off', cal: CAL_2026.slice(), sprints: SPRINT_2026.slice() }; VIEW = 'setup'; render(); window.scrollTo(0, 0); },
   newspec() { A.newgame(); SETUP.mode = 'spectator'; render(); },
   setmode(el) { SETUP.mode = el.dataset.v; render(); },
   pickfav(el) { SETUP.follow = SETUP.follow === el.dataset.v ? null : el.dataset.v; render(); },
@@ -5305,8 +5311,8 @@ function h2hTable() {
 
 // ---------- HQ: Fan zone (predictions, fantasy, driver of the day) ----------
 function hqFan() {
-  ensureXP(G); const F = G.xp.fan; const mode = SUB.fan || 'pred';
-  const tabs = [['pred', 'Predictions'], ['fantasy', 'Fantasy league'], ['dotd', 'Driver of the Day']];
+  ensureXP(G); const F = G.xp.fan; const mode = SUB.fan && SUB.fan !== 'dotd' ? SUB.fan : 'pred';
+  const tabs = [['pred', 'Predictions'], ['fantasy', 'Fantasy league']];
   let body = '';
   if (mode === 'pred') {
     const board = [{ name: 'You', pts: F.predPts, me: true }].concat(PUNDITS.map(p => ({ name: p.name, pts: F.pundits[p.id] || 0 }))).sort((a, b) => b.pts - a.pts);
@@ -5416,7 +5422,7 @@ wkRace = function () {
     `<div class="grid g2" style="margin-top:10px"><div class="card"><div class="row"><h3 class="sp" style="margin:0">${G.spectator ? 'Commentary' : 'Race control'}</h3><button class="sm" data-a="xpfeed">${(SUB.feed || (G.spectator ? 'comm' : 'rc')) === 'comm' ? 'Race control' : 'Commentary'}</button></div><div class="feed" id="feed" style="margin-top:6px"></div></div>
     <div class="card"><h3>📻 Team radio</h3><div id="radiolist" class="feed"></div></div>
     <div class="card"><h3>🌦️ Weather radar</h3><div id="radar"></div></div>
-    <div class="card"><h3>🎬 Highlights</h3><div id="hlist" class="small mut">Key moments appear here.</div></div></div>`);
+    </div>`);
   return html;
 };
 // Replace the base drawRace with a camera-aware version
@@ -5542,7 +5548,7 @@ wkResults = function () {
     : `<div class="card"><h3>Vote: Driver of the Day</h3><div class="row">${s.dotdCands.map(id => `<button data-a="xpdotd" data-v="${id}">${esc(dname(id))}</button>`).join('')}</div></div>`) : '';
   const fan = (s.pred || s.fantasy) ? `<div class="card"><h3>Fan zone</h3>${s.pred ? `<div>🎯 Predictions: <b>+${s.pred.score}</b> pts</div>` : ''}${s.fantasy ? `<div>🏁 Fantasy: <b>${s.fantasy.total >= 0 ? '+' : ''}${s.fantasy.total}</b> pts <span class="small mut">${s.fantasy.lines.map(l => `${esc(l[0])} ${l[1]}`).join(' · ')}</span></div>` : ''}${s.milestone ? `<div class="small" style="margin-top:4px">${esc(s.milestone)}</div>` : ''}</div>` : (s.milestone ? `<div class="card"><div>${esc(s.milestone)}</div></div>` : '');
   const hl = RACE && RACE.highlights && RACE.highlights.length ? `<div class="card"><h3>🎬 Highlights</h3>${RACE.highlights.map((c, i) => `<div class="row news"><span class="sp">L${c.lap} · ${esc(c.label)}</span><button class="sm" data-a="xpreplaypost" data-v="${i}">▶ Watch</button></div>`).join('')}</div>` : '';
-  return champ + podium + _wkResultsBase() + `<div class="grid g2" style="margin-top:12px">${dotd}${fan}${hl}</div>`;
+  return champ + podium + _wkResultsBase() + (fan ? `<div class="grid g2" style="margin-top:12px">${fan}</div>` : '');
 };
 
 // ---------- setup screen: create-a-team, famous seasons, what-ifs ----------
@@ -6465,7 +6471,7 @@ function deskRaceRes(sprint) {
   const summary = sprint ? null : WK.applied.summary, rows = sprint ? WK.sprintRows : summary.rows, last = G.round >= G.cal.length;
   const cont = sprint ? `<button class="pri" data-a="toquali" data-enter="1">Continue</button>` : `<button class="pri" data-a="${last ? 'endseason' : 'tohq'}" data-enter="1">Continue</button>`;
   return `<div class="dk dk-fp dk-res" id="dk">${dkRaceView({ rows, sprint, k: WK.round, track: WK.track, sprintRows: WK.sprintRows, leaders: dkLapLeaders(sprint), fastest: summary && summary.fastest })}
-  <div class="dk-fpfoot"><span class="dk-mut kbhint">ENTER or Continue to ${sprint ? 'go on to qualifying' : last ? 'see the season review' : 'return to HQ'}.</span><span class="sp"></span><button data-a="dkrexport" data-v="${sprint ? 's' : 'r'}">Export Logs</button>${sprint ? '' : '<button data-a="dkextras">Highlights &amp; Driver of the Day</button>'}${cont}</div></div>`;
+  <div class="dk-fpfoot"><span class="dk-mut kbhint">ENTER or Continue to ${sprint ? 'go on to qualifying' : last ? 'see the season review' : 'return to HQ'}.</span><span class="sp"></span><button data-a="dkrexport" data-v="${sprint ? 's' : 'r'}">Export Logs</button>${sprint ? '' : '<!--dkx-->'}${cont}</div></div>`;
 }
 
 // ---------- past rounds from the calendar ----------
@@ -6477,6 +6483,22 @@ function dkCalcLeaders(race) {
     if (last && last.id === best.d.id) last.to = n; else segs.push({ id: best.d.id, name: best.d.name, team: best.t.id, from: n, to: n });
   }
   return segs;
+}
+function dkArchExport(k) {
+  const r = G.results[k]; if (!r) return;
+    const A0 = r.arch || {}, t = TRACK_BY_ID[r.track] || roundTrack(G, k), ac = typeof dkAcad === 'function' && dkAcad();
+    const nm = id => G.drivers[id] ? G.drivers[id].name : id, tm = id => G.teams[id] ? G.teams[id].name : (id || ''), en = id => G.teams[id] ? dkEngine(G.teams[id]) : '';
+    const out = [['Session', 'Pos', 'Driver', 'Team', 'Engine', 'Tyre', 'Time', 'Gap', 'Laps', 'Grid', 'Stops', 'Status', 'Points']];
+    (A0.fp || []).forEach((ss, i) => { const lab = A0.sprintFp && A0.fp.length === 1 ? 'Practice' : 'FP' + (i + 1);
+      ss.forEach((x, j) => out.push([lab, j + 1, nm(x[0]), tm(x[1]), en(x[1]), TYRES[x[4]] ? TYRES[x[4]].name : x[4], fmtTime(x[2]), j ? (x[2] - ss[0][2]).toFixed(3) : '', x[3], '', '', '', ''])); });
+    const qual = (Q, pre) => { if (!Q) return; const ty = TYRES[A0.qtyre || 'S'] ? TYRES[A0.qtyre || 'S'].name : '';
+      Q.rounds.forEach(rd => { const lab = Q.single ? (pre === 'SQ' ? 'Sprint Qualifying' : 'Qualifying') : pre + rd.stage, l = rd.res.find(x => x[2] != null);
+        rd.res.forEach((x, j) => out.push([lab, j + 1, nm(x[0]), tm(x[1]), en(x[1]), ty, x[2] != null ? fmtTime(x[2]) : (x[3] ? 'CRASH' : 'NO TIME'), x[2] != null && l && j ? (x[2] - l[2]).toFixed(3) : '', '', '', '', x[3] ? 'Crashed' : '', ''])); });
+      if (Q.grid && Q.grid.length) Q.grid.forEach((id, j) => { const d = G.drivers[id]; out.push([pre === 'SQ' ? 'Sprint Grid' : 'Starting Grid', j + 1, nm(id), d ? tm(d.team) : '', d ? en(d.team) : '', '', '', '', '', j + 1, '', '', '']); }); };
+    const race = (rows, lab) => (rows || []).forEach(x => out.push([lab, x.out ? 'DNF' : x.pos, x.name, tm(x.team), en(x.team), '', x.time ? fmtTime(x.time) : '', '', x.laps, x.grid, x.stops, x.out || 'Finished', x.pts || 0]));
+    if (ac) { qual(A0.q, 'Q'); race(r.sprint, 'Reverse Grid Race'); race(r.rows, 'Feature Race'); }
+    else { qual(A0.sq, 'SQ'); race(r.sprint, 'Sprint'); qual(A0.q, 'Q'); race(r.rows, 'Race'); }
+    dkCsv(`weekend-R${r.round || k + 1}-${(t && t.id) || r.track}-${r.year || G.year}.csv`, out);
 }
 function dkQArch(wk, key) {
   const QS = wk[key]; if (!QS || !QS.rounds || !QS.rounds.length) return null;
@@ -6508,7 +6530,7 @@ function dkArchive() {
   if (A0.q) tabs.push(['q', 'Qualifying']); tabs.push(['race', 'Race']); }
   const tab = tabs.some(x => x[0] === DK2.arch.tab) ? DK2.arch.tab : 'race';
   const nav = `<div class="dk-pagebar"><span class="dk-tabs2">${tabs.map(([v, l]) => `<button class="${tab === v ? 'on' : ''}" data-a="dkarchtab" data-v="${v}">${l}</button>`).join('')}</span><span class="sp"></span>
-    <button data-a="dkarch" data-v="${k - 1}" ${k > 0 ? '' : 'disabled'}>‹ Prev</button><button data-a="dkarch" data-v="${k + 1}" ${G.results[k + 1] ? '' : 'disabled'}>Next ›</button><button class="dk-backbtn" data-a="dkarch" data-v="-1">Back</button></div>`;
+    <button data-a="dkarch" data-v="${k - 1}" ${k > 0 ? '' : 'disabled'}>‹ Prev</button><button data-a="dkarch" data-v="${k + 1}" ${G.results[k + 1] ? '' : 'disabled'}>Next ›</button><button data-a="dkarchexport" data-v="${k}">Export Logs</button><button class="dk-backbtn" data-a="dkarch" data-v="-1">Back</button></div>`;
   let body;
   if (tab === 'race' || tab === 'sprint') body = dkRaceView({ rows: tab === 'sprint' ? r.sprint : r.rows, sprint: tab === 'sprint', k, track: t, sprintRows: r.sprint, leaders: tab === 'sprint' ? r.sprintLeaders : r.leaders, fastest: tab === 'sprint' ? null : r.fastest });
   else {
@@ -6617,6 +6639,11 @@ Object.assign(A, {
     if (v === 'legend') DK2.legend = !DK2.legend; else if (v === 'color') DK2.modern = !DK2.modern; else if (v === 'markers') DK2.markers = (DK2.markers + 1) % DK_MARKERS.length;
     else DK2.panel = DK2.panel === v ? 'grid' : v; render(); },
   dkextras() { DK2.extras = true; _dk2_render(); if (typeof dkAcadText === 'function') dkAcadText(document.body); document.body.classList.remove('dk-on'); window.scrollTo(0, 0); },
+  // past results from the calendar: the whole weekend, FP1 to the race, in one file
+  dkarchexport(el) { // a past season's calendar swaps in that season's data first
+    const P = typeof dkCurPast === 'function' ? dkCurPast() : null;
+    return P ? dkWith(P, () => dkArchExport(+el.dataset.v)) : dkArchExport(+el.dataset.v);
+  },
   dkqexport() {
     const QS = curQS(), out = [['Session', 'Pos', 'Driver', 'Team', 'Engine', 'Lap', 'Gap']];
     QS.rounds.forEach(r => { const l = r.res.find(x => x.t != null); r.res.forEach((x, i) => out.push([(WK.stage === 'squali' ? 'SQ' : 'Q') + r.stage, i + 1, x.e.d.name, x.e.t.name, dkEngine(x.e.t), x.t != null ? fmtTime(x.t) : 'NO TIME', x.t != null && l && i ? (x.t - l.t).toFixed(3) : ''])); });
@@ -9459,7 +9486,7 @@ if (typeof deskRaceRes === 'function') {
     const html = _st_deskRaceRes.apply(this, arguments);
     const r = G.results[G.results.length - 1];
     if (sprint || !r || !r.press || !r.press.length) return html;
-    return html.replace('<button data-a="dkextras">', '<button data-a="stpressmod">📰 Press Room</button><button data-a="dkextras">');
+    return html.replace('<!--dkx-->', '<button data-a="stpressmod">📰 Press Room</button>');
   };
 }
 // ===================== Intruder Grand Prix =====================
@@ -11001,7 +11028,7 @@ viewSetup = function () {
   // custom season: only what applies here — everything else is chosen in the line-up and calendar editor next
   const S = SETUP, spect = S.mode === 'spectator';
   const modeRow = `<div class="row" style="margin:10px 0">${[['manager', '🏎️ Manager'], ['spectator', '👀 Spectator']].map(([k, v]) => `<button data-a="setmode" data-v="${k}" class="${S.mode === k ? 'on' : ''}">${v}</button>`).join('')}</div>`;
-  const eraRow = `<div class="card" style="margin-bottom:12px"><h3>Era</h3><div class="row">${[['modern', '🏁 2026 season'], ['hist', '🕰️ Historic timeline'], ['custom', '🧩 Custom season']].map(([k, v]) => `<button data-a="setera" data-v="${k}" class="${S.era === k ? 'on' : ''}">${v}</button>`).join('')}</div>
+  const eraRow = `<div class="card" style="margin-bottom:12px"><h3>Era</h3><div class="row">${[['hist', '🕰️ Historic timeline'], ['custom', '🧩 Custom season']].map(([k, v]) => `<button data-a="setera" data-v="${k}" class="${S.era === k ? 'on' : ''}">${v}</button>`).join('')}</div>
     <div class="small mut" style="margin-top:8px">Build your own season: any constructors with the car of any season, any drivers in any team, any circuits and layouts, and your own rules. ${spect ? 'Pick your favourite driver' : 'Pick the team you will run'} on the next screen.</div></div>`;
   const diff = spect ? '' : `<div class="card"><h3>Difficulty</h3><div class="row">${['easy', 'normal', 'hard'].map(d => `<button data-a="diff" data-v="${d}" class="${S.difficulty === d ? 'on' : ''}">${d[0].toUpperCase() + d.slice(1)}</button>`).join('')}</div><div class="small mut" style="margin-top:6px">Controls how fast rival teams develop their cars.</div></div>`;
   return `<div class="wrap"><div class="row"><span class="logo">PIT<b>WALL</b></span><span class="sp"></span><button data-a="totitle">Back</button></div>
@@ -13204,7 +13231,7 @@ function crApply(G0) {
   else if (r.pts) { const s = CR_PTS_SETS.find(x => x[0] === r.pts); if (s) b.points = s[2].slice(); }
   if (r.quali) { // the chosen format applies to every round, whatever the real season used
     const q = { hour: 'single', ko: 'knockout' }[r.quali] || r.quali;
-    b.qfmt = q; b.quali = ['twoday', 'onelap', 'agg', 'single'].includes(q) ? 'single' : q === 'kofuel' ? 'knockout' : q;
+    b.qfmt = q; b.quali = ['twoday', 'onelap', 'agg', 'single'].includes(q) ? 'single' : q === 'kofuel' ? 'knockout' : q === 'ielim' ? 'lapelim' : q;
   }
   if (r.sc) { b.sc = r.sc !== 'none'; b.vsc = r.sc === 'all'; }
   if (r.tyre) b.twoCompound = r.tyre === 'on';
@@ -13460,6 +13487,12 @@ A.crers = function (el) {
   toast(`${s.name} ERS ${CR_ERS_K[el.dataset.k].name.toLowerCase()} project started`); autosave(); render();
 };
 if (typeof hqCar === 'function') { const _cr_hqCar = hqCar; hqCar = function () { const h = _cr_hqCar.apply(this, arguments), c = crErsCard(); return c ? h.replace(/<\/div>\s*$/, c + '</div>') : h; }; }
+// every regulation starts ticked (first option) on a new game
+const _cr_newgame = A.newgame;
+// sensible starting values (closest to a modern championship); anything not listed takes its first option
+const CR_START = { entMax: '2', entReq: 'exact', share: 'ban', reserve: '0', sc: 'all', refuel: 'ban', tyre: 'on', drs: 'on', ers: 'spec', pts: 'p10', pole: 'off', fl: 'off', quali: 'knockout',
+  car: 'std', rel: 'good', tank: '100', era: 'bal', hand: 'drv', weight: '620', aids: 'modern', tyreP: 'bal', prize: 'bal', test: 'strict', comp: 'x8', wtyre: 'light' };
+A.newgame = function () { const r = _cr_newgame.apply(this, arguments); if (SETUP) { SETUP.cr = {}; CR_DEF.forEach(D => { const v = CR_START[D.k]; SETUP.cr[D.k] = v != null && D.opts.some(o => o[0] === v) ? v : D.opts[0][0]; }); render(); } return r; };
 // ===================== CUSTOM REGULATIONS · SECTION B: TECHNICAL RULES =====================
 const CRB_CAR = { slow: { corner: 0.95, accel: 0.93, brake: 0.9, drag: 1.04 }, std: { corner: 1, accel: 1, brake: 1, drag: 1 }, fast: { corner: 1.05, accel: 1.07, brake: 1.1, drag: 0.96 } };
 const CRB_REL = { bullet: 0.0006, high: 0.0010, good: 0.0020, meddle: 0.0030, bad: 0.0045 };
@@ -14012,8 +14045,8 @@ hqMenu = function () { return _sim_hqMenu.apply(this, arguments) + simPanel(); }
 // ===================== TELEMETRY · DESIGN 2 ("Monitor") =====================
 // A dense, all-in-one pit-wall monitor: track & weather, race control, track map, lap-time distribution,
 // ranking tower with sectors, circle map, tyre strategy, pit window, team radio, race trace, pit stops, battle insight.
-DK.tdes = (() => { try { return localStorage.getItem('pw_tdes') || '1'; } catch (e) { return '1'; } })();
-const t2Save = v => { DK.tdes = v; try { localStorage.setItem('pw_tdes', v); } catch (e) { } };
+DK.tdes = (() => { try { return localStorage.getItem('pw_tdes3') || '3'; } catch (e) { return '3'; } })();
+const t2Save = v => { DK.tdes = v; try { localStorage.setItem('pw_tdes3', v); } catch (e) { } };
 
 // pit stop log (stationary time, tyres, total time in the pit lane)
 hxChain('raceInit', race => { race.t2pits = []; race.cars.forEach(c => { c._t2ty = c.tyre; }); });
@@ -14323,8 +14356,8 @@ A.map3d = (function (prev) { return function () {
 // ===================== BROADCAST · DESIGN 2 ("TV timing") =====================
 // Qualifying: live mini-sector timing board. Race: gaps, intervals, DRS and tyre-history board.
 // Either way: full-name sector table, tyre legend, track-position strip, mini map and weather.
-DK.bdes = (() => { try { return localStorage.getItem('pw_bdes') || '1'; } catch (e) { return '1'; } })();
-A.tvdes = el => { DK.bdes = el.dataset.v; try { localStorage.setItem('pw_bdes', DK.bdes); } catch (e) { } DK.view = 'live'; render(); };
+DK.bdes = (() => { try { return localStorage.getItem('pw_bdes1') || '1'; } catch (e) { return '1'; } })();
+A.tvdes = el => { DK.bdes = el.dataset.v; try { localStorage.setItem('pw_bdes1', DK.bdes); } catch (e) { } DK.view = 'live'; render(); };
 const TV_MINI = 24; // 8 per sector
 
 // ---------- mini-sector timing (recorded as the cars run) ----------
@@ -14627,7 +14660,9 @@ function p3OnMsg(S, s, race) {
     if (/VIRTUAL SAFETY CAR/.test(s)) return p3RC(S, 'VSC', 'VIRTUAL SAFETY CAR DEPLOYED');
     if (/Safety car in/i.test(s)) { p3RC(S, 'SC', 'SAFETY CAR IN THIS LAP'); return p3RC(S, 'GRN', 'TRACK CLEAR — GREEN FLAG'); }
     if (/VSC ending/.test(s)) { p3RC(S, 'VSC', 'VIRTUAL SAFETY CAR ENDING'); return p3RC(S, 'GRN', 'TRACK CLEAR — GREEN FLAG'); }
-    if (/RED FLAG/.test(s)) { S.p3susp = { t: S.t }; return p3RC(S, 'RED', 'RED FLAG — RACE SUSPENDED'); }
+    if (/RED FLAG/.test(s)) { S.p3susp = { t: S.t }; return p3RC(S, 'RED', /standing water/.test(s) ? 'RED FLAG — RACE SUSPENDED (WEATHER)' : 'RED FLAG — RACE SUSPENDED'); }
+    if (/^🕒/u.test(s) && S.red) return p3RC(S, 'RED', `RACE SUSPENDED — RESUMPTION TIME ${p3HMS(p3Wall('race', S, S.red.until))}`);
+    if (/^⏱/u.test(s)) return p3RC(S, 'CHQ', s.replace(/^⏱\s*/u, '').toUpperCase());
     if (/Race restarted/.test(s)) { S.p3susp = null; return p3RC(S, 'GRN', 'RACE RESUMED — STANDING START'); }
     if (/wins!/.test(s)) return p3RC(S, 'CHQ', 'CHEQUERED FLAG');
     if (/Yellow flags/.test(s)) return p3RC(S, 'YEL', `DOUBLE YELLOW IN TRACK SECTOR ${1 + Math.floor(Math.random() * 3)}`);
@@ -14650,7 +14685,9 @@ function p3OnMsg(S, s, race) {
   // qualifying
   if (/under way/.test(s)) return p3RC(S, 'GRN', 'GREEN LIGHT — PIT EXIT OPEN');
   if (/Chequered flag/.test(s)) return p3RC(S, 'CHQ', 'CHEQUERED FLAG');
-  if (/RED FLAG/.test(s)) { S.p3susp = { t: S.t, until: S.t + 60 }; return p3RC(S, 'RED', `RED FLAG — SESSION SUSPENDED`); }
+  if (/RED FLAG/.test(s)) { S.p3susp = { t: S.t, until: S.rf ? S.rf.until : S.t + 600 }; return p3RC(S, 'RED', `RED FLAG — SESSION SUSPENDED`); }
+  if (/^🕒/u.test(s) && S.rf) return p3RC(S, 'RED', `SESSION SUSPENDED — RESUMPTION TIME ${p3HMS(p3Wall('quali', S, S.rf.until))}`);
+  if (/^⛔/u.test(s)) { const c = S.cars.find(c => s.includes(c.d.name)); if (c) return p3RC(S, 'STW', `${p3Car(c)} ELIMINATED${/retirement/.test(s) ? ' — RETIREMENT COUNTS AS ELIMINATION' : ''}`); }
 }
 // stewards: investigations become decisions a few minutes later
 function p3Stewards(S) {
@@ -14826,8 +14863,9 @@ function p3Timing(kind, S, ord) {
       const p = ord[i - 1]; int = i === 0 || c.out ? '—' : c.finished && p.finished ? (c.laps < p.laps ? '+' + (p.laps - c.laps) + 'L' : '+' + Math.max(0, c.finishT - p.finishT).toFixed(3)) : '+' + Math.max(0, (p.dist - c.dist) / (RACE.L / c.curLT)).toFixed(3);
       if (c.out) { st = 'DNF'; stc = 'dnf'; } else if (c.finished) { st = 'CLASSIFIED'; stc = 'cls'; } else if (c.pitT > 0) { st = 'IN PIT'; stc = 'pit'; } else if (c.outLap) { st = 'OUT LAP'; stc = 'out'; } else { st = 'ON TRACK'; stc = 'on'; }
     } else {
-      gap = c.best == null ? '—' : i === 0 ? 'POLE' : '+' + (c.best - leader.best).toFixed(3);
-      const p = ord[i - 1]; int = c.best == null || i === 0 || p.best == null ? '—' : '+' + (c.best - p.best).toFixed(3);
+      const qv = x => S.ideal ? qIdealOf(x) : x.best, cv = qv(c), lv = qv(leader), p = ord[i - 1], pv = p && qv(p);
+      gap = cv == null ? '—' : i === 0 ? 'POLE' : '+' + Math.max(0, cv - lv).toFixed(3);
+      int = cv == null || i === 0 || pv == null ? '—' : '+' + Math.max(0, cv - pv).toFixed(3);
       const ph = c.phase;
       if (c.elim) { st = 'OUT'; stc = 'dnf'; } else if (ph === 'crashed' || (c.out && ph !== 'garage')) { st = 'STOPPED'; stc = 'dnf'; }
       else if (ph === 'out') { st = 'OUT LAP'; stc = 'out'; } else if (ph === 'flying') { st = 'ON TRACK'; stc = 'on'; } else if (ph === 'in') { st = 'IN LAP'; stc = 'out'; } else { st = 'IN PIT'; stc = 'pit'; }
@@ -14857,7 +14895,7 @@ function p3Timing(kind, S, ord) {
       outs += `<tr class="p3row gone"><td class="p3pos">${pos}</td><td class="p3x dim">${e.d.num || ''}</td><td class="l"><span class="p3drv"><i style="background:${e.t.color}"></i>${esc(e.d.code)}</span><span class="p3nm">${esc(tvSur(e.d.name))}</span></td>
         <td>—</td><td class="p3x">—</td><td class="p3x"></td><td class="p3x"></td><td class="p3x"></td><td class="p3x"></td><td class="p3x">${t0 != null && isFinite(t0) ? dkT(t0) : '—'}</td><td class="p3x"></td><td></td><td class="p3x"></td><td class="p3x"></td><td><span class="p3st dnf">${lab}</span></td></tr>`; }); });
   }
-  return `<table class="p3t p3tt"><thead><tr><th>POS</th><th class="p3x">#</th><th class="l">DRIVER</th><th>GAP</th><th class="p3x">INT</th><th class="p3x">S1</th><th class="p3x">S2</th><th class="p3x">S3</th><th class="p3x">LAST</th><th class="p3x">BEST</th><th class="p3x">LAP</th><th>TYRE</th><th class="p3x">AGE</th><th class="p3x">PIT</th><th>STATUS</th></tr></thead><tbody>${rows}${outs}</tbody></table>`;
+  return `<table class="p3t p3tt"><thead><tr><th>POS</th><th class="p3x">#</th><th class="l">DRIVER</th><th>${!race && S.ideal ? 'IDEAL GAP' : 'GAP'}</th><th class="p3x">INT</th><th class="p3x">S1</th><th class="p3x">S2</th><th class="p3x">S3</th><th class="p3x">LAST</th><th class="p3x">BEST</th><th class="p3x">LAP</th><th>TYRE</th><th class="p3x">AGE</th><th class="p3x">PIT</th><th>STATUS</th></tr></thead><tbody>${rows}${outs}</tbody></table>`;
 }
 
 // ---------- weather ----------
@@ -15045,7 +15083,7 @@ dkUpdate = (function (prev) { return function () {
   const done = kind === 'race' ? RACE.done || RACE.chequered && ord.every(c => c.out || c.finished) : S.done;
   const ch = document.getElementById('p3chip'); if (ch) { const v = done ? 'FINAL' : PAUSED ? 'PAUSED' : 'LIVE'; if (ch.textContent !== v) { ch.textContent = v; ch.className = 'p3chip ' + v.toLowerCase(); } }
   set('p3sess', kind === 'race' ? (() => { const l = ord[0]; const lap = Math.min(RACE.laps, l.laps + (l.finished ? 0 : RACE.started ? 1 : 0)); return `LAP <b>${lap}</b>/${RACE.laps} · ${dkFlagState(kind, S)[0]}`; })()
-    : `${esc(S.label).toUpperCase()} · <b>${fmtClock(S.clock())}</b> LEFT${S.cut ? ` · ${S.cut} OUT` : ''}`);
+    : `${esc(S.label).toUpperCase()} · <b>${fmtClock(S.clock())}</b> ${S.lapMode ? 'ELAPSED · NO CLOCK' : 'LEFT'}${S.cut ? ` · ${S.cut} OUT` : ''}${S.lapMode && S.nextElim && S.nextElim() != null ? ` · NEXT OUT ${fmtClock(S.nextElim())}` : ''}`);
   set('p3-tim', p3Timing(kind, S, ord)); set('p3-wx', p3Weather(kind, S));
   const W = S.p3wx || [], wl = W[W.length - 1]; set('p3wxs', wl ? `<span class="p3wstat sm ${wl.falling ? 'rain' : 'dry'}">${wl.falling ? 'RAIN' : 'DRY'}</span>` : '');
   set('p3-sb', p3Bests(kind, S, ord)); set('p3-pen', p3Pen(S)); set('p3-rc', p3Feed(kind, S)); set('p3-circ', p3Circ(kind));
@@ -15070,4 +15108,172 @@ document.addEventListener('keydown', e => {
   if (DK.view === 'tele3') DK.view = 'live'; else if (DK.view !== 'tele' && DK.view !== 'tele2' && DK.tdes === '3') DK.view = 'tele3'; else return;
   e.stopImmediatePropagation(); e.preventDefault(); render();
 }, true);
+// ===================== Red flags by severity, race time limits, ideal-lap elimination =====================
+
+// ---------- race red flags: length depends on what happened (never less than 10 minutes) ----------
+const RF_MIN = 600;
+function rfDur(race, sev) {
+  let d = rnd(RF_MIN, 960);                                   // a single car in the barriers
+  if (sev.n > 1) d += (sev.n - 1) * rnd(180, 420);            // more cars, more barrier and debris work
+  if (sev.inj) d += rnd(900, 1800);                           // a driver needs medical attention
+  if (sev.fatal) d += rnd(1800, 2700);
+  if (race.wet > 0.5) d += rnd(120, 480);                     // repairs in the rain take longer
+  return Math.max(RF_MIN, Math.round(d / 30) * 30);
+}
+const rfHM = (race, t) => typeof p3Wall === 'function' && WK && race === RACE ? p3HM(p3Wall('race', race, t)) : null;
+function rfAnnounce(race, why) {
+  const m = Math.round((race.red.until - race.t) / 60), at = rfHM(race, race.red.until);
+  race.msg(`🕒 ${why} — restart expected in about ${m} minutes${at ? ` (${at})` : ''}`, true);
+}
+const _rf_crash = simCrashIncident;
+simCrashIncident = function (race, cars, flagCar) {
+  const G0 = race.G, inj0 = Object.keys(G0.simInj || {}).length, dead0 = (G0.simDead || []).length;
+  race._rfSev = { n: cars.length, inj0, dead0 };
+  try { return _rf_crash.apply(this, arguments); } finally { race._rfSev = null; }
+};
+const _rf_red = simRedFlag;
+simRedFlag = function (race) {
+  const ok = _rf_red.apply(this, arguments);
+  if (ok && race.red) {
+    const s = race._rfSev || { n: 1, inj0: 0, dead0: 0 }, G0 = race.G;
+    const sev = { n: s.n, inj: Object.keys(G0.simInj || {}).length > s.inj0, fatal: (G0.simDead || []).length > s.dead0 };
+    race.red.kind = 'crash'; race.red.until = race.t + rfDur(race, sev);
+    rfAnnounce(race, sev.fatal || sev.inj ? 'Medical intervention and barrier repairs' : sev.n > 1 ? 'Multi-car accident, barrier repairs' : 'Barrier repairs');
+  }
+  return ok;
+};
+// heavy rain can stop a race too; it restarts once the rain eases
+function rfWeather(race) {
+  if (race.red || race.chequered || race.redN >= simC('redMax') || race.leaderLap < 1) return;
+  race.redN++; race.sc = 0; race.vsc = 0; race.flag = 'red';
+  race.red = { until: race.t + rnd(RF_MIN, 1500), kind: 'weather' };
+  race.msg(`🟥 RED FLAG — the race is stopped: too much standing water (${race.redN}/${simC('redMax')})`, true);
+  const ord = race.order().filter(c => !c.out && !c.finished);
+  for (let i = 1; i < ord.length; i++) { const c = ord[i], p = ord[i - 1], tgt = Math.min(p.dist - 14, (c.laps + 1) * race.L - 1); if (tgt > c.dist) c.dist = tgt; }
+  ord.forEach(c => { c.pitT = 0; c.spin = 0; c.tyre = 'W'; c.wear = 0; c.age = 0; c.used.add('W'); c.pitReq = null; });
+  rfAnnounce(race, 'Heavy rain');
+}
+const _rf_restart = simRestart;
+simRestart = function (race) {
+  const r = race.red;
+  if (r && r.kind === 'weather' && race.wet > 0.78) {
+    // still too wet: the rain may ease, otherwise the restart is pushed back
+    if (Math.random() < 0.55) { race.wetTarget = rnd(0.45, 0.7); race.msg('🌦️ The rain is easing', true); }
+    r.until = race.t + rnd(300, 600); rfAnnounce(race, 'Restart delayed, still too wet'); return;
+  }
+  _rf_restart.apply(this, arguments);
+  if (r && r.kind === 'weather' && race.rules && race.rules.sc !== false) race.startSC(); // wet restarts go behind the safety car
+};
+
+// ---------- 2-hour racing limit and 3-hour overall clock (Grands Prix) ----------
+const RT_RACE = 7200, RT_TOTAL = 10800;
+hxChain('raceInit', race => { race.rtRed = 0; race.rtFlag = null; race.laps0 = race.laps; });
+hxChain('onStep', (race, dt) => {
+  if (!race.red && !race.chequered && race.leaderLap >= 1 && race.wet > 0.86 && race.wetTarget >= 0.85 && simC('red') > 0 && Math.random() < 0.0012 * (dt || 0.5)) rfWeather(race);
+  if (race.sprint || race.endless || race.chequered || race.done || race.rtRed == null) return;
+  if (race.red) race.rtRed += dt || 0;
+  const total = race.t, racing = total - race.rtRed;
+  const lead = race.order().find(c => !c.out && !c.finished); if (!lead) return;
+  if (total >= RT_TOTAL && race.red) { // the 3-hour mark during a stoppage: the race is over
+    race.red = null; race.flag = 'chq'; race.chequered = true; race.rtFlag = '3h'; race.rtNoTyre = true;
+    race.msg('⏱ The 3-hour limit has been reached during the suspension — the race will not resume. Result taken as the race stood.', true);
+    race.order().filter(c => !c.out && !c.finished).forEach((c, i) => { c.finished = true; c.finishT = race.t + i * 0.001; });
+    return;
+  }
+  if (!race.rtFlag && (racing >= RT_RACE || total >= RT_TOTAL)) {
+    race.rtFlag = racing >= RT_RACE ? '2h' : '3h';
+    const n = Math.min(race.laps, lead.laps + 1);
+    if (n < race.laps) {
+      race.laps = n;
+      race.msg(`⏱ ${race.rtFlag === '2h' ? 'Two hours of racing' : 'The 3-hour limit'} reached — the chequered flag will be shown at the end of lap ${n}`, true);
+    }
+  }
+});
+
+// ---------- qualifying red flags: the clock stops, at least 10 minutes ----------
+(function () {
+  let P = QualiLive.prototype; while (Object.getPrototypeOf(P) && Object.getPrototypeOf(P).crash) P = Object.getPrototypeOf(P);
+  P.crash = function (c, r) {
+    c.out = true; c.phase = 'crashed';
+    const R = Math.max(RF_MIN, Math.round(rnd(RF_MIN, 1080) + (this.wet > 0.5 ? rnd(120, 420) : 0)));
+    this.rf = { from: this.t, until: this.t + R };
+    this.msg(`🟥 RED FLAG — ${c.d.name} crashes${c.best ? '' : ' without setting a time'}!`, true);
+    const at = typeof p3Wall === 'function' && WK ? p3HM(p3Wall('quali', this, this.rf.until)) : null;
+    this.msg(`🕒 Session suspended, the clock is stopped — restart expected in about ${Math.round(R / 60)} minutes${at ? ` (${at})` : ''}`, true);
+    this.dur += R; if (this.elim) this.elim.next += R; if (this.due != null) this.due += R; if (this.lastE != null) this.lastE += R;
+    // planned runs move back by the stoppage; laps in progress are aborted; cars on an out-lap go again after the restart
+    this.cars.forEach(o => { if (o === c || o.out) return; o.runs.forEach(rr => {
+      if (rr.done || rr.aborted) return;
+      const t1 = rr.start + rr.OL;
+      if (this.t < rr.start) rr.start += R;
+      else if (this.t < t1) rr.start = this.rf.until + rnd(0, 90);
+      else if (this.t < t1 + rr.fly) { rr.aborted = true; rr.abortT = this.t; }
+    }); });
+  };
+  const clk = P.clock;
+  P.clock = function () { const h = this.rf && this.t < this.rf.until ? this.rf.until - this.t : 0; return Math.max(0, clk.call(this) - h); };
+})();
+const _rf_flag = dkFlagState;
+dkFlagState = function (kind, S) {
+  if (kind === 'race' && S && S.red && !S.chequered) return ['RED FLAG', 'red'];
+  if (kind !== 'race' && S && !S.chequered) return S.rf && S.t < S.rf.until ? ['RED FLAG', 'red'] : ['GREEN FLAG', 'green'];
+  return _rf_flag.apply(this, arguments);
+};
+
+// ---------- ideal-lap elimination qualifying (custom format) ----------
+(function () {
+  const Q = CR_DEF.find(d => d.k === 'quali');
+  if (Q && !Q.opts.some(o => o[0] === 'ielim')) Q.opts.push(['ielim', 'Ideal-lap elimination (custom)', 'Q1, Q2 and Q3 with no clock, ranked by ideal lap (own best S1 + S2 + S3). Once everyone has a time, a driver is knocked out every <session-best ideal lap>; the interval shortens whenever a faster ideal lap is set. Eliminations wait for every lap in progress to finish; a retirement counts as an elimination. Q3 runs down to the last car.']);
+})();
+const qIdeal = () => typeof qFmt === 'function' && qFmt() === 'ielim' && WK && WK.stage !== 'squali';
+const qIdealOf = c => { const b = c._bs; return b && b.every(x => x != null) ? b[0] + b[1] + b[2] : null; };
+// runs on top of the open-ended (no clock) elimination session: ranking, interval, waiting and retirements are changed here
+QualiLive = class extends QualiLive {
+  constructor(G0, wk, list, opts) {
+    super(G0, wk, list, opts);
+    this.ideal = !!(this.lapMode && qIdeal());
+    if (!this.ideal) return;
+    this.noSO = true; // no shootout: Q3 runs down to the last car
+    const E = this.elim, self = this;
+    Object.defineProperty(E, 'gap', { configurable: true, get() { return self.bestIdeal || self.base; }, set() { } });
+    this.log = this.log.filter(l => !/under way/.test(l.s)); this.events = [];
+    const n = this.cars.length, st = this.lapStage;
+    this.msg(`🟢 ${this.label} is under way — no time limit. Drivers are ranked by their ideal lap (own best S1 + S2 + S3). Once everyone has a time, the slowest is out every <best ideal lap> until ${st < 3 ? (n - E.left) + ' remain' : 'one remains: that\'s pole'}. Eliminations wait for every lap in progress; a retirement counts as an elimination.`, true);
+  }
+  schedule() { if (this.rf && this.t < this.rf.until) return; return super.schedule(); } // nobody goes out under a red flag
+  order() {
+    if (!this.ideal) return super.order();
+    const out = this.elim.order.slice().reverse(), v = c => qIdealOf(c) ?? 1e9;
+    return this.cars.filter(c => !c.elim).sort((a, b) => (a.out ? 1 : 0) - (b.out ? 1 : 0) || v(a) - v(b)).concat(out);
+  }
+  step(dt) {
+    if (!this.ideal) return super.step(dt);
+    if (this.done) return;
+    const E = this.elim;
+    // the interval is the session's best ideal lap, refreshed whenever someone sets a faster one
+    const bi = Math.min(...this.cars.map(c => qIdealOf(c) ?? Infinity));
+    if (isFinite(bi)) { if (this.bestIdeal != null && bi < this.bestIdeal - 1e-6 && this.armed) this.msg(`📐 New best ideal lap ${fmtTime(bi)} — eliminations now every ${fmtTime(bi)}`, false); this.bestIdeal = bi; }
+    // wait for every lap in progress, including laps started while waiting (up to two intervals)
+    if (this.pend && this.pend.wait && this.t - this.pend.due < 2 * E.gap) this.cars.forEach(c => { if (!c.elim && !c.out && (c.phase === 'flying' || c.phase === 'out')) this.pend.wait.add(c); });
+    if (this.lapStage === 3 && this.noSO) this.lapStage = 2.999; // keeps the shootout from starting
+    const left0 = E.left;
+    super.step(dt);
+    if (this.lapStage === 2.999) this.lapStage = 3;
+    if (E.left < left0 && this.lastE != null) this.lastE = this.t; // next interval counts from the actual elimination
+    // a retirement counts as an elimination
+    if (!this.done) this.cars.forEach(c => {
+      if (c.elim || !c.out || c.phase !== 'crashed' || E.left <= 0) return;
+      const pos = this.cars.filter(x => !x.elim).length;
+      c.elim = true; E.order.push(c); E.left--; this.pend = null; this.lastE = Math.max(this.t, (this.rf && this.rf.until) || 0);
+      this.msg(`⛔ ${c.d.name} is eliminated — P${pos}, the retirement counts as this elimination`, true);
+    });
+    if (!this.done && E.left === 0) { this.chequered = true; this.finish(); }
+  }
+  finish() {
+    if (!this.ideal) return super.finish();
+    if (this.done) return;
+    super.finish();
+    if (this.result) this.result = this.order().map(c => ({ e: c.e, t: qIdealOf(c) ?? c.best, crash: c.out && c.best == null, risk: c.risk }));
+  }
+};
 </script></body></html>
