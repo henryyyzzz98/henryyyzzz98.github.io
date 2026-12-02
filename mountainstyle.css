@@ -258,3 +258,10 @@ button { font-family: inherit; cursor: pointer; color: inherit; }
 .lifeitem p { margin: 6px 0; font-size: 13px; color: #cdd5fb; }
 .lifeitem .uses { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
 .lifeitem select { padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line); background: rgba(0,0,0,.25); color: var(--text); font: inherit; }
+
+/* question intro: answers appear one by one */
+.ans.hidden { opacity: 0; transform: translateY(8px) scale(.98); pointer-events: none; }
+.ans.pop { animation: ansIn .35s ease-out; }
+@keyframes ansIn { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+#qbox.skippable { cursor: pointer; }
+#qbox.skippable::after { content: "Tap to skip ▸"; position: absolute; right: 12px; bottom: 6px; font-size: 10.5px; letter-spacing: .06em; color: var(--muted); opacity: .8; }

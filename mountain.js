@@ -16,6 +16,10 @@ const CM = {
     { name: 'Dan', note: 'Pub quiz regular, knows a bit of everything' },
   ],
   phoneSeconds: 30,
+  // Question intro like the real show: question first, then A–D one at a time (tap the question to skip)
+  revealOneByOne: true,
+  readPauseMs: 900,       // pause after the question before answer A (when read-aloud is off, reading time is added)
+  answerGapMs: 750,       // gap between answers when read-aloud is off
   minRungs: 3,
   maxRungs: 20,
   campNames: ['Base Camp', 'High Camp', 'Camp 3', 'Camp 4', 'Camp 5', 'Camp 6'],
@@ -164,6 +168,7 @@ const Snd = {
   wrong() { this.tone(330, 0.5, 'sawtooth', 0.05, 0, 200); this.tone(220, 0.9, 'sawtooth', 0.05, 0.35, 110); },
   miss() { this.tone(300, 0.35, 'sawtooth', 0.04, 0, 180); },
   life() { this.tone(880, 0.15, 'sine', 0.05); this.tone(1320, 0.25, 'sine', 0.05, 0.1); },
+  pop() { this.tone(660, 0.12, 'triangle', 0.04); this.tone(990, 0.1, 'sine', 0.03, 0.04); },
   tick() { this.tone(1000, 0.05, 'square', 0.02); },
   summit() { [392, 523, 659, 784, 1047, 1319, 1568].forEach((f, i) => this.tone(f, 0.5, 'triangle', 0.07, i * 0.12)); },
 };
@@ -177,6 +182,22 @@ const TTS = {
     const u = new SpeechSynthesisUtterance(text); u.rate = 0.98; speechSynthesis.speak(u);
   },
   stop() { if ('speechSynthesis' in window) speechSynthesis.cancel(); },
+  // Speak and resolve when finished (with a safety timeout in case the browser never reports the end).
+  // If speech fails (no voices, blocked), it waits fallbackMs instead so the pacing still feels right.
+  sayWait(text, fallbackMs = 800) {
+    return new Promise(res => {
+      if (!this.on || !('speechSynthesis' in window)) { setTimeout(res, fallbackMs); return; }
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text); u.rate = 0.98;
+      const start = Date.now();
+      let finished = false;
+      const done = () => { if (finished) return; finished = true; clearTimeout(t); res(); };
+      const t = setTimeout(done, 1500 + text.split(/\s+/).length * 600);
+      u.onend = () => (Date.now() - start < 250 ? setTimeout(done, fallbackMs) : done());   // "ended" instantly = nothing was spoken
+      u.onerror = () => setTimeout(done, Math.max(0, fallbackMs - (Date.now() - start)));
+      speechSynthesis.speak(u);
+    });
+  },
 };
 
 /* ---------------- game state ---------------- */
@@ -229,23 +250,61 @@ function renderTop() {
   $('#bankedLabel').textContent = t.unit === 'points' ? 'Points' : 'Banked';
   renderLadder($('#ladderList'));
 }
+/* ---------------- question intro (question first, then answers one by one) ---------------- */
+let shown = 4;          // how many answers are visible
+let introToken = 0;     // bumps to cancel a running intro
+const introOn = () => shown < 4;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function showAnswer(i) {
+  const b = $('#answers').querySelectorAll('.ans')[i];
+  if (b) { b.classList.remove('hidden'); b.classList.add('pop'); }
+}
+function finishIntro() {
+  introToken++;
+  shown = 4;
+  $('#answers').querySelectorAll('.ans').forEach(b => b.classList.remove('hidden'));
+  $('#qbox').classList.remove('skippable');
+  renderLifelines();
+}
+async function runIntro() {
+  const my = ++introToken, q = S.qs[S.level], t = S.tree;
+  if (!CM.revealOneByOne) { shown = 4; renderQuestion(false); TTS.say(fullReadout()); return; }
+  shown = 0; renderQuestion(false);
+  $('#qbox').classList.add('skippable');
+  const words = q.q.split(/\s+/).length;
+  const intro = `Question ${S.level + 1}, for ${say(t.values[S.level], t)}. ${q.q}`;
+  const readMs = Math.min(4500, 700 + words * 190);
+  if (TTS.on) await TTS.sayWait(intro, readMs); else await wait(readMs);
+  if (my !== introToken) return;
+  await wait(CM.readPauseMs);
+  for (let i = 0; i < 4; i++) {
+    if (my !== introToken) return;
+    if (S.gone.includes(i) || S.ddMiss === i) { shown = i + 1; continue; }
+    shown = i + 1; showAnswer(i); Snd.pop();
+    if (TTS.on) { await TTS.sayWait(`${LETTERS[i]}: ${q.opts[i]}.`, CM.answerGapMs); await wait(150); } else await wait(CM.answerGapMs);
+  }
+  if (my === introToken) finishIntro();
+}
+const fullReadout = () => {
+  const q = S.qs[S.level], t = S.tree;
+  return `Question ${S.level + 1}, for ${say(t.values[S.level], t)}. ${q.q} ` + q.opts.map((o, i) => S.gone.includes(i) || S.ddMiss === i ? '' : `${LETTERS[i]}: ${o}.`).join(' ');
+};
 function renderQuestion(speak) {
+  if (speak) { runIntro(); return; }
   const q = S.qs[S.level], t = S.tree, n = t.values.length;
   $('#levelInfo').innerHTML = `Question ${S.level + 1} of ${n} · for <b>${fmt(t.values[S.level], t)}</b>${isSafe(S.level, t) ? ' · ' + campName(S.level, t) : ''}${S.dd ? ' · <span class="ddtag">✌️ Double Dip</span>' : ''}`;
   $('#qtext').textContent = q.q;
   const box = $('#answers');
   box.className = '';
   box.innerHTML = q.opts.map((o, i) =>
-    `<button class="ans${S.gone.includes(i) ? ' gone' : ''}${S.ddMiss === i ? ' wrong' : ''}${S.selected === i ? ' sel' : ''}" data-i="${i}"><span class="k">${LETTERS[i]}</span><span>${esc(o)}</span></button>`).join('');
+    `<button class="ans${i >= shown ? ' hidden' : ''}${S.gone.includes(i) ? ' gone' : ''}${S.ddMiss === i ? ' wrong' : ''}${S.selected === i ? ' sel' : ''}" data-i="${i}"><span class="k">${LETTERS[i]}</span><span>${esc(o)}</span></button>`).join('');
   box.querySelectorAll('.ans').forEach(b => b.onclick = () => select(+b.dataset.i));
   $('#confirm').classList.toggle('show', S.selected !== null);
   renderLifelines();
   renderTop();
-  if (speak) TTS.say(`Question ${S.level + 1}, for ${say(t.values[S.level], t)}. ${q.q} ` +
-    q.opts.map((o, i) => S.gone.includes(i) || S.ddMiss === i ? '' : `${LETTERS[i]}: ${o}.`).join(' '));
 }
 function lifeBlocked(k) {
-  if (!S || S.phase !== 'question' || !S.life[k]) return true;
+  if (!S || S.phase !== 'question' || !S.life[k] || introOn()) return true;
   if (S.dd) return true;                                    // Double Dip locks everything else
   if (k === 'jump' && S.level >= lastRung()) return true;   // can't jump the final question
   if (k === 'fifty' && 4 - S.gone.length <= 2) return true;
@@ -260,7 +319,7 @@ function renderLifelines() {
     const total = S ? null : savedLifes()[k].uses;
     const badge = S ? (left > 1 ? `<i class="uses">×${left}</i>` : '') : (total > 1 ? `<i class="uses">×${total}</i>` : '');
     return `<button class="life${used ? ' used' : ''}" data-k="${k}" ${lifeBlocked(k) ? 'disabled' : ''}><b>${L.icon}</b><small>${L.short}</small>${badge}</button>`;
-  }).join('') + `<button class="life walk" id="walkBtn" ${!S || S.phase !== 'question' || S.dd ? 'disabled' : ''}><b>⛺</b><small>${tree().unit === 'points' ? 'Stop here' : 'Walk away'}</small></button>`;
+  }).join('') + `<button class="life walk" id="walkBtn" ${!S || S.phase !== 'question' || S.dd || introOn() ? 'disabled' : ''}><b>⛺</b><small>${tree().unit === 'points' ? 'Stop here' : 'Walk away'}</small></button>`;
   box.style.setProperty('--cols', keys.length + 1);
   box.querySelectorAll('.life[data-k]').forEach(b => b.onclick = () => useLife(b.dataset.k));
   $('#walkBtn').onclick = walkAway;
@@ -268,7 +327,7 @@ function renderLifelines() {
 
 /* ---------------- actions ---------------- */
 function select(i) {
-  if (!S || S.phase !== 'question' || S.gone.includes(i) || S.ddMiss === i) return;
+  if (!S || S.phase !== 'question' || introOn() || S.gone.includes(i) || S.ddMiss === i) return;
   Snd.init();
   S.selected = S.selected === i ? null : i;
   renderQuestion(false); save();
@@ -327,7 +386,7 @@ function betweenQuestions(skipNote) {
 function nextQuestion() { Snd.next(S.level); renderQuestion(true); }
 
 function walkAway() {
-  if (!S || S.phase !== 'question' || S.dd) return;
+  if (!S || S.phase !== 'question' || S.dd || introOn()) return;
   const amt = banked(), q = S.qs[S.level], t = S.tree;
   showCard(`<h2>${t.unit === 'points' ? 'Stop here?' : 'Walk away?'}</h2>
     <p>You'd leave with <b>${fmt(amt, t)}</b>. If you play on and get it wrong, you drop to <b>${fmt(safeAmount(), t)}</b>.</p>
@@ -348,7 +407,7 @@ function endGame(how) {
   const t = S.tree;
   const prize = how === 'summit' ? t.values[t.values.length - 1] : how === 'walk' ? banked() : safeAmount();
   const lvl = S.level;
-  S.phase = 'over'; store.del(KEYS.save); TTS.stop();
+  S.phase = 'over'; store.del(KEYS.save); TTS.stop(); introToken++; shown = 4;
   const bestKey = KEYS.best + (t.unit === 'points' ? '_pts' : '');
   const best = Math.max(store.get(bestKey, 0), prize); store.set(bestKey, best);
   renderTop(); renderLifelines();
@@ -478,6 +537,7 @@ function hideCard() { $('#modal').classList.remove('show'); }
 const PEAK = `<svg class="peak" viewBox="0 0 120 70"><path d="M0 70 L38 22 L52 38 L74 6 L120 70Z" fill="#2a3383"/><path d="M74 6 L86 22 L80 21 L74 28 L68 21 L62 22Z" fill="#8fe3ff"/><path d="M38 22 L45 31 L38 30 L32 30Z" fill="#8fe3ff" opacity=".6"/><circle cx="74" cy="5" r="3" fill="#ffcf4a"/></svg>`;
 function menu() {
   TTS.stop();
+  if (introOn()) finishIntro();
   const saved = store.get(KEYS.save, null);
   const t = savedTree();
   const best = store.get(KEYS.best + (t.unit === 'points' ? '_pts' : ''), 0);
@@ -692,12 +752,13 @@ function paintToggles() {
 }
 window.addEventListener('DOMContentLoaded', () => {
   $('#lockBtn').onclick = lockIn;
+  $('#qbox').onclick = () => { if (S && introOn()) { TTS.stop(); finishIntro(); } };
   $('#cancelBtn').onclick = () => { S.selected = null; renderQuestion(false); save(); };
   $('#homeBtn').onclick = () => { if (!S || S.phase !== 'reveal') menu(); };
   $('#muteBtn').onclick = () => { Snd.init(); Snd.on = !Snd.on; store.set(KEYS.sound, Snd.on); paintToggles(); };
   $('#ttsBtn').onclick = () => {
     TTS.on = !TTS.on; store.set(KEYS.tts, TTS.on); paintToggles();
-    if (TTS.on && S && S.phase === 'question') renderQuestion(true); else TTS.stop();
+    if (TTS.on && S && S.phase === 'question' && !introOn()) TTS.say(fullReadout()); else if (!TTS.on) TTS.stop();
   };
   $('#ladderToggle').onclick = () => {
     const ol = document.createElement('ol'); renderLadder(ol);
