@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0b24">
+  <title>Cash Mountain</title>
+  <link rel="stylesheet" href="mountainstyle.css">
+</head>
+<body>
+  <div id="sky"></div>
+  <div id="app">
+    <header id="top">
+      <button class="icon" id="homeBtn" aria-label="Menu">☰</button>
+      <div class="logo">CASH <span>MOUNTAIN</span></div>
+      <div class="tools">
+        <button class="icon" id="ttsBtn" aria-label="Read questions aloud">🗣️</button>
+        <button class="icon" id="muteBtn" aria-label="Sound">🔊</button>
+      </div>
+    </header>
+
+    <button id="ladderToggle" aria-label="Show money ladder">
+      <div id="progress"></div>
+      <div id="nowLine"><span><span id="bankedLabel">Banked</span> <b id="banked">$0</b></span><span>Safe <b id="safeNow">$0</b></span><span class="open">Ladder ▸</span></div>
+    </button>
+
+    <main id="play">
+      <section id="stage">
+        <div id="levelInfo"></div>
+        <div id="qbox"><p id="qtext"></p></div>
+        <div id="answers"></div>
+        <div id="confirm">
+          <span>Final answer?</span>
+          <button id="lockBtn" class="gold">Lock it in</button>
+          <button id="cancelBtn" class="plain">Change</button>
+        </div>
+        <div id="lifelines"></div>
+      </section>
+      <aside id="ladder"><ol id="ladderList"></ol></aside>
+    </main>
+
+    <div id="modal"><div class="card" id="card"></div></div>
+  </div>
+  <script src="mountain-questions.js"></script>
+  <script src="mountain.js"></script>
+</body>
+</html>
