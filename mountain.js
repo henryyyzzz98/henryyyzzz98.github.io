@@ -49,6 +49,8 @@ const LIFE_ORDER = ['fifty', 'aud', 'phone', 'swap', 'dd', 'jump'];
 
 const KEYS = { save: 'cm_save', custom: 'cm_custom', useBuiltin: 'cm_use_builtin', used: 'cm_used', sound: 'cm_sound', tts: 'cm_tts', best: 'cm_best', tree: 'cm_tree', lifes: 'cm_lifelines' };
 const LETTERS = ['A', 'B', 'C', 'D'];
+// How the letters are spoken by read-aloud. A plain "A" gets read as the word "a" ("uh"), so spell it out.
+const SPOKEN = { A: 'Ay', B: 'Bee', C: 'See', D: 'Dee' };
 const $ = s => document.querySelector(s);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -281,13 +283,13 @@ async function runIntro() {
     if (my !== introToken) return;
     if (S.gone.includes(i) || S.ddMiss === i) { shown = i + 1; continue; }
     shown = i + 1; showAnswer(i); Snd.pop();
-    if (TTS.on) { await TTS.sayWait(`${LETTERS[i]}: ${q.opts[i]}.`, CM.answerGapMs); await wait(150); } else await wait(CM.answerGapMs);
+    if (TTS.on) { await TTS.sayWait(`${SPOKEN[LETTERS[i]]}: ${q.opts[i]}.`, CM.answerGapMs); await wait(150); } else await wait(CM.answerGapMs);
   }
   if (my === introToken) finishIntro();
 }
 const fullReadout = () => {
   const q = S.qs[S.level], t = S.tree;
-  return `Question ${S.level + 1}, for ${say(t.values[S.level], t)}. ${q.q} ` + q.opts.map((o, i) => S.gone.includes(i) || S.ddMiss === i ? '' : `${LETTERS[i]}: ${o}.`).join(' ');
+  return `Question ${S.level + 1}, for ${say(t.values[S.level], t)}. ${q.q} ` + q.opts.map((o, i) => S.gone.includes(i) || S.ddMiss === i ? '' : `${SPOKEN[LETTERS[i]]}: ${o}.`).join(' ');
 };
 function renderQuestion(speak) {
   if (speak) { runIntro(); return; }
@@ -471,10 +473,11 @@ function call(fi) {
   const knows = Math.random() < CM.friendKnows[q.band] + (vis.length === 2 ? 0.1 : 0);
   const guess = knows ? q.correct : vis[Math.floor(Math.random() * vis.length)];
   const L = LETTERS[guess], ans = q.opts[guess];
-  const lines = knows
-    ? [`Oh, I know this one. It's ${L}, ${ans}. I'm pretty sure.`, `${L}. ${ans}. I'd put money on it.`, `I'm fairly confident it's ${L}, ${ans}.`]
-    : [`Hmm… I'm not sure at all. Maybe ${L}, ${ans}? Don't trust me on this.`, `I think it might be ${L}, ${ans}… but honestly it's a guess.`, `Ugh, I really don't know. If I had to pick, ${L}?`];
-  const reply = lines[Math.floor(Math.random() * lines.length)];
+  const lines = X => knows
+    ? [`Oh, I know this one. It's ${X}, ${ans}. I'm pretty sure.`, `${X}. ${ans}. I'd put money on it.`, `I'm fairly confident it's ${X}, ${ans}.`]
+    : [`Hmm… I'm not sure at all. Maybe ${X}, ${ans}? Don't trust me on this.`, `I think it might be ${X}, ${ans}… but honestly it's a guess.`, `Ugh, I really don't know. If I had to pick, ${X}?`];
+  const pick = Math.floor(Math.random() * 3);
+  const reply = lines(L)[pick], spoken = lines(SPOKEN[L])[pick];   // shown text uses "A", the voice says "Ay"
   spend('phone'); save(); renderLifelines();
   let left = CM.phoneSeconds;
   showCard(`<h2>📞 Calling ${esc(f.name)}…</h2>
@@ -485,7 +488,7 @@ function call(fi) {
   const timer = setInterval(() => {
     left--; const c = $('#clock'); if (!c) { clearInterval(timer); return; }
     c.textContent = left; Snd.tick();
-    if (CM.phoneSeconds - left === replyAt) { $('#bubble').innerHTML = `<b>${esc(f.name)}:</b> ${esc(reply)}`; TTS.say(reply); }
+    if (CM.phoneSeconds - left === replyAt) { $('#bubble').innerHTML = `<b>${esc(f.name)}:</b> ${esc(reply)}`; TTS.say(spoken); }
     if (left <= 0) { clearInterval(timer); c.textContent = '0'; if ($('#bubble').querySelector('.muted')) $('#bubble').innerHTML = `<b>${esc(f.name)}:</b> ${esc(reply)}`; }
   }, 1000);
   $('#closeCard').onclick = () => { clearInterval(timer); hideCard(); };
