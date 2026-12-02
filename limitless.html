@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Limitless Win</title>
+<style>
+:root{
+  --bg:#07051a; --bg2:#120c33; --panel:#1a1245; --line:#3a2b8a;
+  --violet:#8b5cf6; --cyan:#22d3ee; --gold:#fbbf24; --pink:#f472b6;
+  --red:#ef4444; --green:#22c55e; --text:#f4f1ff; --muted:#a59fd0;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;color:var(--text);
+  background:radial-gradient(ellipse at 50% -10%,#2b1a7a 0%,var(--bg2) 40%,var(--bg) 80%);overflow:hidden;user-select:none}
+button{font:inherit;cursor:pointer;border:none;color:inherit}
+.screen{position:absolute;inset:0;display:none;flex-direction:column}
+.screen.on{display:flex}
+.btn{background:linear-gradient(180deg,#7c4dff,#5b21b6);padding:12px 22px;border-radius:12px;font-weight:700;letter-spacing:.5px;
+  box-shadow:0 0 0 2px #a78bfa55,0 6px 20px #5b21b680;transition:transform .08s,filter .2s}
+.btn:active{transform:scale(.96)}
+.btn:disabled{filter:grayscale(1) brightness(.5);cursor:default}
+.btn.gold{background:linear-gradient(180deg,#fcd34d,#d97706);color:#2a1800;box-shadow:0 0 0 2px #fde68a66,0 6px 20px #d9770680}
+.btn.cyan{background:linear-gradient(180deg,#22d3ee,#0e7490);box-shadow:0 0 0 2px #67e8f966,0 6px 20px #0e749080}
+.btn.ghost{background:#ffffff10;box-shadow:0 0 0 1px #ffffff30}
+.btn.red{background:linear-gradient(180deg,#f87171,#b91c1c)}
+
+/* TITLE */
+#title{align-items:center;justify-content:center;gap:22px;padding:20px;text-align:center}
+.logo{font-size:clamp(42px,10vw,86px);font-weight:900;line-height:.9;letter-spacing:-1px;
+  background:linear-gradient(180deg,#fff 0%,#c4b5fd 45%,#22d3ee 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 24px #8b5cf6aa)}
+.logo small{display:block;font-size:.32em;letter-spacing:8px;color:var(--gold);-webkit-text-fill-color:var(--gold);margin-top:10px}
+.card{background:#1a124599;border:1px solid var(--line);border-radius:16px;padding:16px;backdrop-filter:blur(6px)}
+.setup{display:grid;gap:12px;width:min(420px,100%)}
+.setup label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+.setup input,.setup select{background:#0b0826;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 10px;font:inherit;width:60%}
+.rules-link{color:var(--cyan);font-size:14px;background:none;text-decoration:underline}
+
+/* PRELIM */
+#prelim{align-items:center;padding:16px;gap:12px}
+.topbar{width:100%;max-width:720px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pill{background:#0b0826cc;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:700;font-size:15px;white-space:nowrap}
+.pill b{color:var(--gold)}
+.bigclock{font-size:44px;font-weight:900;color:var(--cyan);text-shadow:0 0 18px #22d3ee88;font-variant-numeric:tabular-nums}
+.bigclock.warn{color:var(--red);text-shadow:0 0 18px #ef444488}
+.turn{font-size:18px;color:var(--muted)}
+.turn b{color:var(--pink)}
+.qbox{width:100%;max-width:720px;min-height:110px;display:flex;align-items:center;justify-content:center;text-align:center;
+  font-size:clamp(19px,4.6vw,28px);font-weight:700;padding:18px;border-radius:16px;
+  background:linear-gradient(180deg,#24186099,#120c33cc);border:1px solid #6d5bd0;box-shadow:inset 0 0 30px #8b5cf633}
+.entry{font-size:40px;font-weight:900;min-width:180px;text-align:center;padding:6px 16px;border-radius:12px;background:#0b0826;border:2px solid var(--violet);font-variant-numeric:tabular-nums;min-height:64px}
+.entry.ok{border-color:var(--green);box-shadow:0 0 20px #22c55e88}
+.entry.bad{border-color:var(--red);box-shadow:0 0 20px #ef444488}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(320px,100%)}
+.keypad button{background:#ffffff12;border:1px solid #ffffff22;border-radius:12px;padding:14px 0;font-size:22px;font-weight:700}
+.keypad button:active{background:#ffffff30}
+.keypad .enter{background:linear-gradient(180deg,#22c55e,#15803d)}
+.keypad .pass{background:#f472b633}
+.livesEarned{font-size:20px}
+.livesEarned b{color:var(--gold);font-size:28px}
+
+/* LADDER GAME */
+#game{flex-direction:row}
+#ladderWrap{width:min(230px,30vw);min-width:96px;height:100%;position:relative;border-right:1px solid var(--line);background:#05031299}
+#ladderScroll{position:absolute;inset:0;overflow:hidden}
+#ladder{position:relative;width:100%}
+.stp{position:absolute;left:0;right:0;height:14px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-size:9px;color:#ffffff30;border-top:1px solid #ffffff08}
+.stp.cash{border-top:2px solid #8b5cf699;color:var(--gold);font-size:13px;font-weight:800;justify-content:space-between;padding-left:6px;background:linear-gradient(90deg,#8b5cf622,transparent)}
+.stp.cash .sn{color:#ffffff55;font-size:9px;font-weight:400}
+.stp.banked{background:linear-gradient(90deg,#22c55e44,transparent);border-top-color:var(--green)}
+.stp .ll{position:absolute;left:4px;font-size:11px;background:var(--cyan);color:#012;border-radius:6px;padding:0 4px;font-weight:800}
+.stp .ll.gone{opacity:.25;background:#888}
+#marker{position:absolute;left:0;right:0;height:14px;background:linear-gradient(90deg,var(--pink),#f472b600);box-shadow:0 0 18px var(--pink);
+  transition:bottom .05s linear;z-index:3;display:flex;align-items:center;padding-left:6px;font-size:11px;font-weight:900;color:#fff}
+#reachLine{position:absolute;left:0;right:0;height:2px;background:var(--gold);z-index:2;box-shadow:0 0 8px var(--gold)}
+#main{flex:1;display:flex;flex-direction:column;align-items:center;padding:12px;gap:10px;overflow-y:auto;min-width:0}
+.stats{width:100%;max-width:720px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.stat{background:#0b0826cc;border:1px solid var(--line);border-radius:12px;padding:6px 8px;text-align:center}
+.stat .k{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.stat .v{font-size:clamp(15px,3.6vw,22px);font-weight:900;font-variant-numeric:tabular-nums}
+.stat.lives .v{color:var(--pink)}
+.stat.bank .v{color:var(--green)}
+.stat.cur .v{color:var(--gold)}
+.stat.sd{border-color:var(--red);box-shadow:0 0 16px #ef444488;animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 4px #ef444433}}
+.row{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+.qmeta{display:flex;justify-content:space-between;width:100%;max-width:720px;align-items:center}
+.clock{font-size:26px;font-weight:900;color:var(--cyan);font-variant-numeric:tabular-nums}
+.clock.warn{color:var(--red)}
+.hints{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;min-height:0}
+.hint{background:#22d3ee22;border:1px solid var(--cyan);color:#cffafe;border-radius:999px;padding:4px 12px;font-size:14px;font-weight:700}
+.dialArea{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;max-width:520px}
+.dialRow{display:flex;align-items:center;gap:8px}
+.dialRow button{width:52px;height:52px;border-radius:50%;background:#ffffff14;border:1px solid #ffffff33;font-size:18px;font-weight:800}
+.dial{width:130px;height:130px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:58px;font-weight:900;
+  background:radial-gradient(circle at 50% 35%,#3b2a9a,#130b3a);border:4px solid var(--violet);box-shadow:0 0 30px #8b5cf6aa,inset 0 0 20px #000;font-variant-numeric:tabular-nums}
+.dial.locked{border-color:var(--gold);box-shadow:0 0 30px #fbbf24aa,inset 0 0 20px #000}
+.dial.small{width:84px;height:84px;font-size:36px;border-width:3px}
+input[type=range]{width:100%;accent-color:var(--violet)}
+.twoGuess{display:flex;gap:16px;align-items:center;justify-content:center}
+.twoGuess .lab{font-size:11px;color:var(--muted);text-align:center;margin-top:4px;text-transform:uppercase;letter-spacing:1px}
+.lifeline{display:flex;align-items:center;gap:8px}
+.llbtn{background:linear-gradient(180deg,#0891b2,#155e75);padding:8px 14px;border-radius:999px;font-weight:800;font-size:14px;box-shadow:0 0 14px #22d3ee66}
+.llbtn:disabled{opacity:.35;box-shadow:none}
+.reveal{width:100%;max-width:720px;text-align:center;display:none;flex-direction:column;gap:8px;align-items:center}
+.reveal.on{display:flex}
+.ansBig{font-size:64px;font-weight:900;color:var(--gold);text-shadow:0 0 24px #fbbf24aa;font-variant-numeric:tabular-nums}
+.verdict{font-size:20px;font-weight:800}
+.verdict.good{color:var(--green)} .verdict.bad{color:var(--red)} .verdict.exact{color:var(--gold)}
+.sub{color:var(--muted);font-size:14px}
+
+/* EDITOR */
+.btn.sm{padding:8px 12px;font-size:13px;border-radius:10px}
+#editor{padding:12px;gap:10px;align-items:center}
+#editor>*{width:100%;max-width:760px}
+.edTop{display:flex;justify-content:space-between;align-items:center}
+.edTop h2{font-size:20px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#0b0826;border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs button{background:none;padding:10px;border-radius:9px;font-weight:800;color:var(--muted)}
+.tabs button.on{background:linear-gradient(180deg,#7c4dff,#5b21b6);color:#fff}
+.tabs span{font-weight:400;opacity:.8}
+.edTools{display:flex;gap:6px}
+.edTools input,.edTools select{background:#0b0826;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;font:inherit;font-size:14px}
+.edTools input{flex:1;min-width:0}
+.edActions{display:flex;gap:6px;flex-wrap:wrap}
+.edSummary{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tchip{font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;border:1px solid}
+.tchip.t1{color:#86efac;border-color:#22c55e}.tchip.t2{color:#fde68a;border-color:#f59e0b}.tchip.t3{color:#fdba74;border-color:#f97316}.tchip.t4{color:#fca5a5;border-color:#ef4444}
+.edNote{width:100%;font-size:12px;color:var(--muted)}
+.edWarn{width:100%;font-size:13px;color:#fca5a5;font-weight:700}
+.edList{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-bottom:8px;user-select:text}
+.edItem{background:#1a124599;border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.edItem.bad{border-color:var(--red);box-shadow:0 0 0 1px #ef444466}
+.edHead{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)}
+.edHead .del{background:#ef444422;color:#fca5a5;border-radius:8px;width:30px;height:28px;font-weight:900}
+.edItem textarea{width:100%;resize:vertical;background:#0b0826;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px;font:inherit;font-size:15px}
+.edRow{display:flex;gap:10px;flex-wrap:wrap}
+.edRow label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.edRow input,.edRow select{background:#0b0826;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:7px 8px;font:inherit;font-size:15px}
+.edRow input{width:90px}
+.edErr{font-size:12px;color:#fca5a5;min-height:0}
+.edErr:empty{display:none}
+.edEmpty{text-align:center;color:var(--muted);padding:30px}
+.edBottom{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+code{background:#ffffff14;padding:1px 5px;border-radius:4px;font-size:13px}
+
+/* LADDER LIGHTING */
+.stp.done{background:#22d3ee12}
+.stp.pv{background:linear-gradient(90deg,#22d3eecc,#22d3ee44);color:#ecfeff;border-top-color:#a5f3fc;box-shadow:0 0 8px #22d3ee66}
+.stp.lit{background:linear-gradient(90deg,#fde047,#f59e0b);color:#3a2000;border-top-color:#fef3c7;box-shadow:0 0 12px #fbbf24aa}
+.stp.lit .sn{color:#3a200099}
+.stp.miss{background:linear-gradient(90deg,#f87171,#b91c1c);color:#fff;border-top-color:#fecaca;box-shadow:0 0 12px #ef4444aa}
+.stp.cash.pv,.stp.cash.lit,.stp.cash.miss{font-weight:900}
+#ladderWrap.over{background:#450a0acc;box-shadow:inset 0 0 40px #ef4444}
+#ladderWrap.over .stp{background:linear-gradient(90deg,#ef4444aa,#7f1d1d88);color:#fee2e2;border-top-color:#fca5a588;box-shadow:none}
+#ladderWrap.over #marker{background:#fff}
+.prompt{font-size:clamp(20px,5.2vw,28px);font-weight:900;text-align:center;line-height:1.25;min-height:2.5em}
+.ansBig.red{color:var(--red);text-shadow:0 0 24px #ef4444aa}
+#flash{position:fixed;inset:0;pointer-events:none;z-index:40;opacity:0}
+#flash.gold{background:radial-gradient(circle,#fef08acc,#f59e0b88);animation:flashA 1.5s ease-out}
+#flash.red{background:radial-gradient(circle,#fca5a5bb,#b91c1c99);animation:flashA 1.5s ease-out}
+@keyframes flashA{0%{opacity:0}8%{opacity:1}25%{opacity:.25}40%{opacity:.9}100%{opacity:0}}
+
+/* MODAL */
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal.on{display:flex}
+.modal .card{width:min(460px,100%);display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center;max-height:90vh;overflow:auto}
+.modal h2{font-size:22px}
+.modal p{color:var(--muted);line-height:1.45;font-size:15px}
+.rules{text-align:left!important}
+.rules li{margin:6px 0 6px 18px;color:var(--text);font-size:14px;line-height:1.4}
+
+/* END */
+#end{align-items:center;justify-content:center;gap:16px;padding:20px;text-align:center}
+.endAmt{font-size:clamp(48px,14vw,96px);font-weight:900;color:var(--gold);text-shadow:0 0 30px #fbbf24aa;font-variant-numeric:tabular-nums}
+.endAmt.zero{color:var(--red);text-shadow:0 0 30px #ef4444aa}
+.flash{animation:fl .5s}
+@keyframes fl{0%{transform:scale(1.15)}100%{transform:scale(1)}}
+.shake{animation:sh .4s}
+@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+
+@media (max-width:600px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .dial{width:92px;height:92px;font-size:42px}
+  .dialRow{gap:5px}
+  .dialRow button{width:38px;height:38px;font-size:14px}
+  .stp.cash{font-size:11px}
+  .ansBig{font-size:50px}
+}
+</style>
+</head>
+<body>
+
+<!-- TITLE -->
+<section id="title" class="screen on">
+  <div class="logo">LIMITLESS<br>WIN<small>NO TOP PRIZE</small></div>
+  <div class="card setup">
+    <label>Player 1 <input id="p1" maxlength="14" value="Player 1"></label>
+    <label>Player 2 <input id="p2" maxlength="14" value="Player 2"></label>
+    <label>Currency
+      <select id="cur"><option value="£">£ Pound</option><option value="$">$ Dollar</option><option value="S$">S$ SGD</option><option value="₩">₩ Won</option></select>
+    </label>
+    <label>Ladder question timer
+      <select id="tmr"><option value="60">60 seconds</option><option value="90">90 seconds</option><option value="0">Off</option></select>
+    </label>
+  </div>
+  <button class="btn gold" onclick="startPrelim()">START GAME</button>
+  <div class="row"><button class="btn ghost" onclick="openEditor()">✎ Question editor</button></div>
+  <button class="rules-link" onclick="openModal('rulesModal')">How to play</button>
+</section>
+
+<!-- PRELIM -->
+<section id="prelim" class="screen">
+  <div class="topbar">
+    <div class="pill">Lives <b id="plLives">0</b></div>
+    <div class="bigclock" id="plClock">60</div>
+    <div class="pill">Correct <b id="plCorrect">0</b></div>
+  </div>
+  <div class="turn" id="plTurn"></div>
+  <div class="qbox" id="plQ"></div>
+  <div class="entry" id="plEntry"></div>
+  <div class="keypad" id="keypad"></div>
+  <div class="sub">Each correct answer = 5 lives. Passing costs nothing.</div>
+</section>
+
+<!-- LADDER -->
+<section id="game" class="screen">
+  <div id="ladderWrap"><div id="ladderScroll"><div id="ladder"><div id="reachLine"></div><div id="marker"></div></div></div></div>
+  <div id="main">
+    <div class="stats">
+      <div class="stat lives" id="stLivesBox"><div class="k" id="stLivesK">Lives</div><div class="v" id="stLives">0</div></div>
+      <div class="stat"><div class="k">Step</div><div class="v" id="stStep">0</div></div>
+      <div class="stat cur"><div class="k">Ladder value</div><div class="v" id="stCur">0</div></div>
+      <div class="stat bank"><div class="k">Banked</div><div class="v" id="stBank">0</div></div>
+    </div>
+    <div class="qmeta"><div class="pill" id="qNum">Question 1</div><div class="clock" id="qClock"></div></div>
+    <div class="qbox" id="gQ"></div>
+    <div class="hints" id="hints"></div>
+
+    <div class="dialArea" id="dialArea">
+      <div id="hostGuessWrap" class="twoGuess" style="display:none">
+        <div><div class="dial small" id="hostDial">–</div><div class="lab">Hosts' guess</div></div>
+        <div class="sub">+</div>
+      </div>
+      <div class="dialRow">
+        <button onclick="nudge(-5)">−5</button><button onclick="nudge(-1)">−1</button>
+        <div class="dial" id="dial">0</div>
+        <button onclick="nudge(1)">+1</button><button onclick="nudge(5)">+5</button>
+      </div>
+      <input type="range" id="slider" min="0" max="50" value="0" oninput="setDial(+this.value)">
+      <div class="row">
+        <div class="lifeline"><button class="llbtn" id="llBtn" onclick="useLifeline()" disabled>No lifeline</button></div>
+        <button class="btn gold" id="lockBtn" onclick="lockIn()">LOCK IN</button>
+      </div>
+      <button class="btn ghost" id="leaveBtn" onclick="confirmLeave()">Take the money &amp; leave</button>
+    </div>
+
+    <div class="reveal" id="reveal">
+      <div class="prompt" id="revPrompt"></div>
+      <div class="sub" id="revGuess"></div>
+      <div class="ansBig" id="revAns">0</div>
+      <div class="verdict" id="revVerdict"></div>
+      <div class="sub" id="revSub"></div>
+      <button class="btn" id="nextBtn" onclick="afterReveal()">Next question</button>
+    </div>
+  </div>
+</section>
+
+<!-- EDITOR -->
+<section id="editor" class="screen">
+  <div class="edTop">
+    <button class="btn ghost sm" onclick="closeEditor()">← Back</button>
+    <h2>Question Editor</h2>
+    <span style="width:70px"></span>
+  </div>
+  <div class="tabs"><button id="tabP" onclick="edTab('prelim')">Round 1 <span id="cntP"></span></button><button id="tabL" onclick="edTab('ladder')">Ladder <span id="cntL"></span></button></div>
+  <div class="edTools">
+    <input id="edSearch" type="search" placeholder="Search questions…" oninput="renderEd()">
+    <select id="edTier" onchange="renderEd()"><option value="">All difficulties</option><option value="1">Easy</option><option value="2">Medium</option><option value="3">Hard</option><option value="4">Expert</option></select>
+  </div>
+  <div class="edActions">
+    <button class="btn ghost sm" onclick="edExport()">⬇ Export</button>
+    <button class="btn ghost sm" onclick="edImport()">⬆ Import</button>
+    <button class="btn ghost sm" onclick="edReset()">↺ Reset</button>
+    <button class="btn ghost sm" onclick="edClearTab()">🗑 Delete all</button>
+    <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="edImportFile(this.files[0])">
+  </div>
+  <div class="edSummary" id="edSummary"></div>
+  <div class="edList" id="edList"></div>
+  <div class="edBottom"><button class="btn gold" onclick="edAdd()">+ Add question</button><button class="btn cyan" onclick="openBulk()">Bulk add</button></div>
+</section>
+
+<!-- END -->
+<section id="end" class="screen">
+  <div class="sub" id="endTitle"></div>
+  <div class="endAmt" id="endAmt"></div>
+  <div class="verdict" id="endMsg"></div>
+  <div class="card sub" id="endStats" style="line-height:1.7"></div>
+  <button class="btn gold" onclick="location.reload()">PLAY AGAIN</button>
+</section>
+
+<div id="flash"></div>
+
+<!-- MODALS -->
+<div class="modal" id="rulesModal"><div class="card rules">
+  <h2 style="text-align:center">How to play</h2>
+  <p><b>Round 1 — Earn your lives (60s).</b></p>
+  <ul>
+    <li>Players take turns answering quick-fire questions. Every answer is a number.</li>
+    <li>Each correct answer earns <b>5 lives</b>. Wrong answers and passes cost nothing, but your turn only passes to your partner when you get one right.</li>
+    <li>No correct answers = you go home with nothing.</li>
+  </ul>
+  <p><b>Round 2 — The Limitless Ladder.</b></p>
+  <ul>
+    <li>Every answer is between 0 and 50. Dial in a guess as close as you can <b>without going over</b>.</li>
+    <li>You climb as many steps as your guess, and lose one life for every number you're short.</li>
+    <li>Go over the answer, or miss by more lives than you have, and you leave with <b>nothing</b>.</li>
+    <li>Hit it exactly: <b>+5 lives</b>, and the highest cash value you've reached gets <b>banked</b>.</li>
+    <li>Lose your last life exactly and you're in <b>Sudden Death</b> — only an exact answer saves you.</li>
+    <li>You can walk away with your bank any time before you lock in.</li>
+    <li>Lifelines are hidden on the ladder: <b>More Than</b>, <b>Odd or Even</b>, <b>Range</b> and <b>Take Two</b>. You can only hold one at a time.</li>
+    <li>There's no top prize. Past step 110, every 10 steps adds another 250,000.</li>
+  </ul>
+  <button class="btn" style="align-self:center" onclick="closeModal('rulesModal')">Got it</button>
+</div></div>
+
+<div class="modal" id="msgModal"><div class="card">
+  <h2 id="msgTitle"></h2><p id="msgText"></p><div class="row" id="msgBtns"></div>
+</div></div>
+
+<div class="modal" id="bulkModal"><div class="card">
+  <h2>Bulk add</h2>
+  <p id="bulkHelp"></p>
+  <textarea id="bulkText" rows="9" style="width:100%;background:#0b0826;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:14px" placeholder="How many legs does a spider have? | 8 | easy"></textarea>
+  <div class="row"><button class="btn ghost" onclick="closeModal('bulkModal')">Cancel</button><button class="btn gold" onclick="doBulk()">Add questions</button></div>
+</div></div>
+
+<div class="modal" id="moreModal"><div class="card">
+  <h2>More Than</h2>
+  <p>Pick a number. We'll tell you whether the answer is higher than it.</p>
+  <div class="dial small" id="moreDial">25</div>
+  <input type="range" id="moreSlider" min="0" max="49" value="25" oninput="$('moreDial').textContent=this.value">
+  <div class="row"><button class="btn ghost" onclick="closeModal('moreModal')">Cancel</button><button class="btn cyan" onclick="doMoreThan()">Ask</button></div>
+</div></div>
+
+<script>
+/* ================= QUESTIONS ================= */
+const DEFAULT_PRELIM = [
+["What is 12 × 12?",144],["How many days are in a non-leap year?",365],["How many cards are in a standard deck, without jokers?",52],
+["How many keys are on a standard piano?",88],["How many squares are on a chessboard?",64],["How many degrees are in a right angle?",90],
+["How many seconds are in an hour?",3600],["What is 15 × 4?",60],["How many bones are in the adult human body?",206],
+["How many weeks are in a year? (whole weeks)",52],["How many degrees are in a full circle?",360],["At how many °C does water boil at sea level?",100],
+["How many grams are in a kilogram?",1000],["What is the maximum score in a game of ten-pin bowling?",300],["What is the maximum break in snooker?",147],
+["What is 9 × 7?",63],["What is 100 − 37?",63],["How many players are on a football pitch in total at kick-off?",22],
+["How many years are in a century?",100],["How many US states are there?",50],["In what year did World War II end?",1945],
+["In what year did humans first land on the Moon?",1969],["In what year did the Titanic sink?",1912],["In what year did the Berlin Wall fall?",1989],
+["In what year was the Battle of Hastings?",1066],["In what year did Singapore become independent?",1965],["How many Pokémon were in the original Red and Blue games?",151],
+["How many numbered pockets (including 0) are on a European roulette wheel?",37],["What is half of 250?",125],["What is 25% of 200?",50],
+["What is the square root of 144?",12],["What is 3 cubed?",27],["How many zeros are in one million?",6],["How many hours are in a week?",168],
+["How many minutes are in two and a half hours?",150],["How many days are in September?",30],["How many lines are in a sonnet?",14],
+["What is 8 × 8?",64],["What is 1,000 ÷ 8?",125],["How many minutes are in a day?",1440],["What is 11 × 11?",121],
+["How many sides does a triangle have?",3],["How many months are in a year?",12],["What is 6 × 9?",54],["What is 45 + 38?",83],
+["How many centimetres are in a metre?",100],["How many millimetres are in a centimetre?",10],["How many legs does a spider have?",8],
+["How many players are in a cricket team?",11],["What is 7 × 8?",56],["In what year did the Second Millennium end — 1999 or 2000? Type the year.",2000],
+["How many days are in a leap year?",366],["How many sides does a hexagon have?",6],["What is 20% of 50?",10],["What is 13 + 29?",42],
+["How many dalmatians are in the title of the classic Disney film?",101],["How many strings does a standard violin have?",4],["What is 2 to the power of 10?",1024],
+["How many planets are in our solar system?",8],["What is 99 + 99?",198],["How many minutes are in a football match (normal time)?",90]
+];
+
+// [question, answer (0–50), tier 1–4]
+const DEFAULT_LADDER = [
+// tier 1
+["How many legs does a spider have?",8,1],["How many sides does a hexagon have?",6,1],["How many days are in February in a leap year?",29,1],
+["How many colours are in a traditional rainbow?",7,1],["How many hours are in a day?",24,1],["How many months of the year have 31 days?",7,1],
+["How many strings does a standard guitar have?",6,1],["How many letters are in the English alphabet?",26,1],
+["How many players does each football (soccer) team have on the pitch?",11,1],["How many players per team are on court in basketball?",5,1],
+["How many planets are in our solar system?",8,1],["How many legs does an insect have?",6,1],["How many hearts does an octopus have?",3,1],
+["How many sides does a stop sign have?",8,1],["How many minutes are in one half of a football match?",45,1],
+["How many pieces does each player start with in chess?",16,1],["How many signs are in the Western zodiac?",12,1],["How many states are in the USA?",50,1],
+["What is the total number of dots on a standard six-sided die?",21,1],["How many books are in the main Harry Potter series?",7,1],
+["How many inches are in a foot?",12,1],["How many days are in a fortnight?",14,1],["How many items are in a baker's dozen?",13,1],
+["How many rings are on the Olympic flag?",5,1],["How many stars are on the flag of the European Union?",12,1],["How many stripes are on the US flag?",13,1],
+["How many holes are on a standard golf course?",18,1],["How many pins are used in ten-pin bowling?",10,1],["How many lines are in a limerick?",5,1],
+["How many members are in BTS?",7,1],["How many members are in BLACKPINK?",4,1],["How many chambers does the human heart have?",4,1],
+["How many arms does a typical starfish have?",5,1],["How many wives did Henry VIII have?",6,1],["What is 7 × 6?",42,1],["How many vowels are in the English alphabet (not counting Y)?",5,1],
+// tier 2
+["How many chromosomes do humans normally have?",46,2],["How many teeth does an adult have, including wisdom teeth?",32,2],["What is the atomic number of carbon?",6,2],
+["What is the atomic number of oxygen?",8,2],["How many players per side are there in rugby union?",15,2],["How many players per side are there in rugby league?",13,2],
+["How many red balls are on the table at the start of a snooker frame?",15,2],["How many points is the inner bullseye worth in darts?",50,2],
+["What is the highest number around a standard dartboard?",20,2],["How many syllables are in a traditional haiku?",17,2],
+["How many years of marriage does a ruby anniversary mark?",40,2],["How many years of marriage does a silver anniversary mark?",25,2],
+["How many spaces are on a standard Monopoly board?",40,2],["How many tiles are in a double-six set of dominoes?",28,2],
+["How many pieces does each player start with in draughts (checkers)?",12,2],["How many checkers does each player have in backgammon?",15,2],
+["How many edges does a cube have?",12,2],["How many faces does an icosahedron have?",20,2],["How many symphonies did Beethoven complete?",9,2],
+["How many events are in a decathlon?",10,2],["A marathon is how many full miles long?",26,2],["A marathon is how many full kilometres long?",42,2],
+["How many permanent members does the UN Security Council have?",5,2],["How many amendments make up the US Bill of Rights?",10,2],
+["At how many °F does water freeze?",32,2],["How many pairs of ribs do humans normally have?",12,2],["How many teeth are in a full set of baby teeth?",20,2],
+["How many ounces are in a pound?",16,2],["How many pounds are in a stone?",14,2],["How many holes are in a standard Connect 4 grid?",42,2],
+["How many members are in TWICE?",9,2],["How many members are in SEVENTEEN?",13,2],["How many furlongs are in a mile?",8,2],["How many feet are in a fathom?",6,2],
+["How many bones are in a giraffe's neck?",7,2],["How many compartments does a cow's stomach have?",4,2],["How many teams play at the 2026 FIFA World Cup?",48,2],
+["How many minutes long is a quarter in the NBA?",12,2],["How many players per team are on court in netball?",7,2],["How many players does the fielding team have on a baseball field?",9,2],
+["How many points is a try worth in rugby union?",5,2],["How many Pokémon types are there in the current games?",18,2],["How many US states have names starting with 'New'?",4,2],
+["What number is the Roman numeral XXXIX?",39,2],["How many face cards (J, Q, K) are in a standard deck?",12,2],["How many moons does Mars have?",2,2],
+["How many official languages does Singapore have?",4,2],["How many provinces does Canada have?",10,2],
+// tier 3
+["What is the atomic number of iron?",26,3],["What is the atomic number of copper?",29,3],["What is the atomic number of calcium?",20,3],
+["What is the atomic number of chlorine?",17,3],["What is the atomic number of silver?",47,3],["What is the atomic number of zinc?",30,3],["What is the atomic number of tin?",50,3],
+["How many letters are in the Greek alphabet?",24,3],["How many basic letters are in modern Korean Hangul?",24,3],["How many books are in the Protestant Old Testament?",39,3],
+["How many books are in the New Testament?",27,3],["How many member states does the European Union have?",27,3],["How many states does Germany have?",16,3],
+["How many countries share a land border with Germany?",9,3],["How many time zones does Russia span?",11,3],["How many official languages does the United Nations have?",6,3],
+["How many US states border Canada?",13,3],["How many US states have names starting with 'M'?",8,3],["How many countries does the Danube flow through?",10,3],
+["How many sovereign countries are in South America?",12,3],["How many lines does the Tokyo Metro operate?",9,3],["How many members are in tripleS?",24,3],
+["How many bones are in the human hand, including the wrist?",27,3],["How many diagonals does a hexagon have?",9,3],["How many diagonals does an octagon have?",20,3],
+["How many edges does a dodecahedron have?",30,3],["How many prime numbers are there between 1 and 50?",15,3],["How many factors does 36 have?",9,3],
+["What number is the Roman numeral XLIV?",44,3],["What is 2F in hexadecimal, as a normal number?",47,3],["What is 101010 in binary, as a normal number?",42,3],
+["What do you get if you add up all the numbers from 1 to 9?",45,3],["How many provinces does South Africa have?",9,3],["How many counties are on the island of Ireland?",32,3],
+["How many emirates make up the UAE?",7,3],["How many shillings were in a pre-decimal British pound?",20,3],["How many teams are on the 2026 Formula 1 grid?",11,3],
+["How many pieces does each player start with in Chinese chess (xiangqi)?",16,3],["How many bones are in the human foot?",26,3],
+// tier 4
+["How many letters are in the word 'antidisestablishmentarianism'?",28,4],["How many letters are in 'supercalifragilisticexpialidocious'?",34,4],
+["How many strings does a concert pedal harp have?",47,4],["How many countries share a land border with China?",14,4],["How many degrees is each exterior angle of a regular decagon?",36,4],
+["What is the atomic number of krypton?",36,4],["What is the atomic number of nickel?",28,4],["What is the atomic number of bromine?",35,4],
+["What is the atomic number of argon?",18,4],["What is the atomic number of potassium?",19,4],["What is the atomic number of molybdenum?",42,4],
+["How many pieces are in a standard tangram set?",7,4],["How many basic hiragana characters are there?",46,4],["How many states does India have?",28,4],
+["How many vertebrae are in the human neck?",7,4],["How many stickers are on one face of a 7×7×7 Rubik's-style cube?",49,4],
+["How many squares of any size can you find on a 3×3 grid?",14,4],["How many squares of any size can you find on a 4×4 grid?",30,4],
+["How many perfect squares are there below 1,000 (not counting 0)?",31,4],["How many two-digit prime numbers are there?",21,4],
+["How many letters are in the Rotokas alphabet, one of the world's smallest?",12,4],["How many vertices does a dodecahedron have?",20,4]
+];
+
+/* ================= QUESTION STORAGE ================= */
+const QKEY='limitlessWin.questions.v1';
+const TIER_NAMES={1:'Easy',2:'Medium',3:'Hard',4:'Expert'};
+let PRELIM,LADDER,SITE_SET=null,GP=[],GL=[];
+const cloneSet=d=>({prelim:d.prelim.map(x=>x.slice()),ladder:d.ladder.map(x=>x.slice())});
+function applySet(d){const c=cloneSet(d);PRELIM=c.prelim;LADDER=c.ladder}
+function validSet(d){return d&&Array.isArray(d.prelim)&&Array.isArray(d.ladder)}
+function hasLocal(){try{return !!localStorage.getItem(QKEY)}catch(e){return false}}
+function loadQuestions(){
+  try{const d=JSON.parse(localStorage.getItem(QKEY));if(validSet(d)){applySet(d);return}}catch(e){}
+  applySet({prelim:DEFAULT_PRELIM,ladder:DEFAULT_LADDER});
+}
+function saveQuestions(){try{localStorage.setItem(QKEY,JSON.stringify({prelim:PRELIM,ladder:LADDER}))}catch(e){}}
+loadQuestions();
+// If a limitless-questions.json sits next to this page (e.g. on your website), use it unless you've edited locally.
+fetch('limitless-questions.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{
+  if(validSet(d)){SITE_SET=cloneSet(d);if(!hasLocal())applySet(d)}
+}).catch(()=>{});
+
+function qErr(type,q){
+  if(!String(q[0]||'').trim())return 'Question is empty';
+  if(!Number.isInteger(q[1])||q[1]<0)return 'Answer must be a whole number (0 or more)';
+  if(type==='ladder'){
+    if(q[1]>50)return 'Ladder answers must be between 0 and 50';
+    if(![1,2,3,4].includes(q[2]))return 'Pick a difficulty';
+  }
+  return '';
+}
+const validPrelim=()=>PRELIM.filter(q=>!qErr('prelim',q));
+const validLadder=()=>LADDER.filter(q=>!qErr('ladder',q));
+
+/* ================= QUESTION EDITOR ================= */
+const ED={tab:'ladder'};
+const edArr=()=>ED.tab==='ladder'?LADDER:PRELIM;
+let saveT;function saveSoon(){clearTimeout(saveT);saveT=setTimeout(saveQuestions,300)}
+function openEditor(){show('editor');edTab(ED.tab)}
+function closeEditor(){saveQuestions();show('title')}
+function edTab(t){
+  ED.tab=t;$('tabP').classList.toggle('on',t==='prelim');$('tabL').classList.toggle('on',t==='ladder');
+  $('edTier').style.display=t==='ladder'?'':'none';if(t!=='ladder')$('edTier').value='';
+  $('edSearch').value='';renderEd();
+}
+function edSummary(){
+  $('cntP').textContent=PRELIM.length;$('cntL').textContent=LADDER.length;
+  const arr=edArr(),bad=arr.filter(q=>qErr(ED.tab,q)).length;let h='';
+  if(ED.tab==='ladder'){
+    const c={1:0,2:0,3:0,4:0};LADDER.forEach(q=>{if(!qErr('ladder',q))c[q[2]]++});
+    h=[1,2,3,4].map(t=>`<span class="tchip t${t}">${TIER_NAMES[t]} ${c[t]}</span>`).join('');
+    h+=`<div class="edNote">Easy questions are used on steps 0–29, Medium on 30–69, Hard on 70–109 and Expert from 110 up. Answers must be 0–50.</div>`;
+  }else h=`<div class="edNote">Quick-fire questions for the 60-second round. Answers can be any whole number.</div>`;
+  if(bad)h+=`<div class="edWarn">⚠ ${bad} question${bad>1?'s have':' has'} a problem and will be skipped in the game.</div>`;
+  $('edSummary').innerHTML=h;
+}
+function renderEd(){
+  const arr=edArr(),s=$('edSearch').value.trim().toLowerCase(),tf=+$('edTier').value||0;
+  const rows=[];
+  arr.forEach((q,i)=>{
+    if(s&&!String(q[0]).toLowerCase().includes(s)&&String(q[1])!==s)return;
+    if(tf&&q[2]!==tf)return;
+    rows.push(edItemHTML(q,i));
+  });
+  $('edList').innerHTML=rows.length?rows.join(''):`<div class="edEmpty">${arr.length?'No questions match.':'No questions yet. Tap “+ Add question”.'}</div>`;
+  edSummary();
+}
+function edItemHTML(q,i){
+  const err=qErr(ED.tab,q),lad=ED.tab==='ladder';
+  return `<div class="edItem${err?' bad':''}" id="ed${i}">
+    <div class="edHead"><span>#${i+1}</span><button class="del" onclick="edDel(${i})" aria-label="Delete">✕</button></div>
+    <textarea rows="2" placeholder="Type the question…" oninput="edSet(${i},0,this.value)">${esc(String(q[0]||''))}</textarea>
+    <div class="edRow">
+      <label>Answer <input type="number" inputmode="numeric" min="0" ${lad?'max="50"':''} value="${Number.isInteger(q[1])?q[1]:''}" oninput="edSet(${i},1,this.value)"></label>
+      ${lad?`<label>Difficulty <select onchange="edSet(${i},2,this.value)">${[1,2,3,4].map(t=>`<option value="${t}"${q[2]===t?' selected':''}>${TIER_NAMES[t]}</option>`).join('')}</select></label>`:''}
+    </div>
+    <div class="edErr">${err}</div>
+  </div>`;
+}
+function edSet(i,k,v){
+  const q=edArr()[i];
+  if(k===0)q[0]=v;
+  else if(k===1)q[1]=v===''?null:(/^\d+$/.test(v.trim())?parseInt(v,10):NaN);
+  else q[2]=+v;
+  const el=$('ed'+i),err=qErr(ED.tab,q);el.classList.toggle('bad',!!err);el.querySelector('.edErr').textContent=err;
+  saveSoon();edSummary();
+}
+function edAdd(){
+  const arr=edArr();arr.push(ED.tab==='ladder'?['',null,+$('edTier').value||1]:['',null]);
+  $('edSearch').value='';saveQuestions();renderEd();
+  const el=$('ed'+(arr.length-1));el.scrollIntoView({behavior:'smooth',block:'center'});el.querySelector('textarea').focus();
+}
+function edDel(i){
+  const q=edArr()[i];
+  msg('Delete question?',`“${esc(String(q[0]||'(empty)'))}”`,[['Cancel','ghost',null],['Delete','red',()=>{edArr().splice(i,1);saveQuestions();renderEd()}]]);
+}
+function openBulk(){
+  $('bulkHelp').innerHTML=ED.tab==='ladder'
+    ?'One question per line: <code>question | answer | difficulty</code><br>Difficulty is 1–4 or easy / medium / hard / expert (default easy). Tabs work too, so you can paste straight from a spreadsheet.'
+    :'One question per line: <code>question | answer</code><br>Tabs work too, so you can paste straight from a spreadsheet.';
+  $('bulkText').value='';openModal('bulkModal');
+}
+function doBulk(){
+  const lines=$('bulkText').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);let ok=0,bad=0;
+  const tierMap={easy:1,medium:2,hard:3,expert:4,'1':1,'2':2,'3':3,'4':4};
+  lines.forEach(l=>{
+    const parts=(l.includes('\t')?l.split('\t'):l.split('|')).map(x=>x.trim());
+    if(parts.length<2){bad++;return}
+    let q;
+    if(ED.tab==='ladder'){
+      let t=1;const last=parts[parts.length-1].toLowerCase();
+      if(parts.length>=3&&tierMap[last]){t=tierMap[last];parts.pop()}
+      const a=parts.pop().replace(/,/g,'');q=[parts.join(' | '),/^\d+$/.test(a)?+a:NaN,t];
+    }else{const a=parts.pop().replace(/,/g,'');q=[parts.join(' | '),/^\d+$/.test(a)?+a:NaN]}
+    if(qErr(ED.tab,q)){bad++;return}
+    edArr().push(q);ok++;
+  });
+  closeModal('bulkModal');saveQuestions();renderEd();
+  msg('Bulk add',`Added <b>${ok}</b> question${ok===1?'':'s'}.${bad?`<br>Skipped <b>${bad}</b> line${bad===1?'':'s'} that couldn't be read (check the format and, for the ladder, that answers are 0–50).`:''}`,[['OK','gold',null]]);
+}
+function edExport(){
+  saveQuestions();
+  const blob=new Blob([JSON.stringify({prelim:PRELIM,ladder:LADDER},null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='limitless-questions.json';document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+}
+function edImport(){$('importFile').value='';$('importFile').click()}
+function edImportFile(f){
+  if(!f)return;const r=new FileReader();
+  r.onload=()=>{let d;try{d=JSON.parse(r.result)}catch(e){}
+    if(!validSet(d))return msg('Import failed',"That file isn't a Limitless Win question file.",[['OK','gold',null]]);
+    msg('Import questions',`The file has <b>${d.prelim.length}</b> Round 1 and <b>${d.ladder.length}</b> ladder questions.`,[
+      ['Cancel','ghost',null],
+      ['Add to mine','cyan',()=>{const c=cloneSet(d);PRELIM.push(...c.prelim);LADDER.push(...c.ladder);saveQuestions();renderEd()}],
+      ['Replace mine','gold',()=>{applySet(d);saveQuestions();renderEd()}]]);
+  };r.readAsText(f);
+}
+function edReset(){
+  msg('Reset questions?',`This replaces <b>all</b> your questions (both rounds) with the ${SITE_SET?"set from your website's limitless-questions.json":'built-in set'}. Export first if you want a backup.`,
+    [['Cancel','ghost',null],['Reset','red',()=>{applySet(SITE_SET||{prelim:DEFAULT_PRELIM,ladder:DEFAULT_LADDER});saveQuestions();renderEd()}]]);
+}
+function edClearTab(){
+  msg('Delete all?',`Delete every <b>${ED.tab==='ladder'?'ladder':'Round 1'}</b> question?`,[['Cancel','ghost',null],['Delete all','red',()=>{edArr().length=0;saveQuestions();renderEd()}]]);
+}
+
+/* ================= HELPERS ================= */
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
+function openModal(id){$(id).classList.add('on')}
+function closeModal(id){$(id).classList.remove('on')}
+function money(n){const c=S.cur;return c+n.toLocaleString('en-GB')}
+function bump(el,cls='flash'){el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)}
+function msg(title,text,buttons){
+  $('msgTitle').textContent=title;$('msgText').innerHTML=text;const b=$('msgBtns');b.innerHTML='';
+  buttons.forEach(([label,cls,fn])=>{const e=document.createElement('button');e.className='btn '+(cls||'');e.textContent=label;e.onclick=()=>{closeModal('msgModal');fn&&fn()};b.appendChild(e)});
+  openModal('msgModal');
+}
+let AC;function beep(f=600,d=.12,type='sine',v=.08){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(AC.destination);const t=AC.currentTime;g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d)}catch(e){}}
+
+/* ================= CASH LADDER ================= */
+const CASH=[500,1000,2500,5000,10000,20000,30000,50000,75000,100000,150000,250000];
+function cashAt(step){const i=Math.floor(step/10);return i<CASH.length?CASH[i]:250000+(i-11)*250000}
+
+/* ================= STATE ================= */
+const S={p:[],cur:'£',tmr:60,lives:0,step:0,bank:0,bankStep:-1,sudden:false,held:null,ll:[],usedQ:new Set(),q:null,qn:0,
+  dial:0,locked:false,hints:[],takeTwo:null,usedThisQ:false,exacts:0,correct:0};
+
+/* ================= PRELIM ================= */
+let pl={queue:[],q:null,turn:0,time:60,timer:null,entry:''};
+function startPrelim(){
+  GP=validPrelim();GL=validLadder();
+  if(!GP.length||!GL.length)return msg('Not enough questions',`You need at least one working ${!GP.length?'Round 1':'ladder'} question. Open the question editor to add some.`,[['Open editor','gold',openEditor]]);
+  S.p=[$('p1').value.trim()||'Player 1',$('p2').value.trim()||'Player 2'];
+  S.cur=$('cur').value;S.tmr=+$('tmr').value;
+  msg('Round 1: Earn your lives',`You've got <b>60 seconds</b>. Take turns answering. Every correct answer is worth <b>5 lives</b>.<br><br><b>${esc(S.p[0])}</b> goes first.`,[['Go!','gold',beginPrelim]]);
+}
+function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function beginPrelim(){
+  show('prelim');pl.queue=shuffle(GP.slice());pl.turn=0;pl.time=60;S.lives=0;S.correct=0;buildKeypad();nextPrelim();updPrelim();
+  pl.timer=setInterval(()=>{pl.time--;updPrelim();if(pl.time<=10&&pl.time>0)beep(880,.05);if(pl.time<=0)endPrelim()},1000);
+}
+function buildKeypad(){
+  const k=$('keypad');k.innerHTML='';
+  ['1','2','3','4','5','6','7','8','9','⌫','0','OK','PASS'].forEach(c=>{
+    const b=document.createElement('button');b.textContent=c;
+    if(c==='OK')b.className='enter';if(c==='PASS'){b.className='pass';b.style.gridColumn='1 / 4'}
+    b.onclick=()=>prelimKey(c);k.appendChild(b);
+  });
+}
+function prelimKey(c){
+  if(!$('prelim').classList.contains('on'))return;
+  if(c==='⌫')pl.entry=pl.entry.slice(0,-1);
+  else if(c==='OK')return submitPrelim();
+  else if(c==='PASS'){beep(300,.08);nextPrelim();}
+  else if(pl.entry.length<6)pl.entry+=c;
+  $('plEntry').textContent=pl.entry;
+}
+function nextPrelim(){
+  if(!pl.queue.length)pl.queue=shuffle(GP.slice());
+  pl.q=pl.queue.pop();pl.entry='';$('plEntry').textContent='';$('plEntry').className='entry';
+  $('plQ').textContent=pl.q[0];$('plTurn').innerHTML=`<b>${esc(S.p[pl.turn])}</b>'s turn`;
+}
+function submitPrelim(){
+  if(pl.entry==='')return;
+  const ok=+pl.entry===pl.q[1];const e=$('plEntry');
+  if(ok){S.lives+=5;S.correct++;e.className='entry ok';beep(880,.1);setTimeout(()=>beep(1320,.15),90);pl.turn^=1;bump($('plLives'))}
+  else{e.className='entry bad';bump(e,'shake');beep(180,.2,'square',.05);e.textContent=pl.entry+' ✗ ('+pl.q[1]+')'}
+  updPrelim();setTimeout(nextPrelim,ok?350:700);
+}
+function updPrelim(){$('plClock').textContent=Math.max(0,pl.time);$('plClock').classList.toggle('warn',pl.time<=10);$('plLives').textContent=S.lives;$('plCorrect').textContent=S.correct}
+function endPrelim(){
+  clearInterval(pl.timer);beep(220,.5,'sawtooth',.06);
+  if(S.lives===0){return finish(false,'No correct answers in Round 1.')}
+  msg("Time's up!",`You answered <b>${S.correct}</b> correctly and take <b style="color:var(--gold)">${S.lives} lives</b> onto the Limitless Ladder.`,[['Climb the ladder','gold',startLadder]]);
+}
+
+/* ================= LADDER ================= */
+const H=14;let renderedTo=0,qTimer=null,qTime=0;
+const LL_NAMES={more:'More Than',oddeven:'Odd or Even',range:'Range',take2:'Take Two'};
+function startLadder(){
+  show('game');
+  const types=shuffle(['more','oddeven','range','take2']);const bands=[[4,22],[26,48],[53,78],[83,112]];
+  S.ll=types.map((t,i)=>({type:t,step:rnd(bands[i][0],bands[i][1]),claimed:false}));
+  renderLadder(170);updStats();placeMarker(0,true);nextQuestion();
+}
+function renderLadder(to){
+  const L=$('ladder');
+  for(let s=renderedTo;s<=to;s++){
+    const d=document.createElement('div');d.className='stp'+(s%10===0?' cash':'');d.id='s'+s;d.style.bottom=(s*H)+'px';
+    if(s%10===0)d.innerHTML=`<span class="sn">${s}</span><span>${money(cashAt(s))}</span>`;else d.textContent=s;
+    L.appendChild(d);
+  }
+  renderedTo=to+1;L.style.height=(renderedTo*H+40)+'px';markLifelines();
+}
+function markLifelines(){
+  S.ll.forEach(l=>{const d=$('s'+l.step);if(!d)return;let t=d.querySelector('.ll');if(!t){t=document.createElement('span');t.className='ll';d.appendChild(t)}
+    t.textContent=l.claimed?LL_NAMES[l.type]:'?';t.classList.toggle('gone',l.claimed)});
+}
+function placeMarker(s,instant){
+  if(s+40>renderedTo)renderLadder(s+80);
+  const m=$('marker');m.style.bottom=(s*H)+'px';m.textContent=s;
+  const sc=$('ladderScroll'),L=$('ladder');const target=L.offsetHeight-(s*H)-sc.clientHeight*0.55;
+  if(instant)sc.scrollTop=target;else sc.scrollTo({top:target,behavior:'auto'});
+  $('reachLine').style.bottom=((S.bankStep>=0?Math.floor(S.bankStep/10)*10:-5)*H)+'px';
+  $('reachLine').style.display=S.bankStep>=0?'block':'none';
+}
+function updStats(){
+  $('stLives').textContent=S.sudden?'0':S.lives;$('stLivesK').textContent=S.sudden?'SUDDEN DEATH':'Lives';
+  $('stLivesBox').classList.toggle('sd',S.sudden);
+  $('stStep').textContent=S.step;$('stCur').textContent=money(cashAt(S.step));$('stBank').textContent=money(S.bank);
+  $('leaveBtn').textContent=`Take ${money(S.bank)} & leave`;
+  const b=$('llBtn');b.disabled=!S.held||S.locked||S.usedThisQ;b.textContent=S.held?'Use '+LL_NAMES[S.held]:'No lifeline';
+}
+function tierFor(step){return step<30?1:step<70?2:step<110?3:4}
+function pickQ(){
+  const t=tierFor(S.step);
+  let pool=GL.filter((q,i)=>!S.usedQ.has(i)&&q[2]===t);
+  if(!pool.length)pool=GL.filter((q,i)=>!S.usedQ.has(i)&&Math.abs(q[2]-t)<=1);
+  if(!pool.length)pool=GL.filter((q,i)=>!S.usedQ.has(i));
+  if(!pool.length){S.usedQ.clear();pool=GL.slice()}
+  const q=pool[rnd(0,pool.length-1)];S.usedQ.add(GL.indexOf(q));return q;
+}
+function nextQuestion(){
+  S.q=pickQ();S.qn++;S.locked=false;S.hints=[];S.takeTwo=null;S.usedThisQ=false;
+  $('qNum').textContent='Question '+S.qn;$('gQ').textContent=S.q[0];bump($('gQ'));
+  $('reveal').classList.remove('on');$('dialArea').style.display='flex';$('hostGuessWrap').style.display='none';
+  $('dial').classList.remove('locked');clearMarks();setDial(0);renderHints();updStats();startQTimer();
+}
+function startQTimer(){
+  clearInterval(qTimer);const c=$('qClock');
+  if(!S.tmr){c.textContent='';return}
+  qTime=S.tmr;c.textContent=qTime;c.classList.remove('warn');
+  qTimer=setInterval(()=>{
+    if(document.querySelector('.modal.on'))return; // pause while a popup is open
+    qTime--;c.textContent=qTime;
+    if(qTime===20){c.classList.add('warn');beep(660,.15);setTimeout(()=>beep(660,.15),200);toastHint('20 seconds left!')}
+    if(qTime<=5&&qTime>0)beep(900,.05);
+    if(qTime<=0){clearInterval(qTimer);lockIn(true)}
+  },1000);
+}
+function toastHint(t){const h=document.createElement('div');h.className='hint';h.style.borderColor='var(--red)';h.style.background='#ef444433';h.textContent=t;$('hints').appendChild(h);setTimeout(()=>h.remove(),2500)}
+function setDial(v){if(S.locked)return;S.dial=Math.max(0,Math.min(50,v));$('dial').textContent=S.dial;$('slider').value=S.dial;previewSteps();beep(1200,.02,'sine',.03)}
+function nudge(d){setDial(S.dial+d)}
+function renderHints(){$('hints').innerHTML=S.hints.map(h=>`<div class="hint">${h}</div>`).join('')}
+
+/* lifelines */
+function useLifeline(){
+  if(!S.held||S.locked||S.usedThisQ)return;const t=S.held,a=S.q[1];
+  if(t==='more'){$('moreSlider').value=25;$('moreDial').textContent=25;openModal('moreModal');return}
+  consume();
+  if(t==='oddeven'){S.hints.push(`The answer is ${a%2===0?'EVEN':'ODD'}`)}
+  else if(t==='range'){let lo=Math.max(0,a-rnd(0,10));if(lo+10<a)lo=a-10;S.hints.push(`The answer is between ${lo} and ${lo+10}`)}
+  else if(t==='take2'){
+    const spread=Math.max(2,Math.round(a*0.25));let g=a+rnd(-spread,Math.ceil(spread/3));g=Math.max(0,Math.min(50,g));
+    S.takeTwo=g;$('hostDial').textContent=g;$('hostGuessWrap').style.display='flex';
+    S.hints.push(`Take Two: the hosts guess ${g}. The better guess (without going over) counts.`);
+  }
+  renderHints();updStats();
+}
+function doMoreThan(){
+  const v=+$('moreSlider').value;closeModal('moreModal');consume();
+  S.hints.push(S.q[1]>v?`The answer is MORE than ${v}`:`The answer is NOT more than ${v}`);renderHints();updStats();
+}
+function consume(){S.held=null;S.usedThisQ=true;beep(1000,.1,'triangle');}
+
+/* lock & reveal */
+function lockIn(auto){
+  if(S.locked)return;S.locked=true;clearInterval(qTimer);
+  $('dial').classList.add('locked');updStats();beep(440,.2,'triangle');
+  setTimeout(reveal,auto?300:700);
+}
+/* ---------- ladder lighting ---------- */
+function stepEl(s){if(s+5>renderedTo)renderLadder(s+80);return $('s'+s)}
+function scrollToStep(s){const sc=$('ladderScroll'),L=$('ladder');sc.scrollTop=L.offsetHeight-(s*H)-sc.clientHeight*0.5}
+function clearMarks(){document.querySelectorAll('.stp.pv,.stp.lit,.stp.miss').forEach(e=>e.classList.remove('pv','lit','miss'))}
+function previewSteps(){
+  document.querySelectorAll('.stp.pv').forEach(e=>e.classList.remove('pv'));
+  for(let k=1;k<=S.dial;k++)stepEl(S.step+k).classList.add('pv');
+  scrollToStep(S.step+Math.round(S.dial*0.6));
+}
+function flash(c){const f=$('flash');f.className='';void f.offsetWidth;f.className=c}
+function boardOver(){$('ladderWrap').classList.add('over')}
+
+/* ---------- the reveal, show-style ---------- */
+async function reveal(){
+  const a=S.q[1],st=S.step,two=S.takeTwo!==null;
+  const hi=two?Math.max(S.dial,S.takeTwo):S.dial,lo=two?Math.min(S.dial,S.takeTwo):S.dial;
+  const P=$('revPrompt'),V=$('revVerdict'),sub=$('revSub'),cnt=$('revAns');
+  document.querySelectorAll('.stp.pv').forEach(e=>e.classList.remove('pv'));
+  $('dialArea').style.display='none';$('reveal').classList.add('on');
+  $('revGuess').textContent=two?`Your guess ${S.dial} · Hosts' guess ${S.takeTwo}`:'';
+  V.textContent='';V.className='verdict';sub.innerHTML='';$('nextBtn').style.display='none';
+  cnt.textContent='0';cnt.className='ansBig';
+  P.textContent=`Did you go over with ${hi}, or are you still in the game?`;
+  scrollToStep(st+2);
+  await sleep(2200);
+
+  // climb the guess in gold, one step at a time, slowing down near the top
+  const top=Math.min(hi,a);
+  for(let k=1;k<=top;k++){
+    const el=stepEl(st+k);el.classList.add('lit');scrollToStep(st+k);cnt.textContent=k;bump(cnt);
+    beep(260+k*14,.09,'triangle',.07);
+    const left=hi-k;await sleep(left<=1?950:left<=3?700:left<=6?450:260);
+  }
+
+  if(a<lo){ // went over
+    await sleep(900);
+    stepEl(st+a+1).classList.add('miss');boardOver();flash('red');beep(140,.9,'sawtooth',.08);
+    P.textContent=`Over! The answer was ${a}.`;cnt.className='ansBig red';
+    V.className='verdict bad';V.textContent=two?'Both guesses were too high.':`${hi} is too high.`;
+    return gameOverBtn('You went over the answer.');
+  }
+  let g=hi;
+  if(a<hi){ // Take Two: the higher guess is over, the lower one survives
+    g=lo;await sleep(600);P.textContent=`${hi} is over… but ${lo} is still in the game!`;beep(500,.2,'triangle');await sleep(2000);
+  }else await sleep(700);
+
+  // is it exact?
+  P.textContent=`Is ${g} the correct answer?`;
+  for(let i=0;i<10;i++){beep(180+i*6,.05,'square',.03);await sleep(170)}
+  await sleep(500);
+  const err=a-g;
+
+  if(err===0){
+    flash('gold');P.textContent=`${g} is the correct answer!`;
+    V.className='verdict exact';V.textContent='EXACTLY RIGHT!';
+    [880,1100,1320,1760].forEach((f,i)=>setTimeout(()=>beep(f,.15,'triangle'),i*110));
+  }else{
+    flash('red');beep(180,.4,'sawtooth',.06);P.textContent=`${g} is not the answer…`;
+    await sleep(1300);
+    // light the missing steps in red, losing a life for each
+    const livesBefore=S.lives;let over=false,k=g+1;
+    for(;k<=a;k++){
+      const el=stepEl(st+k);el.classList.remove('lit');el.classList.add('miss');scrollToStep(st+k);cnt.textContent=k;cnt.className='ansBig red';
+      if(S.sudden||S.lives===0){over=true;break}
+      S.lives--;$('stLives').textContent=S.lives;bump($('stLives'));beep(170,.12,'sawtooth',.05);
+      await sleep(420);
+    }
+    if(over){
+      for(k=k+1;k<=a;k++)stepEl(st+k).classList.add('miss');
+      cnt.textContent=a;await sleep(500);boardOver();flash('red');beep(140,.9,'sawtooth',.08);
+      P.textContent=`The answer was ${a}.`;V.className='verdict bad';
+      V.textContent=S.sudden?`Out by ${err} in Sudden Death!`:`Out by ${err}, but you only had ${livesBefore} ${livesBefore===1?'life':'lives'}!`;
+      return gameOverBtn(S.sudden?'An inexact answer in Sudden Death.':'You ran out of lives.');
+    }
+    P.textContent=`The answer was ${a}.`;
+    V.className='verdict good';V.textContent=`Out by ${err}: you lose ${err} ${err===1?'life':'lives'}`;
+  }
+
+  updStats();await sleep(600);
+  climb(g,()=>{
+    const notes=[];
+    if(err===0){
+      S.lives+=5;if(S.sudden){S.sudden=false;notes.push('Sudden Death survived!')}
+      const v=cashAt(S.step);if(v>S.bank){S.bank=v;S.bankStep=S.step;notes.push(`${money(v)} BANKED! +5 lives`)}else notes.push('+5 lives');
+      S.exacts++;bump($('stBank'));
+    }else if(S.lives===0){S.sudden=true;notes.push('No lives left: SUDDEN DEATH. Only an exact answer will save you.')}
+    sub.innerHTML=notes.join('<br>');placeMarker(S.step);updStats();
+    claimLifelines(()=>{$('nextBtn').style.display='inline-block'});
+  });
+}
+
+let climbFrom=0;
+function climb(n,done){
+  climbFrom=S.step;const target=S.step+n;if(n===0)return done();
+  const delay=Math.max(18,Math.min(70,900/n));
+  const iv=setInterval(()=>{S.step++;stepEl(S.step).classList.add('done');placeMarker(S.step);$('stStep').textContent=S.step;$('stCur').textContent=money(cashAt(S.step));
+    if(S.step%10===0){beep(700+(S.step/10)*20,.12,'triangle');bump($('stCur'))}
+    if(S.step>=target){clearInterval(iv);done()}},delay);
+}
+function claimLifelines(done){
+  const got=S.ll.filter(l=>!l.claimed&&l.step>climbFrom&&l.step<=S.step);
+  const next=()=>{
+    if(!got.length){markLifelines();updStats();return done()}
+    const l=got.shift();l.claimed=true;beep(1200,.1,'triangle');
+    if(!S.held){S.held=l.type;msg('Lifeline unlocked!',`You reached step ${l.step} and found <b>${LL_NAMES[l.type]}</b>.<br><br>${llDesc(l.type)}`,[['Nice','cyan',next]])}
+    else{const old=S.held;msg('Lifeline unlocked!',`You found <b>${LL_NAMES[l.type]}</b>, but you can only hold one lifeline. Keep <b>${LL_NAMES[old]}</b> or swap?`,
+      [[`Keep ${LL_NAMES[old]}`,'ghost',next],[`Take ${LL_NAMES[l.type]}`,'cyan',()=>{S.held=l.type;next()}]])}
+    markLifelines();
+  };next();
+}
+function llDesc(t){return{more:'Pick a number and find out if the answer is higher.',oddeven:'Find out if the answer is odd or even.',range:'See a range of 10 that contains the answer.',take2:'The hosts give a second guess. Whichever is closer without going over counts.'}[t]}
+function afterReveal(){nextQuestion()}
+function gameOverBtn(reason){const b=$('nextBtn');b.textContent='See result';b.style.display='inline-block';b.onclick=()=>finish(false,reason)}
+
+function confirmLeave(){
+  if(S.locked)return;
+  msg('Walk away?',`Leave now with <b style="color:var(--green)">${money(S.bank)}</b>?<br><span style="font-size:13px">You're on step ${S.step} (${money(cashAt(S.step))}) with ${S.sudden?'no lives: Sudden Death':S.lives+' lives'}.</span>`,
+    [['Keep playing','ghost',null],['Take the money','gold',()=>{clearInterval(qTimer);
+      msg('So… what would you have said?',`The answer was <b style="color:var(--gold)">${S.q[1]}</b>.`,[['See result','gold',()=>finish(true)]])}]]);
+}
+function finish(left,reason){
+  clearInterval(qTimer);clearInterval(pl.timer);show('end');
+  const amt=left?S.bank:0;const e=$('endAmt');e.textContent=money(amt);e.classList.toggle('zero',amt===0);
+  $('endTitle').textContent=`${S.p[0]} & ${S.p[1]}`;
+  $('endMsg').textContent=left?(amt>0?'You walked away with your bank!':'You walked away with nothing banked.'):'Game over: '+(reason||'')+' You leave with nothing.';
+  $('endMsg').className='verdict '+(left&&amt>0?'good':'bad');
+  $('endStats').innerHTML=`Round 1 lives earned: <b>${S.correct*5}</b><br>Ladder questions played: <b>${S.qn}</b><br>Exact answers: <b>${S.exacts}</b><br>Highest step: <b>${S.step}</b> (${money(cashAt(S.step))})<br>Bank at the end: <b>${money(S.bank)}</b>`;
+  if(amt>0)[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.25,'triangle'),i*150));
+}
+
+/* keyboard */
+document.addEventListener('keydown',e=>{
+  if($('prelim').classList.contains('on')){
+    if(/^[0-9]$/.test(e.key))prelimKey(e.key);else if(e.key==='Backspace')prelimKey('⌫');else if(e.key==='Enter')prelimKey('OK');else if(e.key===' '){e.preventDefault();prelimKey('PASS')}
+  }else if($('game').classList.contains('on')&&!document.querySelector('.modal.on')&&!S.locked){
+    if(e.key==='ArrowUp'||e.key==='ArrowRight')nudge(1);else if(e.key==='ArrowDown'||e.key==='ArrowLeft')nudge(-1);else if(e.key==='Enter')lockIn();
+  }
+});
+window.addEventListener('resize',()=>{if($('game').classList.contains('on'))placeMarker(S.step,true)});
+</script>
+</body>
+</html>
