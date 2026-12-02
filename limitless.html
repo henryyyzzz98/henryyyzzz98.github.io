@@ -163,6 +163,24 @@ code{background:#ffffff14;padding:1px 5px;border-radius:4px;font-size:13px}
 #flash.red{background:radial-gradient(circle,#fca5a5bb,#b91c1c99);animation:flashA 1.5s ease-out}
 @keyframes flashA{0%{opacity:0}8%{opacity:1}25%{opacity:.25}40%{opacity:.9}100%{opacity:0}}
 
+.btn.cont{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 26px}
+.btn.cont small{font-size:12px;font-weight:600;opacity:.85;letter-spacing:0}
+
+.ttRow{display:flex;align-items:center;justify-content:center;gap:12px;margin:6px 0}
+.ttVs{color:var(--muted);font-weight:800}
+.ttChip{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 18px;border-radius:14px;background:#0b0826;border:2px solid var(--violet);transition:all .4s}
+.ttChip b{font-size:38px;line-height:1;font-variant-numeric:tabular-nums}
+.ttChip span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.ttChip.win{border-color:var(--gold);box-shadow:0 0 24px #fbbf24aa;transform:scale(1.08)}
+.ttChip.win b{color:var(--gold)}
+.ttChip.lose{opacity:.3;transform:scale(.9)}
+
+.stp.pulse{animation:stepPulse .7s ease-out}
+@keyframes stepPulse{0%{filter:brightness(2.2);box-shadow:0 0 30px #fff,0 0 40px #fbbf24}100%{filter:brightness(1)}}
+#ladderWrap.tense{box-shadow:inset 0 0 50px #fbbf2455}
+#ladderWrap.tense #marker{animation:pulse 0.8s infinite}
+.ansBig.flash{animation:fl .5s}
+
 /* MODAL */
 .modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
 .modal.on{display:flex}
@@ -206,7 +224,8 @@ code{background:#ffffff14;padding:1px 5px;border-radius:4px;font-size:13px}
       <select id="tmr"><option value="60">60 seconds</option><option value="90">90 seconds</option><option value="0">Off</option></select>
     </label>
   </div>
-  <button class="btn gold" onclick="startPrelim()">START GAME</button>
+  <button class="btn cyan cont" id="contBtn" onclick="continueGame()" style="display:none"></button>
+  <button class="btn gold" onclick="newGame()">START GAME</button>
   <div class="row"><button class="btn ghost" onclick="openEditor()">✎ Question editor</button></div>
   <button class="rules-link" onclick="openModal('rulesModal')">How to play</button>
 </section>
@@ -245,11 +264,10 @@ code{background:#ffffff14;padding:1px 5px;border-radius:4px;font-size:13px}
         <div class="sub">+</div>
       </div>
       <div class="dialRow">
-        <button onclick="nudge(-5)">−5</button><button onclick="nudge(-1)">−1</button>
+        <button class="nudge" data-d="-1">−1</button>
         <div class="dial" id="dial">0</div>
-        <button onclick="nudge(1)">+1</button><button onclick="nudge(5)">+5</button>
+        <button class="nudge" data-d="1">+1</button>
       </div>
-      <input type="range" id="slider" min="0" max="50" value="0" oninput="setDial(+this.value)">
       <div class="row">
         <div class="lifeline"><button class="llbtn" id="llBtn" onclick="useLifeline()" disabled>No lifeline</button></div>
         <button class="btn gold" id="lockBtn" onclick="lockIn()">LOCK IN</button>
@@ -653,6 +671,7 @@ function startLadder(){
   show('game');
   const types=shuffle(['more','oddeven','range','take2']);const bands=[[4,22],[26,48],[53,78],[83,112]];
   S.ll=types.map((t,i)=>({type:t,step:rnd(bands[i][0],bands[i][1]),claimed:false}));
+  S.step=0;S.bank=0;S.bankStep=-1;S.sudden=false;S.held=null;S.qn=0;S.exacts=0;S.usedQ=new Set();
   renderLadder(170);updStats();placeMarker(0,true);nextQuestion();
 }
 function renderLadder(to){
@@ -693,10 +712,16 @@ function pickQ(){
   const q=pool[rnd(0,pool.length-1)];S.usedQ.add(GL.indexOf(q));return q;
 }
 function nextQuestion(){
-  S.q=pickQ();S.qn++;S.locked=false;S.hints=[];S.takeTwo=null;S.usedThisQ=false;
+  S.q=pickQ();S.qn++;S.locked=false;S.hints=[];S.takeTwo=null;S.usedThisQ=false;S.dial=0;
+  showQuestion(false);saveGame();
+}
+function showQuestion(resumed){
   $('qNum').textContent='Question '+S.qn;$('gQ').textContent=S.q[0];bump($('gQ'));
   $('reveal').classList.remove('on');$('dialArea').style.display='flex';$('hostGuessWrap').style.display='none';
-  $('dial').classList.remove('locked');clearMarks();setDial(0);renderHints();updStats();startQTimer();
+  $('dial').classList.remove('locked');clearMarks();
+  if(S.takeTwo!==null){$('hostDial').textContent=S.takeTwo;$('hostGuessWrap').style.display='flex'}
+  if(!S.locked){const d=resumed?S.dial:0;S.dial=-1;setDial(d);}
+  renderHints();updStats();if(!S.locked)startQTimer();
 }
 function startQTimer(){
   clearInterval(qTimer);const c=$('qClock');
@@ -711,8 +736,20 @@ function startQTimer(){
   },1000);
 }
 function toastHint(t){const h=document.createElement('div');h.className='hint';h.style.borderColor='var(--red)';h.style.background='#ef444433';h.textContent=t;$('hints').appendChild(h);setTimeout(()=>h.remove(),2500)}
-function setDial(v){if(S.locked)return;S.dial=Math.max(0,Math.min(50,v));$('dial').textContent=S.dial;$('slider').value=S.dial;previewSteps();beep(1200,.02,'sine',.03)}
+function setDial(v){if(S.locked)return;S.dial=Math.max(0,Math.min(50,v));$('dial').textContent=S.dial;previewSteps();beep(1200,.02,'sine',.03)}
 function nudge(d){setDial(S.dial+d)}
+// Tap for ±1, or press and hold to keep counting (it speeds up the longer you hold).
+document.querySelectorAll('.nudge').forEach(btn=>{
+  const d=+btn.dataset.d;let t=null;
+  const stop=()=>{clearTimeout(t);t=null};
+  btn.addEventListener('pointerdown',e=>{
+    e.preventDefault();if(S.locked)return;nudge(d);let n=0;
+    const rep=()=>{nudge(d);n++;t=setTimeout(rep,n<5?160:n<15?90:50)};
+    t=setTimeout(rep,400);
+  });
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,stop));
+  btn.addEventListener('contextmenu',e=>e.preventDefault());
+});
 function renderHints(){$('hints').innerHTML=S.hints.map(h=>`<div class="hint">${h}</div>`).join('')}
 
 /* lifelines */
@@ -733,11 +770,11 @@ function doMoreThan(){
   const v=+$('moreSlider').value;closeModal('moreModal');consume();
   S.hints.push(S.q[1]>v?`The answer is MORE than ${v}`:`The answer is NOT more than ${v}`);renderHints();updStats();
 }
-function consume(){S.held=null;S.usedThisQ=true;beep(1000,.1,'triangle');}
+function consume(){S.held=null;S.usedThisQ=true;beep(1000,.1,'triangle');setTimeout(saveGame,0);}
 
 /* lock & reveal */
 function lockIn(auto){
-  if(S.locked)return;S.locked=true;clearInterval(qTimer);
+  if(S.locked)return;S.locked=true;clearInterval(qTimer);saveGame();
   $('dial').classList.add('locked');updStats();beep(440,.2,'triangle');
   setTimeout(reveal,auto?300:700);
 }
@@ -751,41 +788,70 @@ function previewSteps(){
   scrollToStep(S.step+Math.round(S.dial*0.6));
 }
 function flash(c){const f=$('flash');f.className='';void f.offsetWidth;f.className=c}
+function setPreviewTo(st,n){document.querySelectorAll('.stp.pv').forEach(e=>e.classList.remove('pv'));for(let k=1;k<=n;k++)stepEl(st+k).classList.add('pv');scrollToStep(st+Math.round(n*0.6))}
 function boardOver(){$('ladderWrap').classList.add('over')}
 
 /* ---------- the reveal, show-style ---------- */
 async function reveal(){
   const a=S.q[1],st=S.step,two=S.takeTwo!==null;
-  const hi=two?Math.max(S.dial,S.takeTwo):S.dial,lo=two?Math.min(S.dial,S.takeTwo):S.dial;
   const P=$('revPrompt'),V=$('revVerdict'),sub=$('revSub'),cnt=$('revAns');
   document.querySelectorAll('.stp.pv').forEach(e=>e.classList.remove('pv'));
   $('dialArea').style.display='none';$('reveal').classList.add('on');
-  $('revGuess').textContent=two?`Your guess ${S.dial} · Hosts' guess ${S.takeTwo}`:'';
+  $('revGuess').innerHTML='';
   V.textContent='';V.className='verdict';sub.innerHTML='';$('nextBtn').style.display='none';
-  cnt.textContent='0';cnt.className='ansBig';
-  P.textContent=`Did you go over with ${hi}, or are you still in the game?`;
+  cnt.textContent='0';cnt.className='ansBig';cnt.style.visibility='hidden';
+  let g=S.dial;
+
+  if(two){ // Take Two: first reveal which guess is closer without going over
+    const safe=[S.dial,S.takeTwo].filter(x=>x<=a);
+    g=safe.length?Math.max(...safe):Math.min(S.dial,S.takeTwo);
+    P.textContent='Take Two: which guess is closer?';
+    $('revGuess').innerHTML=`<div class="ttRow"><div class="ttChip" id="ttYou"><b>${S.dial}</b><span>Your guess</span></div><div class="ttVs">vs</div><div class="ttChip" id="ttHost"><b>${S.takeTwo}</b><span>Hosts' guess</span></div></div>`;
+    for(let i=0;i<12;i++){beep(200+i*8,.05,'square',.03);await sleep(160)}
+    await sleep(400);
+    if(S.dial===S.takeTwo){
+      $('ttYou').classList.add('win');$('ttHost').classList.add('win');P.textContent=`You both said ${g}!`;
+    }else{
+      const youWin=g===S.dial;
+      $(youWin?'ttYou':'ttHost').classList.add('win');$(youWin?'ttHost':'ttYou').classList.add('lose');
+      P.textContent=`${youWin?'Your':"The hosts'"} ${g} is the closer guess!`;
+    }
+    beep(990,.2,'triangle');setPreviewTo(st,g);await sleep(2200);
+  }
+  cnt.style.visibility='';
+  P.textContent=`Did you go over with ${g}, or are you still in the game?`;
   scrollToStep(st+2);
   await sleep(2200);
 
   // climb the guess in gold, one step at a time, slowing down near the top
-  const top=Math.min(hi,a);
+  document.querySelectorAll('.stp.pv').forEach(e=>e.classList.remove('pv'));
+  const top=Math.min(g,a);
+  // Starts quick, then eases off more and more towards the guessed number.
+  const stepDelay=k=>{
+    const p=g>1?k/g:1,left=g-k;
+    const curve=90+1400*Math.pow(p,3);            // smooth slow-down across the whole climb
+    const tail=90+1610*Math.exp(-left/3);         // always crawl the last few, however small the guess
+    return Math.max(curve,tail);
+  };
   for(let k=1;k<=top;k++){
-    const el=stepEl(st+k);el.classList.add('lit');scrollToStep(st+k);cnt.textContent=k;bump(cnt);
-    beep(260+k*14,.09,'triangle',.07);
-    const left=hi-k;await sleep(left<=1?950:left<=3?700:left<=6?450:260);
+    const el=stepEl(st+k);el.classList.add('lit','pulse');setTimeout(()=>el.classList.remove('pulse'),700);
+    scrollToStep(st+k);cnt.textContent=k;bump(cnt);
+    const left=g-k;
+    beep(240+(k/g)*700,left<=4?.18:.08,'triangle',left<=4?.09:.06);
+    if(left<=4&&left>0){setTimeout(()=>beep(55,.22,'sine',.25),stepDelay(k)*0.5)} // heartbeat thump between the last steps
+    $('ladderWrap').classList.toggle('tense',left<=4);
+    await sleep(stepDelay(k));
   }
+  $('ladderWrap').classList.remove('tense');
 
-  if(a<lo){ // went over
+  if(a<g){ // went over
     await sleep(900);
     stepEl(st+a+1).classList.add('miss');boardOver();flash('red');beep(140,.9,'sawtooth',.08);
     P.textContent=`Over! The answer was ${a}.`;cnt.className='ansBig red';
-    V.className='verdict bad';V.textContent=two?'Both guesses were too high.':`${hi} is too high.`;
+    V.className='verdict bad';V.textContent=`${g} is too high.`;
     return gameOverBtn('You went over the answer.');
   }
-  let g=hi;
-  if(a<hi){ // Take Two: the higher guess is over, the lower one survives
-    g=lo;await sleep(600);P.textContent=`${hi} is over… but ${lo} is still in the game!`;beep(500,.2,'triangle');await sleep(2000);
-  }else await sleep(700);
+  await sleep(700);
 
   // is it exact?
   P.textContent=`Is ${g} the correct answer?`;
@@ -853,7 +919,7 @@ function claimLifelines(done){
 }
 function llDesc(t){return{more:'Pick a number and find out if the answer is higher.',oddeven:'Find out if the answer is odd or even.',range:'See a range of 10 that contains the answer.',take2:'The hosts give a second guess. Whichever is closer without going over counts.'}[t]}
 function afterReveal(){nextQuestion()}
-function gameOverBtn(reason){const b=$('nextBtn');b.textContent='See result';b.style.display='inline-block';b.onclick=()=>finish(false,reason)}
+function gameOverBtn(reason){clearSave();const b=$('nextBtn');b.textContent='See result';b.style.display='inline-block';b.onclick=()=>finish(false,reason)}
 
 function confirmLeave(){
   if(S.locked)return;
@@ -861,7 +927,7 @@ function confirmLeave(){
     [['Keep playing','ghost',null],['Take the money','gold',()=>{clearInterval(qTimer);
       msg('So… what would you have said?',`The answer was <b style="color:var(--gold)">${S.q[1]}</b>.`,[['See result','gold',()=>finish(true)]])}]]);
 }
-function finish(left,reason){
+function finish(left,reason){clearSave();
   clearInterval(qTimer);clearInterval(pl.timer);show('end');
   const amt=left?S.bank:0;const e=$('endAmt');e.textContent=money(amt);e.classList.toggle('zero',amt===0);
   $('endTitle').textContent=`${S.p[0]} & ${S.p[1]}`;
@@ -869,6 +935,40 @@ function finish(left,reason){
   $('endMsg').className='verdict '+(left&&amt>0?'good':'bad');
   $('endStats').innerHTML=`Round 1 lives earned: <b>${S.correct*5}</b><br>Ladder questions played: <b>${S.qn}</b><br>Exact answers: <b>${S.exacts}</b><br>Highest step: <b>${S.step}</b> (${money(cashAt(S.step))})<br>Bank at the end: <b>${money(S.bank)}</b>`;
   if(amt>0)[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.25,'triangle'),i*150));
+}
+
+/* ================= AUTO-SAVE ================= */
+const SKEY='limitlessWin.save.v1';
+const SAVE_FIELDS=['p','cur','tmr','lives','step','bank','bankStep','sudden','held','ll','q','qn','dial','locked','hints','takeTwo','usedThisQ','exacts','correct'];
+function saveGame(){
+  try{const d={};SAVE_FIELDS.forEach(k=>d[k]=S[k]);d.usedQ=[...S.usedQ];d.savedAt=Date.now();localStorage.setItem(SKEY,JSON.stringify(d))}catch(e){}
+}
+function loadSave(){try{const d=JSON.parse(localStorage.getItem(SKEY));return d&&d.q&&Array.isArray(d.ll)?d:null}catch(e){return null}}
+function clearSave(){try{localStorage.removeItem(SKEY)}catch(e){}}
+function refreshContinue(){
+  const d=loadSave(),b=$('contBtn');if(!d){b.style.display='none';return}
+  S.cur=d.cur;
+  b.style.display='';b.innerHTML=`▶ CONTINUE GAME<small>${esc(d.p[0])} &amp; ${esc(d.p[1])} · step ${d.step} · bank ${money(d.bank)}${d.sudden?' · SUDDEN DEATH':' · '+d.lives+' lives'}</small>`;
+}
+function newGame(){
+  if(loadSave())return msg('Start a new game?','You have a saved game. Starting a new one will delete it.',[['Cancel','ghost',null],['New game','gold',()=>{clearSave();refreshContinue();startPrelim()}]]);
+  startPrelim();
+}
+function continueGame(){
+  const d=loadSave();if(!d)return refreshContinue();
+  SAVE_FIELDS.forEach(k=>{if(k in d)S[k]=d[k]});S.usedQ=new Set(d.usedQ||[]);
+  GL=validLadder();GP=validPrelim();if(!GL.length)GL=[S.q];
+  show('game');$('ladderWrap').classList.remove('over');
+  renderLadder(Math.max(170,S.step+80));
+  for(let s=1;s<=S.step;s++)stepEl(s).classList.add('done');
+  placeMarker(S.step,true);
+  showQuestion(true);
+  if(S.locked){ // the page was closed mid-reveal: play the reveal for the locked guess
+    clearInterval(qTimer);$('qClock').textContent='';
+    $('dial').textContent=S.dial;$('dial').classList.add('locked');
+    if(S.takeTwo!==null){$('hostDial').textContent=S.takeTwo;$('hostGuessWrap').style.display='flex'}
+    updStats();setTimeout(reveal,900);
+  }
 }
 
 /* keyboard */
@@ -880,6 +980,7 @@ document.addEventListener('keydown',e=>{
   }
 });
 window.addEventListener('resize',()=>{if($('game').classList.contains('on'))placeMarker(S.step,true)});
+refreshContinue();
 </script>
 </body>
 </html>
