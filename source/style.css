@@ -1588,3 +1588,7 @@ i.pit{background:#2a2f3a}i.nil{background:#121722}i.fut{background:#0e121a}i.sb{
   .dk-fpfoot>button:last-child{flex:1 1 100%;padding:.95em}
   .dk-fpfoot #doc-tab.docin{flex:1 1 auto;justify-content:center;padding:.8em .9em}
 }
+iframe.doc-pdf{position:fixed;left:-30000px;top:0;width:1600px;height:2400px;border:0;visibility:visible;pointer-events:none}
+.doc-dl,.doc-mod .dkx-hd .doc-dl{background:#f4f4f4!important;color:#111!important;border:0!important;border-radius:3px;padding:6px 12px;font:700 12px Arial,Helvetica,sans-serif;cursor:pointer;white-space:nowrap}
+.doc-dl:disabled{opacity:.6;cursor:wait}
+@media (max-width:900px){.doc-mod .dkx-hd{flex-wrap:wrap}.doc-dl{padding:7px 10px}}
