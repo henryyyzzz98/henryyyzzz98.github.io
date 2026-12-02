@@ -137,6 +137,7 @@ QualiLive = class extends QualiLive {
     return this.cars.filter(c => !c.elim).sort((a, b) => (a.out ? 1 : 0) - (b.out ? 1 : 0) || v(a) - v(b)).concat(out);
   }
   step(dt) {
+    if (this.rf && this.t < this.rf.until) this.redT = (this.redT || 0) + (dt || 0);
     if (!this.ideal) return super.step(dt);
     if (this.done) return;
     const E = this.elim;
