@@ -47,7 +47,7 @@ const LIFELINES = {
 };
 const LIFE_ORDER = ['fifty', 'aud', 'phone', 'swap', 'dd', 'jump'];
 
-const KEYS = { save: 'cm_save', custom: 'cm_custom', useBuiltin: 'cm_use_builtin', used: 'cm_used', sound: 'cm_sound', tts: 'cm_tts', best: 'cm_best', tree: 'cm_tree', lifes: 'cm_lifelines' };
+const KEYS = { save: 'cm_save', custom: 'cm_custom', useBuiltin: 'cm_use_builtin', used: 'cm_used', sound: 'cm_sound', tts: 'cm_tts', best: 'cm_best', tree: 'cm_tree', lifes: 'cm_lifelines', dbEdits: 'cm_db_edits' };
 const LETTERS = ['A', 'B', 'C', 'D'];
 // How the letters are spoken by read-aloud. A plain "A" gets read as the word "a" ("uh"), so spell it out.
 const SPOKEN = { A: 'Ay', B: 'Bee', C: 'See', D: 'Dee' };
@@ -93,13 +93,26 @@ const bandOf = lvl => (lvl <= 5 ? 'easy' : lvl <= 10 ? 'medium' : 'hard');
 const dbLevelFor = (i, n) => (n === 15 ? i + 1 : Math.round(1 + i * 14 / Math.max(1, n - 1)));
 const emptyPool = () => Object.fromEntries(LEVELS.map(l => [l, []]));
 let BUILTIN = null;
+// Edits to database questions are kept in this browser: { [number]: { q, a, correct, note, lvl, hidden } }
+const dbEdits = () => store.get(KEYS.dbEdits, {});
+function setDbEdits(e) { store.set(KEYS.dbEdits, e); BUILTIN = null; }
+const DB = () => (typeof CM_QUESTIONS !== 'undefined' ? CM_QUESTIONS : []);
+function dbOriginal(num) {
+  const r = DB().find(x => x[0] === num);
+  return r ? { num: r[0], id: 'db-' + r[0], lvl: r[1], q: r[2], a: r[3].slice(), correct: r[4], note: r[5] || '' } : null;
+}
+// Every database question with your edits applied (hidden ones included, flagged).
+function dbRows() {
+  const ed = dbEdits();
+  return DB().map(r => {
+    const base = { num: r[0], id: 'db-' + r[0], lvl: r[1], q: r[2], a: r[3], correct: r[4], note: r[5] || '' };
+    return ed[r[0]] ? Object.assign(base, ed[r[0]], { edited: true }) : base;
+  });
+}
 function builtinPool() {
   if (!BUILTIN) {
     BUILTIN = emptyPool();
-    for (const r of (typeof CM_QUESTIONS !== 'undefined' ? CM_QUESTIONS : [])) {
-      const [id, lvl, q, a, correct, note] = r;
-      if (BUILTIN[lvl]) BUILTIN[lvl].push({ id: 'db-' + id, num: id, q, a, correct, note: note || '', lvl });
-    }
+    for (const r of dbRows()) if (!r.hidden && BUILTIN[r.lvl]) BUILTIN[r.lvl].push(r);
   }
   return BUILTIN;
 }
@@ -670,7 +683,7 @@ function lifeEditor() {
 }
 
 /* ---------------- question editor ---------------- */
-function editor(lvl, editId, search) {
+function editor(lvl, editId, search, allLv) {
   lvl = +lvl || 1;
   const list = customList();
   const useB = store.get(KEYS.useBuiltin, true);
@@ -679,8 +692,13 @@ function editor(lvl, editId, search) {
   const editing = editId ? list.find(q => q.id === editId) : null;
   const val = i => (editing ? esc(editing.a[i]) : '');
   const term = (search || '').trim().toLowerCase();
-  const db = bp[lvl].filter(q => !term || q.q.toLowerCase().includes(term) || q.a.some(x => x.toLowerCase().includes(term)));
+  const numTerm = /^#?\d+$/.test(term) ? +term.replace('#', '') : null;
+  const rows = dbRows();
+  const lvRows = rows.filter(q => q.lvl === lvl);
+  const db = rows.filter(q => (allLv || numTerm !== null || q.lvl === lvl) && (!term || (numTerm !== null ? q.num === numTerm :
+    q.q.toLowerCase().includes(term) || q.a.some(x => x.toLowerCase().includes(term)))));
   const shown = db.slice(0, 200);
+  const nEdits = Object.keys(dbEdits()).length;
   showCard(`<h2>Question editor</h2>
     <label class="switch"><input type="checkbox" id="useB" ${useB ? 'checked' : ''}> Use the question database (${Object.values(bp).reduce((s, a) => s + a.length, 0).toLocaleString()} questions)</label>
     <div class="form"><label>Question level (1 = easiest, 15 = hardest)</label>
@@ -697,10 +715,15 @@ function editor(lvl, editId, search) {
     </div>
     <h2 style="margin-top:16px">Your level ${lvl} questions (${mine.length})</h2>
     <div class="qlist">${mine.length ? mine.map(q => `<div class="qitem"><div>${esc(q.q)}<small>✓ ${esc(q.a[0])}</small></div><button data-e="${q.id}">Edit</button><button data-d="${q.id}">✕</button></div>`).join('') : '<div class="empty">None yet. Your answers get shuffled into a random A–D order.</div>'}</div>
-    <details ${term ? 'open' : ''}><summary class="muted">Database questions for level ${lvl} (${bp[lvl].length})</summary>
-      <div class="form"><input id="dbSearch" placeholder="Search this level…" value="${esc(search || '')}"></div>
-      <div class="qlist">${shown.map(q => `<div class="qitem"><div><span class="muted">#${q.num}</span> ${esc(q.q)}<small>✓ ${LETTERS[q.correct]}: ${esc(q.a[q.correct])}</small></div></div>`).join('') || '<div class="empty">No matches.</div>'}
-      ${db.length > shown.length ? `<div class="empty">…and ${db.length - shown.length} more. Search to narrow it down.</div>` : ''}</div></details>
+    <details ${term || allLv ? 'open' : ''} id="dbDetails"><summary class="muted">Database questions for level ${lvl} (${lvRows.filter(q => !q.hidden).length}${lvRows.some(q => q.hidden) ? `, ${lvRows.filter(q => q.hidden).length} hidden` : ''})</summary>
+      <div class="form"><input id="dbSearch" placeholder="Search words, or #number…" value="${esc(search || '')}">
+        <label class="switch"><input type="checkbox" id="allLv" ${allLv ? 'checked' : ''}> Search all levels</label></div>
+      <div class="qlist">${shown.map(q => `<div class="qitem${q.hidden ? ' hiddenq' : ''}"><div><span class="muted">#${q.num} · L${q.lvl}</span>${q.edited ? ' <span class="badge">edited</span>' : ''}${q.hidden ? ' <span class="badge off">hidden</span>' : ''} ${esc(q.q)}<small>✓ ${LETTERS[q.correct]}: ${esc(q.a[q.correct])}</small></div>
+        <button data-dbe="${q.num}">Edit</button><button data-dbh="${q.num}" title="${q.hidden ? 'Put back in the game' : 'Remove from the game'}">${q.hidden ? 'Restore' : 'Hide'}</button></div>`).join('') || '<div class="empty">No matches.</div>'}
+      ${db.length > shown.length ? `<div class="empty">…and ${db.length - shown.length} more. Search to narrow it down.</div>` : ''}</div>
+      <p class="muted">${nEdits ? `You have changed ${nEdits} database question${nEdits === 1 ? '' : 's'}. ` : ''}Edits are saved in this browser. To make them permanent on your website, download the updated question file and upload it in place of <b>mountain-questions.js</b>.</p>
+      <div class="row2"><button class="btn gold" id="dlDb">⬇ Download updated question file</button>${nEdits ? '<button class="btn danger" id="undoDb">Undo all database edits</button>' : ''}</div>
+    </details>
     <div class="row2"><button class="btn ghost" id="exp">Export my questions</button><button class="btn ghost" id="imp">Import</button></div>
     <input type="file" id="impFile" accept=".json,application/json" hidden>
     <button class="btn ghost" id="resetSeen">Reset "already seen" questions</button>
@@ -708,7 +731,19 @@ function editor(lvl, editId, search) {
   $('#useB').onchange = e => { store.set(KEYS.useBuiltin, e.target.checked); editor(lvl); };
   $('#lvlSel').onchange = e => editor(+e.target.value);
   const s = $('#dbSearch');
-  if (s) { s.onkeydown = e => { if (e.key === 'Enter') editor(lvl, null, s.value); }; s.onchange = () => editor(lvl, null, s.value); if (term) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } }
+  const back = () => { editor(lvl, null, search, allLv); const d = $('#dbDetails'); if (d) d.open = true; };
+  if (s) { s.onkeydown = e => { if (e.key === 'Enter') editor(lvl, null, s.value, allLv); }; s.onchange = () => editor(lvl, null, s.value, allLv); if (term) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } }
+  $('#allLv').onchange = e => editor(lvl, null, search, e.target.checked);
+  document.querySelectorAll('[data-dbe]').forEach(b => b.onclick = () => dbEdit(+b.dataset.dbe, back));
+  document.querySelectorAll('[data-dbh]').forEach(b => b.onclick = () => {
+    const num = +b.dataset.dbh, ed = dbEdits(), cur = dbRows().find(r => r.num === num);
+    const e = Object.assign({}, ed[num] || {});
+    if (cur.hidden) delete e.hidden; else e.hidden = true;
+    if (Object.keys(e).length) ed[num] = e; else delete ed[num];
+    setDbEdits(ed); back();
+  });
+  $('#dlDb').onclick = downloadDb;
+  if ($('#undoDb')) $('#undoDb').onclick = () => { if (confirm('Undo every change you made to database questions?')) { setDbEdits({}); back(); } };
   $('#fsave').onclick = () => {
     const q = $('#fq').value.trim(), a = [0, 1, 2, 3].map(i => $('#f' + i).value.trim());
     if (!q || a.some(x => !x)) { alert('Fill in the question and all four answers.'); return; }
@@ -748,6 +783,64 @@ function editor(lvl, editId, search) {
   $('#done').onclick = () => (S && S.phase !== 'over' ? hideCard() : menu());
 }
 
+/* ---------------- edit a database question ---------------- */
+function dbEdit(num, back) {
+  const cur = dbRows().find(r => r.num === num), orig = dbOriginal(num);
+  if (!cur) return back();
+  showCard(`<h2>Edit question #${num}</h2>
+    ${cur.edited ? '<p class="muted">This question has your edits. <b>Undo my changes</b> puts it back the way it is in the file.</p>' : ''}
+    <div class="form">
+      <label>Question</label><textarea id="dq" rows="3">${esc(cur.q)}</textarea>
+      <label>Answers (tick the correct one)</label>
+      ${LETTERS.map((L, i) => `<div class="ansedit"><label class="radio"><input type="radio" name="dc" value="${i}" ${i === cur.correct ? 'checked' : ''}><b>${L}</b></label><input id="da${i}" value="${esc(cur.a[i])}"></div>`).join('')}
+      <label>Level</label><select id="dl">${LEVELS.map(l => `<option value="${l}" ${l === cur.lvl ? 'selected' : ''}>Level ${l} (${bandOf(l)})</option>`).join('')}</select>
+      <label>"Did you know?" comment (optional, shown after the answer)</label><textarea id="dn" rows="3">${esc(cur.note)}</textarea>
+      <label class="switch"><input type="checkbox" id="dh" ${cur.hidden ? 'checked' : ''}> Hide this question from the game</label>
+    </div>
+    <button class="btn gold" id="dSave">Save</button>
+    ${cur.edited ? '<button class="btn danger" id="dUndo">Undo my changes</button>' : ''}
+    <button class="btn ghost" id="dCancel">Cancel</button>`, true);
+  $('#dCancel').onclick = back;
+  if ($('#dUndo')) $('#dUndo').onclick = () => { const ed = dbEdits(); delete ed[num]; setDbEdits(ed); back(); };
+  $('#dSave').onclick = () => {
+    const q = $('#dq').value.trim(), a = LETTERS.map((_, i) => $('#da' + i).value.trim());
+    if (!q || a.some(x => !x)) { alert('Fill in the question and all four answers.'); return; }
+    if (new Set(a.map(x => x.toLowerCase())).size < 4) { alert('All four answers need to be different.'); return; }
+    const next = { q, a, correct: +document.querySelector('input[name="dc"]:checked').value, lvl: +$('#dl').value, note: $('#dn').value.trim() };
+    const diff = {};
+    for (const k of Object.keys(next)) if (JSON.stringify(next[k]) !== JSON.stringify(orig[k])) diff[k] = next[k];
+    if ($('#dh').checked) diff.hidden = true;
+    const ed = dbEdits();
+    if (Object.keys(diff).length) ed[num] = diff; else delete ed[num];
+    setDbEdits(ed); back();
+  };
+}
+// Build a new mountain-questions.js with your edits baked in (hidden questions left out).
+function downloadDb() {
+  const rows = dbRows().filter(r => !r.hidden);
+  const lines = ['/* Cash Mountain — question database',
+    `   ${rows.length} questions (exported from the in-game editor, ${new Date().toISOString().slice(0, 10)}).`,
+    '   Format: [id, level 1-15, question, [A, B, C, D], correct index 0-3 (A=0), comment]',
+    '   Each question is only used on its own level of the money ladder. */',
+    'const CM_QUESTIONS = ['];
+  for (const r of rows) lines.push('  ' + JSON.stringify([r.num, r.lvl, r.q, r.a, r.correct, r.note || '']) + ',');
+  lines.push('];');
+  const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/javascript' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'mountain-questions.js'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+// After you upload a new question file, edits that are already in it are dropped automatically.
+function pruneDbEdits() {
+  const ed = dbEdits(); let changed = false;
+  for (const k of Object.keys(ed)) {
+    const o = dbOriginal(+k);
+    if (!o) { delete ed[k]; changed = true; continue; }
+    for (const f of Object.keys(ed[k])) if (f !== 'hidden' && JSON.stringify(ed[k][f]) === JSON.stringify(o[f])) { delete ed[k][f]; changed = true; }
+    if (!Object.keys(ed[k]).length) { delete ed[k]; changed = true; }
+  }
+  if (changed) setDbEdits(ed);
+}
+
 /* ---------------- wiring ---------------- */
 function paintToggles() {
   $('#muteBtn').textContent = Snd.on ? '🔊' : '🔇';
@@ -776,6 +869,7 @@ window.addEventListener('DOMContentLoaded', () => {
     else if (e.key === 'Enter') lockIn();
   });
   paintToggles();
+  pruneDbEdits();
   S = null;
   // placeholder screen behind the menu
   $('#qtext').textContent = 'Can you reach the summit?';
