@@ -339,12 +339,12 @@ class Race {
     // water / speed of wetness
     xh('onStep', this, dt);
     if (this.chequered && this.cars.every(c => c.out || c.finished)) this.finish();
-    if (this.t > this.laps * base * 3) this.finish();
+    if (this.t - (this.rtRed || 0) > (this.laps0 || this.laps) * base * 3) this.finish();
   }
   finish() {
     if (this.done) return; this.done = true;
     // two-compound rule
-    if (!this.sprint && this.rules.twoCompound) this.cars.forEach(c => { if (!c.out && !this.anyWetUsed(c) && c.used.size < 2) { c.penalty += 30; this.msg(`⚖️ ${c.d.code}: +30s, only one dry compound used`, true); } });
+    if (!this.sprint && this.rules.twoCompound && !this.rtNoTyre) this.cars.forEach(c => { if (!c.out && !this.anyWetUsed(c) && c.used.size < 2) { c.penalty += 30; this.msg(`⚖️ ${c.d.code}: +30s, only one dry compound used`, true); } });
     this.cars.forEach(c => { if (c.finished) c.finishT += c.penalty; });
     const ord = this.order();
     xh('raceFinish', this);

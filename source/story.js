@@ -239,6 +239,6 @@ if (typeof deskRaceRes === 'function') {
     const html = _st_deskRaceRes.apply(this, arguments);
     const r = G.results[G.results.length - 1];
     if (sprint || !r || !r.press || !r.press.length) return html;
-    return html.replace('<button data-a="dkextras">', '<button data-a="stpressmod">📰 Press Room</button><button data-a="dkextras">');
+    return html.replace('<!--dkx-->', '<button data-a="stpressmod">📰 Press Room</button>');
   };
 }

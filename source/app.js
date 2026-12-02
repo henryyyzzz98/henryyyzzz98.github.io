@@ -65,7 +65,7 @@ function viewSetup() {
   <button class="sm" style="margin-top:6px" data-a="calpreset" data-v="custom">Edit calendar & sprints…</button></div>`;
   const modeRow = `<div class="row" style="margin:10px 0">${[['manager', '🏎️ Manager'], ['spectator', '👀 Spectator']].map(([k, v]) => `<button data-a="setmode" data-v="${k}" class="${S.mode === k ? 'on' : ''}">${v}</button>`).join('')}</div>`;
   const H = S.era === 'hist' ? HIST.years[S.year] : null;
-  const eraRow = `<div class="card" style="margin-bottom:12px"><h3>Era</h3><div class="row">${[['modern', '🏁 2026 season'], ['hist', '🕰️ Historic timeline']].map(([k, v]) => `<button data-a="setera" data-v="${k}" class="${S.era === k ? 'on' : ''}">${v}</button>`).join('')}</div>
+  const eraRow = `<div class="card" style="margin-bottom:12px"><h3>Era</h3><div class="row">${[['hist', '🕰️ Historic timeline']].map(([k, v]) => `<button data-a="setera" data-v="${k}" class="${S.era === k ? 'on' : ''}">${v}</button>`).join('')}</div>
   ${H ? `<div class="row" style="margin-top:10px"><button class="sm" data-a="yearstep" data-v="-10">−10</button><button class="sm" data-a="yearstep" data-v="-1">−1</button><b style="font-size:28px;min-width:80px;text-align:center">${S.year}</b><button class="sm" data-a="yearstep" data-v="1">+1</button><button class="sm" data-a="yearstep" data-v="10">+10</button></div>
   <input type="range" id="yr" min="${HIST_FIRST}" max="${HIST_LAST}" value="${S.year}" style="width:100%;margin-top:6px">
   <div class="small" style="margin-top:4px">${H.cal.length} races · ${H.teams.length} teams · ${H.drivers.length} cars · real champion: <b>${esc(histDriverName(H.champ) || '—')}</b>${H.cchamp ? ` · constructors: ${esc(H.cchamp)}` : ''}</div>
@@ -835,7 +835,7 @@ function viewSeasonEnd() {
 
 // ---------- Actions ----------
 const A = {
-  newgame() { SETUP = { era: 'modern', year: 1950, mode: 'manager', team: null, follow: null, difficulty: 'normal', preset: 'off', cal: CAL_2026.slice(), sprints: SPRINT_2026.slice() }; VIEW = 'setup'; render(); window.scrollTo(0, 0); },
+  newgame() { SETUP = { era: 'hist', year: Math.max(...Object.keys(HIST.years).map(Number)), mode: 'manager', team: null, follow: null, difficulty: 'normal', preset: 'off', cal: CAL_2026.slice(), sprints: SPRINT_2026.slice() }; VIEW = 'setup'; render(); window.scrollTo(0, 0); },
   newspec() { A.newgame(); SETUP.mode = 'spectator'; render(); },
   setmode(el) { SETUP.mode = el.dataset.v; render(); },
   pickfav(el) { SETUP.follow = SETUP.follow === el.dataset.v ? null : el.dataset.v; render(); },

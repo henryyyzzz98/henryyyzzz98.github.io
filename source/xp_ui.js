@@ -144,8 +144,8 @@ function h2hTable() {
 
 // ---------- HQ: Fan zone (predictions, fantasy, driver of the day) ----------
 function hqFan() {
-  ensureXP(G); const F = G.xp.fan; const mode = SUB.fan || 'pred';
-  const tabs = [['pred', 'Predictions'], ['fantasy', 'Fantasy league'], ['dotd', 'Driver of the Day']];
+  ensureXP(G); const F = G.xp.fan; const mode = SUB.fan && SUB.fan !== 'dotd' ? SUB.fan : 'pred';
+  const tabs = [['pred', 'Predictions'], ['fantasy', 'Fantasy league']];
   let body = '';
   if (mode === 'pred') {
     const board = [{ name: 'You', pts: F.predPts, me: true }].concat(PUNDITS.map(p => ({ name: p.name, pts: F.pundits[p.id] || 0 }))).sort((a, b) => b.pts - a.pts);
@@ -255,7 +255,7 @@ wkRace = function () {
     `<div class="grid g2" style="margin-top:10px"><div class="card"><div class="row"><h3 class="sp" style="margin:0">${G.spectator ? 'Commentary' : 'Race control'}</h3><button class="sm" data-a="xpfeed">${(SUB.feed || (G.spectator ? 'comm' : 'rc')) === 'comm' ? 'Race control' : 'Commentary'}</button></div><div class="feed" id="feed" style="margin-top:6px"></div></div>
     <div class="card"><h3>📻 Team radio</h3><div id="radiolist" class="feed"></div></div>
     <div class="card"><h3>🌦️ Weather radar</h3><div id="radar"></div></div>
-    <div class="card"><h3>🎬 Highlights</h3><div id="hlist" class="small mut">Key moments appear here.</div></div></div>`);
+    </div>`);
   return html;
 };
 // Replace the base drawRace with a camera-aware version
@@ -381,7 +381,7 @@ wkResults = function () {
     : `<div class="card"><h3>Vote: Driver of the Day</h3><div class="row">${s.dotdCands.map(id => `<button data-a="xpdotd" data-v="${id}">${esc(dname(id))}</button>`).join('')}</div></div>`) : '';
   const fan = (s.pred || s.fantasy) ? `<div class="card"><h3>Fan zone</h3>${s.pred ? `<div>🎯 Predictions: <b>+${s.pred.score}</b> pts</div>` : ''}${s.fantasy ? `<div>🏁 Fantasy: <b>${s.fantasy.total >= 0 ? '+' : ''}${s.fantasy.total}</b> pts <span class="small mut">${s.fantasy.lines.map(l => `${esc(l[0])} ${l[1]}`).join(' · ')}</span></div>` : ''}${s.milestone ? `<div class="small" style="margin-top:4px">${esc(s.milestone)}</div>` : ''}</div>` : (s.milestone ? `<div class="card"><div>${esc(s.milestone)}</div></div>` : '');
   const hl = RACE && RACE.highlights && RACE.highlights.length ? `<div class="card"><h3>🎬 Highlights</h3>${RACE.highlights.map((c, i) => `<div class="row news"><span class="sp">L${c.lap} · ${esc(c.label)}</span><button class="sm" data-a="xpreplaypost" data-v="${i}">▶ Watch</button></div>`).join('')}</div>` : '';
-  return champ + podium + _wkResultsBase() + `<div class="grid g2" style="margin-top:12px">${dotd}${fan}${hl}</div>`;
+  return champ + podium + _wkResultsBase() + (fan ? `<div class="grid g2" style="margin-top:12px">${fan}</div>` : '');
 };
 
 // ---------- setup screen: create-a-team, famous seasons, what-ifs ----------

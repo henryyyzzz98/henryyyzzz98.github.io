@@ -43,7 +43,9 @@ function p3OnMsg(S, s, race) {
     if (/VIRTUAL SAFETY CAR/.test(s)) return p3RC(S, 'VSC', 'VIRTUAL SAFETY CAR DEPLOYED');
     if (/Safety car in/i.test(s)) { p3RC(S, 'SC', 'SAFETY CAR IN THIS LAP'); return p3RC(S, 'GRN', 'TRACK CLEAR — GREEN FLAG'); }
     if (/VSC ending/.test(s)) { p3RC(S, 'VSC', 'VIRTUAL SAFETY CAR ENDING'); return p3RC(S, 'GRN', 'TRACK CLEAR — GREEN FLAG'); }
-    if (/RED FLAG/.test(s)) { S.p3susp = { t: S.t }; return p3RC(S, 'RED', 'RED FLAG — RACE SUSPENDED'); }
+    if (/RED FLAG/.test(s)) { S.p3susp = { t: S.t }; return p3RC(S, 'RED', /standing water/.test(s) ? 'RED FLAG — RACE SUSPENDED (WEATHER)' : 'RED FLAG — RACE SUSPENDED'); }
+    if (/^🕒/u.test(s) && S.red) return p3RC(S, 'RED', `RACE SUSPENDED — RESUMPTION TIME ${p3HMS(p3Wall('race', S, S.red.until))}`);
+    if (/^⏱/u.test(s)) return p3RC(S, 'CHQ', s.replace(/^⏱\s*/u, '').toUpperCase());
     if (/Race restarted/.test(s)) { S.p3susp = null; return p3RC(S, 'GRN', 'RACE RESUMED — STANDING START'); }
     if (/wins!/.test(s)) return p3RC(S, 'CHQ', 'CHEQUERED FLAG');
     if (/Yellow flags/.test(s)) return p3RC(S, 'YEL', `DOUBLE YELLOW IN TRACK SECTOR ${1 + Math.floor(Math.random() * 3)}`);
@@ -66,7 +68,9 @@ function p3OnMsg(S, s, race) {
   // qualifying
   if (/under way/.test(s)) return p3RC(S, 'GRN', 'GREEN LIGHT — PIT EXIT OPEN');
   if (/Chequered flag/.test(s)) return p3RC(S, 'CHQ', 'CHEQUERED FLAG');
-  if (/RED FLAG/.test(s)) { S.p3susp = { t: S.t, until: S.t + 60 }; return p3RC(S, 'RED', `RED FLAG — SESSION SUSPENDED`); }
+  if (/RED FLAG/.test(s)) { S.p3susp = { t: S.t, until: S.rf ? S.rf.until : S.t + 600 }; return p3RC(S, 'RED', `RED FLAG — SESSION SUSPENDED`); }
+  if (/^🕒/u.test(s) && S.rf) return p3RC(S, 'RED', `SESSION SUSPENDED — RESUMPTION TIME ${p3HMS(p3Wall('quali', S, S.rf.until))}`);
+  if (/^⛔/u.test(s)) { const c = S.cars.find(c => s.includes(c.d.name)); if (c) return p3RC(S, 'STW', `${p3Car(c)} ELIMINATED${/retirement/.test(s) ? ' — RETIREMENT COUNTS AS ELIMINATION' : ''}`); }
 }
 // stewards: investigations become decisions a few minutes later
 function p3Stewards(S) {
@@ -242,8 +246,9 @@ function p3Timing(kind, S, ord) {
       const p = ord[i - 1]; int = i === 0 || c.out ? '—' : c.finished && p.finished ? (c.laps < p.laps ? '+' + (p.laps - c.laps) + 'L' : '+' + Math.max(0, c.finishT - p.finishT).toFixed(3)) : '+' + Math.max(0, (p.dist - c.dist) / (RACE.L / c.curLT)).toFixed(3);
       if (c.out) { st = 'DNF'; stc = 'dnf'; } else if (c.finished) { st = 'CLASSIFIED'; stc = 'cls'; } else if (c.pitT > 0) { st = 'IN PIT'; stc = 'pit'; } else if (c.outLap) { st = 'OUT LAP'; stc = 'out'; } else { st = 'ON TRACK'; stc = 'on'; }
     } else {
-      gap = c.best == null ? '—' : i === 0 ? 'POLE' : '+' + (c.best - leader.best).toFixed(3);
-      const p = ord[i - 1]; int = c.best == null || i === 0 || p.best == null ? '—' : '+' + (c.best - p.best).toFixed(3);
+      const qv = x => S.ideal ? qIdealOf(x) : x.best, cv = qv(c), lv = qv(leader), p = ord[i - 1], pv = p && qv(p);
+      gap = cv == null ? '—' : i === 0 ? 'POLE' : '+' + Math.max(0, cv - lv).toFixed(3);
+      int = cv == null || i === 0 || pv == null ? '—' : '+' + Math.max(0, cv - pv).toFixed(3);
       const ph = c.phase;
       if (c.elim) { st = 'OUT'; stc = 'dnf'; } else if (ph === 'crashed' || (c.out && ph !== 'garage')) { st = 'STOPPED'; stc = 'dnf'; }
       else if (ph === 'out') { st = 'OUT LAP'; stc = 'out'; } else if (ph === 'flying') { st = 'ON TRACK'; stc = 'on'; } else if (ph === 'in') { st = 'IN LAP'; stc = 'out'; } else { st = 'IN PIT'; stc = 'pit'; }
@@ -273,7 +278,7 @@ function p3Timing(kind, S, ord) {
       outs += `<tr class="p3row gone"><td class="p3pos">${pos}</td><td class="p3x dim">${e.d.num || ''}</td><td class="l"><span class="p3drv"><i style="background:${e.t.color}"></i>${esc(e.d.code)}</span><span class="p3nm">${esc(tvSur(e.d.name))}</span></td>
         <td>—</td><td class="p3x">—</td><td class="p3x"></td><td class="p3x"></td><td class="p3x"></td><td class="p3x"></td><td class="p3x">${t0 != null && isFinite(t0) ? dkT(t0) : '—'}</td><td class="p3x"></td><td></td><td class="p3x"></td><td class="p3x"></td><td><span class="p3st dnf">${lab}</span></td></tr>`; }); });
   }
-  return `<table class="p3t p3tt"><thead><tr><th>POS</th><th class="p3x">#</th><th class="l">DRIVER</th><th>GAP</th><th class="p3x">INT</th><th class="p3x">S1</th><th class="p3x">S2</th><th class="p3x">S3</th><th class="p3x">LAST</th><th class="p3x">BEST</th><th class="p3x">LAP</th><th>TYRE</th><th class="p3x">AGE</th><th class="p3x">PIT</th><th>STATUS</th></tr></thead><tbody>${rows}${outs}</tbody></table>`;
+  return `<table class="p3t p3tt"><thead><tr><th>POS</th><th class="p3x">#</th><th class="l">DRIVER</th><th>${!race && S.ideal ? 'IDEAL GAP' : 'GAP'}</th><th class="p3x">INT</th><th class="p3x">S1</th><th class="p3x">S2</th><th class="p3x">S3</th><th class="p3x">LAST</th><th class="p3x">BEST</th><th class="p3x">LAP</th><th>TYRE</th><th class="p3x">AGE</th><th class="p3x">PIT</th><th>STATUS</th></tr></thead><tbody>${rows}${outs}</tbody></table>`;
 }
 
 // ---------- weather ----------
@@ -461,7 +466,7 @@ dkUpdate = (function (prev) { return function () {
   const done = kind === 'race' ? RACE.done || RACE.chequered && ord.every(c => c.out || c.finished) : S.done;
   const ch = document.getElementById('p3chip'); if (ch) { const v = done ? 'FINAL' : PAUSED ? 'PAUSED' : 'LIVE'; if (ch.textContent !== v) { ch.textContent = v; ch.className = 'p3chip ' + v.toLowerCase(); } }
   set('p3sess', kind === 'race' ? (() => { const l = ord[0]; const lap = Math.min(RACE.laps, l.laps + (l.finished ? 0 : RACE.started ? 1 : 0)); return `LAP <b>${lap}</b>/${RACE.laps} · ${dkFlagState(kind, S)[0]}`; })()
-    : `${esc(S.label).toUpperCase()} · <b>${fmtClock(S.clock())}</b> LEFT${S.cut ? ` · ${S.cut} OUT` : ''}`);
+    : `${esc(S.label).toUpperCase()} · <b>${fmtClock(S.clock())}</b> ${S.lapMode ? 'ELAPSED · NO CLOCK' : 'LEFT'}${S.cut ? ` · ${S.cut} OUT` : ''}${S.lapMode && S.nextElim && S.nextElim() != null ? ` · NEXT OUT ${fmtClock(S.nextElim())}` : ''}`);
   set('p3-tim', p3Timing(kind, S, ord)); set('p3-wx', p3Weather(kind, S));
   const W = S.p3wx || [], wl = W[W.length - 1]; set('p3wxs', wl ? `<span class="p3wstat sm ${wl.falling ? 'rain' : 'dry'}">${wl.falling ? 'RAIN' : 'DRY'}</span>` : '');
   set('p3-sb', p3Bests(kind, S, ord)); set('p3-pen', p3Pen(S)); set('p3-rc', p3Feed(kind, S)); set('p3-circ', p3Circ(kind));

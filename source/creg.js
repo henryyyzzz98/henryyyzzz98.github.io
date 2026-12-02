@@ -89,7 +89,7 @@ function crApply(G0) {
   else if (r.pts) { const s = CR_PTS_SETS.find(x => x[0] === r.pts); if (s) b.points = s[2].slice(); }
   if (r.quali) { // the chosen format applies to every round, whatever the real season used
     const q = { hour: 'single', ko: 'knockout' }[r.quali] || r.quali;
-    b.qfmt = q; b.quali = ['twoday', 'onelap', 'agg', 'single'].includes(q) ? 'single' : q === 'kofuel' ? 'knockout' : q;
+    b.qfmt = q; b.quali = ['twoday', 'onelap', 'agg', 'single'].includes(q) ? 'single' : q === 'kofuel' ? 'knockout' : q === 'ielim' ? 'lapelim' : q;
   }
   if (r.sc) { b.sc = r.sc !== 'none'; b.vsc = r.sc === 'all'; }
   if (r.tyre) b.twoCompound = r.tyre === 'on';
@@ -345,3 +345,9 @@ A.crers = function (el) {
   toast(`${s.name} ERS ${CR_ERS_K[el.dataset.k].name.toLowerCase()} project started`); autosave(); render();
 };
 if (typeof hqCar === 'function') { const _cr_hqCar = hqCar; hqCar = function () { const h = _cr_hqCar.apply(this, arguments), c = crErsCard(); return c ? h.replace(/<\/div>\s*$/, c + '</div>') : h; }; }
+// every regulation starts ticked (first option) on a new game
+const _cr_newgame = A.newgame;
+// sensible starting values (closest to a modern championship); anything not listed takes its first option
+const CR_START = { entMax: '2', entReq: 'exact', share: 'ban', reserve: '0', sc: 'all', refuel: 'ban', tyre: 'on', drs: 'on', ers: 'spec', pts: 'p10', pole: 'off', fl: 'off', quali: 'knockout',
+  car: 'std', rel: 'good', tank: '100', era: 'bal', hand: 'drv', weight: '620', aids: 'modern', tyreP: 'bal', prize: 'bal', test: 'strict', comp: 'x8', wtyre: 'light' };
+A.newgame = function () { const r = _cr_newgame.apply(this, arguments); if (SETUP) { SETUP.cr = {}; CR_DEF.forEach(D => { const v = CR_START[D.k]; SETUP.cr[D.k] = v != null && D.opts.some(o => o[0] === v) ? v : D.opts[0][0]; }); render(); } return r; };

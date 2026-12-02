@@ -1,8 +1,8 @@
 // ===================== TELEMETRY · DESIGN 2 ("Monitor") =====================
 // A dense, all-in-one pit-wall monitor: track & weather, race control, track map, lap-time distribution,
 // ranking tower with sectors, circle map, tyre strategy, pit window, team radio, race trace, pit stops, battle insight.
-DK.tdes = (() => { try { return localStorage.getItem('pw_tdes') || '1'; } catch (e) { return '1'; } })();
-const t2Save = v => { DK.tdes = v; try { localStorage.setItem('pw_tdes', v); } catch (e) { } };
+DK.tdes = (() => { try { return localStorage.getItem('pw_tdes3') || '3'; } catch (e) { return '3'; } })();
+const t2Save = v => { DK.tdes = v; try { localStorage.setItem('pw_tdes3', v); } catch (e) { } };
 
 // pit stop log (stationary time, tyres, total time in the pit lane)
 hxChain('raceInit', race => { race.t2pits = []; race.cars.forEach(c => { c._t2ty = c.tyre; }); });

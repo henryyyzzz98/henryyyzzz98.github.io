@@ -138,7 +138,7 @@ function deskRaceRes(sprint) {
   const summary = sprint ? null : WK.applied.summary, rows = sprint ? WK.sprintRows : summary.rows, last = G.round >= G.cal.length;
   const cont = sprint ? `<button class="pri" data-a="toquali" data-enter="1">Continue</button>` : `<button class="pri" data-a="${last ? 'endseason' : 'tohq'}" data-enter="1">Continue</button>`;
   return `<div class="dk dk-fp dk-res" id="dk">${dkRaceView({ rows, sprint, k: WK.round, track: WK.track, sprintRows: WK.sprintRows, leaders: dkLapLeaders(sprint), fastest: summary && summary.fastest })}
-  <div class="dk-fpfoot"><span class="dk-mut kbhint">ENTER or Continue to ${sprint ? 'go on to qualifying' : last ? 'see the season review' : 'return to HQ'}.</span><span class="sp"></span><button data-a="dkrexport" data-v="${sprint ? 's' : 'r'}">Export Logs</button>${sprint ? '' : '<button data-a="dkextras">Highlights &amp; Driver of the Day</button>'}${cont}</div></div>`;
+  <div class="dk-fpfoot"><span class="dk-mut kbhint">ENTER or Continue to ${sprint ? 'go on to qualifying' : last ? 'see the season review' : 'return to HQ'}.</span><span class="sp"></span><button data-a="dkrexport" data-v="${sprint ? 's' : 'r'}">Export Logs</button>${sprint ? '' : '<!--dkx-->'}${cont}</div></div>`;
 }
 
 // ---------- past rounds from the calendar ----------
@@ -150,6 +150,22 @@ function dkCalcLeaders(race) {
     if (last && last.id === best.d.id) last.to = n; else segs.push({ id: best.d.id, name: best.d.name, team: best.t.id, from: n, to: n });
   }
   return segs;
+}
+function dkArchExport(k) {
+  const r = G.results[k]; if (!r) return;
+    const A0 = r.arch || {}, t = TRACK_BY_ID[r.track] || roundTrack(G, k), ac = typeof dkAcad === 'function' && dkAcad();
+    const nm = id => G.drivers[id] ? G.drivers[id].name : id, tm = id => G.teams[id] ? G.teams[id].name : (id || ''), en = id => G.teams[id] ? dkEngine(G.teams[id]) : '';
+    const out = [['Session', 'Pos', 'Driver', 'Team', 'Engine', 'Tyre', 'Time', 'Gap', 'Laps', 'Grid', 'Stops', 'Status', 'Points']];
+    (A0.fp || []).forEach((ss, i) => { const lab = A0.sprintFp && A0.fp.length === 1 ? 'Practice' : 'FP' + (i + 1);
+      ss.forEach((x, j) => out.push([lab, j + 1, nm(x[0]), tm(x[1]), en(x[1]), TYRES[x[4]] ? TYRES[x[4]].name : x[4], fmtTime(x[2]), j ? (x[2] - ss[0][2]).toFixed(3) : '', x[3], '', '', '', ''])); });
+    const qual = (Q, pre) => { if (!Q) return; const ty = TYRES[A0.qtyre || 'S'] ? TYRES[A0.qtyre || 'S'].name : '';
+      Q.rounds.forEach(rd => { const lab = Q.single ? (pre === 'SQ' ? 'Sprint Qualifying' : 'Qualifying') : pre + rd.stage, l = rd.res.find(x => x[2] != null);
+        rd.res.forEach((x, j) => out.push([lab, j + 1, nm(x[0]), tm(x[1]), en(x[1]), ty, x[2] != null ? fmtTime(x[2]) : (x[3] ? 'CRASH' : 'NO TIME'), x[2] != null && l && j ? (x[2] - l[2]).toFixed(3) : '', '', '', '', x[3] ? 'Crashed' : '', ''])); });
+      if (Q.grid && Q.grid.length) Q.grid.forEach((id, j) => { const d = G.drivers[id]; out.push([pre === 'SQ' ? 'Sprint Grid' : 'Starting Grid', j + 1, nm(id), d ? tm(d.team) : '', d ? en(d.team) : '', '', '', '', '', j + 1, '', '', '']); }); };
+    const race = (rows, lab) => (rows || []).forEach(x => out.push([lab, x.out ? 'DNF' : x.pos, x.name, tm(x.team), en(x.team), '', x.time ? fmtTime(x.time) : '', '', x.laps, x.grid, x.stops, x.out || 'Finished', x.pts || 0]));
+    if (ac) { qual(A0.q, 'Q'); race(r.sprint, 'Reverse Grid Race'); race(r.rows, 'Feature Race'); }
+    else { qual(A0.sq, 'SQ'); race(r.sprint, 'Sprint'); qual(A0.q, 'Q'); race(r.rows, 'Race'); }
+    dkCsv(`weekend-R${r.round || k + 1}-${(t && t.id) || r.track}-${r.year || G.year}.csv`, out);
 }
 function dkQArch(wk, key) {
   const QS = wk[key]; if (!QS || !QS.rounds || !QS.rounds.length) return null;
@@ -181,7 +197,7 @@ function dkArchive() {
   if (A0.q) tabs.push(['q', 'Qualifying']); tabs.push(['race', 'Race']); }
   const tab = tabs.some(x => x[0] === DK2.arch.tab) ? DK2.arch.tab : 'race';
   const nav = `<div class="dk-pagebar"><span class="dk-tabs2">${tabs.map(([v, l]) => `<button class="${tab === v ? 'on' : ''}" data-a="dkarchtab" data-v="${v}">${l}</button>`).join('')}</span><span class="sp"></span>
-    <button data-a="dkarch" data-v="${k - 1}" ${k > 0 ? '' : 'disabled'}>‹ Prev</button><button data-a="dkarch" data-v="${k + 1}" ${G.results[k + 1] ? '' : 'disabled'}>Next ›</button><button class="dk-backbtn" data-a="dkarch" data-v="-1">Back</button></div>`;
+    <button data-a="dkarch" data-v="${k - 1}" ${k > 0 ? '' : 'disabled'}>‹ Prev</button><button data-a="dkarch" data-v="${k + 1}" ${G.results[k + 1] ? '' : 'disabled'}>Next ›</button><button data-a="dkarchexport" data-v="${k}">Export Logs</button><button class="dk-backbtn" data-a="dkarch" data-v="-1">Back</button></div>`;
   let body;
   if (tab === 'race' || tab === 'sprint') body = dkRaceView({ rows: tab === 'sprint' ? r.sprint : r.rows, sprint: tab === 'sprint', k, track: t, sprintRows: r.sprint, leaders: tab === 'sprint' ? r.sprintLeaders : r.leaders, fastest: tab === 'sprint' ? null : r.fastest });
   else {
@@ -290,6 +306,11 @@ Object.assign(A, {
     if (v === 'legend') DK2.legend = !DK2.legend; else if (v === 'color') DK2.modern = !DK2.modern; else if (v === 'markers') DK2.markers = (DK2.markers + 1) % DK_MARKERS.length;
     else DK2.panel = DK2.panel === v ? 'grid' : v; render(); },
   dkextras() { DK2.extras = true; _dk2_render(); if (typeof dkAcadText === 'function') dkAcadText(document.body); document.body.classList.remove('dk-on'); window.scrollTo(0, 0); },
+  // past results from the calendar: the whole weekend, FP1 to the race, in one file
+  dkarchexport(el) { // a past season's calendar swaps in that season's data first
+    const P = typeof dkCurPast === 'function' ? dkCurPast() : null;
+    return P ? dkWith(P, () => dkArchExport(+el.dataset.v)) : dkArchExport(+el.dataset.v);
+  },
   dkqexport() {
     const QS = curQS(), out = [['Session', 'Pos', 'Driver', 'Team', 'Engine', 'Lap', 'Gap']];
     QS.rounds.forEach(r => { const l = r.res.find(x => x.t != null); r.res.forEach((x, i) => out.push([(WK.stage === 'squali' ? 'SQ' : 'Q') + r.stage, i + 1, x.e.d.name, x.e.t.name, dkEngine(x.e.t), x.t != null ? fmtTime(x.t) : 'NO TIME', x.t != null && l && i ? (x.t - l.t).toFixed(3) : ''])); });

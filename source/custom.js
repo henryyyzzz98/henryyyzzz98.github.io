@@ -142,8 +142,7 @@ function cxEditor() {
   <div class="card"><h3>Calendar · ${S.cal.length} rounds · ${S.cal.filter(r => r.sprint).length} sprints</h3>
     <div class="row cx-add"><button class="sm" data-a="cxaddrd">+ Add round</button><button class="sm" data-a="cxcopy26">2026 calendar</button><button class="sm" data-a="cxclrcal">Clear</button></div>
     ${S.cal.map(roundRow).join('')}</div></div>
-  <div class="card"><h3>Regulations — alternative history</h3><div class="small mut" style="margin-bottom:8px">These apply on top of the rules of ${S.rulesY || S.year}. Leave everything on “real” to use those rules unchanged.</div>${typeof dkRegsForm === 'function' ? dkRegsForm(G.regs || Object.assign({}, DK_REG0), 'dkreg2') : ''}</div>
-  <div class="card cx-go">${errs.length ? `<div class="warn small">${errs.join(' ')}</div>` : `<div class="small mut">${S.teams.length} constructors, ${nDrivers} drivers, ${S.cal.length} rounds.</div>`}<span class="sp"></span><button class="pri" data-a="cxstart" ${errs.length ? 'disabled' : ''}>Start the ${S.year} season →</button></div></div>`;
+    <div class="card cx-go">${errs.length ? `<div class="warn small">${errs.join(' ')}</div>` : `<div class="small mut">${S.teams.length} constructors, ${nDrivers} drivers, ${S.cal.length} rounds.</div>`}<span class="sp"></span><button class="pri" data-a="cxstart" ${errs.length ? 'disabled' : ''}>Start the ${S.year} season →</button></div></div>`;
 }
 // form controls
 document.addEventListener('change', ev => { const el = ev.target; if (el.dataset && el.dataset.cx) cxChange(el, ev.type); }, true);
@@ -205,7 +204,7 @@ viewSetup = function () {
   // custom season: only what applies here — everything else is chosen in the line-up and calendar editor next
   const S = SETUP, spect = S.mode === 'spectator';
   const modeRow = `<div class="row" style="margin:10px 0">${[['manager', '🏎️ Manager'], ['spectator', '👀 Spectator']].map(([k, v]) => `<button data-a="setmode" data-v="${k}" class="${S.mode === k ? 'on' : ''}">${v}</button>`).join('')}</div>`;
-  const eraRow = `<div class="card" style="margin-bottom:12px"><h3>Era</h3><div class="row">${[['modern', '🏁 2026 season'], ['hist', '🕰️ Historic timeline'], ['custom', '🧩 Custom season']].map(([k, v]) => `<button data-a="setera" data-v="${k}" class="${S.era === k ? 'on' : ''}">${v}</button>`).join('')}</div>
+  const eraRow = `<div class="card" style="margin-bottom:12px"><h3>Era</h3><div class="row">${[['hist', '🕰️ Historic timeline'], ['custom', '🧩 Custom season']].map(([k, v]) => `<button data-a="setera" data-v="${k}" class="${S.era === k ? 'on' : ''}">${v}</button>`).join('')}</div>
     <div class="small mut" style="margin-top:8px">Build your own season: any constructors with the car of any season, any drivers in any team, any circuits and layouts, and your own rules. ${spect ? 'Pick your favourite driver' : 'Pick the team you will run'} on the next screen.</div></div>`;
   const diff = spect ? '' : `<div class="card"><h3>Difficulty</h3><div class="row">${['easy', 'normal', 'hard'].map(d => `<button data-a="diff" data-v="${d}" class="${S.difficulty === d ? 'on' : ''}">${d[0].toUpperCase() + d.slice(1)}</button>`).join('')}</div><div class="small mut" style="margin-top:6px">Controls how fast rival teams develop their cars.</div></div>`;
   return `<div class="wrap"><div class="row"><span class="logo">PIT<b>WALL</b></span><span class="sp"></span><button data-a="totitle">Back</button></div>

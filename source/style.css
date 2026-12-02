@@ -1582,3 +1582,9 @@ i.pit{background:#2a2f3a}i.nil{background:#121722}i.fut{background:#0e121a}i.sb{
   .p3bar{gap:6px;padding:6px}.p3bar .p3bm,.p3bar kbd{display:none}
 }
 .dk-fpfoot #doc-tab.docin{padding:7px 12px;font-size:12px}
+@media (max-width:900px){
+  .dk-fpfoot .sp,.dk-fpfoot .kbhint{display:none}
+  .dk-fpfoot button{flex:1 1 auto;white-space:nowrap;min-width:max-content;padding:.8em .9em}
+  .dk-fpfoot>button:last-child{flex:1 1 100%;padding:.95em}
+  .dk-fpfoot #doc-tab.docin{flex:1 1 auto;justify-content:center;padding:.8em .9em}
+}

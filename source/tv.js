@@ -1,8 +1,8 @@
 // ===================== BROADCAST · DESIGN 2 ("TV timing") =====================
 // Qualifying: live mini-sector timing board. Race: gaps, intervals, DRS and tyre-history board.
 // Either way: full-name sector table, tyre legend, track-position strip, mini map and weather.
-DK.bdes = (() => { try { return localStorage.getItem('pw_bdes') || '1'; } catch (e) { return '1'; } })();
-A.tvdes = el => { DK.bdes = el.dataset.v; try { localStorage.setItem('pw_bdes', DK.bdes); } catch (e) { } DK.view = 'live'; render(); };
+DK.bdes = (() => { try { return localStorage.getItem('pw_bdes1') || '1'; } catch (e) { return '1'; } })();
+A.tvdes = el => { DK.bdes = el.dataset.v; try { localStorage.setItem('pw_bdes1', DK.bdes); } catch (e) { } DK.view = 'live'; render(); };
 const TV_MINI = 24; // 8 per sector
 
 // ---------- mini-sector timing (recorded as the cars run) ----------
