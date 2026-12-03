@@ -1634,6 +1634,93 @@ iframe.doc-pdf{position:fixed;left:-30000px;top:0;width:1600px;height:2400px;bor
 @media (max-width:700px){.spp-head{flex-wrap:wrap}.spp-grid{grid-template-columns:1fr 1fr}.spp-card{padding:7px}.spp-mid svg{display:none}.spp-tools .pri{width:100%}}
 .dp-act{margin:10px 0 12px;padding:10px;border:1px solid #263042;border-radius:6px;background:#0d1320}
 .dp-act h3{margin:6px 0 4px;font-size:14px}.dp-act .pri{margin-top:0!important}
+/* ===== Broadcast design 3: Manager view ===== */
+.dk.mg{display:block;position:fixed;inset:0;overflow:hidden;background:#0b0d12;font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:#e8ecf3;padding:0}
+.mg-map{position:absolute;inset:0}.mg-map canvas{position:absolute;left:0;top:0}
+.dk.mg #map3dbtn,.dk.mg .mg-hide{display:none!important}
+.dk.mg .dk-gantry{position:absolute;top:70px;left:50%;transform:translateX(-50%);z-index:3}
+.dk.mg .lomsg{position:absolute;top:150px;left:50%;transform:translateX(-50%);z-index:3}
+.mg-tower{position:absolute;left:14px;top:14px;width:170px;background:rgba(14,17,24,.94);border:1px solid #2a3140;border-radius:6px;z-index:4;max-height:calc(100% - 28px);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+.has-cards .mg-tower{max-height:calc(100% - 200px)}
+.mg-th{display:flex;align-items:center;justify-content:space-between;padding:6px 10px 2px}
+.mg-logo{font-weight:900;font-style:italic;letter-spacing:-.5px;font-size:15px;color:#fff}.mg-logo::after{content:'';display:inline-block;width:10px;height:3px;background:#e10600;margin-left:3px;vertical-align:middle}
+.mg-th b{font-size:13px;font-weight:600}
+.mg-clock{text-align:center;font-size:13px;padding:2px 0 4px;font-variant-numeric:tabular-nums}
+.mg-mode{display:flex;align-items:center;background:#232a37;margin:0 0 2px}.mg-mode b{flex:1;text-align:center;font-size:11.5px;letter-spacing:.08em;font-weight:600}
+.mg-mode button{background:none!important;border:0!important;color:#cfd6e4!important;padding:3px 8px;font-size:15px;cursor:pointer}
+.mg-rows{overflow-y:auto;flex:1}.mg-rows::-webkit-scrollbar{width:4px}.mg-rows::-webkit-scrollbar-thumb{background:#3a4352}
+.mg-row{display:flex;align-items:center;gap:6px;height:21px;padding:0 8px 0 0;font-size:12px;cursor:pointer;border-left:4px solid transparent;position:relative}
+.mg-row:nth-child(odd){background:rgba(255,255,255,.025)}
+.mg-row.zone{border-left-color:#c8102e;background:rgba(160,16,40,.16)}
+.mg-row.mine{background:rgba(150,20,35,.55)}
+.mg-row.sel{background:#f2f4f8!important;color:#111}.mg-row.sel .mg-val{color:#333}
+.mg-row.gone{opacity:.45}
+.mg-chg{width:14px;text-align:center;color:#8d99ad;font-size:9px;padding-left:4px}.mg-chg i{font-style:normal}.mg-chg .up{color:#39d353}.mg-chg .dn{color:#ff5a5a}
+.mg-tm{width:14px;height:14px;border-radius:3px;background:var(--tc);color:var(--ti);font-size:9px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+.mg-row b{width:36px;font-weight:600;letter-spacing:.03em}
+.mg-val{margin-left:auto;font-variant-numeric:tabular-nums;color:#c3cad8;font-size:11.5px;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.mg-val span{color:#8d99ad;font-size:10.5px}
+.mg-rc{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;z-index:4;box-shadow:0 4px 16px rgba(0,0,0,.4);max-width:calc(100% - 420px)}
+.mg-rcl{background:#14306b;color:#fff;font-weight:700;font-size:12px;padding:7px 12px;letter-spacing:.04em;white-space:nowrap}
+.mg-rct{background:#f2f4f8;color:#14306b;font-weight:600;font-size:12px;padding:7px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
+.mg-rct.red{background:#e10600;color:#fff}.mg-rct.yellow,.mg-rct.yel,.mg-rct.sc,.mg-rct.vsc{background:#ffd400;color:#111}.mg-rct.chq{background:#fff;color:#000}.mg-rct.grn,.mg-rct.green{background:#f2f4f8;color:#0d6b2f}
+.mg-right{position:absolute;right:14px;top:14px;width:200px;z-index:4;display:flex;flex-direction:column;gap:6px}
+.mg-tr{display:flex;gap:6px}.mg-tabs{display:flex;flex:1;background:rgba(14,17,24,.94);border:1px solid #2a3140;border-radius:6px;overflow:hidden}
+.mg-tabs button{flex:1;background:none!important;border:0!important;color:#cfd6e4!important;padding:7px 0;cursor:pointer;font-size:12px;letter-spacing:-2px}
+.mg-tabs button.on{background:#f2f4f8!important;color:#111!important;letter-spacing:0;font-size:14px}
+.mg-gear{width:36px;background:rgba(14,17,24,.94)!important;border:1px solid #2a3140!important;border-radius:6px;color:#fff!important;font-size:16px;cursor:pointer}
+.mg-lab{background:rgba(30,36,48,.94);text-align:center;font-size:12px;font-weight:600;letter-spacing:.06em;padding:5px;border-radius:4px}
+.mg-box{background:rgba(14,17,24,.94);border:1px solid #2a3140;border-radius:6px;padding:7px 10px;font-size:12px}
+.mg-wr{display:flex;align-items:center;gap:6px;padding:2px 0}.mg-wr.mut{color:#9aa3b2}.mg-wr .sp{flex:1}.mg-ic{font-size:13px}.mg-rain{color:#7cb3ff}
+.mg-tk{display:flex;justify-content:space-between;padding:4px 0 2px;color:#b9c2d0}.mg-tk b{color:#fff;font-weight:600}.mg-tk b.g{color:#39d353}.mg-tk b.y{color:#ffd400}.mg-tk b.r{color:#ff5a5a}
+.mg-gfx{display:none;background:rgba(14,17,24,.97);border:1px solid #2a3140;border-radius:6px;padding:6px}.mg-gfx.on{display:flex;flex-direction:column;gap:4px}
+.mg-gh{font-size:10px;letter-spacing:.12em;color:#8d99ad;padding:2px 4px}
+.mg-gfx button{display:flex;flex-direction:column;align-items:flex-start;background:#1a2030!important;border:1px solid #2a3140!important;color:#e8ecf3!important;padding:6px 8px;border-radius:4px;cursor:pointer;text-align:left}
+.mg-gfx button.on{border-color:#f2f4f8!important}.mg-gfx small{color:#8d99ad;font-size:10.5px}
+.mg-cards{position:absolute;left:14px;right:14px;bottom:14px;display:flex;justify-content:space-between;gap:14px;z-index:4;pointer-events:none}
+.mg-card{pointer-events:auto;width:340px;background:rgba(20,24,34,.96);border:1px solid #2f3747;border-radius:6px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+.mg-ch{display:flex;align-items:center;gap:6px;background:#f2f4f8;color:#111;padding:4px 8px;font-size:12.5px}
+.mg-ch .mg-chg{color:#666}.mg-bar{width:3px;height:14px;background:var(--tc)}.mg-ch b{letter-spacing:.04em}.mg-pos{color:#555;font-size:11px}
+.mg-cam{margin-left:auto;background:none!important;border:0!important;cursor:pointer;font-size:13px;opacity:.45;padding:0 4px}.mg-cam.on{opacity:1}
+.mg-drs{border:1px solid #b9bec8;color:#9aa0aa;font-size:10px;font-weight:700;padding:0 4px;border-radius:2px}.mg-drs.on{background:#16a34a;border-color:#16a34a;color:#fff}
+.mg-tiles{display:grid;grid-template-columns:1fr 1fr}
+.mg-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:92px;background:#2b3344!important;border:0!important;border-right:1px solid #1a2030!important;color:#e8ecf3!important;cursor:pointer;padding:8px}
+.mg-tile:hover:not(:disabled){background:#36405a!important}.mg-tile:disabled{opacity:.45;cursor:default}
+.mg-tile.on{background:#7a1020!important}
+.mg-ti{font-size:24px;line-height:1}.mg-tile b{font-size:12.5px;letter-spacing:.06em;font-weight:600}.mg-tile small{font-size:10.5px;color:#aab3c2;display:flex;align-items:center;gap:4px}
+.mg-pick{display:flex;flex-wrap:wrap;gap:4px;padding:6px;background:#1a2030}.mg-pick button{display:flex;align-items:center;gap:4px;background:#2b3344!important;border:0!important;color:#e8ecf3!important;padding:4px 8px;border-radius:3px;cursor:pointer;font-size:11px}
+.mg-done{padding:20px;text-align:center;color:#aab3c2}
+.mg-ctl{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:8px;z-index:5;align-items:center}
+.mg-ctl button{cursor:pointer}
+.mg-pp{background:rgba(30,36,48,.96)!important;border:1px solid #3a4352!important;color:#fff!important;border-radius:4px;padding:6px 12px;font-size:13px}
+.mg-sp{display:flex;align-items:center;background:#f2f4f8;color:#111;border-radius:4px;overflow:hidden}.mg-sp b{min-width:42px;text-align:center;font-size:13px}
+.mg-sp button{background:none!important;border:0!important;color:#111!important;padding:5px 9px;font-size:15px}.mg-sp button:disabled{opacity:.3}
+.mg-go{background:#e10600!important;border:0!important;color:#fff!important;padding:9px 18px;font-weight:700;border-radius:4px;letter-spacing:.06em}
+@media (max-width:900px){
+  .mg-tower{width:136px;left:6px;top:52px;max-height:calc(100% - 120px)}.has-cards .mg-tower{max-height:calc(100% - 330px)}
+  .mg-row{height:19px;font-size:11px;gap:4px}.mg-row b{width:30px}.mg-val{font-size:10.5px}
+  .mg-rc{top:6px;left:6px;right:6px;transform:none;max-width:none}.mg-rct{flex:1}
+  .mg-right{right:6px;top:52px;width:150px;gap:4px}.mg-lab{display:none}.mg-box{padding:5px 7px;font-size:11px}
+  .mg-cards{left:6px;right:6px;bottom:54px;flex-direction:column;gap:6px}.mg-card{width:auto}
+  .mg-tile{min-height:58px;padding:5px}.mg-ti{font-size:18px}
+  .mg-ctl{bottom:8px}
+}
+.dk.mg{background:radial-gradient(ellipse at center,#1b1f27 0%,#0b0d12 75%)}
+.mg-tr #doc-tab.docin{padding:4px 7px;font-size:10px;border-radius:6px}.mg-tr #doc-tab.docin .dt-tx{display:none}
+body:has(.dk.mg) #doc-toast{bottom:auto!important;top:60px!important}
+@media (max-width:900px){.mg-map{top:84px;bottom:56px}.has-cards .mg-map{bottom:250px}}
+@media (max-width:900px){
+  .mg-tower{top:50px;width:128px;max-height:230px!important}
+  .mg-right{width:128px;top:50px}.mg-right #mgtrack{display:none}.mg-wr.mut span:first-child{display:none}
+  .mg-tabs button{padding:5px 0}.mg-gear{width:30px}
+  .mg-cards{flex-direction:row;bottom:50px;gap:6px}.mg-card{flex:1;min-width:0}
+  .mg-ch{font-size:11px;padding:3px 5px;gap:4px}.mg-ch .mg-pos{display:none}.mg-drs{font-size:9px}
+  .mg-tile{min-height:50px;padding:4px 2px}.mg-tile small{display:none}.mg-tile b{font-size:10px;letter-spacing:.02em}.mg-ti{font-size:16px}
+  .mg-pick{position:absolute;bottom:100%;left:0;right:0;background:#1a2030;border-radius:6px 6px 0 0}.mg-card{position:relative;overflow:visible}
+  .mg-map{top:50px;bottom:56px}.has-cards .mg-map{bottom:150px}
+  body:has(.dk.mg) #doc-toast{top:auto!important;bottom:150px!important}
+}
+@media (max-width:900px){.mg-tabs{display:none}}
 </style></head><body><div id="app"></div><script>
 // ===== DATA: teams, drivers, tracks =====
 const ENGINES = {
@@ -10778,9 +10865,9 @@ function docTab() {
   const unread = n ? n - (WK.docs.seen || 0) : 0;
   const h = `<span class="dt-ic">📄</span><span class="dt-tx">FIA DOCS</span>${unread > 0 ? `<i>${unread}</i>` : ''}`; if (el._h !== h) { el.innerHTML = h; el._h = h; }
   // sit inside the screen's own toolbar (pit wall, monitor, TV, telemetry, broadcast, top bar); edge tab only as a fallback
-  const host = ['.p3bar', '.t2bar', '.tvbar', '#dk .dk-thead', '#dk .dk-map .dk-bar', '#dk .dk-fpfoot', '#dk', '#app .topbar'].map(q => document.querySelector(q)).find(Boolean);
+  const host = ['.mg-tr', '.p3bar', '.t2bar', '.tvbar', '#dk .dk-thead', '#dk .dk-map .dk-bar', '#dk .dk-fpfoot', '#dk', '#app .topbar'].map(q => document.querySelector(q)).find(Boolean);
   if (host && host.id === 'dk') { if (el.parentNode !== document.body) document.body.appendChild(el); el.className = ''; return; }
-  if (host) { if (el.parentNode !== host) { host.insertBefore(el, host.classList.contains('dk-bar') ? host.querySelector('.dk-spd') : host.classList.contains('dk-fpfoot') && host.querySelector('.sp') ? host.querySelector('.sp').nextSibling : null); } el.className = 'docin'; }
+  if (host) { if (el.parentNode !== host) { host.insertBefore(el, host.classList.contains('mg-tr') ? host.querySelector('.mg-gear') : host.classList.contains('dk-bar') ? host.querySelector('.dk-spd') : host.classList.contains('dk-fpfoot') && host.querySelector('.sp') ? host.querySelector('.sp').nextSibling : null); } el.className = 'docin'; }
   else { if (el.parentNode !== document.body) document.body.appendChild(el); el.className = ''; }
 }
 // global click handler for elements living outside #app (tab, toast)
@@ -15823,4 +15910,189 @@ applyQualiStage = function (QS, res) {
   if (WK.stage === 'squali' && sqSingle()) { QS.rounds.push({ stage: QS.stage, res }); QS.top = res; QS.single = true; QS.stage = 4; WK.sgrid = res.map(r => r.e); return; }
   return _sq_apply.apply(this, arguments);
 };
+// ===================== BROADCAST · DESIGN 3 ("Manager view") =====================
+// Full-screen 3D track with a timing tower, race-control banner, weather and track panels,
+// team-control cards for your two cars (manager mode only) and playback controls.
+DK.bdes = (() => { try { return localStorage.getItem('pw_bdes3') || '3'; } catch (e) { return '3'; } })();
+A.tvdes = el => { DK.bdes = el.dataset.v; try { localStorage.setItem('pw_bdes3', DK.bdes); } catch (e) { } DK.view = 'live'; DK.mggfx = false; render(); };
+DK.mgmode = DK.mgmode || 0;
+const mgOn = kind => DK.view === 'live' && DK.bdes === '3' && (kind === 'race' || kind === 'quali');
+const MG_MODES = { race: ['LEADER', 'INTERVAL', 'TYRE', 'LAST LAP', 'PITS'], quali: ['LEADER', 'BEST LAP', 'LAST LAP', 'TYRE'] };
+const MG_SPEEDS = [1, 4, 16, 64, 256];
+const mgSur = d => (typeof tvSur === 'function' ? tvSur(d.name) : String(d.name).split(' ').slice(-1)[0]).toUpperCase();
+
+function deskMG(kind) {
+  const race = kind === 'race', S = race ? RACE : curQS().live, mine = !G.spectator && (race ? RACE.cars : S.cars).some(c => c.player);
+  return `<div class="dk mg ${mine ? 'has-cards' : ''}" id="dk">
+  <div class="mg-map"><canvas id="cv"></canvas>
+    ${race ? `<div class="gantry dk-gantry ${RACE.started && !(LIGHTS && LIGHTS.phase === 'out') ? 'gone' : ''}" id="gantry">${[0, 1, 2, 3, 4].map(() => '<div class="glamp"><i></i><i></i></div>').join('')}</div><div class="lomsg" id="lomsg"></div>` : ''}
+    <div id="rbanner" class="mg-hide"></div></div>
+  <aside class="mg-tower">
+    <div class="mg-th"><span class="mg-logo">PW</span><b id="mgsess"></b></div>
+    <div class="mg-clock" id="mgclk"></div>
+    <div class="mg-mode"><button data-a="mgmode" data-v="-1">‹</button><b id="mgmodel"></b><button data-a="mgmode" data-v="1">›</button></div>
+    <div class="mg-rows" id="mgrows"></div>
+  </aside>
+  <div class="mg-rc" id="mgrc"></div>
+  <aside class="mg-right">
+    <div class="mg-tr"><div class="mg-tabs"><button data-a="mgclassic" title="Timing screens">▮▮▮</button><button class="on" title="Race view">⚑</button><button data-a="dkview" data-v="tele" title="Telemetry (T)">▮▯▮</button></div><button class="mg-gear" data-a="mggfx" title="Graphics options">⚙</button></div>
+    <div class="mg-lab">${race ? (RACE.sprint ? 'SPRINT VIEW' : 'RACE VIEW') : 'SESSION VIEW'}</div>
+    <div class="mg-box" id="mgwx"></div>
+    <div class="mg-box" id="mgtrack"></div>
+    <div class="mg-gfx ${DK.mggfx ? 'on' : ''}" id="mggfx"><div class="mg-gh">GRAPHICS</div>
+      ${[['3', 'Manager view', 'Full-screen 3D track'], ['1', 'Classic broadcast', 'Timing tables and events'], ['2', 'TV timing', 'Broadcast timing board']].map(([v, a, b]) => `<button class="${DK.bdes === v ? 'on' : ''}" data-a="tvdes" data-v="${v}"><b>${a}</b><small>${b}</small></button>`).join('')}<button data-a="dkview" data-v="tele"><b>Telemetry</b><small>Timing and data screens (T)</small></button></div>
+  </aside>
+  ${mine ? '<div class="mg-cards" id="mgcards"></div>' : ''}
+  <div class="mg-ctl" id="mgctl"></div>
+</div>`;
+}
+// ---------- pieces ----------
+function mgTower(kind, S, ord) {
+  const race = kind === 'race', mode = (MG_MODES[kind] || [])[DK.mgmode % MG_MODES[kind].length], lead = ord[0];
+  const cut = !race && S.cut && !S.lapMode ? ord.length - S.cut : !race && S.cut ? ord.filter(c => !c.elim).length - (S.elim ? S.elim.left : 0) : null;
+  return ord.map((c, i) => {
+    let val = '', chg = '-';
+    if (race) {
+      const d = (c.grid || i + 1) - (i + 1); chg = d > 0 ? '<i class="up">▲</i>' : d < 0 ? '<i class="dn">▼</i>' : '-';
+      const down = c.finished ? lead.laps - c.laps : Math.floor((lead.dist - c.dist) / RACE.L);
+      if (c.out) val = 'OUT';
+      else if (c.pitT > 0) val = 'IN PIT';
+      else if (mode === 'LEADER') val = i === 0 ? (RACE.started ? 'Lap ' + Math.min(RACE.laps, c.laps + (c.finished ? 0 : 1)) : 'Grid') : down >= 1 ? `+${down} LAP${down > 1 ? 'S' : ''}` : '+' + gapSeconds(c, lead).toFixed(3);
+      else if (mode === 'INTERVAL') { const p = ord[i - 1]; val = i === 0 ? 'Interval' : '+' + Math.max(0, (p.dist - c.dist) / (RACE.L / c.curLT)).toFixed(3); }
+      else if (mode === 'TYRE') val = `${dkTy(c.tyre)} <span>${c.age} L</span>`;
+      else if (mode === 'LAST LAP') val = dkT(c.lastLap);
+      else val = `${c.stops} stop${c.stops === 1 ? '' : 's'}`;
+    } else {
+      if (c.elim) val = 'OUT';
+      else if (mode === 'LEADER') val = c.best == null ? '-- : -- . ---' : i === 0 ? fmtTime(c.best) : '+' + (c.best - lead.best).toFixed(3);
+      else if (mode === 'BEST LAP') val = c.best == null ? '-- : -- . ---' : fmtTime(c.best);
+      else if (mode === 'LAST LAP') val = c.last == null ? '-- : -- . ---' : fmtTime(c.last);
+      else val = dkTy(typeof p3QTy === 'function' ? p3QTy(S, c) : 'S');
+    }
+    const zone = cut != null && i >= cut && !c.elim ? 'zone' : '';
+    return `<div class="mg-row ${c.fav ? 'sel' : ''} ${c.player ? 'mine' : ''} ${c.out || c.elim ? 'gone' : ''} ${zone}" data-a="follow" data-v="${c.d.id}">
+      <span class="mg-chg">${chg}</span><span class="mg-tm" style="--tc:${c.t.color};--ti:${dkInk(c.t.color)}">${esc((c.t.name || '?')[0])}</span><b>${esc(c.d.code)}</b><span class="mg-val">${val}</span></div>`;
+  }).join('');
+}
+const mgTod = (kind, S) => { try { const w = stwWhere(S); return docHMS(w.tod); } catch (e) { return ''; } };
+function mgWeather(kind, S) {
+  const race = kind === 'race', t = race ? RACE.t : S.t, env = dkEnv(S.wet || 0, t / 3000), wet = S.wet || 0;
+  const falling = race ? (RACE.wetTarget || 0) > 0.05 : wet > 0.25;
+  const ic = falling ? '🌧' : wet > 0.1 ? '☁' : '☀';
+  const chance = Math.round(Math.max(0, Math.min(100, race ? Math.max((RACE.wetTarget || 0) * 110, falling ? 85 : 0, wet > 0.05 && !falling ? 25 : 0) : (wet > 0.25 ? 90 : wet * 100))));
+  const fc = chance >= 60 ? '🌧' : chance >= 25 ? '⛅' : '☀';
+  return `<div class="mg-wr"><b>${mgTod(kind, S)}</b><span class="sp"></span><span class="mg-ic">${ic}</span><b>${env.air.toFixed(1)}°C</b></div>
+    <div class="mg-wr mut"><span>5 minutes</span><span class="sp"></span><span class="mg-rain">💧 ${chance}%</span><span class="mg-ic">${fc}</span></div>`;
+}
+function mgTrack(kind, S) {
+  const race = kind === 'race', t = race ? RACE.t : S.t, env = dkEnv(S.wet || 0, t / 3000), wet = S.wet || 0;
+  const prog = race ? (RACE.leaderLap || 0) / Math.max(1, RACE.laps) : Math.min(1, ((curQS().stage || 1) - 1) / 3 + S.t / Math.max(600, S.dur || 1800) / 3);
+  const rubber = wet > 0.3 ? 'Washed' : prog < 0.15 ? 'Low' : prog < 0.6 ? 'Normal' : 'High', grip = wet > 0.4 ? 'Low' : wet > 0.12 || rubber === 'Low' ? 'Medium' : 'High';
+  const surf = wet > 0.6 ? 'Wet' : wet > 0.15 ? 'Damp' : 'Dry';
+  return `<div class="mg-wr"><b>TRACK</b><span class="sp"></span><b>${env.track.toFixed(1)}°C</b></div>
+    <div class="mg-tk"><span>🛣 ${surf}</span><b>${(wet * 2.4).toFixed(2)} mm</b></div>
+    <div class="mg-tk"><span>◉ Rubber</span><b>${rubber}</b></div>
+    <div class="mg-tk"><span>≋ Grip</span><b class="${grip === 'High' ? 'g' : grip === 'Low' ? 'r' : 'y'}">${grip}</b></div>`;
+}
+function mgRC(kind, S) {
+  const L = S.p3rc || [], e = L[0], t = kind === 'race' ? RACE.t : S.t;
+  const [fl, cls] = dkFlagState(kind, S);
+  const txt = e && t - e.t < 150 ? e.txt : fl;
+  return `<span class="mg-rcl">RACE CONTROL</span><span class="mg-rct ${e && t - e.t < 150 ? (e.tag || '').toLowerCase() : cls}">${esc(txt)}</span>`;
+}
+function mgCards(kind, S, ord) {
+  const race = kind === 'race', mine = (race ? RACE.cars : S.cars).filter(c => c.player).slice(0, 2);
+  return mine.map(c => {
+    const pos = ord.indexOf(c) + 1, d = race ? (c.grid || pos) - pos : 0;
+    const head = `<div class="mg-ch" style="--tc:${c.t.color}"><span class="mg-chg">${d > 0 ? '<i class="up">▲</i>' : d < 0 ? '<i class="dn">▼</i>' : '-'}</span><i class="mg-bar"></i><b>${esc(mgSur(c.d))}</b><span class="mg-pos">P${pos}</span>
+      <button class="mg-cam ${c.fav ? 'on' : ''}" data-a="follow" data-v="${c.d.id}" title="Camera on this car">🎥</button><span class="mg-drs ${race && c.drsOn ? 'on' : ''}">DRS</span></div>`;
+    let body;
+    if (race) {
+      if (c.out || c.finished) body = `<div class="mg-done">${c.out ? 'Retired: ' + esc(c.out) : '🏁 Finished'}</div>`;
+      else {
+        const mode = c.mode || 'std', next = { save: 'std', std: 'push', push: 'save' }[mode], ML = { save: 'SAVE', std: 'STANDARD', push: 'PUSH' };
+        const pick = DK.mgbox === c.d.id && !c.pitReq;
+        body = `<div class="mg-tiles">
+          <button class="mg-tile" data-a="mode" data-d="${c.d.id}" data-v="${next}"><span class="mg-ti">${mode === 'push' ? '⏫' : mode === 'save' ? '⏬' : '⏺'}</span><b>${ML[mode]}</b><small>Tap for ${ML[next].toLowerCase()}</small></button>
+          ${c.pitReq ? `<button class="mg-tile on" data-a="pit" data-d="${c.d.id}" data-v=""><span class="mg-ti">🔧</span><b>BOX ${esc(TYRES[c.pitReq].name.toUpperCase())}</b><small>Tap to cancel</small></button>`
+            : `<button class="mg-tile" data-a="mgbox" data-v="${c.d.id}"><span class="mg-ti">🔧</span><b>PIT STOP</b><small>${dkTy(c.tyre)} ${c.age} laps · ${Math.round((c.wear || 0) * 100)}% worn</small></button>`}</div>
+          ${pick ? `<div class="mg-pick">${Object.keys(TYRES).map(k => `<button data-a="pit" data-d="${c.d.id}" data-v="${k}">${dkTy(k)} ${esc(TYRES[k].name)}</button>`).join('')}</div>` : ''}`;
+      }
+    } else {
+      const next = c.runs && c.runs.find(r => !r.done && !r.aborted && r.start > S.t), garage = c.phase === 'garage' && !c.out && !c.elim;
+      const RK = { safe: 'SAFE', normal: 'BALANCED', all: 'ATTACK' }, risk = c.risk || 'normal';
+      const st = c.elim ? 'Eliminated' : c.out ? 'Out of the session' : c.phase === 'flying' ? 'Push lap' : c.phase === 'out' ? 'Out lap' : c.phase === 'in' ? 'In lap' : next ? `Next run in ${fmtClock(next.start - S.t)}` : 'No runs left';
+      body = `<div class="mg-tiles">
+        <button class="mg-tile" data-a="mgsend" data-v="${c.d.id}" ${garage && next ? '' : 'disabled'}><span class="mg-ti">⏫</span><b>SEND OUT</b><small>${esc(st)}</small></button>
+        <button class="mg-tile" data-a="mgcfg" data-v="${c.d.id}" ${c.out || c.elim ? 'disabled' : ''}><span class="mg-ti">🔧</span><b>RECONFIGURE</b><small>Lap approach: ${RK[risk] || risk}</small></button></div>`;
+    }
+    return `<div class="mg-card">${head}${body}</div>`;
+  }).join('');
+}
+function mgCtl(kind) {
+  if (kind === 'race' && RACE && !RACE.started) return LIGHTS && LIGHTS.phase !== 'idle' ? '<button class="mg-go" disabled>LIGHTS…</button>' : '<button class="mg-go" data-a="lights" id="lightsbtn">● START</button>';
+  const i = Math.max(0, MG_SPEEDS.indexOf(SPEED));
+  return `<button class="mg-pp" data-a="mgplay" title="Pause / play">${PAUSED ? '▶' : '❚❚'}</button>
+    <span class="mg-sp"><button data-a="mgspd" data-v="-1" ${i <= 0 ? 'disabled' : ''}>‹</button><b>${SPEED}×</b><button data-a="mgspd" data-v="1" ${i >= MG_SPEEDS.length - 1 ? 'disabled' : ''}>›</button></span>
+    <span class="mg-sp"><button data-a="mgcam" data-v="-1">‹</button><b>🎥</b><button data-a="mgcam" data-v="1">›</button></span>
+    <button class="mg-pp" data-a="${kind === 'race' ? 'simend' : 'qskip'}" title="Skip to the end">⏭</button>`;
+}
+// ---------- actions ----------
+A.mgmode = el => { const n = MG_MODES[dkStage()] ? MG_MODES[dkStage()].length : 4; DK.mgmode = (DK.mgmode + +el.dataset.v + n) % n; dkUpdate(); };
+A.mggfx = () => { DK.mggfx = !DK.mggfx; const g = document.getElementById('mggfx'); if (g) g.classList.toggle('on', DK.mggfx); };
+A.mgclassic = () => { A.tvdes({ dataset: { v: '1' } }); };
+A.mgbox = el => { DK.mgbox = DK.mgbox === el.dataset.v ? null : el.dataset.v; dkUpdate(); };
+A.mgplay = () => { PAUSED = !PAUSED; dkUpdate(); };
+A.mgspd = el => { const i = Math.max(0, MG_SPEEDS.indexOf(SPEED)), j = Math.max(0, Math.min(MG_SPEEDS.length - 1, i + +el.dataset.v)); SPEED = MG_SPEEDS[j]; PAUSED = false; dkUpdate(); };
+A.mgcam = el => {
+  const kind = dkStage(), S = kind === 'race' ? RACE : curQS().live; if (!S) return;
+  const ord = (kind === 'race' ? RACE.order() : S.order()).filter(c => !c.out && !c.elim); if (!ord.length) return;
+  const i = ord.findIndex(c => c.fav), j = ((i < 0 ? 0 : i + +el.dataset.v) + ord.length) % ord.length;
+  if (ord[j].d.id !== G.follow) A.follow({ dataset: { v: ord[j].d.id } });
+  dkUpdate();
+};
+// qualifying: send the car out now / change its approach for the next run
+A.mgsend = el => {
+  const S = curQS().live, c = S && S.cars.find(x => x.d.id === el.dataset.v); if (!c || c.phase !== 'garage') return;
+  const i = c.runs.findIndex(r => !r.done && !r.aborted && r.start > S.t); if (i < 0) return;
+  const shift = c.runs[i].start - S.t - 0.5; for (let k = i; k < c.runs.length; k++) c.runs[k].start -= shift;
+  S.msg(`🚦 ${c.d.code} is sent out early`, true); dkUpdate();
+};
+A.mgcfg = el => {
+  const S = curQS().live, c = S && S.cars.find(x => x.d.id === el.dataset.v); if (!c) return;
+  const seq = ['safe', 'normal', 'all'], risk = seq[(seq.indexOf(c.risk || 'normal') + 1) % 3]; c.risk = risk;
+  if (WK.risks) WK.risks[c.d.id] = risk;
+  c.runs.filter(r => !r.done && !r.aborted && r.start > S.t).forEach(r => { const q = qualiLap(S.G || G, c.e, S.track, S.wet, risk); r.crash = !!q.crash && Math.random() < 0.35; if (q.t) r.fly = q.t; });
+  S.msg(`🔧 ${c.d.code}: car reconfigured — ${{ safe: 'safe', normal: 'balanced', all: 'all-out attack' }[risk]} for the next run`, true); dkUpdate();
+};
+// ---------- wiring ----------
+deskLive = (function (prev) { return function (kind) {
+  if (mgOn(kind)) return deskMG(kind);
+  return prev.apply(this, arguments);
+}; })(deskLive);
+// a way into the new view from the classic broadcast and from TV timing
+deskLive = (function (prev) { return function (kind) {
+  const h = prev.apply(this, arguments);
+  if (DK.view !== 'live' || mgOn(kind)) return h;
+  return h.replace('<div class="dk-btns">', '<div class="dk-btns"><button data-a="tvdes" data-v="3">🎮 Manager View</button>').replace('<div class="tvbar">', '<div class="tvbar"><button data-a="tvdes" data-v="3">🎮 Manager View</button>');
+}; })(deskLive);
+dkUpdate = (function (prev) { return function () {
+  const kind = dkStage();
+  if (!mgOn(kind) || !document.querySelector('.dk.mg')) return prev.apply(this, arguments);
+  const S = kind === 'race' ? RACE : curQS().live; if (!S) return;
+  dkCollect(kind, S);
+  const set = (id, html) => { const el = document.getElementById(id); if (el && el._h !== html) { el.innerHTML = html; el._h = html; } };
+  const ord = kind === 'race' ? RACE.order() : S.order(), race = kind === 'race';
+  set('mgsess', race ? `LAP ${Math.min(RACE.laps, ord[0].laps + (ord[0].finished || !RACE.started ? 0 : 1))}/${RACE.laps}` : esc(S.label));
+  set('mgclk', race ? fmtClock(RACE.t) : fmtClock(S.clock()));
+  set('mgmodel', MG_MODES[kind][DK.mgmode % MG_MODES[kind].length]);
+  set('mgrows', mgTower(kind, S, ord)); set('mgrc', mgRC(kind, S)); set('mgwx', mgWeather(kind, S)); set('mgtrack', mgTrack(kind, S));
+  set('mgcards', mgCards(kind, S, ord)); set('mgctl', mgCtl(kind));
+}; })(dkUpdate);
+dkDraw = (function (prev) { return function () {
+  const kind = dkStage(); if (!mgOn(kind)) return prev.apply(this, arguments);
+  const S = kind === 'race' ? RACE : curQS().live, cv = document.getElementById('cv'); if (!S || !cv) return;
+  const W = cv.parentNode.clientWidth, H = cv.parentNode.clientHeight; if (!cv._w || Math.abs(cv._w - W) > 2 || Math.abs(cv._h - H) > 2) dkSize(cv);
+  const m = MAP3D; MAP3D = true; try { dkDrawMap(cv, kind, S, false); } finally { MAP3D = m; }
+}; })(dkDraw);
 </script></body></html>
