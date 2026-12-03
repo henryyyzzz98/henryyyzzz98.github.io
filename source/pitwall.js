@@ -70,7 +70,7 @@ function p3OnMsg(S, s, race) {
   if (/Chequered flag/.test(s)) return p3RC(S, 'CHQ', 'CHEQUERED FLAG');
   if (/RED FLAG/.test(s)) { S.p3susp = { t: S.t, until: S.rf ? S.rf.until : S.t + 600 }; return p3RC(S, 'RED', `RED FLAG — SESSION SUSPENDED`); }
   if (/^🕒/u.test(s) && S.rf) return p3RC(S, 'RED', `SESSION SUSPENDED — RESUMPTION TIME ${p3HMS(p3Wall('quali', S, S.rf.until))}`);
-  if (/^⛔/u.test(s)) { const c = S.cars.find(c => s.includes(c.d.name)); if (c) return p3RC(S, 'STW', `${p3Car(c)} ELIMINATED${/retirement/.test(s) ? ' — RETIREMENT COUNTS AS ELIMINATION' : ''}`); }
+  if (/^⛔/u.test(s)) { const c = S.cars.find(c => s.includes(c.d.name)); if (c) return p3RC(S, 'STW', `${p3Car(c)} ELIMINATED${/retirement/.test(s) ? ' — RETIREMENT COUNTS AS ELIMINATION' : /caught by (\w+)/.test(s) ? ' — CAUGHT BY ' + s.match(/caught by (\w+)/)[1] : /nobody caught/.test(s) ? ' — SLOWEST AVERAGE LAP (NOBODY CAUGHT)' : ''}`); }
 }
 // stewards: investigations become decisions a few minutes later
 function p3Stewards(S) {

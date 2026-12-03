@@ -633,10 +633,10 @@ class QualiLive {
     }
     if (this.elim) {
       while (this.elim.left > 0 && this.t >= this.elim.next) {
-        const pool = this.order().filter(c => !c.elim); const c = pool[pool.length - 1]; if (!c) break;
+        const pool = this.order().filter(c => !c.elim); const c = this.elimPick ? this.elimPick(pool) : pool[pool.length - 1]; if (!c) break;
         const onLap = !c.out && c.phase === 'flying';
         c.elim = true; c.out = true; c.phase = 'garage'; this.elim.order.push(c); this.elim.left--; this.elim.next += this.elim.gap;
-        this.msg(`⛔ ${c.d.name} is eliminated — P${pool.length}${onLap ? ' (lap in progress doesn\'t count)' : c.best == null ? ' without a time' : ''}`, c.fav || c.player || this.elim.left === 0);
+        this.msg(`⛔ ${c.d.name} is eliminated — P${this.elimPick ? pool.indexOf(c) + 1 : pool.length}${this.elimWhy ? this.elimWhy(c) : onLap ? ' (lap in progress doesn\'t count)' : c.best == null ? ' without a time' : ''}`, c.fav || c.player || this.elim.left === 0);
       }
       if (this.elim.left === 0) { this.chequered = true; this.finish(); return; }
     }

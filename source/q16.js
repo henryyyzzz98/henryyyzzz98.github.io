@@ -135,7 +135,7 @@ QualiLive = class extends _q16_QualiLive {
       // red-flag time doesn't count towards the "everyone has had long enough" fallback
       if (!red && a2.length && (a2.every(has) || this.t - (this.redT || 0) > this.base * 8)) {
         this.armed = true; this.lastE = this.t;
-        this.msg(this.ideal ? `⏱ ${a2.every(has) ? 'Every car has an ideal lap' : 'Time to set a lap is up'} — first elimination in ${fmtTime(this.bestIdeal || this.base)} (the best ideal lap)` : `⏱ Every car has a time — first elimination in ${fmtTime(2 * (this.best ? this.best.t : this.base))} (2 × the pole lap)`, true);
+        this.msg(this.cu ? `⏱ Every car has a time — backstop armed: if nobody is caught within ${fmtTime(this.elim.gap)} (2 × the ideal lap), the slowest average lap goes` : this.ideal ? `⏱ ${a2.every(has) ? 'Every car has an ideal lap' : 'Time to set a lap is up'} — first elimination in ${fmtTime(this.bestIdeal || this.base)} (the best ideal lap)` : `⏱ Every car has a time — first elimination in ${fmtTime(2 * (this.best ? this.best.t : this.base))} (2 × the pole lap)`, true);
       }
     }
     if (!this.ideal) this.elim.gap = 2 * (this.best ? this.best.t : this.base);
@@ -143,7 +143,7 @@ QualiLive = class extends _q16_QualiLive {
     if (!this.done && this.t > 1) this.schedule();
     // elimination due: laps already under way may finish first
     if (this.armed && !this.pend && !(this.rf && this.t < this.rf.until) && this.t >= this.lastE + this.elim.gap) {
-      this.pend = { due: this.lastE + this.elim.gap, wait: new Set(alive.filter(c => !c.out && c.phase === 'flying')) };
+      this.pend = { due: this.lastE + this.elim.gap, wait: new Set(this.cu ? [] : alive.filter(c => !c.out && c.phase === 'flying')) }; // Catch Up: the running order is taken as it stands
       if (this.pend.wait.size) this.msg(`⏱ Elimination due — waiting for ${this.pend.wait.size} lap${this.pend.wait.size > 1 ? 's' : ''} in progress (${[...this.pend.wait].map(c => c.d.code).join(', ')})`, false);
     }
     this.elim.next = Infinity;
