@@ -204,9 +204,9 @@ function docTab() {
   const unread = n ? n - (WK.docs.seen || 0) : 0;
   const h = `<span class="dt-ic">📄</span><span class="dt-tx">FIA DOCS</span>${unread > 0 ? `<i>${unread}</i>` : ''}`; if (el._h !== h) { el.innerHTML = h; el._h = h; }
   // sit inside the screen's own toolbar (pit wall, monitor, TV, telemetry, broadcast, top bar); edge tab only as a fallback
-  const host = ['.p3bar', '.t2bar', '.tvbar', '#dk .dk-thead', '#dk .dk-map .dk-bar', '#dk .dk-fpfoot', '#dk', '#app .topbar'].map(q => document.querySelector(q)).find(Boolean);
+  const host = ['.mg-tr', '.p3bar', '.t2bar', '.tvbar', '#dk .dk-thead', '#dk .dk-map .dk-bar', '#dk .dk-fpfoot', '#dk', '#app .topbar'].map(q => document.querySelector(q)).find(Boolean);
   if (host && host.id === 'dk') { if (el.parentNode !== document.body) document.body.appendChild(el); el.className = ''; return; }
-  if (host) { if (el.parentNode !== host) { host.insertBefore(el, host.classList.contains('dk-bar') ? host.querySelector('.dk-spd') : host.classList.contains('dk-fpfoot') && host.querySelector('.sp') ? host.querySelector('.sp').nextSibling : null); } el.className = 'docin'; }
+  if (host) { if (el.parentNode !== host) { host.insertBefore(el, host.classList.contains('mg-tr') ? host.querySelector('.mg-gear') : host.classList.contains('dk-bar') ? host.querySelector('.dk-spd') : host.classList.contains('dk-fpfoot') && host.querySelector('.sp') ? host.querySelector('.sp').nextSibling : null); } el.className = 'docin'; }
   else { if (el.parentNode !== document.body) document.body.appendChild(el); el.className = ''; }
 }
 // global click handler for elements living outside #app (tab, toast)
