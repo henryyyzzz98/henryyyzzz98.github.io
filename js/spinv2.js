@@ -49,6 +49,12 @@ const SEASONS = [
     file: "json/c2triples.json",
     accent: "#ff7477",
   },
+  {
+    id: "divine02",
+    label: "Divine02",
+    file: "json/d2triples.json",
+    accent: "#b400ff",
+  },
 ];
 
 const ORIGINAL_ALLOWED = {
@@ -60,6 +66,7 @@ const ORIGINAL_ALLOWED = {
   atom02: ["101-120", 201, 202, 203, 204, 205, 206, 402],
   binary02: ["101-120", 402],
   cream02: ["101-120", 402],
+  divine02: ["101-120", 402],
 };
 
 function cardNumber(card) {
@@ -161,9 +168,9 @@ const Collection = (() => {
 
 const Tickets = (() => {
   const KEY = "spinSim.tickets";
-  const START = 20;
-  const REGEN_CAP = 20;
-  const REGEN_MS = 5 * 60 * 1000;
+  const START = 24;
+  const REGEN_CAP = 24;
+  const REGEN_MS = 2.5 * 60 * 1000;
 
   let state = null;
   try {
