@@ -1770,6 +1770,16 @@
     "mode": "flat",
     "text": "#f18900"
    }
+  },
+  "triples-binary02--301a": {
+   "style": {
+    "mode": "image",
+    "text": "white",
+    "image": "images/backs/triples-divine01--322a.png?v=f4d6495",
+    "fit": "cover",
+    "tint": 0,
+    "avg": "#090600"
+   }
   }
  },
  "names": {
