@@ -182,6 +182,8 @@ function dkWall(kind, S, ord) {
 }
 
 // ---------- live broadcast page ----------
+// Pit Wall style panel (Race Control Feed, Penalty Tracker, Race Pace) used on the broadcast and telemetry screens
+const dkP3 = (id, title, sub, cls = '') => `<section class="p3p p3${id} dk-p3 ${cls}"><div class="p3h"><b>${title}</b><span class="p3hx dk-mut">${sub}</span></div><div class="p3b" id="p3-${id}"></div></section>`;
 function deskLive(kind) {
   const t = WK.track, pr = dkProf(t), S = kind === 'race' ? RACE : curQS().live;
   if (DK.view === 'tele') return deskTele(kind);
@@ -190,9 +192,7 @@ function deskLive(kind) {
   <div class="dk-topbar">
     <div class="dk-loc">${dkFlag(t.cc, 'lg')}<div><b>${esc(t.short.toUpperCase())}</b><small>LIVE SESSION</small></div></div>
     <div class="dk-sess"><i></i><div><b>${kind === 'race' ? (RACE.sprint ? 'SPRINT' : 'RACE') : (/^SQ/.test(S.label) ? 'SPRINT QUALIFYING' : 'QUALIFYING')}</b><small id="dksess"></small></div></div>
-    <div class="dk-stat"><span class="ic">☀</span><div><b id="dktemp"></b><small>TRACK TEMP</small></div></div>
-    <div class="dk-stat"><span class="ic">💧</span><div><b id="dkrain"></b><small id="dkrains"></small></div></div>
-    <div class="dk-stat"><span class="ic">≋</span><div><b id="dkwind"></b><small>WIND</small></div></div>
+    <div class="dk-stat dk-clk"><span class="ic">🕒</span><div><b id="dkclk">--:--:--</b><small>LOCAL TIME</small></div></div>
     <div class="dk-btns"><button data-a="dkmodal" data-v="${kind === 'race' ? 'gps' : 'trap'}">${kind === 'race' ? '📍 GPS Data' : '📶 Speed Trap'}</button><button data-a="dkmodal" data-v="weather">⛅ Weather Forecast</button><button data-a="dkview" data-v="tele">📊 Telemetry <kbd>T</kbd></button><button class="ico" data-a="dkmodal" data-v="settings" title="Settings">⚙</button></div>
   </div>
   <div class="dk-grid">
@@ -202,9 +202,7 @@ function deskLive(kind) {
         ${kind === 'race' ? `<div class="gantry dk-gantry ${RACE.started && !(LIGHTS && LIGHTS.phase === 'out') ? 'gone' : ''}" id="gantry">${[0, 1, 2, 3, 4].map(() => '<div class="glamp"><i></i><i></i></div>').join('')}</div><div class="lomsg" id="lomsg"></div>` : ''}
         <div id="rbanner" class="${raceBanner ? 'banner' : ''}">${raceBanner ? esc(raceBanner) : ''}</div></div></section>
     <section class="dk-order"><div class="dk-tabs">${tabs.map(([k, v]) => `<button class="${DK.tab === k ? 'on' : ''}" data-a="dktab" data-v="${k}">${v}</button>`).join('')}</div><div class="dk-table" id="dktable"></div></section>
-    <section class="dk-events"><div class="dk-h"><b>${kind === 'race' ? 'RACE EVENTS' : 'SESSION EVENTS'}</b><span class="dk-filt">${[['all', 'All'], ['pass', 'Passes'], ['pit', 'Pits'], ['inc', 'Incidents'], ['radio', 'Radio']].map(([k, v]) => `<button class="${DK.evf === k ? 'on' : ''}" data-a="dkevf" data-v="${k}">${v}</button>`).join('')}</span></div><div class="dk-evlist" id="dkev"></div></section>
-    <section class="dk-chars"><div class="dk-h"><b>TRACK CHARACTERISTICS</b></div><div id="dkchars"></div></section>
-    <section class="dk-wall"><div class="dk-h"><b>${kind === 'race' && myEntries().length ? 'PIT WALL' : kind === 'race' ? 'BATTLE WATCH' : 'SESSION WATCH'}</b><span class="dk-mut">${G.player ? esc(G.teams[G.player].name) : 'Spectator'}</span></div><div id="dkwall" class="dk-wallb"></div></section>
+    <div class="dk-bot2">${dkP3('rc', 'Race Control Feed', 'Your local time')}${kind === 'race' && myEntries().length ? `<section class="p3p dk-p3 dk-pwp"><div class="p3h"><span class="dk-pwt">${[['wall', 'Pit Wall'], ['pen', 'Penalty Tracker']].map(([k, v]) => `<button class="${(DK.pwt || 'wall') === k ? 'on' : ''}" data-a="dkpwt" data-v="${k}">${v}</button>`).join('')}</span><span class="p3hx dk-mut">${G.player ? esc(G.teams[G.player].name) : ''}</span></div><div class="p3b"><div id="dkwall" class="dk-wallb"${DK.pwt === 'pen' ? ' hidden' : ''}></div><div id="p3-pen"${DK.pwt === 'pen' ? '' : ' hidden'}></div></div></section>` : dkP3('pen', 'Penalty Tracker', 'Stewards · newest first')}</div>
   </div></div>`;
 }
 function dkOrderTable(kind, S, ord) {
@@ -261,15 +259,12 @@ function deskTele(kind) {
   return `<div class="dk dk-tele" id="dk">
   <div class="dk-thead"><span class="dk-dot"></span><b>Telemetry screen</b><span class="dk-mut">${esc(WK.track.short)} · ${kind === 'race' ? (RACE.sprint ? 'Sprint' : 'Grand Prix') : esc(S.label)}</span><span class="sp"></span><span class="dk-spd" id="rctl">${dkSpd()}</span><button data-a="dkview" data-v="live">BROADCAST <kbd>T</kbd></button><button class="ico" data-a="dkmodal" data-v="settings">⚙</button></div>
   <div class="dk-tmain"><section class="dk-ttable"><div id="dkttable" class="dk-scroll"></div><div class="dk-tfoot" id="dktfoot"></div></section>
-    <section class="dk-cross"><div class="dk-h"><b>${kind === 'race' ? 'CROSSING ORDER' : 'ON TRACK'}</b></div><div id="dkcross" class="dk-scroll"></div></section>
+    <section class="dk-cross"><div class="dk-h"><b>RUNNING ORDER</b></div><div id="dkcross" class="dk-scroll"></div></section>
     <section class="dk-status"><div class="dk-h"><b>STATUS</b></div><div id="dkstatus" class="dk-scroll"></div></section></div>
-  <section class="dk-pace"><div class="dk-h"><b>${kind === 'race' ? 'RACE PACE' : 'LAP TIMES'}</b><span class="dk-filt">${[['median', 'MEDIAN'], ['leader', 'VS LEADER'], ['pb', 'VS PB']].map(([k, v]) => `<button class="${DK.pace === k ? 'on' : ''}" data-a="dkpace" data-v="${k}">${v}</button>`).join('')}</span><span class="dk-mut"><i class="kf"></i>faster <i class="ks"></i>±0.5s <i class="kl"></i>slower <i class="kb"></i>best</span></div><div id="dkpace" class="dk-scroll"></div></section>
-  <div class="dk-tbot">
-    <section class="dk-gps"><div class="dk-h"><b>TRACK GPS</b><span class="dk-flagst sm" id="dkflag"></span><span class="dk-mut" id="dklapc"></span></div><div class="dk-gpsinfo"><b>${kind === 'race' ? (RACE.sprint ? 'SPRINT' : (G.rules && G.rules.heats ? 'GRAND PRIX · 3 RACES' : G.rules && G.rules.elimRace ? 'ELIMINATION GRAND PRIX' : G.rules && G.rules.endu ? 'ENDURANCE GRAND PRIX' : 'GRAND PRIX')) : (/^SQ/.test(S.label) ? 'SPRINT QUALIFYING' : 'QUALIFYING')}</b><span id="dksess"></span></div><div class="dk-gpsbox"><canvas id="tgps"></canvas><div class="dk-minilog" id="dkminilog"></div></div></section>
-    <section class="dk-windp"><div class="dk-h"><b>WIND</b></div><div id="dkwindp"></div></section>
-    <section class="dk-data"><div class="dk-h"><b>DATA</b></div><div class="dk-datab">
-      <button data-a="dkmodal" data-v="weather">WEATHER</button><button data-a="dkmodal" data-v="strategy">TYRE STRATEGY</button><button data-a="dkpace" data-v="median">PACE TRACES</button><button data-a="dkmodal" data-v="sectors">SECTOR DELTA</button><button data-a="dkmodal" data-v="${kind === 'race' ? 'gps' : 'trap'}">SPEED PROFILE</button></div></section>
-    <section class="dk-cmd"><div class="dk-h"><b>PIT WALL COMMAND</b></div><div id="dkwall" class="dk-wallb"></div></section>
+  ${kind === 'race' ? dkP3('pace', 'Race Pace', 'Lap time vs the median of each lap', 'dk-pace') : `<section class="dk-pace"><div class="dk-h"><b>${kind === 'race' ? 'RACE PACE' : 'LAP TIMES'}</b><span class="dk-filt">${[['median', 'MEDIAN'], ['leader', 'VS LEADER'], ['pb', 'VS PB']].map(([k, v]) => `<button class="${DK.pace === k ? 'on' : ''}" data-a="dkpace" data-v="${k}">${v}</button>`).join('')}</span><span class="dk-mut"><i class="kf"></i>faster <i class="ks"></i>±0.5s <i class="kl"></i>slower <i class="kb"></i>best</span></div><div id="dkpace" class="dk-scroll"></div></section>`}
+  <div class="dk-tbot${kind === 'race' && myEntries().length ? ' mgr' : ''}">
+    <section class="dk-gps"><div class="dk-h"><b>TRACK GPS</b><span class="dk-flagst sm" id="dkflag"></span><span class="dk-mut" id="dklapc"></span></div><div class="dk-gpsinfo"><b>${kind === 'race' ? (RACE.sprint ? 'SPRINT' : (G.rules && G.rules.heats ? 'GRAND PRIX · 3 RACES' : G.rules && G.rules.elimRace ? 'ELIMINATION GRAND PRIX' : G.rules && G.rules.endu ? 'ENDURANCE GRAND PRIX' : 'GRAND PRIX')) : (/^SQ/.test(S.label) ? 'SPRINT QUALIFYING' : 'QUALIFYING')}</b><span id="dksess"></span></div><div class="dk-gpsbox"><canvas id="tgps"></canvas></div></section>
+    ${dkP3('rc', 'Race Control Feed', 'Your local time')}${kind === 'race' && myEntries().length ? '<section class="dk-cmd"><div class="dk-h"><b>PIT WALL COMMAND</b></div><div id="dkwall" class="dk-wallb"></div></section>' : ''}
   </div></div>`;
 }
 function dkTeleTable(kind, S, ord) {
@@ -319,6 +314,31 @@ function dkPace(kind, S, ord) {
   }
   const stint = `<tr class="dkstint"><td class="dim">STINT</td>${cars.map(c => kind === 'race' ? `<td><span style="color:${TYRES[c.tyre].col}">${c.tyre}</span>${(c.stints || [1]).length}</td>` : `<td>${c.runs.filter(r => r.done).length + 1}</td>`).join('')}</tr>`;
   return `<table class="dkpt"><thead><tr><th></th>${cars.map(c => `<th style="--tc:${c.t.color}">${esc(c.d.code)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}${stint}</tbody></table>`;
+}
+// running order: every car in position order with lap + gap; rows slide to their new place on a position change
+function dkRun(kind, S, ord) {
+  const box = document.getElementById('dkcross'); if (!box) return;
+  const race = kind === 'race', leader = ord[0], now = performance.now();
+  if (!box._list) { box.innerHTML = '<div class="dk-mut dkrun-h"></div><div class="dkrun"></div>'; box._list = box.lastChild; box._rows = new Map(); box._pos = new Map(); }
+  const lapOf = c => race ? Math.min(RACE.laps, c.laps + (c.finished || c.out || !RACE.started ? 0 : 1)) : c.laps;
+  const head = race ? `LAP ${lapOf(leader)} / ${RACE.laps} · ${ord.filter(c => !c.out).length} running` : `${ord.filter(c => c.best != null).length}/${ord.length} with a time`;
+  if (box.firstChild.textContent !== head) box.firstChild.textContent = head;
+  box._list.style.height = `calc(${ord.length} * var(--rh))`;
+  ord.forEach((c, i) => {
+    let r = box._rows.get(c.d.id);
+    if (!r) { r = document.createElement('div'); r.dataset.a = 'follow'; r.dataset.v = c.d.id; box._list.appendChild(r); box._rows.set(c.d.id, r); }
+    const was = box._pos.get(c.d.id); if (was != null && was !== i) r._mv = { up: i < was, t: now }; box._pos.set(c.d.id, i);
+    const mv = r._mv && now - r._mv.t < 3000 ? (r._mv.up ? 'up' : 'dn') : '';
+    let gap = '';
+    if (c.out) gap = 'OUT';
+    else if (race) { if (i === 0) gap = 'LEADER'; else { const g = gapSeconds(c, leader), dl = leader.laps - c.laps; gap = dl >= 1 && g > (leader.curLT || 90) ? `+${dl} LAP${dl > 1 ? 'S' : ''}` : '+' + g.toFixed(1); } }
+    else gap = c.best == null ? '--' : i === 0 ? 'P1' : '+' + (c.best - leader.best).toFixed(3);
+    const cls = `dkx${i === 0 ? ' first' : ''}${mv ? ' ' + mv : ''}${c.out ? ' out' : ''}${c.player || c.fav ? ' me' : ''}`;
+    const h = `<span>P${i + 1}</span><i style="background:${c.t.color}"></i><b>${c.d.num || ''}</b><span class="nm">${esc(c.d.name)}${mv ? `<em class="mv">${mv === 'up' ? '▲' : '▼'}</em>` : ''}</span><span class="lp">${lapOf(c)}</span><span>${gap}</span>`;
+    if (r.className !== cls) r.className = cls;
+    if (r._h !== h) { r.innerHTML = h; r._h = h; }
+    const tf = `translateY(calc(${i} * var(--rh)))`; if (r.style.transform !== tf) r.style.transform = tf;
+  });
 }
 function dkCross(kind, S, ord) {
   if (kind === 'race') {
@@ -397,22 +417,20 @@ function dkUpdate() {
   const fe = document.getElementById('dkflag'); if (fe) { fe.textContent = fl; fe.className = 'dk-flagst ' + fc + (fe.classList.contains('sm') ? ' sm' : ''); }
   const leader = ord[0];
   set('dksess', kind === 'race' ? `LAP ${Math.min(RACE.laps, leader.laps + (leader.finished ? 0 : RACE.started ? 1 : 0))} / ${RACE.laps}` : `${esc(S.label)} · TIME ${fmtClock(S.clock())}`);
-  set('dktemp', env.track.toFixed(1) + '°C'); set('dkrain', env.rain.toFixed(1) + ' mm'); set('dkrains', env.rain > 4 ? 'Heavy rain' : env.rain > 1.5 ? 'Wet' : env.rain > 0 ? 'Damp' : 'Dry'); set('dkwind', Math.round(env.wind) + ' km/h');
+  if (kind !== 'race') p3QCollect(S);
+  set('dkclk', p3HMS(p3Wall(kind, S, kind === 'race' ? RACE.t : S.t)));
+  set('p3-rc', p3Feed(kind, S)); set('p3-pen', p3Pen(S));
   const sig = (RACE && RACE.started ? 1 : 0) + ':' + PAUSED + ':' + SPEED + ':' + (LIGHTS ? LIGHTS.phase : '');
   if (DK.rsig !== sig || !document.querySelector('#rctl .spd, #rctl .dk-go')) { DK.rsig = sig; const rc = document.getElementById('rctl'); if (rc) rc.innerHTML = dkSpd(); }
-  set('dkwall', dkWall(kind, S, ord));
+  if (document.getElementById('dkwall')) set('dkwall', dkWall(kind, S, ord));
   if (DK.view === 'tele') {
     set('dkttable', dkTeleTable(kind, S, ord));
     const SB = S._bs || []; const fast = kind === 'race' ? RACE.fastest : S.best; const top = Object.entries(DK.vmax).sort((a, b) => b[1] - a[1])[0];
     set('dktfoot', `FASTEST: <b class="pu">${fast ? dkT(fast.t) + ' ' + esc(fast.c.d.code) : '--:--.---'}</b> <span class="pu">S1 ${SB[0] ? SB[0].toFixed(3) : '--.-'}</span> <span class="pu">S2 ${SB[1] ? SB[1].toFixed(3) : '--.-'}</span> <span class="pu">S3 ${SB[2] ? SB[2].toFixed(3) : '--.-'}</span> LED: <b>${esc(leader.d.code)}</b> TOP: <b>${top && top[1] ? top[1] + ' km/h ' + esc(G.drivers[top[0]] ? G.drivers[top[0]].code : '') : '--.- km/h'}</b>`);
-    set('dkcross', dkCross(kind, S, ord)); set('dkstatus', dkStatus(kind, S, ord)); set('dkpace', dkPace(kind, S, ord));
+    dkRun(kind, S, ord); set('dkstatus', dkStatus(kind, S, ord)); if (kind === 'race') set('p3-pace', p3Pace(ord)); else set('dkpace', dkPace(kind, S, ord));
     set('dklapc', kind === 'race' ? `LAP ${Math.min(RACE.laps, leader.laps)} / ${RACE.laps}` : fmtClock(S.clock()));
-    set('dkwindp', `<div class="dkwind"><span class="arr" style="transform:rotate(${(env.dir + 90).toFixed(0)}deg)">➜</span><b>${Math.round(env.wind)} km/h</b></div><div class="dk-mut">toward ${dkCompass(env.dir)} (${Math.round(env.dir)}°)</div><div class="r">Impact: +${(env.wind * 0.008).toFixed(3)}s</div><div class="dk-mut">Air ${env.air.toFixed(1)}°C · Track ${env.track.toFixed(1)}°C</div>`);
-    set('dkminilog', `<div class="dk-h"><b>${kind === 'race' ? 'RACE EVENT LOG' : 'SESSION LOG'}</b></div>` + DK.ev.slice(0, 6).map(e => `<div><span style="color:${DK_CAT[e.cat][1]}">${DK_CAT[e.cat][0]}:</span> ${esc(e.s)}</div>`).join(''));
   } else {
     set('dktable', dkOrderTable(kind, S, ord));
-    set('dkev', DK.ev.filter(e => DK.evf === 'all' || e.cat === DK.evf).slice(0, 40).map(e => `<div class="dkev"><span class="tag" style="background:${DK_CAT[e.cat][1]}">${DK_CAT[e.cat][0]}</span><span class="lab">${e.lab}</span><span>${esc(e.s)}</span></div>`).join('') || '<div class="dk-mut">No events yet</div>');
-    set('dkchars', dkChars(kind, S));
   }
 }
 function dkDraw() {

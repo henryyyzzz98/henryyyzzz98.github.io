@@ -1718,3 +1718,43 @@ body:has(.dk.mg) #doc-toast{bottom:auto!important;top:60px!important}
   body:has(.dk.mg) #doc-toast{top:auto!important;bottom:150px!important}
 }
 @media (max-width:900px){.mg-tabs{display:none}}
+
+/* ===== spectator cleanup: classic broadcast + telemetry design 1 only ===== */
+.dk-grid{grid-template-areas:"map map order" "bot bot bot"}
+.dk-bot2{grid-area:bot;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4vw;min-height:0;min-width:0}
+.dk-p3{min-height:0;grid-column:auto!important;grid-row:auto!important}
+.dk-p3.p3pace{grid-column:auto}
+.dk-tele .dk-p3.dk-pace{flex:1;min-height:0}
+.dk-tele .dk-p3.dk-pace .p3b{max-height:none}
+.dk-pwt{display:flex;gap:4px}
+.dk-pwt button{background:none;border:1px solid #262e3e;color:#8d99ad;font:inherit;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:1px 8px;border-radius:3px;cursor:pointer}
+.dk-pwt button.on{background:#2d6cdf;border-color:#2d6cdf;color:#fff}
+.dk-pwp [hidden]{display:none!important}
+.dk-tbot{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dk-tbot.mgr{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 22vw}
+.dkrun{position:relative;--rh:1.6em}
+.dkrun .dkx{position:absolute;left:0;right:0;top:0;height:var(--rh);box-sizing:border-box;transition:transform .6s ease,background-color .6s ease;cursor:pointer}
+.dkrun .dkx.up{background:rgba(74,222,128,.13)}
+.dkrun .dkx.dn{background:rgba(248,113,113,.10)}
+.dkrun .dkx.first{background:#facc15}
+.dkrun .dkx.out{opacity:.5}
+.dkrun em.mv{font-style:normal;margin-left:.4em;font-size:.85em}
+.dkrun .dkx.up em.mv{color:#16a34a}.dkrun .dkx.dn em.mv{color:#ef4444}
+.dkrun .dkx:not(.first).up em.mv{color:#4ade80}.dkrun .dkx:not(.first).dn em.mv{color:#f87171}
+.dkrun-h{padding:.1em .6em}
+.dk-clk b{font-variant-numeric:tabular-nums}
+@media (max-width:899px){
+  .dk-bot2{display:flex;flex-direction:column;gap:6px}
+  .dk-p3 .p3b{max-height:42vh}
+  .dk-tele .dk-p3.dk-pace{flex:0 0 auto}
+  .dk-tele .dk-p3.dk-pace .p3b{max-height:48vh}
+  .dk-tbot.mgr{display:flex}
+  .dk-p3 .p3h{flex-wrap:wrap}
+  .dk-p3 .p3rcr{flex-wrap:wrap;row-gap:2px}
+  .dk-p3 .p3rx{flex:1 1 100%}
+  .dkrun{--rh:2em}
+  .dk-topbar .dk-sess{flex:1 1 50%}
+  .dk-topbar .dk-clk{order:2;flex:0 0 auto;border-top:1px solid #18233b;padding-top:6px}
+  .dk-cross .dk-scroll{max-height:46vh}
+}
+@media (prefers-reduced-motion:reduce){.dkrun .dkx{transition:none}}
