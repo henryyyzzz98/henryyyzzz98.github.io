@@ -27,7 +27,7 @@ const CR_DEF = [
     ['elim', 'Elimination qualifying (2016)', 'Q1, Q2 and Q3 with the slowest car knocked out every 90 seconds.']] },
 ];
 const crOf = G0 => (G0 && G0.cr) || {};
-const crAny = G0 => Object.keys(crOf(G0)).some(k => k !== 'ptsC');
+const crAny = G0 => Object.keys(crOf(G0)).some(k => k !== 'ptsC' && k !== 'sprintR');
 
 // ---------- settings form ----------
 const CR_SECS = [['A', 'Section A · Sporting rules'], ['B', 'Section B · Technical rules'], ['C', 'Section C · Commercial rules']];
@@ -42,7 +42,7 @@ function crCells(r, ctx, defs) {
     let note = on ? (o[2] || D.desc || '') : 'Real rules of each season';
     if (on && D.need && !D.need(r)) note = D.needTxt + ' ' + note;
     return `<div class="cr-cell ${on ? 'on' : ''}"><label class="cr-h"><input type="checkbox" data-crt="${D.k}" data-ctx="${ctx}" ${on ? 'checked' : ''}><b>${esc(D.name)}</b></label>
-      ${on ? sel + custom : ''}<div class="small ${on ? '' : 'mut'} cr-note">${esc(note)}</div></div>`;
+      ${on ? sel + custom + (D.extra ? D.extra(r, ctx, v) : '') : ''}<div class="small ${on ? '' : 'mut'} cr-note">${esc(note)}</div></div>`;
   }).join('');
   return `<div class="cr-grid">${cells}</div>`;
 }
@@ -67,7 +67,7 @@ viewSetup = function () {
 };
 const _cr_hqMenu = hqMenu;
 hqMenu = function () {
-  const n = Object.keys(crOf(G)).filter(k => k !== 'ptsC').length;
+  const n = Object.keys(crOf(G)).filter(k => k !== 'ptsC' && k !== 'sprintR').length;
   return _cr_hqMenu.apply(this, arguments) + `<div class="card" style="margin-top:12px"><div class="row"><h3 class="sp" style="margin:0">Regulations</h3><span class="chip">${n ? n + ' custom' : 'Real rules'}</span></div><div class="small mut" style="margin:6px 0 8px">Changes apply from the next session onwards. Points already scored stay as they are.</div>${crForm(crOf(G), 'g')}${crErsTable()}</div>`;
 };
 const _cr_startgame = A.startgame;

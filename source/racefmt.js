@@ -1,0 +1,90 @@
+// ===================== Race time limit + sprint weekends (Section A regulations) =====================
+(function () {
+  const at = CR_DEF.findIndex(d => d.k === 'refuel'), add = [
+    { k: 'tlim', name: 'Two-hour race limit', opts: [
+      ['on', 'Enabled', 'Races are limited to 2 hours of racing (3 hours overall including red flags). Race distance is capped at 305 km, or 260 km at Monaco.'],
+      ['off', 'Disabled', 'No time limit: every race runs its original number of laps.']] },
+    { k: 'sprint', name: 'Sprint weekends', opts: [
+      ['none', 'No Sprints', 'Every round is a standard weekend, even in seasons that had sprints.'],
+      ['pick', 'Season Planner', 'Before every season starts, a calendar planner lets you choose which rounds are sprint weekends. Remaining rounds can still be changed from HQ.'],
+      ['all', 'Every Round', 'Every round is a sprint weekend.']],
+      extra: (r, ctx, v) => v === 'pick' && ctx === 'g' ? sprPicker(r, ctx) : '' }];
+  add.forEach((d, j) => { if (!CR_DEF.some(x => x.k === d.k)) CR_DEF.splice(at >= 0 ? at + 1 + j : CR_DEF.length, 0, Object.assign({ sec: 'A' }, d)); });
+  if (typeof CR_START !== 'undefined') Object.assign(CR_START, { tlim: 'on', sprint: 'pick' });
+})();
+// race distance: the fewest laps that reach 305 km (260 km at Monaco)
+const tlimOn = G0 => crOf(G0).tlim === 'on';
+const RF_CAP = t => (t.id === 'mon' || /monaco/i.test(t.name || '')) ? 260 : 305;
+const _rf_rt = roundTrack;
+roundTrack = function (G0, i) {
+  const t = _rf_rt.apply(this, arguments);
+  if (!t || !tlimOn(G0) || !t.km) return t;
+  const cap = Math.ceil(RF_CAP(t) / t.km);
+  return cap < t.laps ? Object.assign(Object.create(Object.getPrototypeOf(t)), t, { laps: cap, lapsOrig: t.laps }) : t;
+};
+// sprint rounds chosen by the player (round numbers); none chosen yet = the season's real sprints
+function sprCal(ctx) { // [{ name, real }] for the season being set up or played
+  if (ctx === 'g' && G) return G.cal.map((c, i) => { const t = roundTrack(G, i); return { name: t.short || t.name, real: !!(G.calInfo ? G.calInfo[i] && G.calInfo[i].sprint : (G.sprints || []).includes(c)) }; });
+  const Y = HIST.years[(typeof SETUP !== 'undefined' && SETUP && SETUP.year) || 2026]; if (!Y) return [];
+  return Y.cal.map(c => ({ name: (TRACK_BY_ID[c[0]] && TRACK_BY_ID[c[0]].short) || c[1], real: !!c[5] }));
+}
+const sprPicked = (r, cal) => Array.isArray(r.sprintR) && G && G.sprPlanY === G.year ? r.sprintR : cal.map((x, i) => x.real ? i + 1 : 0).filter(Boolean);
+function sprPicker(r, ctx) {
+  const cal = sprCal(ctx), on = new Set(sprPicked(r, cal)), done = ctx === 'g' && G ? G.round : 0;
+  return `<div class="spr-pick">${cal.map((x, i) => `<button type="button" class="spr-r ${on.has(i + 1) ? 'on' : ''}" data-a="crspr" data-v="${i + 1}" data-ctx="${ctx}" ${i < done ? 'disabled title="Already run"' : ''}><small>R${i + 1}</small>${esc(x.name)}</button>`).join('')}</div>
+    <div class="small mut" style="margin-top:4px">${on.size} sprint${on.size === 1 ? '' : 's'} chosen${Array.isArray(r.sprintR) ? '' : ' (this season\'s real sprints)'}</div>`;
+}
+A.crspr = el => {
+  const ctx = el.dataset.ctx, r = crTarget(ctx), cal = sprCal(ctx), set = new Set(sprPicked(r, cal)), n = +el.dataset.v;
+  set.has(n) ? set.delete(n) : set.add(n); r.sprintR = [...set].sort((a, b) => a - b); if (ctx === 'g' && G) G.sprPlanY = G.year; crChanged(ctx);
+};
+const _rf_spr = isSprintRound;
+isSprintRound = function (G0, i) {
+  const r = crOf(G0), v = r.sprint;
+  if (!v || (typeof dkAcad === 'function' && dkAcad(G0)) || (G0 && G0.regs && G0.regs.format === 'exempt')) return _rf_spr.apply(this, arguments);
+  if (v === 'none') return false;
+  if (v === 'all') return true;
+  if (v === 'pick') return Array.isArray(r.sprintR) && G0.sprPlanY === G0.year ? r.sprintR.includes(i + 1) : _rf_spr.apply(this, arguments);
+  return _rf_spr.apply(this, arguments);
+};
+
+// ---------- season planner: between seasons, the player sets this year's sprint weekends ----------
+const sprNeedPlan = () => G && G.timeline && crOf(G).sprint === 'pick' && G.sprPlanY !== G.year && G.round === 0 && !(G.results && G.results.length)
+  && !(typeof dkAcad === 'function' && dkAcad(G)) && !(G.regs && G.regs.format === 'exempt') && !(G.player && typeof seatsOK === 'function' && !seatsOK());
+const SPRP = { y: null, set: null };
+function sprPlanSet() {
+  if (SPRP.y !== G.year || !SPRP.set) { SPRP.y = G.year; SPRP.set = new Set(G.cal.map((c, i) => G.calInfo && G.calInfo[i] && G.calInfo[i].sprint ? i + 1 : 0).filter(Boolean)); }
+  return SPRP.set;
+}
+function viewSprintPlanner() {
+  const set = sprPlanSet(), months = [];
+  G.cal.forEach((c, i) => {
+    const t = roundTrack(G, i), ci = (G.calInfo && G.calInfo[i]) || {}, d = ci.date ? new Date(ci.date + 'T12:00:00Z') : null;
+    const mk = d ? d.toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' }) : 'Rounds';
+    let M = months[months.length - 1]; if (!M || M.k !== mk) months.push(M = { k: mk, cards: [] });
+    const sp = set.has(i + 1), real = !!ci.sprint;
+    const day = d ? `${String(new Date(d - 2 * 864e5).getUTCDate()).padStart(2, '0')}–${String(d.getUTCDate()).padStart(2, '0')}` : '';
+    M.cards.push(`<button class="spp-card ${sp ? 'on' : ''}" data-a="sprtog" data-v="${i + 1}">
+      <div class="spp-top"><span class="spp-rd">R${i + 1}</span><span class="spp-day">${day}</span>${real ? '<span class="spp-real" title="A sprint in the real season">REAL</span>' : ''}</div>
+      <div class="spp-mid">${trackSVG(t, 46)}<div><b>${flag(t.cc)} ${esc(ci.gp ? ci.gp + ' GP' : t.short)}</b><small>${esc(t.name)}</small><small>${t.laps} laps · ${(t.laps * t.km).toFixed(1)} km</small></div></div>
+      <div class="spp-fmt">${sp ? '⚡ SPRINT · FP1 · Sprint Quali · Sprint · Quali · Race' : 'STANDARD · FP1 · FP2 · FP3 · Quali · Race'}</div></button>`);
+  });
+  const n = set.size;
+  return `<div class="spp">
+    <div class="spp-head"><div><div class="spp-kick">BETWEEN SEASONS</div><h2>${G.year} Season Planner</h2><div class="mut">${G.cal.length} rounds. Tap a weekend to make it a sprint weekend or a standard one.</div></div>
+      <div class="spp-sum"><b>${n}</b><span>sprint${n === 1 ? '' : 's'}</span><small>${G.cal.length - n} standard</small></div></div>
+    <div class="row spp-tools"><button class="sm" data-a="sprall" data-v="real">Real ${G.year} sprints</button><button class="sm" data-a="sprall" data-v="all">All sprints</button><button class="sm" data-a="sprall" data-v="none">No sprints</button><span class="sp"></span><button class="pri" data-a="sprdone">Confirm calendar & start ${G.year} →</button></div>
+    ${months.map(M => `<div class="spp-month"><div class="spp-mh">${esc(M.k)}</div><div class="spp-grid">${M.cards.join('')}</div></div>`).join('')}
+    <div class="row" style="margin-top:14px"><span class="sp"></span><button class="pri" data-a="sprdone">Confirm calendar & start ${G.year} →</button></div></div>`;
+}
+A.sprtog = el => { const s = sprPlanSet(), n = +el.dataset.v; s.has(n) ? s.delete(n) : s.add(n); render(); };
+A.sprall = el => { const v = el.dataset.v; SPRP.set = null; const s = sprPlanSet(); if (v === 'all') G.cal.forEach((_, i) => s.add(i + 1)); if (v === 'none') s.clear(); render(); };
+A.sprdone = () => { G.cr = G.cr || {}; G.cr.sprintR = [...sprPlanSet()].sort((a, b) => a - b); G.sprPlanY = G.year; SPRP.set = null; VIEW = 'hq'; TAB = 'home'; if (typeof autosave === 'function') autosave(); render(); };
+const _spp_render = render;
+render = function () {
+  if (VIEW === 'hq' && sprNeedPlan()) VIEW = 'sprplan';
+  if (VIEW === 'sprplan') { if (!sprNeedPlan()) VIEW = 'hq'; else { cancelAnimationFrame(raf); $app().innerHTML = topBar() + `<div class="wrap">${viewSprintPlanner()}</div>`; window.scrollTo && window.scrollTo(0, 0); return; } }
+  return _spp_render.apply(this, arguments);
+};
+const _spp_start = A.startgame;
+A.startgame = function () { const r = _spp_start.apply(this, arguments); if (VIEW === 'hq' && sprNeedPlan()) render(); return r; };

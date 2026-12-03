@@ -60,7 +60,7 @@ const RT_RACE = 7200, RT_TOTAL = 10800;
 hxChain('raceInit', race => { race.rtRed = 0; race.rtFlag = null; race.laps0 = race.laps; });
 hxChain('onStep', (race, dt) => {
   if (!race.red && !race.chequered && race.leaderLap >= 1 && race.wet > 0.86 && race.wetTarget >= 0.85 && simC('red') > 0 && Math.random() < 0.0012 * (dt || 0.5)) rfWeather(race);
-  if (race.sprint || race.endless || race.chequered || race.done || race.rtRed == null) return;
+  if (race.sprint || race.endless || race.chequered || race.done || race.rtRed == null || (typeof tlimOn === 'function' && !tlimOn(race.G))) return;
   if (race.red) race.rtRed += dt || 0;
   const total = race.t, racing = total - race.rtRed;
   const lead = race.order().find(c => !c.out && !c.finished); if (!lead) return;
