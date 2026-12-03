@@ -695,7 +695,7 @@
   <div id="ctOff" class="ctOffMsg" hidden>
     <div class="ctOffIcon">🏆</div>
     <p>There's no top buyer contest at the moment.</p>
-    <small id="ctOffAdmin" hidden>Visitors only see this message. To start a new contest, fill in the season and collections below and press <b>Make this the hourly contest</b>.</small>
+    <small id="ctOffAdmin" hidden>Visitors only see this message. To start a new contest, fill in the season and collections below and press <b>Make this the contest</b>.</small>
   </div>
   <div class="head">
     <h2>🏆 Top buyer per member</h2>
@@ -713,7 +713,7 @@
     <button class="chip" id="ctCsv" disabled>⬇ CSV</button>
   </div>
   <div id="ctAdmin" class="note" style="margin-top:12px" hidden>
-    <button class="chip" id="ctMakeHourly">📌 Make this the hourly contest</button>
+    <button class="chip" id="ctMakeHourly">📌 Make this the contest</button>
     <button class="chip" id="ctEnd">⏹ End the contest</button>
     <div id="ctAdminMsg" style="margin-top:8px"></div>
   </div>
@@ -781,7 +781,7 @@ const WS_RPCS   = ["wss://api.mainnet.abs.xyz/ws", "wss://abstract.api.onfinalit
 const OPENSEA_KEY = "01c0333ec8464a8f97e46611853a3b54"; // optional: or paste it into the 🏆 Contest panel (saved only in your browser)
 const osKey = () => { try { return OPENSEA_KEY || localStorage.getItem("osKey") || ""; } catch { return OPENSEA_KEY; } };
 const OPENSEA_SLUG = "objekt-2";
-// Standings precomputed hourly by GitHub Actions (scripts/contest.mjs). Path is relative to this page.
+// Standings precomputed by GitHub Actions (about every 30 minutes) (scripts/contest.mjs). Path is relative to this page.
 const CONTEST_JSON = "data/contest.json";
 // Every collection's token IDs, generated hourly from COSMO metadata by scripts/build-site.mjs
 const OBJEKT_DATA = "objekts";
@@ -1479,11 +1479,11 @@ async function ownerLookupFast(ids, run, onProgress) {
   return res;
 }
 
-// Admin: save the season + collections typed above as the contest the hourly GitHub job tracks
+// Admin: save the season + collections typed above as the contest the GitHub job tracks
 function ctShowAdmin() { $("ctAdmin").hidden = !isAdmin(); showContestOff(); }
 
 /* ----- Ending a contest: contest-config.json → active: false shows everyone a "no contest" message
-   and makes the hourly contest job do nothing. "Make this the hourly contest" starts a new one. ----- */
+   and makes the contest job do nothing. "Make this the contest" starts a new one. ----- */
 let ctOff = false;
 async function checkContestOff() {
   try { const r = await fetch("contest-config.json?t=" + Date.now(), { cache: "no-store" }); if (r.ok) ctOff = (await r.json()).active === false; } catch {}
@@ -1507,12 +1507,12 @@ async function saveContestConfig(change, message) {
 }
 $("ctEnd").onclick = async () => {
   const msg = t => { $("ctAdminMsg").innerHTML = t; }, btn = $("ctEnd");
-  if (!confirm("End the contest?\nEveryone will see \"There's no top buyer contest at the moment\" and the hourly contest job stops counting.")) return;
+  if (!confirm("End the contest?\nEveryone will see \"There's no top buyer contest at the moment\" and the contest job stops counting.")) return;
   btn.disabled = true; msg("Saving…");
   try {
     await saveContestConfig(b => ({ ...b, active: false, ended: new Date().toISOString() }), "Contest ended");
     ctOff = true; showContestOff();
-    msg("✅ Contest ended. Visitors see the message once the site updates (about 1–2 minutes). To start a new one, fill in the fields and press <b>Make this the hourly contest</b>.");
+    msg("✅ Contest ended. Visitors see the message once the site updates (about 1–2 minutes). To start a new one, fill in the fields and press <b>Make this the contest</b>.");
   } catch (e) { msg(`⚠️ ${esc(e.message)}`); }
   btn.disabled = false;
 };
@@ -1522,7 +1522,7 @@ $("ctMakeHourly").onclick = async () => {
   const colls = $("ctColls").value.split(/[,\s]+/).map(c => c.trim().toUpperCase()).filter(Boolean);
   const msg = t => { $("ctAdminMsg").innerHTML = t; };
   if (!season || !colls.length) return msg("Enter a season and at least one collection first.");
-  if (!confirm(`Track ${season} ${colls.join(", ")} every hour?\nThe current hourly standings will be replaced.`)) return;
+  if (!confirm(`Track ${season} ${colls.join(", ")} as the contest?\nThe current standings will be replaced.`)) return;
   const btn = $("ctMakeHourly"); btn.disabled = true; msg("Saving…");
   try {
     const branch = ls.get("ghBranch") || "main", path = "contest-config.json";
@@ -1536,7 +1536,7 @@ $("ctMakeHourly").onclick = async () => {
     const run = await gh(`/actions/workflows/contest.yml/dispatches`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ref: branch }) });
     msg(run.ok || run.status === 204
       ? `✅ Saved. The contest job has started — new standings appear here in about 10–15 minutes.`
-      : `✅ Saved. New standings appear after the next hourly run (couldn't start it now: your token needs the <b>Actions: write</b> permission).`);
+      : `✅ Saved. New standings appear after the next run (couldn't start it now: your token needs the <b>Actions: write</b> permission).`);
   } catch (e) { msg(`⚠️ ${esc(e.message)}`); }
   btn.disabled = false;
 };
@@ -1663,7 +1663,7 @@ async function loadSaved() {
     if (!r.ok) throw new Error(r.status);
     saved = await r.json();
     $("ctSeason").value = saved.season; $("ctColls").value = saved.collections.join(", ");
-    // a newer contest chosen with "Make this the hourly contest" whose first standings aren't ready yet
+    // a newer contest chosen with "Make this the contest" whose first standings aren't ready yet
     let next = null;
     try { const c = await fetch("contest-config.json?t=" + Date.now(), { cache: "no-store" }); if (c.ok) next = await c.json(); } catch {}
     const norm = a => (a || []).map(x => String(x).trim().toUpperCase()).join(",");
@@ -1671,15 +1671,15 @@ async function loadSaved() {
       (next.season.toLowerCase() !== String(saved.season).toLowerCase() || norm(next.collections) !== norm(saved.collections))
       ? `<br>⏳ Switching to <b>${esc(next.season)} ${esc(next.collections.join(", "))}</b> (chosen ${ago(next.updated)}). Its first standings appear after the next contest run, at most about an hour. The standings below are still for the old contest.` : "";
     $("ctMode").querySelector('option[value="owner"]').disabled = !saved.modes.owner;
-    $("ctSaved").innerHTML = `📌 Standings updated <b>${ago(saved.updated)}</b> (${new Date(saved.updated).toLocaleString()}) · refreshed hourly. ` +
+    $("ctSaved").innerHTML = `📌 Standings updated <b>${ago(saved.updated)}</b> (${new Date(saved.updated).toLocaleString()}) · refreshed about every 30 minutes. ` +
       `Change the fields and press <b>Run live</b> for a different contest.` +
       (saved.progress && !saved.progress.complete
-        ? `<br>⏳ Still catching up: ${saved.progress.mintsChecked.toLocaleString()} of ${saved.progress.total.toLocaleString()} copies checked so far. Buyer totals will grow over the next few hourly runs.`
+        ? `<br>⏳ Still catching up: ${saved.progress.mintsChecked.toLocaleString()} of ${saved.progress.total.toLocaleString()} copies checked so far. Buyer totals will grow over the next few runs.`
         : "") + pendingNote;
     showSaved();
   } catch {
     saved = null;
-    $("ctSaved").textContent = "No saved standings yet. Press Run live, or set up the hourly GitHub job.";
+    $("ctSaved").textContent = "No saved standings yet. Press Run live, or set up the contest GitHub job.";
   }
 }
 $("ctMode").onchange = () => { if (saved && !$("ctStatus").classList.contains("err")) showSaved(); };
@@ -1830,14 +1830,14 @@ const MEMBER_COLOURS = { SeoYeon: "#22aeff", HyeRin: "#9200ff", JiWoo: "#fff800"
   SoHyun: "#1222b5", Xinyu: "#d51313", Mayu: "#fe8e76", Lynn: "#ac62b7", JooBin: "#b7f54c", HaYeon: "#52d9bb", ShiOn: "#ff428a",
   ChaeWon: "#c7a3e0", Sullin: "#7bba8d", SeoAh: "#cff3ff", JiYeon: "#ffab62" };
 // every group's members in their numbered order (S1…, id1…), with their official colours
-// (no colour yet = null: they get one from OTHER_COLOURS until it's announced)
+// (a member without a colour here gets one from OTHER_COLOURS)
 const GROUPS = {
   triples: { prefix: "S", members: TRIPLES_MEMBERS, colours: MEMBER_COLOURS },
   artms: { prefix: "", members: ["HeeJin", "HaSeul", "KimLip", "JinSoul", "Choerry"],
     colours: { HeeJin: "#ed0090", HaSeul: "#00a652", KimLip: "#ef1841", JinSoul: "#1924a7", Choerry: "#5a2b92" } },
   idntt: { prefix: "id", members: ["DoHun", "HeeJu", "SunJae", "TaeIn", "JaeYoung", "JuHo", "JiWoon", "HwanHee", "CheongMyeong", "Towa", "KyuHyuk", "NuRi",
       "SeongJun", "YeJoon", "GyeongBeen", "EunSoo", "GiWoong", "JooHeon", "GyungHo", "EunChan", "EunSung", "DoHyung", "GyeongRyul", "JiHoo"],
-    colours: { DoHun: "#ff3600", HeeJu: "#7dd0f4", TaeIn: "#564fed", JaeYoung: "#b8ace8", JuHo: "#ff833e", JiWoon: "#8ad363", HwanHee: "#ffed4a",
+    colours: { DoHun: "#ff3600", HeeJu: "#7dd0f4", SunJae: "#d9325d", DoHyung: "#97429b", GyeongRyul: "#f793a9", JiHoo: "#f6bf00", TaeIn: "#564fed", JaeYoung: "#b8ace8", JuHo: "#ff833e", JiWoon: "#8ad363", HwanHee: "#ffed4a",
       CheongMyeong: "#f99bbb", Towa: "#338ce5", KyuHyuk: "#c6e800", NuRi: "#ffd72e", SeongJun: "#94a8d6", YeJoon: "#49369a", GyeongBeen: "#4edd9c",
       EunSoo: "#ff7364", GiWoong: "#0050a4", JooHeon: "#62d3d1", GyungHo: "#fed480", EunChan: "#846eea", EunSung: "#7499b6" } },
 };
