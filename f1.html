@@ -2675,10 +2675,10 @@ class QualiLive {
     }
     if (this.elim) {
       while (this.elim.left > 0 && this.t >= this.elim.next) {
-        const pool = this.order().filter(c => !c.elim); const c = pool[pool.length - 1]; if (!c) break;
+        const pool = this.order().filter(c => !c.elim); const c = this.elimPick ? this.elimPick(pool) : pool[pool.length - 1]; if (!c) break;
         const onLap = !c.out && c.phase === 'flying';
         c.elim = true; c.out = true; c.phase = 'garage'; this.elim.order.push(c); this.elim.left--; this.elim.next += this.elim.gap;
-        this.msg(`⛔ ${c.d.name} is eliminated — P${pool.length}${onLap ? ' (lap in progress doesn\'t count)' : c.best == null ? ' without a time' : ''}`, c.fav || c.player || this.elim.left === 0);
+        this.msg(`⛔ ${c.d.name} is eliminated — P${this.elimPick ? pool.indexOf(c) + 1 : pool.length}${this.elimWhy ? this.elimWhy(c) : onLap ? ' (lap in progress doesn\'t count)' : c.best == null ? ' without a time' : ''}`, c.fav || c.player || this.elim.left === 0);
       }
       if (this.elim.left === 0) { this.chequered = true; this.finish(); return; }
     }
@@ -6188,7 +6188,7 @@ function dkOrderTable(kind, S, ord) {
       const cls = SB[i] != null && Math.abs(v - SB[i]) < 1e-6 ? 'pu' : c._bs && Math.abs(v - c._bs[i]) < 1e-6 ? 'gr' : 'ye';
       return `<td><span class="dksec ${cls}">${v.toFixed(3)}</span></td>`; };
     const sgap = (c, i) => { if (kind === 'race') { if (isElimCar(c)) return 'ELIM'; if (c.out) return 'OUT'; if (i === 0) return 'Leader'; if (c.parked) return 'GARAGE'; if (c.pitT > 0) return 'PIT'; return leader.dist - c.dist > RACE.L ? '+' + Math.floor((leader.dist - c.dist) / RACE.L) + 'L' : '+' + gapSeconds(c, leader).toFixed(1) + 's'; }
-      return c.best == null ? '—' : i === 0 ? '—' : leader.best != null ? '+' + (c.best - leader.best).toFixed(3) : '—'; };
+      if (S.cu) return i === 0 ? '—' : cuGap(c, leader, S); return c.best == null ? '—' : i === 0 ? '—' : leader.best != null ? '+' + (c.best - leader.best).toFixed(3) : '—'; };
     return `<table class="dkt dksec-t"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th>Gap</th><th>Lap</th><th>Last</th><th>S1</th><th>S2</th><th>S3</th></tr></thead><tbody>${ord.map((c, i) => `<tr class="${c.player || c.fav ? 'me' : ''} ${c.out ? 'out' : ''}" style="--tc:${c.t.color};--ti:${dkInk(c.t.color)}" data-a="follow" data-v="${c.d.id}"><td>${i + 1}</td><td class="l">${esc(dkShort(c.d))}</td><td class="l hm">${esc(c.t.full || c.t.name)}</td><td>${sgap(c, i)}</td><td>${kind === 'race' ? Math.min(RACE.laps, c.laps) : c.laps}</td><td>${dkT(kind === 'race' ? c.lastLap : c.last)}</td>${cell(c, 0)}${cell(c, 1)}${cell(c, 2)}</tr>`).join('')}</tbody></table>`;
   }
   if (kind === 'quali') {
@@ -6197,7 +6197,7 @@ function dkOrderTable(kind, S, ord) {
       const purple = S.best && S.best.c === c;
       const st = c.out ? '✕' : c.phase === 'flying' ? '<span class="dkfly">●</span>' : c.phase === 'out' ? '↗' : c.phase === 'in' ? '↘' : '▪';
       return `<tr class="${c.player || c.fav ? 'me' : ''} ${c.out ? 'out' : ''} ${cut != null && i >= cut ? 'elim' : ''} ${cut === i ? 'cut' : ''}" style="--tc:${c.t.color};--ti:${dkInk(c.t.color)}" data-a="follow" data-v="${c.d.id}">
-      <td>${i + 1}</td><td>${st}</td><td class="l">${esc(dkShort(c.d))}</td><td class="l hm">${esc(c.t.name)}</td><td class="${purple ? 'pu' : ''}">${dkT(c.best)}</td><td>${c.best == null || i === 0 ? '—' : '+' + (c.best - leader.best).toFixed(3)}</td><td>${dkT(c.last)}</td><td>${c.laps || c.phase !== 'garage' ? dkTy(S.wet > 0.65 ? 'W' : S.wet > 0.25 ? 'I' : 'S') : '-'}</td><td>${c.laps}</td></tr>`; }).join('')}</tbody></table>`;
+      <td>${i + 1}</td><td>${st}</td><td class="l">${esc(dkShort(c.d))}</td><td class="l hm">${esc(c.t.name)}</td><td class="${purple ? 'pu' : ''}">${dkT(c.best)}</td><td>${S.cu ? (i === 0 ? '—' : cuGap(c, leader, S)) : c.best == null || i === 0 ? '—' : '+' + (c.best - leader.best).toFixed(3)}</td><td>${dkT(c.last)}</td><td>${c.laps || c.phase !== 'garage' ? dkTy(S.wet > 0.65 ? 'W' : S.wet > 0.25 ? 'I' : 'S') : '-'}</td><td>${S.cu ? (c.cuL || 0) : c.laps}</td></tr>`; }).join('')}</tbody></table>`;
   }
   const gapOf = (c, i) => {
     if (isElimCar(c)) return 'ELIM'; if (c.out) return 'OUT'; if (i === 0) return 'Leader'; if (c.parked) return c.fly ? 'FLY LAP' : 'GARAGE'; if (c.pitT > 0) return 'PIT';
@@ -6255,8 +6255,9 @@ function dkTeleTable(kind, S, ord) {
       <td>${gl}</td><td>${it}</td><td>${trd}</td>${secCell(c, 0)}${secCell(c, 1)}${secCell(c, 2)}<td>${dkT(c.lastLap)}</td><td class="${RACE.fastest && RACE.fastest.c === c ? 'pu' : ''}">${dkT(c.best)}</td><td>${delta == null ? '—' : delta < 0.0005 ? '<span class="g">PB</span>' : '+' + delta.toFixed(3)}</td>
       <td>${c.out ? '' : `<span style="color:${TYRES[c.tyre].col}">${c.tyre}</span>/${Math.round((1 - c.wear) * 100)}%`}</td><td>${c.age}</td><td>${c.out ? '' : dkFuel(c, RACE).toFixed(1)}</td><td>${c.battery != null ? Math.round(c.battery) + '%' : '100%'}</td><td>${c.stops}</td><td>${sp || '--'}</td></tr>`;
     }
-    const gl = c.best == null ? '--' : i === 0 ? 'POLE' : '+' + (c.best - leader.best).toFixed(3);
-    const p = ord[i - 1]; const it = c.best == null || i === 0 || p.best == null ? '--' : '+' + (c.best - p.best).toFixed(3);
+    const p = ord[i - 1];
+    const gl = S.cu ? (i === 0 ? 'LEADER' : cuGap(c, leader, S)) : c.best == null ? '--' : i === 0 ? 'POLE' : '+' + (c.best - leader.best).toFixed(3);
+    const it = S.cu ? (i === 0 ? '--' : cuGap(c, p, S)) : c.best == null || i === 0 || p.best == null ? '--' : '+' + (c.best - p.best).toFixed(3);
     const delta = c.last != null && c.best != null ? c.last - c.best : null;
     const ty = S.wet > 0.65 ? 'W' : S.wet > 0.25 ? 'I' : 'S';
     return `<tr class="${c.player || c.fav ? 'me' : ''} ${c.out ? 'out' : ''}" data-a="follow" data-v="${c.d.id}"><td class="dim">-</td><td>${i + 1}</td><td><span class="dkcode" style="--tc:${c.t.color};--ti:${dkInk(c.t.color)}">${esc(c.d.code)}</span></td>
@@ -6287,8 +6288,8 @@ function dkRun(kind, S, ord) {
   const box = document.getElementById('dkcross'); if (!box) return;
   const race = kind === 'race', leader = ord[0], now = performance.now();
   if (!box._list) { box.innerHTML = '<div class="dk-mut dkrun-h"></div><div class="dkrun"></div>'; box._list = box.lastChild; box._rows = new Map(); box._pos = new Map(); }
-  const lapOf = c => race ? Math.min(RACE.laps, c.laps + (c.finished || c.out || !RACE.started ? 0 : 1)) : c.laps;
-  const head = race ? `LAP ${lapOf(leader)} / ${RACE.laps} · ${ord.filter(c => !c.out).length} running` : `${ord.filter(c => c.best != null).length}/${ord.length} with a time`;
+  const lapOf = c => race ? Math.min(RACE.laps, c.laps + (c.finished || c.out || !RACE.started ? 0 : 1)) : S.cu ? (c.cuL || 0) : c.laps;
+  const head = race ? `LAP ${lapOf(leader)} / ${RACE.laps} · ${ord.filter(c => !c.out).length} running` : S.cu ? `PURSUIT · ${ord.filter(c => !c.elim && !c.out).length} running · caught = out` : `${ord.filter(c => c.best != null).length}/${ord.length} with a time`;
   if (box.firstChild.textContent !== head) box.firstChild.textContent = head;
   box._list.style.height = `calc(${ord.length} * var(--rh))`;
   ord.forEach((c, i) => {
@@ -6299,6 +6300,7 @@ function dkRun(kind, S, ord) {
     let gap = '';
     if (c.out) gap = 'OUT';
     else if (race) { if (i === 0) gap = 'LEADER'; else { const g = gapSeconds(c, leader), dl = leader.laps - c.laps; gap = dl >= 1 && g > (leader.curLT || 90) ? `+${dl} LAP${dl > 1 ? 'S' : ''}` : '+' + g.toFixed(1); } }
+    else if (S.cu) gap = cuGap(c, leader, S);
     else gap = c.best == null ? '--' : i === 0 ? 'P1' : '+' + (c.best - leader.best).toFixed(3);
     const cls = `dkx${i === 0 ? ' first' : ''}${mv ? ' ' + mv : ''}${c.out ? ' out' : ''}${c.player || c.fav ? ' me' : ''}`;
     const h = `<span>P${i + 1}</span><i style="background:${c.t.color}"></i><b>${c.d.num || ''}</b><span class="nm">${esc(c.d.name)}${mv ? `<em class="mv">${mv === 'up' ? '▲' : '▼'}</em>` : ''}</span><span class="lp">${lapOf(c)}</span><span>${gap}</span>`;
@@ -7845,7 +7847,7 @@ QualiLive = class extends _q16_QualiLive {
       // red-flag time doesn't count towards the "everyone has had long enough" fallback
       if (!red && a2.length && (a2.every(has) || this.t - (this.redT || 0) > this.base * 8)) {
         this.armed = true; this.lastE = this.t;
-        this.msg(this.ideal ? `⏱ ${a2.every(has) ? 'Every car has an ideal lap' : 'Time to set a lap is up'} — first elimination in ${fmtTime(this.bestIdeal || this.base)} (the best ideal lap)` : `⏱ Every car has a time — first elimination in ${fmtTime(2 * (this.best ? this.best.t : this.base))} (2 × the pole lap)`, true);
+        this.msg(this.cu ? `⏱ Every car has a time — backstop armed: if nobody is caught within ${fmtTime(this.elim.gap)} (2 × the ideal lap), the slowest average lap goes` : this.ideal ? `⏱ ${a2.every(has) ? 'Every car has an ideal lap' : 'Time to set a lap is up'} — first elimination in ${fmtTime(this.bestIdeal || this.base)} (the best ideal lap)` : `⏱ Every car has a time — first elimination in ${fmtTime(2 * (this.best ? this.best.t : this.base))} (2 × the pole lap)`, true);
       }
     }
     if (!this.ideal) this.elim.gap = 2 * (this.best ? this.best.t : this.base);
@@ -7853,7 +7855,7 @@ QualiLive = class extends _q16_QualiLive {
     if (!this.done && this.t > 1) this.schedule();
     // elimination due: laps already under way may finish first
     if (this.armed && !this.pend && !(this.rf && this.t < this.rf.until) && this.t >= this.lastE + this.elim.gap) {
-      this.pend = { due: this.lastE + this.elim.gap, wait: new Set(alive.filter(c => !c.out && c.phase === 'flying')) };
+      this.pend = { due: this.lastE + this.elim.gap, wait: new Set(this.cu ? [] : alive.filter(c => !c.out && c.phase === 'flying')) }; // Catch Up: the running order is taken as it stands
       if (this.pend.wait.size) this.msg(`⏱ Elimination due — waiting for ${this.pend.wait.size} lap${this.pend.wait.size > 1 ? 's' : ''} in progress (${[...this.pend.wait].map(c => c.d.code).join(', ')})`, false);
     }
     this.elim.next = Infinity;
@@ -13441,7 +13443,7 @@ function crApply(G0) {
   else if (r.pts) { const s = CR_PTS_SETS.find(x => x[0] === r.pts); if (s) b.points = s[2].slice(); }
   if (r.quali) { // the chosen format applies to every round, whatever the real season used
     const q = { hour: 'single', ko: 'knockout' }[r.quali] || r.quali;
-    b.qfmt = q; b.quali = ['twoday', 'onelap', 'agg', 'single'].includes(q) ? 'single' : q === 'kofuel' ? 'knockout' : q === 'ielim' ? 'lapelim' : q;
+    b.qfmt = q; b.quali = ['twoday', 'onelap', 'agg', 'single'].includes(q) ? 'single' : q === 'kofuel' ? 'knockout' : (q === 'ielim' || q === 'cu') ? 'lapelim' : q;
   }
   if (r.sc) { b.sc = r.sc !== 'none'; b.vsc = r.sc === 'all'; }
   if (r.tyre) b.twoCompound = r.tyre === 'on';
@@ -14897,7 +14899,7 @@ function p3OnMsg(S, s, race) {
   if (/Chequered flag/.test(s)) return p3RC(S, 'CHQ', 'CHEQUERED FLAG');
   if (/RED FLAG/.test(s)) { S.p3susp = { t: S.t, until: S.rf ? S.rf.until : S.t + 600 }; return p3RC(S, 'RED', `RED FLAG — SESSION SUSPENDED`); }
   if (/^🕒/u.test(s) && S.rf) return p3RC(S, 'RED', `SESSION SUSPENDED — RESUMPTION TIME ${p3HMS(p3Wall('quali', S, S.rf.until))}`);
-  if (/^⛔/u.test(s)) { const c = S.cars.find(c => s.includes(c.d.name)); if (c) return p3RC(S, 'STW', `${p3Car(c)} ELIMINATED${/retirement/.test(s) ? ' — RETIREMENT COUNTS AS ELIMINATION' : ''}`); }
+  if (/^⛔/u.test(s)) { const c = S.cars.find(c => s.includes(c.d.name)); if (c) return p3RC(S, 'STW', `${p3Car(c)} ELIMINATED${/retirement/.test(s) ? ' — RETIREMENT COUNTS AS ELIMINATION' : /caught by (\w+)/.test(s) ? ' — CAUGHT BY ' + s.match(/caught by (\w+)/)[1] : /nobody caught/.test(s) ? ' — SLOWEST AVERAGE LAP (NOBODY CAUGHT)' : ''}`); }
 }
 // stewards: investigations become decisions a few minutes later
 function p3Stewards(S) {
@@ -16175,4 +16177,165 @@ deskLive = (function (prev) { return function () {
   return specStrip(prev.apply(this, arguments));
 }; })(deskLive);
 deskTele = (function (prev) { return function () { return specStrip(prev.apply(this, arguments)); }; })(deskTele);
+// ===================== CATCH UP qualifying (custom format) =====================
+// A pursuit. Q1, Q2 and Q3 have no clock. Cars leave the pit lane slowest first, fastest last, each held back
+// by its pace advantage over the slowest car (10 s for every second a lap quicker, at least 1 s apart), so the quick cars have to chase.
+// CAUGHT = OUT: a car that is caught on the road by a car behind it is eliminated on the spot.
+// Backstop: if nobody is caught for 2 × the ideal lap (session-best S1 + S2 + S3), the car with the slowest
+// average lap goes. A retirement counts as an elimination. Q3 runs down to the last car: that's pole.
+(function () {
+  const Q = CR_DEF.find(d => d.k === 'quali');
+  const txt = 'A pursuit: Q1, Q2 and Q3 with no clock. Cars leave the pits slowest first, fastest last, each held back 10 s for every second a lap it was quicker (at least 1 s apart) (Q1 by practice pace, Q2 and Q3 by the session before). Caught = out: once it has completed a flying lap, a car caught on the road by a car behind it is eliminated on the spot. If nobody is caught for 2 × the ideal lap (session-best S1 + S2 + S3), the slowest average lap goes. A retirement counts as an elimination. Q3 runs down to the last car.';
+  const o = Q && Q.opts.find(o => o[0] === 'cu');
+  if (o) o[2] = txt; else if (Q) Q.opts.push(['cu', 'Catch Up (custom)', txt]);
+})();
+const CU_K = 10, CU_MIN = 1.0; // seconds of start delay per second of pace advantage; minimum spacing between cars
+const qCU = () => typeof qFmt === 'function' && qFmt() === 'cu' && !!WK && (WK.stage !== 'squali' || sqSameOn());
+const cuIdeal = S => S._bs && S._bs.every(x => x != null) ? S._bs[0] + S._bs[1] + S._bs[2] : null;
+// gap text between two cars on the road
+function cuGap(c, ref, S) {
+  if (c.elim || c.out) return 'OUT';
+  if (c === ref) return 'LEADER';
+  if (!c.cuGo) return 'PIT';
+  const d = (ref.cuD || 0) - (c.cuD || 0);
+  if (d >= 1) { const n = Math.floor(d); return `+${n} LAP${n > 1 ? 'S' : ''}`; }
+  return '+' + Math.max(0, d * ((S && (cuIdeal(S) || S.base)) || 90)).toFixed(1);
+}
+
+QualiLive = class extends QualiLive {
+  constructor(G0, wk, list, opts) {
+    super(G0, wk, list, opts);
+    this.cu = !!(this.lapMode && qCU());
+    if (!this.cu) return;
+    this.noSO = true;
+    const E = this.elim, self = this;
+    Object.defineProperty(E, 'gap', { configurable: true, get() { const i = cuIdeal(self); return 2 * (i || self.base); }, set() { } });
+    this.elimPick = pool => { // backstop: slowest average lap among the cars still running
+      const run = pool.filter(c => !c.out && c.cuCnt);
+      return run.length ? run.reduce((a, b) => b.cuSum / b.cuCnt > a.cuSum / a.cuCnt ? b : a) : pool[pool.length - 1];
+    };
+    this.elimWhy = c => ` · nobody caught for ${fmtTime(E.gap)}: slowest average lap${c.cuCnt ? ` (${fmtTime(c.cuSum / c.cuCnt)})` : ''}`;
+    this.log = this.log.filter(l => !/under way/.test(l.s)); this.events = [];
+    // pursuit start: slowest first; each car waits CU_K seconds for every second it is quicker than the slowest
+    const pace = this.cuPace(), slow = Math.max(...this.cars.map(c => pace.get(c)));
+    const q = this.cars.slice().sort((a, b) => pace.get(b) - pace.get(a));
+    let prevRel = -CU_MIN;
+    q.forEach((c, i) => {
+      c.runs = []; c.cuI = i; c.cuL = 0; c.cuT = null; c.cuN = 0; c.cuBase = 0; c.cuIx = 0; c.cuD = 0; c.cuSum = 0; c.cuCnt = 0;
+      c.cuRel = Math.max(prevRel + CU_MIN, Math.min(this.base * 0.9, (slow - pace.get(c)) * CU_K)); prevRel = c.cuRel; // never a full lap behind
+      this.planCU(c, c.cuRel, 4, true);
+    });
+    this.cuPrev = new Map();
+    const n = this.cars.length, st = this.lapStage;
+    this.msg(`🟢 ${this.label} is under way — Catch Up pursuit, no time limit. Slowest away first, fastest last: ${q.map(c => `${c.d.code} ${c.cuRel < 0.1 ? '0.0' : '+' + c.cuRel.toFixed(1)}`).join(' · ')}. Caught on the road = eliminated, until ${st < 3 ? (n - E.left) + ' remain' : 'one remains: that\'s pole'}. Backstop: nobody caught for 2 × the ideal lap → the slowest average lap goes.`, true);
+  }
+  // reference pace: Q1 from practice, Q2/Q3 from the session before; no time = treated as the slowest
+  cuPace() {
+    const m = new Map(), QS = curQS(), prev = QS && QS.rounds && QS.rounds.length ? QS.rounds[QS.rounds.length - 1].res : null;
+    if (prev && this.lapStage > 1) prev.forEach(r => { if (r.t != null) m.set(r.e.d.id, r.t); });
+    else (WK.fp || []).forEach(s => (s || []).forEach(r => { if (r.t != null && (!m.has(r.e.d.id) || r.t < m.get(r.e.d.id))) m.set(r.e.d.id, r.t); }));
+    const est = c => { let s = 0; for (let k = 0; k < 3; k++) { const x = qualiLap(this.G, c.e, this.track, this.wet, 'normal'); s += x.t || this.base; } return s / 3; };
+    if (!m.size) this.cars.forEach(c => m.set(c.d.id, est(c)));
+    const worst = Math.max(...m.values());
+    return new Map(this.cars.map(c => [c, m.has(c.d.id) ? m.get(c.d.id) : worst + 0.5]));
+  }
+  // back-to-back laps: an out lap (only when leaving the pits), then push laps with no in lap in between
+  planCU(c, t0, n, out) {
+    const base = this.base; let t = t0;
+    for (let k = 0; k < n; k++) {
+      const q = qualiLap(this.G, c.e, this.track, this.wet, 'normal'), crash = q.crash && Math.random() < 0.05;
+      const evo = Math.min(0.6, t / 600 * 0.15), fade = Math.min(2.2, c.cuN * 0.06), traffic = Math.random() < 0.12 ? rnd(0.2, 1.0) : rnd(0, 0.25);
+      const ol = k === 0 && out;
+      const OL = ol ? base * 1.4 : 0.001; // out laps at a fixed pace so the start gaps hold
+      const fly = crash ? base * rnd(1, 1.02) : (q.crash ? q.t || base : q.t) - evo + fade + traffic;
+      c.runs.push({ start: t, OL, IL: 0.001, fly, crash, crashAt: rnd(0.2, 0.9), done: false, aborted: false, cuOut: ol });
+      t += OL + fly + 0.001; c.cuN++;
+    }
+    c.cuEnd = t;
+  }
+  // distance covered in laps since the start (out laps count as a lap)
+  cuDist(c) {
+    const t = this.t;
+    while (c.cuIx < c.runs.length) { const r = c.runs[c.cuIx]; if (r.aborted || t < r.start + r.OL + r.fly) break; c.cuBase += (r.cuOut ? 1 : 0) + 1; c.cuIx++; }
+    let d = c.cuBase;
+    for (let k = c.cuIx; k < c.runs.length; k++) {
+      const r = c.runs[k]; if (t < r.start) break;
+      if (r.cuOut) d += Math.min(1, (t - r.start) / r.OL);
+      const t1 = r.start + r.OL; if (t < t1) break;
+      const end = r.aborted ? r.abortT : t1 + r.fly; d += Math.max(0, Math.min(1, (Math.min(t, end) - t1) / r.fly));
+      if (r.aborted) break;
+    }
+    return d;
+  }
+  schedule() {
+    if (!this.cu) return super.schedule();
+    if (this.rf && this.t < this.rf.until) return;
+    this.cars.forEach(c => { if (!c.elim && !c.out && c.cuEnd - this.t < this.base * 2) this.planCU(c, c.cuEnd, 4, false); });
+  }
+  order() {
+    if (!this.cu) return super.order();
+    const out = this.elim.order.slice().reverse();
+    return this.cars.filter(c => !c.elim).sort((a, b) => (a.out ? 1 : 0) - (b.out ? 1 : 0) || (b.cuD || 0) - (a.cuD || 0) || a.cuI - b.cuI).concat(out);
+  }
+  lapDone(c, lt) {
+    if (this.cu) { const r = c.runs.find(r => r.timed && !r._cu); if (r) { r._cu = 1; c.cuL = (c.cuL || 0) + 1; c.cuT = r.start + r.OL + r.fly; c.cuSum += lt; c.cuCnt++; } }
+    return super.lapDone(c, lt);
+  }
+  crash(c, r) {
+    if (this.cu) this.cars.forEach(o => { if (!o.elim && !o.out) o.cuD = this.cuDist(o); });
+    super.crash(c, r);
+    if (!this.cu) return;
+    // red flag: everyone returns to the pits; at the restart they leave in road order, held back by their gap on the road
+    const from = (this.rf && this.rf.until) || this.t + 60, run = this.order().filter(o => !o.elim && !o.out);
+    const lead = run.length ? run[0].cuD : 0, lap = cuIdeal(this) || this.base;
+    run.forEach((o, i) => {
+      o.runs.forEach(rr => { if (!rr.done && !rr.aborted) { if (this.t >= rr.start + rr.OL && this.t < rr.start + rr.OL + rr.fly) { rr.aborted = true; rr.abortT = this.t; } else if (this.t < rr.start + rr.OL) rr.done = true; } });
+      o.cuBase = o.cuD; o.cuIx = o.runs.length;
+      this.planCU(o, from + Math.min(this.base * 1.5, (lead - o.cuD) * lap) + i * 0.05, 4, true);
+    });
+    this.cuPrev = new Map();
+    this.msg(`🕒 Pursuit restart: cars leave in road order, held back by their gaps (${run.slice(0, 6).map(o => o.d.code).join(', ')}${run.length > 6 ? '…' : ''})`, false);
+  }
+  step(dt) {
+    if (!this.cu) return super.step(dt);
+    if (this.done) return;
+    const E = this.elim, left0 = E.left, gap0 = cuIdeal(this);
+    if (this.lapStage === 3) this.lapStage = 2.999; // no shootout: Q3 runs down to the last car
+    super.step(dt);
+    if (this.lapStage === 2.999) this.lapStage = 3;
+    if (this.done) return;
+    // out laps count as laps
+    this.cars.forEach(c => c.runs.forEach(r => { if (r.cuOut && !r.oc && !r.done && !c.out && this.t >= r.start + r.OL) { r.oc = 1; c.cuL = (c.cuL || 0) + 1; c.cuT = r.start + r.OL; } }));
+    const red = this.rf && this.t < this.rf.until;
+    const live = this.cars.filter(c => !c.elim && !c.out);
+    if (!red) live.forEach(c => { c.cuD = this.cuDist(c); if (!c.cuGo && c.runs.length && this.t >= (c.runs[c.cuIx] || {}).start) c.cuGo = true; });
+    // CAUGHT = OUT: a car that was behind on the road is now level or ahead
+    if (!red && E.left > 0) {
+      const P = this.cuPrev, caught = [];
+      live.forEach(x => {
+        if (!P.has(x) || !x.cuGo || !x.cuCnt) return; // safe until it has completed a flying lap
+        const y = live.find(y => y !== x && y.cuGo && P.has(y) && P.get(y) < P.get(x) && y.cuD >= x.cuD);
+        if (y) caught.push([x, y]);
+      });
+      caught.sort((a, b) => a[0].cuD - b[0].cuD).forEach(([x, y]) => {
+        if (E.left <= 0 || x.elim) return;
+        const pos = this.order().filter(c => !c.elim).indexOf(x) + 1;
+        x.elim = true; x.out = true; x.phase = 'garage'; E.order.push(x); E.left--; this.pend = null;
+        this.msg(`⛔ ${x.d.name} is eliminated — P${pos}, caught by ${y.d.code} 🎯`, true);
+      });
+      this.cuPrev = new Map(live.filter(c => !c.elim).map(c => [c, c.cuD]));
+    } else if (red) this.cuPrev = new Map();
+    const gi = cuIdeal(this);
+    if (this.armed && gi != null && gap0 != null && gi < gap0 - 1e-6) this.msg(`📐 New ideal lap ${fmtTime(gi)} — backstop now ${fmtTime(2 * gi)}`, false);
+    if (E.left < left0) this.lastE = this.t; // any elimination restarts the backstop
+    // a retirement counts as an elimination
+    this.cars.forEach(c => {
+      if (c.elim || !c.out || c.phase !== 'crashed' || E.left <= 0) return;
+      const pos = this.cars.filter(x => !x.elim).length;
+      c.elim = true; E.order.push(c); E.left--; this.pend = null; this.lastE = Math.max(this.t, (this.rf && this.rf.until) || 0);
+      this.msg(`⛔ ${c.d.name} is eliminated — P${pos}, the retirement counts as this elimination`, true);
+    });
+    if (E.left === 0) { this.chequered = true; this.finish(); }
+  }
+};
 </script></body></html>
