@@ -118,3 +118,44 @@ crApply = function (G0) {
   G0._bnWas = now;
   return r;
 };
+// ---------- one driver profile everywhere: the Grid tab and market open the full profile, with the actions underneath ----------
+const _dp_open = openDriver;
+openDriver = function (id) {
+  if (typeof hxDriverProfile !== 'function' || !G || !G.drivers[id]) return _dp_open.apply(this, arguments);
+  let cap = ''; const m0 = modal; modal = h => { cap = h; };
+  try { _dp_open.apply(this, arguments); } finally { modal = m0; }
+  const k = cap.indexOf('Career:'), cut = k >= 0 ? cap.indexOf('</div>', k) + 6 : 0, act = cap.slice(cut).trim();
+  closeModal(); hxOpen(hxDriverProfile(id));
+  if (!act) return;
+  const ov = document.getElementById('dkx-ov'), host = ov && (ov.querySelector('.dp-info') || ov.querySelector('.dkx-body') || ov.firstElementChild);
+  if (!host) return;
+  const box = document.createElement('div'); box.className = 'dp-act'; box.dataset.id = id; box.innerHTML = act;
+  host.parentNode.insertBefore(box, host);
+};
+// after an action from the profile: show any reply, otherwise refresh the profile
+document.addEventListener('click', ev => {
+  const box = ev.target.closest && ev.target.closest('.dp-act'), b = ev.target.closest && ev.target.closest('[data-a]');
+  if (!box || !b) return; const id = box.dataset.id;
+  setTimeout(() => { if (document.getElementById('modal')) { hxClose(); return; } if (document.getElementById('dkx-ov') && G && G.drivers[id]) openDriver(id); }, 0);
+});
+// ---------- sprint qualifying format ----------
+(function () {
+  if (CR_DEF.some(d => d.k === 'sqfmt')) return;
+  const at = CR_DEF.findIndex(d => d.k === 'quali');
+  CR_DEF.splice(at >= 0 ? at + 1 : CR_DEF.length, 0, { sec: 'A', k: 'sqfmt', name: 'Sprint qualifying format', opts: [
+    ['std', 'Standard Sprint Qualifying', 'SQ1, SQ2 and SQ3 knockout sessions of 12, 10 and 8 minutes, whatever the qualifying format.'],
+    ['same', 'Same as Qualifying, Shorter', 'Sprint qualifying uses the qualifying format with sessions about a third shorter: knockout 12/10/8 min, a single 40-minute session, or 2016 elimination at 11/10/9 min. Formats with no clock run the same way. Two-day, one-lap and aggregate formats become a single 40-minute session.']] });
+  if (typeof CR_START !== 'undefined') CR_START.sqfmt = 'std';
+})();
+const sqSingle = () => sqSameOn() && G.rules && G.rules.quali === 'single';
+const _sq_info = qualiInfo;
+qualiInfo = function (key) {
+  const I = _sq_info.apply(this, arguments);
+  if (key === 'SQ' && sqSingle()) Object.assign(I, { single: true, dur: 2400, label: 'Sprint Qualifying', cut: 0, runs: 3 });
+  return I;
+};
+const _sq_apply = applyQualiStage;
+applyQualiStage = function (QS, res) {
+  if (WK.stage === 'squali' && sqSingle()) { QS.rounds.push({ stage: QS.stage, res }); QS.top = res; QS.single = true; QS.stage = 4; WK.sgrid = res.map(r => r.e); return; }
+  return _sq_apply.apply(this, arguments);
+};

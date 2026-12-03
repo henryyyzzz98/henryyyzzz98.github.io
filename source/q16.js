@@ -1,21 +1,24 @@
 // ===================== 2016 elimination qualifying =====================
 // Q1 16 min, Q2 15 min, Q3 14 min. From 7:00 / 6:00 / 5:00 in, the slowest driver is knocked out every 90 seconds
 // (a lap in progress doesn't count) until 15 / 8 remain, then Q3 runs down to the last car.
+// sprint qualifying can be run in the qualifying format (Section A regulation)
+function sqSameOn() { return !!(G && WK && WK.stage === 'squali' && G.cr && G.cr.sqfmt === 'same'); }
+const qPre = () => WK && WK.stage === 'squali' ? 'SQ' : 'Q';
 function qElim() {
-  if (!G || !WK || WK.stage === 'squali') return false;
+  if (!G || !WK || (WK.stage === 'squali' && !sqSameOn())) return false;
   if (G.rules && G.rules.quali === 'elim') return true;
   // real 2016 season, "real format of each season": used at the first two rounds (Australia, Bahrain)
   const era = !(G.cr && G.cr.quali) && (!G.regs || G.regs.quali === 'era'), H = HIST.years[2016];
   return !!(G.timeline && G.year === 2016 && era && G.rules && G.rules.quali === 'knockout' && H && WK.track && [H.cal[0][0], H.cal[1][0]].includes(WK.track.id));
 }
 const _q16_qCut = qCut;
-qCut = function (n) { if (!qElim() || n < 12) return _q16_qCut(n); const k1 = Math.ceil((n - 8) / 2); return WK.Q && WK.Q.stage >= 2 ? n - 8 - k1 : k1; }; // Q3 always has 8 cars
+qCut = function (n) { if (!qElim() || n < 12) return _q16_qCut(n); const k1 = Math.ceil((n - 8) / 2); return curQS() && curQS().stage >= 2 ? n - 8 - k1 : k1; }; // Q3 always has 8 cars
 const _q16_qualiInfo = qualiInfo;
 qualiInfo = function (key) {
   const I = _q16_qualiInfo.apply(this, arguments);
-  if (key === 'Q' && qElim()) {
+  if ((key === 'Q' || (key === 'SQ' && sqSameOn())) && qElim()) {
     const st = Math.min(I.stage, 3);
-    I.elim = true; I.single = false; I.dur = [960, 900, 840][st - 1]; I.label = 'Q' + st;
+    I.elim = true; I.single = false; I.dur = Math.round([960, 900, 840][st - 1] * (key === 'SQ' ? 2 / 3 : 1)); I.label = key + st;
     I.cut = st >= 3 ? 0 : qCut(WK.entries.length); I.elimN = st >= 3 ? Math.max(1, I.n - 1) : I.cut; I.runs = 3;
   }
   return I;
@@ -28,11 +31,11 @@ QualiLive = class extends _q16_QualiLive {
     let lapSt = 3;
     if (lap) { // Q1 and Q2 knock out the usual knockout number; Q3 runs down to the final three and a shootout
       const one = !!(WK.ex && WK.ex.oneQ && WK.stage === 'quali'); // exemption weekend, tiny field: a single session, no shootout
-      lapSt = one ? 3 : Math.min(3, (WK.Q && WK.Q.stage) || 1);
+      lapSt = one ? 3 : Math.min(3, (curQS() && curQS().stage) || 1);
       const k = lapSt < 3 ? Math.max(1, Math.min(list.length - 1, qCut(WK.entries.length))) : Math.max(1, list.length - 1);
-      opts = Object.assign({}, opts, { dur: 1e6, label: one ? 'Qualifying' : 'Q' + lapSt, cut: lapSt < 3 ? k : 0, runs: 1, elim: k, windows: [[0, 1e-6]] });
+      opts = Object.assign({}, opts, { dur: 1e6, label: one ? 'Qualifying' : qPre() + lapSt, cut: lapSt < 3 ? k : 0, runs: 1, elim: k, windows: [[0, 1e-6]] });
     }
-    else if (qElim() && !opts.elim && WK.stage !== 'squali') { const I = qualiInfo('Q'); opts = Object.assign({}, opts, { dur: I.dur, label: I.label, cut: I.cut, runs: 3, elim: I.elimN, windows: Q16_WIN }); }
+    else if (qElim() && !opts.elim) { const I = qualiInfo(qPre()); opts = Object.assign({}, opts, { dur: I.dur, label: I.label, cut: I.cut, runs: 3, elim: I.elimN, windows: Q16_WIN }); }
     super(G0, wk, list, opts);
     if (lap) { this.lapStage = lapSt; this.lapSetup(); }
   }
@@ -40,11 +43,11 @@ QualiLive = class extends _q16_QualiLive {
   lapSetup() {
     this.lapMode = true; this.elapsed = true; this.armed = false; this.lastE = null; this.log = []; this.events = [];
     this.pend = null; this.so = null; this.sets = 6;
-    const QS = WK.Q; QS.lapSets = QS.lapSets || {}; // tyre sets carry over from Q1 to Q2 to Q3
+    const QS = curQS(); QS.lapSets = QS.lapSets || {}; // tyre sets carry over from Q1 to Q2 to Q3
     this.cars.forEach(c => { c.runs = []; c.sets = Math.max(1, QS.lapSets[c.d.id] != null ? QS.lapSets[c.d.id] : this.sets); c.stintEnd = 0; c.usedLaps = 0; this.planStint(c, rnd(0, this.base * 0.8)); });
     const st = this.lapStage, n = this.cars.length;
     this.msg(st < 3
-      ? `🟢 Q${st} is under way — no time limit. Once everyone has a time, the slowest driver is out every 2 × pole lap until ${n - this.elim.left} remain for Q${st + 1}. Laps already started still count. Times reset for the next session.`
+      ? `🟢 ${qPre()}${st} is under way — no time limit. Once everyone has a time, the slowest driver is out every 2 × pole lap until ${n - this.elim.left} remain for ${qPre()}${st + 1}. Laps already started still count. Times reset for the next session.`
       : WK.ex && WK.ex.oneQ ? `🟢 Qualifying is under way — one session, no time limit. The slowest driver is out every 2 × pole lap until one remains: that's pole. No shootout.` : `🟢 Q3 is under way — no time limit. The slowest driver is out every 2 × pole lap. Final three: one-lap shootout for pole.`, true);
   }
   // one stint: out lap, push laps with cool-down laps between, in lap
@@ -85,7 +88,7 @@ QualiLive = class extends _q16_QualiLive {
   clock() { return this.lapMode ? this.t : super.clock(); }
   nextElim() { if (!this.lapMode) return super.nextElim(); return this.armed && !this.so && this.elim.left > 0 && !this.pend ? Math.max(0, this.lastE + this.elim.gap - this.t) : null; }
   crash(c, r) { super.crash(c, r); if (this.lapMode && this.lastE != null) this.lastE += 45; }
-  finish() { if (this.lapMode && WK.Q) { WK.Q.lapSets = WK.Q.lapSets || {}; this.cars.forEach(c => { WK.Q.lapSets[c.d.id] = c.sets; }); } return super.finish(); }
+  finish() { const QS0 = curQS(); if (this.lapMode && QS0) { QS0.lapSets = QS0.lapSets || {}; this.cars.forEach(c => { QS0.lapSets[c.d.id] = c.sets; }); } return super.finish(); }
   shootout() {
     const S = this.so;
     if (S.phase === 'wait') { // everyone back in the garage first
@@ -157,11 +160,11 @@ QualiLive = class extends _q16_QualiLive {
     }
   }
 };
-function qLapElim() { return !!(G && WK && WK.stage !== 'squali' && G.rules && G.rules.quali === 'lapelim'); }
+function qLapElim() { return !!(G && WK && (WK.stage !== 'squali' || sqSameOn()) && G.rules && G.rules.quali === 'lapelim'); }
 const _q16_qualiInfo2 = qualiInfo;
 qualiInfo = function (key) {
   const I = _q16_qualiInfo2.apply(this, arguments);
-  if (key === 'Q' && qLapElim()) Object.assign(I, { single: false, lapElim: true, label: 'Q' + Math.min(I.stage, 3), dur: 1800, runs: 1 });
+  if ((key === 'Q' || (key === 'SQ' && sqSameOn())) && qLapElim()) Object.assign(I, { single: false, lapElim: true, label: key + Math.min(I.stage, 3), dur: 1800, runs: 1 });
   return I;
 };
 const _q16_applyQualiStage = applyQualiStage;

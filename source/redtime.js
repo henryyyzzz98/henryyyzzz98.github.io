@@ -115,7 +115,7 @@ dkFlagState = function (kind, S) {
   const Q = CR_DEF.find(d => d.k === 'quali');
   if (Q && !Q.opts.some(o => o[0] === 'ielim')) Q.opts.push(['ielim', 'Ideal-lap elimination (custom)', 'Q1, Q2 and Q3 with no clock, ranked by ideal lap (own best S1 + S2 + S3). Once everyone has a time, a driver is knocked out every <session-best ideal lap>; the interval shortens whenever a faster ideal lap is set. Eliminations wait for every lap in progress to finish; a retirement counts as an elimination. Q3 runs down to the last car.']);
 })();
-const qIdeal = () => typeof qFmt === 'function' && qFmt() === 'ielim' && WK && WK.stage !== 'squali';
+const qIdeal = () => typeof qFmt === 'function' && qFmt() === 'ielim' && WK && (WK.stage !== 'squali' || sqSameOn());
 const qIdealOf = c => { const b = c._bs; return b && b.every(x => x != null) ? b[0] + b[1] + b[2] : null; };
 // runs on top of the open-ended (no clock) elimination session: ranking, interval, waiting and retirements are changed here
 QualiLive = class extends QualiLive {

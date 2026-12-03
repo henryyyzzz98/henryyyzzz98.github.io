@@ -102,8 +102,8 @@ function docGrid(sprint, final) {
 // ---------- race classifications ----------
 function docHMSms(t) { if (t == null || !isFinite(t)) return ''; const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t - h * 3600 - m * 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + s.toFixed(3).padStart(6, '0'); }
 const lapsTxt = n => n + (n === 1 ? ' LAP' : ' LAPS');
-function docRaceData(s) {
-  const R = RACE && RACE.wk === WK && !RACE.sprint ? RACE : null, km = WK.track.km;
+function docRaceData(s, sprint) {
+  const R = RACE && RACE.wk === WK && !RACE.sprint === !sprint ? RACE : null, km = WK.track.km;
   const liveOf = id => R ? R.cars.find(c => c.d.id === id) : null;
   const fastOf = id => { const c = liveOf(id); if (!c || !c.cross) return null; let b = null; for (let k = 1; k < c.cross.length; k++) { if (c.cross[k] == null || c.cross[k - 1] == null) continue; const lt = c.cross[k] - c.cross[k - 1]; if (!b || lt < b.t) b = { t: lt, on: k }; } return b; };
   const pens = [];
@@ -118,7 +118,7 @@ function docRaceData(s) {
   // provisional: before the stewards' time penalties were applied
   const provSrc = fin.map(r => Object.assign({}, r, { time: r.time != null ? r.time - penOf(r.id) : r.time })).sort((a, b) => b.laps - a.laps || a.time - b.time);
   // points follow the provisional order: the position's points plus the driver's own bonus (pole, fastest lap)
-  const PT = (G.rules && G.rules.points) || POINTS;
+  const PT = sprint ? ((G.rules && G.rules.sprintPts) || SPRINT_POINTS) : ((G.rules && G.rules.points) || POINTS);
   provSrc.forEach((r, i) => { const base = PT[r.pos - 1] || 0, bonus = Math.max(0, (r.pts || 0) - base); if ((r.pts || 0) >= base) r.pts = (PT[i] || 0) + bonus; });
   const provRows = mk(provSrc).map(x => Object.assign(x, { pen: false }));
   const nc = s.rows.filter(r => r.out).sort((a, b) => b.laps - a.laps).map(r => { const c = liveOf(r.id), f = fastOf(r.id), t = c && c.cross && c.cross[r.laps];
@@ -128,6 +128,14 @@ function docRaceData(s) {
   const lapsDone = fin.length ? fin[0].laps : 0;
   return { lapsDone, dist: (lapsDone * km).toFixed(3), finalRows, provRows, nc, fl, pens: pens.map(p => ({ code: (WK.entries.find(e => e.d.id === p.id) || { d: {} }).d.code, sec: p.sec, why: p.why })), leadT: fin.length ? fin[0].time : 0 };
 }
+function docSprint() {
+  if (docState().list.some(d => d.key === 'spF') || !WK.sprintRows) return;
+  const D = docRaceData({ rows: WK.sprintRows }, true), S = docSched(WK), end = S.sprint[1] + Math.round((D.leadT || 1800) / 60);
+  docAdd('spP', 'Provisional Sprint Classification', 'Timing Sheet', S.sprint[0], end + rint(4, 9), { kind: 'race', final: false, label: 'Sprint', data: D });
+  if (typeof stwDocs === 'function') stwDocs('sprint', S.sprint[0], end + 10);
+  docAdd('spF', 'Final Sprint Classification', 'Timing Sheet', S.sprint[0], end + rint(45, 75), { kind: 'race', final: true, label: 'Sprint', ref: 'spP' });
+  docAdd('champS', 'Championship Points after Sprint', 'Championship Points', S.sprint[0], end + rint(50, 80), { kind: 'champ', upto: WK.round, spRound: WK.round + 1 });
+}
 function docRace(s) {
   if (docState().list.some(d => d.key === 'rF')) return;
   const D = docRaceData(s), S = docSched(WK), end = S.race[1] + Math.round((D.leadT || 5400) / 60);
@@ -136,15 +144,20 @@ function docRace(s) {
   docAdd('champ', 'Championship Points', 'Championship Points', S.race[0], end + rint(155, 200), { kind: 'champ', upto: WK.round + 1 });
 }
 // ---------- championship points ----------
-function docChampData(upto) {
+function docChampData(upto, spRound) {
   upto = upto || G.results.length;
   const rounds = G.cal.map((id, i) => { const t = typeof roundTrack === 'function' ? roundTrack(G, i) : TRACK_BY_ID[id]; return { cc: t ? t.cc : '', code: nat3(t ? t.cc : '') }; });
-  const res = G.results.filter(r => r.year === G.year && r.round <= upto), byRound = new Map(res.map(r => [r.round - 1, r]));
+  const res = G.results.filter(r => r.year === G.year && r.round <= upto);
+  if (spRound) { // after a sprint: the sprint's points before that weekend's Grand Prix
+    const done = G.results.find(r => r.year === G.year && r.round === spRound), sp = done ? done.sprint : (WK && WK.round + 1 === spRound ? WK.sprintRows : null);
+    if (sp && sp.length) res.push({ round: spRound, year: G.year, rows: [], sprint: sp });
+  }
+  const byRound = new Map(res.map(r => [r.round - 1, r]));
   const tot = (pick) => res.reduce((a, r) => a + r.rows.filter(pick).reduce((b, x) => b + (x.pts || 0), 0) + (r.sprint || []).filter(pick).reduce((b, x) => b + (x.pts || 0), 0), 0);
-  const cell = (r, pick) => { if (!r) return null; const rows = r.rows.filter(pick); if (!rows.length) return null;
-    const sp = (r.sprint || []).filter(pick).reduce((a, x) => a + (x.pts || 0), 0);
+  const cell = (r, pick) => { if (!r) return null; const rows = r.rows.filter(pick), spr = (r.sprint || []).filter(pick); if (!rows.length && !spr.length) return null;
+    const sp = spr.reduce((a, x) => a + (x.pts || 0), 0);
     return { pts: rows.reduce((a, x) => a + (x.pts || 0), 0) + sp, pos: rows.map(x => x.out ? 'NC' : x.pos).sort((a, b) => (a === 'NC') - (b === 'NC') || a - b) }; };
-  const ids = new Set(); res.forEach(r => r.rows.forEach(x => ids.add(x.id))); Object.values(G.drivers).forEach(d => { if (d.team) ids.add(d.id); });
+  const ids = new Set(); res.forEach(r => r.rows.concat(r.sprint || []).forEach(x => ids.add(x.id))); Object.values(G.drivers).forEach(d => { if (d.team) ids.add(d.id); });
   const drivers = [...ids].map(id => G.drivers[id]).filter(Boolean).map(d => ({ name: d.name, pts: tot(x => x.id === d.id), cells: rounds.map((_, i) => cell(byRound.get(i), x => x.id === d.id)) }))
     .sort((a, b) => b.pts - a.pts || a.name.localeCompare(b.name));
   const teams = Object.values(G.teams).filter(t => res.some(r => r.rows.some(x => x.team === t.id)) || Object.values(G.drivers).some(d => d.team === t.id))
@@ -166,6 +179,7 @@ function docsSync() {
     if (WK.SQ && WK.SQ.stage > 3 && WK.sgrid) docQuali(true, false);
     if (docAt('sgrid') && WK.SQ && WK.SQ.stage > 3) { docQuali(true, true); docGrid(true, false); }
     if (docAt('sprint') && (RACE && RACE.sprint || docAt('sresults'))) docGrid(true, true);
+    if (docAt('sresults') && WK.stage !== 'sprint' && WK.sprintRows) docSprint();
   }
   if (WK.Q && WK.Q.stage > 3 && WK.grid) docQuali(false, false);
   if (docAt('grid') && WK.Q && WK.Q.stage > 3) { docQuali(false, true); docGrid(false, false); }
@@ -224,7 +238,7 @@ function docPaper(doc) {
   const D = DOCV.set || WK.docs, raw = doc.body;
   let B = raw;
   if (raw.ref) { const src = D.list.find(d => d.key === raw.ref); B = src ? Object.assign({}, src.body, { final: raw.final }) : raw; }
-  if (B.kind === 'champ' && !B.data) B = Object.assign({}, B, { data: docChampData(B.upto) });
+  if (B.kind === 'champ' && !B.data) B = Object.assign({}, B, { data: docChampData(B.upto, B.spRound) });
   const E = id => docEntOf(id) || { no: '', name: id, nat: '', team: '', cons: '', code: '' };
   const foot = `<div class="fd-foot">Simulated in PitWall — timing produced by the game for this weekend.</div>`;
   let sheet = '';
