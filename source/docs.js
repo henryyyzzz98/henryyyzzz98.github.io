@@ -117,6 +117,9 @@ function docRaceData(s) {
   const finalRows = mk(fin);
   // provisional: before the stewards' time penalties were applied
   const provSrc = fin.map(r => Object.assign({}, r, { time: r.time != null ? r.time - penOf(r.id) : r.time })).sort((a, b) => b.laps - a.laps || a.time - b.time);
+  // points follow the provisional order: the position's points plus the driver's own bonus (pole, fastest lap)
+  const PT = (G.rules && G.rules.points) || POINTS;
+  provSrc.forEach((r, i) => { const base = PT[r.pos - 1] || 0, bonus = Math.max(0, (r.pts || 0) - base); if ((r.pts || 0) >= base) r.pts = (PT[i] || 0) + bonus; });
   const provRows = mk(provSrc).map(x => Object.assign(x, { pen: false }));
   const nc = s.rows.filter(r => r.out).sort((a, b) => b.laps - a.laps).map(r => { const c = liveOf(r.id), f = fastOf(r.id), t = c && c.cross && c.cross[r.laps];
     return { id: r.id, laps: r.laps || 0, time: r.laps ? t : null, why: !r.laps ? 'DNS' : /disq/i.test(r.out || '') ? 'DSQ' : 'DNF', kmh: r.laps && t ? (r.laps * km * 3600 / t).toFixed(3) : '', fast: f ? f.t : null, on: f && f.on }; });

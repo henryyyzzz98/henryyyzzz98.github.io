@@ -88,3 +88,33 @@ render = function () {
 };
 const _spp_start = A.startgame;
 A.startgame = function () { const r = _spp_start.apply(this, arguments); if (VIEW === 'hq' && sprNeedPlan()) render(); return r; };
+// best-N seasons rebuild driver points from Grand Prix results only; sprint points always count on top
+const _spt_recompute = recomputePoints;
+recomputePoints = function (G0) {
+  const r = _spt_recompute.apply(this, arguments), sp = {};
+  (G0.results || []).forEach(res => (res.sprint || []).forEach(x => { sp[x.id] = (sp[x.id] || 0) + (x.pts || 0); }));
+  if (WK && WK.sprintRows && !(G0.results || []).some(res => res.sprint === WK.sprintRows)) WK.sprintRows.forEach(x => { sp[x.id] = (sp[x.id] || 0) + (x.pts || 0); });
+  Object.values(G0.drivers).forEach(d => { if (sp[d.id]) d.pts += sp[d.id]; });
+  return r;
+};
+// ---------- dropped scores: all results count, or only each driver's best N ----------
+(function () {
+  if (CR_DEF.some(d => d.k === 'best')) return;
+  const at = CR_DEF.findIndex(d => d.k === 'pts');
+  CR_DEF.splice(at >= 0 ? at + 1 : CR_DEF.length, 0, { sec: 'A', k: 'best', name: 'Scores that count', opts: [
+    ['all', 'All Scores', 'Every Grand Prix result counts towards the championship.'],
+    ['best', 'Best Scores Only', 'Only each driver\'s best N Grand Prix results count; the rest are dropped. Sprint points always count.']],
+    extra: (r, ctx, v) => v === 'best' ? `<label class="small" style="display:flex;gap:6px;align-items:center;margin-top:4px">Best <input type="number" min="1" max="30" data-crc="bestNv" data-ctx="${ctx}" value="${esc(r.bestNv || '8')}" style="width:64px"> results count</label>` : '' });
+  if (typeof CR_START !== 'undefined') CR_START.best = 'all';
+})();
+const _bn_apply = crApply;
+crApply = function (G0) {
+  const r = _bn_apply.apply(this, arguments);
+  if (!G0) return r;
+  const c = crOf(G0);
+  if (G0.rules && c.best) G0.rules.bestN = c.best === 'best' ? Math.max(1, Math.round(+c.bestNv || 8)) : 0;
+  const now = (G0.rules && G0.rules.bestN) || 0;
+  if (G0._bnWas != null && G0._bnWas !== now && G0.results && G0.results.length && typeof recomputePoints === 'function') recomputePoints(G0);
+  G0._bnWas = now;
+  return r;
+};
