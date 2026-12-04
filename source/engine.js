@@ -149,6 +149,14 @@ function qualiLap(G, e, track, wet, risk) {
   return { t, crash: false };
 }
 function runQualiSession(G, wk, list, stage, risks) {
+  // skipping a session still simulates it lap by lap (the same model as watching it live), so laps and timing sheets are real
+  if (typeof qualiInfo === 'function' && typeof WK !== 'undefined' && wk === WK && (wk.stage === 'quali' || wk.stage === 'squali')) {
+    try {
+      const I = qualiInfo(wk.stage === 'squali' ? 'SQ' : 'Q'), Q = new QualiLive(G, wk, list, { dur: I.dur, label: I.label, cut: I.cut, runs: I.runs, risks: risks || {} }); let n = 0;
+      while (!Q.done && n++ < 60000) Q.step(0.5);
+      if (Q.done && Q.result && Q.result.length) return Q.result;
+    } catch (e) { console.error(e); }
+  }
   const track = wk.track, wet = wk.weather.quali;
   const res = list.map(e => {
     const risk = risks[e.d.id] || (G.player === e.t.id ? 'normal' : pick(['normal', 'normal', 'safe', 'all']));
@@ -672,6 +680,10 @@ class QualiLive {
   }
   finish() {
     if (this.done) return; this.done = true;
-    this.result = this.order().map(c => ({ e: c.e, t: c.best, crash: c.out && c.best == null, risk: c.risk }));
+    // laps actually driven (out, flying and in laps; Catch Up counts its running-order laps) and when the best lap was set, for the timing documents
+    const T = this.t, lapsRun = c => this.cu ? (c.cuL || 0) : c.runs.reduce((n, r) => { if (T < r.start) return n;
+      const t1 = r.start + r.OL, t2 = t1 + r.fly; let k = r.OL > 1 && T >= t1 ? 1 : 0;
+      if (!r.aborted && !r.crash && T >= t2) k++; if (r.IL > 1 && T >= t2 + r.IL && !(r.crash && T >= t1)) k++; return n + k; }, 0);
+    this.result = this.order().map(c => ({ e: c.e, t: c.best, crash: c.out && c.best == null, risk: c.risk, laps: lapsRun(c), bestAt: c.best != null ? c.pbT : null, dur: T }));
   }
 }
