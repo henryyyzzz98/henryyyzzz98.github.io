@@ -145,7 +145,7 @@ function docRace(s) {
 }
 // ---------- championship points ----------
 function docChampData(upto, spRound) {
-  upto = upto || G.results.length;
+  upto = upto == null ? G.results.length : upto; // 0 is a real value: a first-round sprint
   const rounds = G.cal.map((id, i) => { const t = typeof roundTrack === 'function' ? roundTrack(G, i) : TRACK_BY_ID[id]; return { cc: t ? t.cc : '', code: nat3(t ? t.cc : '') }; });
   const res = G.results.filter(r => r.year === G.year && r.round <= upto);
   if (spRound) { // after a sprint: the sprint's points before that weekend's Grand Prix
@@ -154,11 +154,16 @@ function docChampData(upto, spRound) {
   }
   const byRound = new Map(res.map(r => [r.round - 1, r]));
   const tot = (pick) => res.reduce((a, r) => a + r.rows.filter(pick).reduce((b, x) => b + (x.pts || 0), 0) + (r.sprint || []).filter(pick).reduce((b, x) => b + (x.pts || 0), 0), 0);
+  // drivers under "best N scores": only the best N Grand Prix results up to this point count; sprint points always count
+  const bestN = G.rules && G.rules.bestN;
+  const dTot = id => { if (!bestN) return tot(x => x.id === id);
+    const gp = res.map(r => r.rows.filter(x => x.id === id).reduce((b, x) => b + (x.pts || 0), 0)).filter((_, i) => res[i].rows.some(x => x.id === id)).sort((a, b) => b - a);
+    return gp.slice(0, bestN).reduce((a, x) => a + x, 0) + res.reduce((a, r) => a + (r.sprint || []).filter(x => x.id === id).reduce((b, x) => b + (x.pts || 0), 0), 0); };
   const cell = (r, pick) => { if (!r) return null; const rows = r.rows.filter(pick), spr = (r.sprint || []).filter(pick); if (!rows.length && !spr.length) return null;
     const sp = spr.reduce((a, x) => a + (x.pts || 0), 0);
     return { pts: rows.reduce((a, x) => a + (x.pts || 0), 0) + sp, pos: rows.map(x => x.out ? 'NC' : x.pos).sort((a, b) => (a === 'NC') - (b === 'NC') || a - b) }; };
   const ids = new Set(); res.forEach(r => r.rows.concat(r.sprint || []).forEach(x => ids.add(x.id))); Object.values(G.drivers).forEach(d => { if (d.team) ids.add(d.id); });
-  const drivers = [...ids].map(id => G.drivers[id]).filter(Boolean).map(d => ({ name: d.name, pts: tot(x => x.id === d.id), cells: rounds.map((_, i) => cell(byRound.get(i), x => x.id === d.id)) }))
+  const drivers = [...ids].map(id => G.drivers[id]).filter(Boolean).map(d => ({ name: d.name, pts: dTot(d.id), cells: rounds.map((_, i) => cell(byRound.get(i), x => x.id === d.id)) }))
     .sort((a, b) => b.pts - a.pts || a.name.localeCompare(b.name));
   const teams = Object.values(G.teams).filter(t => res.some(r => r.rows.some(x => x.team === t.id)) || Object.values(G.drivers).some(d => d.team === t.id))
     .map(t => ({ name: t.full || t.name, pts: tot(x => x.team === t.id), cells: rounds.map((_, i) => cell(byRound.get(i), x => x.team === t.id)) })).sort((a, b) => b.pts - a.pts || a.name.localeCompare(b.name));
@@ -238,7 +243,10 @@ function docPaper(doc) {
   const D = DOCV.set || WK.docs, raw = doc.body;
   let B = raw;
   if (raw.ref) { const src = D.list.find(d => d.key === raw.ref); B = src ? Object.assign({}, src.body, { final: raw.final }) : raw; }
-  if (B.kind === 'champ' && !B.data) B = Object.assign({}, B, { data: docChampData(B.upto, B.spRound) });
+  if (B.kind === 'champ' && !B.data) { // always stop at the weekend this document belongs to, whatever was stored with it
+    const rd = D && D.round != null ? D.round : null, sp = doc.key === 'champS' || (raw.ref === 'champS') || B.spRound != null;
+    const upto = rd != null ? (sp ? rd : rd + 1) : B.upto, spR = sp ? (rd != null ? rd + 1 : B.spRound) : null;
+    B = Object.assign({}, B, { data: docChampData(upto, spR) }); }
   const E = id => docEntOf(id) || { no: '', name: id, nat: '', team: '', cons: '', code: '' };
   const foot = `<div class="fd-foot">Simulated in PitWall — timing produced by the game for this weekend.</div>`;
   let sheet = '';
