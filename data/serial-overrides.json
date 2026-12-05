@@ -2239,6 +2239,246 @@
     "mode": "flat",
     "text": "black"
    }
+  },
+  "artms-divine01--301a": {
+   "style": {
+    "mode": "image",
+    "text": "white",
+    "image": "images/backs/triples-divine01--322a.png?v=f4d6495",
+    "fit": "cover",
+    "tint": 0,
+    "avg": "#090600"
+   }
+  },
+  "artms-divine01--302a": {
+   "style": {
+    "mode": "image",
+    "text": "white",
+    "image": "images/backs/triples-divine01--322a.png?v=f4d6495",
+    "fit": "cover",
+    "tint": 0,
+    "avg": "#090600"
+   }
+  },
+  "artms-divine01--303a": {
+   "style": {
+    "mode": "image",
+    "text": "white",
+    "image": "images/backs/triples-divine01--322a.png?v=f4d6495",
+    "fit": "cover",
+    "tint": 0,
+    "avg": "#090600"
+   }
+  },
+  "artms-divine01--304a": {
+   "style": {
+    "mode": "flat",
+    "text": "#eae9e8"
+   }
+  },
+  "artms-divine01--305a": {
+   "style": {
+    "mode": "flat",
+    "text": "#eae9e8"
+   }
+  },
+  "artms-divine01--306a": {
+   "style": {
+    "mode": "flat",
+    "text": "#eae9e8"
+   }
+  },
+  "artms-divine01--307a": {
+   "style": {
+    "mode": "flat",
+    "text": "#eae9e8"
+   }
+  },
+  "artms-divine01--308z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "artms-divine01--309z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "artms-divine01--310z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "artms-divine01--311z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "artms-divine01--312z": {
+   "style": {
+    "mode": "flat",
+    "text": "#16a987"
+   }
+  },
+  "artms-divine01--313z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "artms-divine01--314z": {
+   "style": {
+    "mode": "flat",
+    "text": "#1d71a0"
+   }
+  },
+  "artms-divine01--315z": {
+   "style": {
+    "mode": "flat",
+    "text": "#1d71a0"
+   }
+  },
+  "artms-divine01--316z": {
+   "style": {
+    "mode": "flat",
+    "text": "#1d71a0"
+   }
+  },
+  "artms-divine01--317z": {
+   "style": {
+    "mode": "flat",
+    "text": "#1d71a0"
+   }
+  },
+  "artms-divine01--318z": {
+   "style": {
+    "mode": "flat",
+    "text": "#ffe52b"
+   }
+  },
+  "artms-divine01--320z": {
+   "style": {
+    "mode": "flat",
+    "text": "#d9d9d6"
+   }
+  },
+  "artms-divine01--321z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "artms-divine01--322z": {
+   "style": {
+    "mode": "flat",
+    "text": "#1d71a0"
+   }
+  },
+  "artms-divine01--323z": {
+   "style": {
+    "mode": "flat",
+    "text": "#1d71a0"
+   }
+  },
+  "artms-divine01--324z": {
+   "style": {
+    "mode": "flat",
+    "text": "#1d71a0"
+   }
+  },
+  "artms-divine01--325z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "artms-divine01--326z": {
+   "style": {
+    "mode": "flat",
+    "text": "#f7f9f3"
+   }
+  },
+  "artms-divine01--331z": {
+   "style": {
+    "mode": "flat",
+    "text": "#4c6f24"
+   }
+  },
+  "artms-divine01--336a": {
+   "style": {
+    "mode": "flat",
+    "text": "#f3e6e6"
+   }
+  },
+  "artms-divine01--337z": {
+   "style": {
+    "mode": "flat",
+    "text": "#f9b2b5"
+   }
+  },
+  "artms-divine01--338z": {
+   "style": {
+    "mode": "flat",
+    "text": "#bbd0f8"
+   }
+  },
+  "artms-divine01--339z": {
+   "style": {
+    "mode": "flat",
+    "text": "#e8d1fd"
+   }
+  },
+  "artms-divine01--340z": {
+   "style": {
+    "mode": "flat",
+    "text": "#fad5ec"
+   }
+  },
+  "artms-divine01--341z": {
+   "style": {
+    "mode": "flat",
+    "text": "#f6fbd8"
+   }
+  },
+  "artms-divine01--342z": {
+   "style": {
+    "mode": "flat",
+    "text": "#f6fbd8"
+   }
+  },
+  "artms-divine01--343z": {
+   "style": {
+    "mode": "flat",
+    "text": "#f6fbd8"
+   }
+  },
+  "artms-divine01-heejin-344a": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "artms-divine01--345a": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "artms-divine01--346a": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "artms-divine01--347z": {
+   "style": {
+    "mode": "flat",
+    "text": "#f7f9f3"
+   }
   }
  },
  "names": {
