@@ -52,6 +52,7 @@ function mgTower(kind, S, ord) {
       else val = `${c.stops} stop${c.stops === 1 ? '' : 's'}`;
     } else {
       if (c.elim) val = 'OUT';
+      else if (mode === 'LEADER' && S.cu) val = i === 0 ? 'Leader' : cuInt(ord, i, S);
       else if (mode === 'LEADER') val = c.best == null ? '-- : -- . ---' : i === 0 ? fmtTime(c.best) : '+' + (c.best - lead.best).toFixed(3);
       else if (mode === 'BEST LAP') val = c.best == null ? '-- : -- . ---' : fmtTime(c.best);
       else if (mode === 'LAST LAP') val = c.last == null ? '-- : -- . ---' : fmtTime(c.last);
@@ -173,7 +174,7 @@ dkUpdate = (function (prev) { return function () {
   const ord = kind === 'race' ? RACE.order() : S.order(), race = kind === 'race';
   set('mgsess', race ? `LAP ${Math.min(RACE.laps, ord[0].laps + (ord[0].finished || !RACE.started ? 0 : 1))}/${RACE.laps}` : esc(S.label));
   set('mgclk', race ? fmtClock(RACE.t) : fmtClock(S.clock()));
-  set('mgmodel', MG_MODES[kind][DK.mgmode % MG_MODES[kind].length]);
+  { const md = MG_MODES[kind][DK.mgmode % MG_MODES[kind].length]; set('mgmodel', md === 'LEADER' && !race && S.cu ? 'INTERVAL' : md); }
   set('mgrows', mgTower(kind, S, ord)); set('mgrc', mgRC(kind, S)); set('mgwx', mgWeather(kind, S)); set('mgtrack', mgTrack(kind, S));
   set('mgcards', mgCards(kind, S, ord)); set('mgctl', mgCtl(kind));
 }; })(dkUpdate);

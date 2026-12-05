@@ -20,7 +20,13 @@ function cuGap(c, ref, S) {
   if (!c.cuGo) return 'PIT';
   const d = (ref.cuD || 0) - (c.cuD || 0);
   if (d >= 1) { const n = Math.floor(d); return `+${n} LAP${n > 1 ? 'S' : ''}`; }
-  return '+' + Math.max(0, d * ((S && (cuIdeal(S) || S.base)) || 90)).toFixed(1);
+  return '+' + Math.max(0, d * ((S && (cuIdeal(S) || S.base)) || 90)).toFixed(2);
+}
+
+// interval to the car directly in front on the road (Catch Up shows intervals, not gaps to the leader)
+function cuInt(ord, i, S) {
+  const c = ord[i]; if (c.elim || c.out) return 'OUT'; if (i === 0) return 'LEADER';
+  return cuGap(c, ord[i - 1], S);
 }
 
 QualiLive = class extends QualiLive {

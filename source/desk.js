@@ -221,16 +221,16 @@ function dkOrderTable(kind, S, ord) {
       const cls = SB[i] != null && Math.abs(v - SB[i]) < 1e-6 ? 'pu' : c._bs && Math.abs(v - c._bs[i]) < 1e-6 ? 'gr' : 'ye';
       return `<td><span class="dksec ${cls}">${v.toFixed(3)}</span></td>`; };
     const sgap = (c, i) => { if (kind === 'race') { if (isElimCar(c)) return 'ELIM'; if (c.out) return 'OUT'; if (i === 0) return 'Leader'; if (c.parked) return 'GARAGE'; if (c.pitT > 0) return 'PIT'; return leader.dist - c.dist > RACE.L ? '+' + Math.floor((leader.dist - c.dist) / RACE.L) + 'L' : '+' + gapSeconds(c, leader).toFixed(1) + 's'; }
-      if (S.cu) return i === 0 ? '—' : cuGap(c, leader, S); return c.best == null ? '—' : i === 0 ? '—' : leader.best != null ? '+' + (c.best - leader.best).toFixed(3) : '—'; };
-    return `<table class="dkt dksec-t"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th>Gap</th><th>Lap</th><th>Last</th><th>S1</th><th>S2</th><th>S3</th></tr></thead><tbody>${ord.map((c, i) => `<tr class="${c.player || c.fav ? 'me' : ''} ${c.out ? 'out' : ''}" style="--tc:${c.t.color};--ti:${dkInk(c.t.color)}" data-a="follow" data-v="${c.d.id}"><td>${i + 1}</td><td class="l">${esc(dkShort(c.d))}</td><td class="l hm">${esc(c.t.full || c.t.name)}</td><td>${sgap(c, i)}</td><td>${kind === 'race' ? Math.min(RACE.laps, c.laps) : c.laps}</td><td>${dkT(kind === 'race' ? c.lastLap : c.last)}</td>${cell(c, 0)}${cell(c, 1)}${cell(c, 2)}</tr>`).join('')}</tbody></table>`;
+      if (S.cu) return i === 0 ? '—' : cuInt(ord, i, S); return c.best == null ? '—' : i === 0 ? '—' : leader.best != null ? '+' + (c.best - leader.best).toFixed(3) : '—'; };
+    return `<table class="dkt dksec-t"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th>${S.cu ? 'Int' : 'Gap'}</th><th>Lap</th><th>Last</th><th>S1</th><th>S2</th><th>S3</th></tr></thead><tbody>${ord.map((c, i) => `<tr class="${c.player || c.fav ? 'me' : ''} ${c.out ? 'out' : ''}" style="--tc:${c.t.color};--ti:${dkInk(c.t.color)}" data-a="follow" data-v="${c.d.id}"><td>${i + 1}</td><td class="l">${esc(dkShort(c.d))}</td><td class="l hm">${esc(c.t.full || c.t.name)}</td><td>${sgap(c, i)}</td><td>${kind === 'race' ? Math.min(RACE.laps, c.laps) : c.laps}</td><td>${dkT(kind === 'race' ? c.lastLap : c.last)}</td>${cell(c, 0)}${cell(c, 1)}${cell(c, 2)}</tr>`).join('')}</tbody></table>`;
   }
   if (kind === 'quali') {
     const cut = S.cut ? ord.length - S.cut : null;
-    return `<table class="dkt"><thead><tr><th>Pos</th><th>St</th><th class="l">Driver</th><th class="l hm">Team</th><th>Best Lap</th><th>Gap</th><th>Last Lap</th><th>Tyre</th><th>Laps</th></tr></thead><tbody>${ord.map((c, i) => {
+    return `<table class="dkt"><thead><tr><th>Pos</th><th>St</th><th class="l">Driver</th><th class="l hm">Team</th><th>Best Lap</th><th>${S.cu ? 'Int' : 'Gap'}</th><th>Last Lap</th><th>Tyre</th><th>Laps</th></tr></thead><tbody>${ord.map((c, i) => {
       const purple = S.best && S.best.c === c;
       const st = c.out ? '✕' : c.phase === 'flying' ? '<span class="dkfly">●</span>' : c.phase === 'out' ? '↗' : c.phase === 'in' ? '↘' : '▪';
       return `<tr class="${c.player || c.fav ? 'me' : ''} ${c.out ? 'out' : ''} ${cut != null && i >= cut ? 'elim' : ''} ${cut === i ? 'cut' : ''}" style="--tc:${c.t.color};--ti:${dkInk(c.t.color)}" data-a="follow" data-v="${c.d.id}">
-      <td>${i + 1}</td><td>${st}</td><td class="l">${esc(dkShort(c.d))}</td><td class="l hm">${esc(c.t.name)}</td><td class="${purple ? 'pu' : ''}">${dkT(c.best)}</td><td>${S.cu ? (i === 0 ? '—' : cuGap(c, leader, S)) : c.best == null || i === 0 ? '—' : '+' + (c.best - leader.best).toFixed(3)}</td><td>${dkT(c.last)}</td><td>${c.laps || c.phase !== 'garage' ? dkTy(S.wet > 0.65 ? 'W' : S.wet > 0.25 ? 'I' : 'S') : '-'}</td><td>${S.cu ? (c.cuL || 0) : c.laps}</td></tr>`; }).join('')}</tbody></table>`;
+      <td>${i + 1}</td><td>${st}</td><td class="l">${esc(dkShort(c.d))}</td><td class="l hm">${esc(c.t.name)}</td><td class="${purple ? 'pu' : ''}">${dkT(c.best)}</td><td>${S.cu ? (i === 0 ? '—' : cuInt(ord, i, S)) : c.best == null || i === 0 ? '—' : '+' + (c.best - leader.best).toFixed(3)}</td><td>${dkT(c.last)}</td><td>${c.laps || c.phase !== 'garage' ? dkTy(S.wet > 0.65 ? 'W' : S.wet > 0.25 ? 'I' : 'S') : '-'}</td><td>${S.cu ? (c.cuL || 0) : c.laps}</td></tr>`; }).join('')}</tbody></table>`;
   }
   const gapOf = (c, i) => {
     if (isElimCar(c)) return 'ELIM'; if (c.out) return 'OUT'; if (i === 0) return 'Leader'; if (c.parked) return c.fly ? 'FLY LAP' : 'GARAGE'; if (c.pitT > 0) return 'PIT';
@@ -333,7 +333,7 @@ function dkRun(kind, S, ord) {
     let gap = '';
     if (c.out) gap = 'OUT';
     else if (race) { if (i === 0) gap = 'LEADER'; else { const g = gapSeconds(c, leader), dl = leader.laps - c.laps; gap = dl >= 1 && g > (leader.curLT || 90) ? `+${dl} LAP${dl > 1 ? 'S' : ''}` : '+' + g.toFixed(1); } }
-    else if (S.cu) gap = cuGap(c, leader, S);
+    else if (S.cu) gap = cuInt(ord, i, S);
     else gap = c.best == null ? '--' : i === 0 ? 'P1' : '+' + (c.best - leader.best).toFixed(3);
     const cls = `dkx${i === 0 ? ' first' : ''}${mv ? ' ' + mv : ''}${c.out ? ' out' : ''}${c.player || c.fav ? ' me' : ''}`;
     const h = `<span>P${i + 1}</span><i style="background:${c.t.color}"></i><b>${c.d.num || ''}</b><span class="nm">${esc(c.d.name)}${mv ? `<em class="mv">${mv === 'up' ? '▲' : '▼'}</em>` : ''}</span><span class="lp">${lapOf(c)}</span><span>${gap}</span>`;
