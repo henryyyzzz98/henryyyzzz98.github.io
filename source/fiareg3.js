@@ -1,0 +1,168 @@
+// ===================== FIA RULEBOOK, PART 3 =====================
+// Post-race scrutineering, pit lane speeding, weighbridge calls, driver changes, rookie practice sessions,
+// the overnight curfew and pit lane closures. Only when fiaOn() (fiareg.js).
+Object.assign(FIA_APPLIED, {
+  'B3.2.3': 'Post-race scrutineering: a car found underweight is disqualified.',
+  'C3.6.2': 'Plank (skid block) wear is checked after the race; too much wear means disqualification.',
+  'C6.5.2': 'Every car must be able to give a 0.70 litre fuel sample after the race, or it is disqualified.',
+  'B1.6.3': 'Pit lane speed limit 80 km/h: €100 per km/h over (up to €1,000) in practice and qualifying, a 5-second penalty in the race.',
+  'B3.2.1': 'Cars are called to the weighbridge in qualifying; missing the call means starting from the pit lane.',
+  'B1.7.2': 'A replacement driver can only come in before qualifying (before Sprint Qualifying at Sprint weekends).',
+  'B1.7.5': 'A replacement driver uses the original driver\'s power unit and tyres.',
+  'B1.7.3': 'Each car must run a driver with no more than two Grands Prix in FP1 or FP2 at two Competitions a season; that session\'s running doesn\'t help the race driver.',
+  'B9.5.3': 'Overnight curfew: five exceptions a season for Friday night work; breaking it beyond that means both cars start from the pit lane.',
+  'B1.6.4': 'The pit entry can be closed (here: sometimes when the Safety Car comes out for a crash near it). Entering when closed brings a stop-and-go penalty, unless for repairs.',
+  'A2.1.4': 'Championship ties are broken on the most wins, then second places, and so on (countback).'
+});
+const FIA_WHAT = { 'WEIGHBRIDGE': 'Weighbridge', 'PIT SPEED': 'Pit lane speeding', 'PIT LANE SPEEDING': 'Pit lane speeding', 'DSQ': 'Technical infringement', 'PIT CLOSED': 'Pit entry closed' };
+// decision papers for the new offences
+function fiaPaper(e, x, sess) {
+  if (e.what === 'WEIGHBRIDGE') return { fact: 'Failed to stop when signalled to proceed to the FIA garage (weighbridge).', inf: 'Breach of Article B3.2.1 of the FIA F1 Regulations.', dec: 'The car must start the Race from the Pit Lane.', why: `Car ${x.no} was signalled to go to the weighbridge during ${sess === 'sq' ? 'Sprint Qualifying' : 'Qualifying'} but did not stop. The Stewards impose the standard penalty for this offence.` };
+  if (e.what === 'PIT SPEED') return { fact: `Pit lane speeding: ${80 + e.kmh} km/h in the 80 km/h zone.`, inf: 'Breach of Article B1.6.3a of the FIA F1 Regulations.', dec: `A fine of €${Math.min(1000, e.kmh * 100)}.`, why: `Car ${x.no} exceeded the pit lane speed limit by ${e.kmh} km/h. The fine follows the scale in Article B1.6.3a.i.` };
+  if (e.what === 'PIT LANE SPEEDING') return { fact: 'Speeding in the pit lane during the race.', inf: 'Breach of Article B1.6.3a of the FIA F1 Regulations.', dec: `${e.sec} second time penalty.`, why: `Car ${x.no} exceeded the 80 km/h pit lane speed limit. The Stewards impose the standard penalty under Article B1.6.3a.iii.` };
+  if (e.what === 'PIT CLOSED') return { fact: 'Entered the pit lane while the pit entry was closed.', inf: 'Breach of Article B1.6.4 of the FIA F1 Regulations.', dec: 'Ten second stop-and-go penalty.', why: `Car ${x.no} entered the pit lane while it was closed, without a need for repairs. A stop-and-go penalty is mandatory under Article B1.6.4b.` };
+  if (e.what === 'DSQ') return { fact: e.fact, inf: e.inf, dec: 'Disqualification from the Race classification.', why: e.why2 };
+  return null;
+}
+
+// ---------- B3.2.3 / C3.6.2 / C6.5.2 post-race scrutineering ----------
+const FIA_DSQ = [
+  { w: 0.45, fact: n => `The skid block (plank) of Car ${n} was found to be ${(rnd(0.1, 0.6)).toFixed(1)} mm below the minimum thickness at the measured points.`, inf: 'Breach of Article C3.6.2 of the FIA F1 Regulations.', why: n => `The Technical Delegate's report shows the plank of Car ${n} was worn below the permitted thickness. The team accepted the measurements; there are no mitigating circumstances.`, msg: 'excessive plank wear' },
+  { w: 0.35, fact: n => `Car ${n} weighed ${(rnd(0.3, 1.5)).toFixed(1)} kg below the Minimum Mass after the Race.`, inf: 'Breach of Articles C4.1 and B3.2.3 of the FIA F1 Regulations.', why: n => `Car ${n} was found underweight at the post-race weighing. No component was lost accidentally, so disqualification follows.`, msg: 'underweight' },
+  { w: 0.20, fact: n => `It was not possible to extract a 0.70 litre fuel sample from Car ${n} after the Race.`, inf: 'Breach of Article C6.5.2 of the FIA F1 Regulations.', why: n => `The team could not provide the required fuel sample from Car ${n}.`, msg: 'no fuel sample' }];
+function fiaScrutineer(race) {
+  if (!race.result || race._fiaScr) return; race._fiaScr = true;
+  const cls = race.result.filter(r => !r.out);
+  const hit = cls.filter(r => Math.random() < 0.003 + (r.c && r.c.dmg > 0 ? 0.01 : 0) + (r.c && r.c.mode === 'push' ? 0.002 : 0));
+  if (!hit.length) return;
+  hit.slice(0, 2).forEach(r => {
+    let k = Math.random(), pick0 = FIA_DSQ.find(x => (k -= x.w) < 0) || FIA_DSQ[0];
+    const no = r.c.d.num || r.c.d.code;
+    r.out = `Disqualified (${pick0.msg})`; r.dsq = true; r.c.dsq = true;
+    race.msg(`⛔ ${r.c.d.name} DISQUALIFIED after post-race scrutineering — ${pick0.msg} (Art. ${pick0.inf.match(/[BC]\d+(\.\d+)+/)[0]})`, true);
+    try { const st = stwStore(); if (st) { const w = stwWhere(race); st.ev.push({ k: 'dec', sess: w.sess, day: w.day, tod: w.tod + 3600, at: w.tod + 3600, id: r.c.d.id, other: null, turn: null, why: pick0.msg.toUpperCase(), what: 'DSQ', sec: 0, fact: pick0.fact(no), inf: pick0.inf, why2: pick0.why(no), ppAdd: 0, ppTot: fiaPPTot(r.c.d.id) }); } } catch (e) { console.error(e); }
+    try { news(G, `⛔ ${r.c.d.name} disqualified from the ${race.track.short} ${race.sprint ? 'Sprint' : 'Grand Prix'} — ${pick0.msg}.`); } catch (e) { }
+  });
+  // everyone behind moves up
+  const keep = race.result.filter(r => !r.dsq), dq = race.result.filter(r => r.dsq);
+  race.result = keep.concat(dq); race.result.forEach((r, i) => r.pos = i + 1);
+}
+applyRaceResult = (function (prev) { return function (G0, race) { if (fiaOn(G0) && race) try { fiaScrutineer(race); } catch (e) { console.error(e); } return prev.apply(this, arguments); }; })(applyRaceResult);
+applySprintResult = (function (prev) { return function (G0, race) { if (fiaOn(G0) && race) try { fiaScrutineer(race); } catch (e) { console.error(e); } return prev.apply(this, arguments); }; })(applySprintResult);
+
+// ---------- B1.6.3 pit lane speeding (race: 5 s) ----------
+hxChain('onPit', (race, c) => {
+  if (!fiaOn(race.G) || !race.p3inv || Math.random() >= 0.006) return;
+  race.p3inv.push({ c, why: 'PIT LANE SPEEDING', what: 'PIT LANE SPEEDING', at: race.t + rnd(40, 120), stage: 0, t0: race.t, fixed: 5 });
+});
+// practice and qualifying: fines; qualifying: missing the weighbridge call
+stwDocs = (function (prev) { return function (sess) {
+  try {
+    const st = stwStore();
+    if (fiaOn() && st && !st.made[sess] && !st['fia_' + sess]) {
+      st['fia_' + sess] = 1;
+      const w = { fp1: 'FP1', fp2: 'FP2', fp3: 'FP3' }, ents = WK.entries;
+      if ((/^fp|^q|^sq/.test(sess)) && Math.random() < 0.22) {
+        const e = pick(ents), kmh = rint(1, 9), base = (docSched(WK)[sess === 'q' ? 'q' : sess === 'sq' ? 'sq' : 'fp'] || []);
+        const sc = Array.isArray(base[0]) ? base[+sess.slice(2) - 1] || base[0] : base;
+        st.ev.push({ k: 'dec', sess, day: sc[0] || 0, tod: ((sc[1] || 720) + rint(10, 50)) * 60, id: e.d.id, other: null, turn: null, why: 'PIT LANE SPEEDING', what: 'PIT SPEED', sec: 0, kmh, ppAdd: 0, ppTot: fiaPPTot(e.d.id) });
+      }
+      if ((sess === 'q' || sess === 'sq') && Math.random() < 0.05) {
+        const e = pick(ents), sc = docSched(WK)[sess] || [0, 900, 60];
+        st.ev.push({ k: 'dec', sess, day: sc[0], tod: (sc[1] + rint(5, 40)) * 60, id: e.d.id, other: null, turn: null, why: 'WEIGHBRIDGE', what: 'WEIGHBRIDGE', sec: 0, ppAdd: 0, ppTot: fiaPPTot(e.d.id) });
+        const g = sess === 'q' ? WK.grid : WK.sgrid, en = g && g.find(x => x.d.id === e.d.id);
+        if (en && sess === 'q') fiaPitStartAdd(en, 'missed the weighbridge call (Art. B3.2.1)');
+        else if (en && WK.sgrid) { WK.sgrid = WK.sgrid.filter(x => x !== en).concat([en]); }
+        news(G, `⚖️ ${e.d.name} missed the weighbridge call in ${sess === 'q' ? 'qualifying' : 'Sprint Qualifying'} — starts the ${sess === 'q' ? 'Race' : 'Sprint'} from the ${sess === 'q' ? 'pit lane' : 'back'} (Art. B3.2.1).`);
+      }
+    }
+  } catch (e) { console.error(e); }
+  return prev.apply(this, arguments);
+}; })(stwDocs);
+
+// ---------- B1.7.5 a stand-in uses the original driver's power unit ----------
+puState = (function (prev) { return function (G0, did) {
+  const d = G0.drivers && G0.drivers[did], s = d && d.fiaStandIn;
+  if (s && s.y === G0.year && s.r === G0.round && fiaOn(G0)) return prev.call(this, G0, s.for);
+  return prev.apply(this, arguments);
+}; })(puState);
+
+// ---------- B1.7.3 rookies in FP1 at two Competitions per car ----------
+function fiaRook(G0) { if (!G0.fiaRook || G0.fiaRook.y !== G0.year) G0.fiaRook = { y: G0.year, n: {} }; return G0.fiaRook; }
+const fiaRookLeft = (G0, id) => Math.max(0, 2 - (fiaRook(G0).n[id] || 0));
+runPractice = (function (prev) { return function (G0, wk, session) {
+  if (!fiaOn(G0) || session !== 1 || wk.fiaRookDone) return prev.apply(this, arguments);
+  wk.fiaRookDone = true; const R = fiaRook(G0), left = G0.cal.length - G0.round;
+  wk.fiaRookies = wk.fiaRookies || {};
+  wk.entries.forEach(e => {
+    if (e.t.id === G0.player) return; // the player decides on the practice screen
+    const need = fiaRookLeft(G0, e.d.id); if (!need) return;
+    if (need >= left || Math.random() < need / Math.max(1, left) * 1.3) wk.fiaRookies[e.d.id] = true;
+  });
+  const keep = wk.entries.filter(e => wk.fiaRookies[e.d.id]).map(e => [e, e.setup, e.tyreKnow, e.qualiPrep]);
+  const rows = prev.apply(this, arguments);
+  keep.forEach(([e, s, t, q]) => { e.setup = s; e.tyreKnow = t; e.qualiPrep = q; R.n[e.d.id] = (R.n[e.d.id] || 0) + 1; });
+  if (Array.isArray(rows)) rows.forEach(r => { if (wk.fiaRookies[r.e.d.id]) r.rookie = true; });
+  if (keep.length) try { news(G0, `🎓 Rookie running in FP1 at ${wk.track.short}: ${keep.map(k => k[0].t.name + ' (' + k[0].d.code + '\'s car)').join(', ')} (Art. B1.7.3).`); } catch (e) { }
+  return rows;
+}; })(runPractice);
+A.fiarook = function (el) { const id = el.dataset.v; WK.fiaRookies = WK.fiaRookies || {}; WK.fiaRookies[id] = !WK.fiaRookies[id]; render(); };
+// the player's choices, on both practice screens
+function fiaPracticeCard(dk) {
+  if (!fiaOn() || !G.player || !WK || WK.stage !== 'fp') return '';
+  const mine = myEntries(); if (!mine.length) return '';
+  let h = '';
+  if (WK.session === 1 && !WK.fiaRookDone) h += `<div class="${dk ? 'dk-fpd' : 'row'}" style="flex-wrap:wrap;gap:6px"><b>🎓 Rookie FP1 (Art. B1.7.3):</b>${mine.map(e => `<button class="${WK.fiaRookies && WK.fiaRookies[e.d.id] ? 'on' : ''}" data-a="fiarook" data-v="${e.d.id}">${esc(e.d.code)}'s car — ${2 - fiaRookLeft(G, e.d.id)}/2 done${WK.fiaRookies && WK.fiaRookies[e.d.id] ? ' ✓' : ''}</button>`).join('')}<span class="${dk ? 'dk-mut' : 'small mut'}">A rookie drives instead: no setup gains for that car in FP1.</span></div>`;
+  const night = WK.sprint ? WK.session === 2 : WK.session === 3;
+  if (night && !WK.fiaNight) { const L = fiaCurfewLeft(G, G.player); h += `<div class="${dk ? 'dk-fpd' : 'row'}" style="flex-wrap:wrap;gap:6px"><b>🌙 Friday night (Art. B9.5.3):</b><button data-a="fianight">${L > 0 ? `Overnight work — ${L} of 5 exceptions left` : 'Break the curfew — both cars start from the pit lane'}</button><span class="${dk ? 'dk-mut' : 'small mut'}">Both cars +6% setup, +4% tyre knowledge.</span></div>`; }
+  else if (WK.fiaNight) h += `<div class="${dk ? 'dk-mut' : 'small mut'}">🌙 The team worked through the night${WK.fiaCurfewBreach ? ' — curfew breached, both cars will start from the pit lane' : ''}.</div>`;
+  return h ? (dk ? `<div class="dk-fpplan">${h}</div>` : `<div class="card" style="margin-top:12px">${h}</div>`) : '';
+}
+if (typeof deskPractice === 'function') deskPractice = (function (prev) { return function () { const h = prev.apply(this, arguments), c = fiaPracticeCard(true); return c ? h.replace('<div class="dk-fpbox">', c + '<div class="dk-fpbox">') : h; }; })(deskPractice);
+wkPractice = (function (prev) { return function () { return prev.apply(this, arguments) + fiaPracticeCard(false); }; })(wkPractice);
+endSeason = (function (prev) { return function (G0) {
+  try { if (fiaOn(G0)) { const R = fiaRook(G0); const short = Object.values(G0.drivers).filter(d => d.team && (R.n[d.id] || 0) < 2); if (short.length) news(G0, `🎓 Rookie FP1 sessions not completed for ${short.map(d => d.code).join(', ')} — teams fined (Art. B1.7.3).`); short.forEach(d => { const t = G0.teams[d.team]; if (t) t.money -= 0.05; }); } } catch (e) { }
+  return prev.apply(this, arguments);
+}; })(endSeason);
+
+// ---------- B9.5.3 curfew ----------
+function fiaCurfew(G0) { if (!G0.fiaCurf || G0.fiaCurf.y !== G0.year) G0.fiaCurf = { y: G0.year, n: {} }; return G0.fiaCurf; }
+const fiaCurfewLeft = (G0, tid) => Math.max(0, 5 - (fiaCurfew(G0).n[tid] || 0));
+A.fianight = function () {
+  if (WK.fiaNight) return; WK.fiaNight = true;
+  const tid = G.player, C = fiaCurfew(G), left = fiaCurfewLeft(G, tid);
+  myEntries().forEach(e => { e.setup = clamp(e.setup + 0.06, 0, 1); e.tyreKnow = clamp(e.tyreKnow + 0.04, 0, 1); });
+  if (left > 0) { C.n[tid] = (C.n[tid] || 0) + 1; news(G, `🌙 ${G.teams[tid].name} work through Friday night — curfew exception ${C.n[tid]} of 5 (Art. B9.5.3).`); }
+  else { WK.fiaCurfewBreach = true; news(G, `🌙 ${G.teams[tid].name} broke the curfew with no exceptions left — both cars start from the pit lane (Art. B9.5.3).`); }
+  render();
+};
+// computer-run teams use their exceptions now and then; a curfew breach turns into pit lane starts at the grid
+runPractice = (function (prev) { return function (G0, wk, session) {
+  const rows = prev.apply(this, arguments);
+  if (fiaOn(G0) && session === (wk.sprint ? 1 : 2)) { const C = fiaCurfew(G0); Object.values(G0.teams).forEach(t => { if (t.id === G0.player || fiaCurfewLeft(G0, t.id) <= 0 || Math.random() > 0.2) return; C.n[t.id] = (C.n[t.id] || 0) + 1; wk.entries.filter(e => e.t.id === t.id).forEach(e => { e.setup = clamp(e.setup + 0.06, 0, 1); e.tyreKnow = clamp(e.tyreKnow + 0.04, 0, 1); }); }); }
+  return rows;
+}; })(runPractice);
+fiaGridInit = (function (prev) { return function (WK0) {
+  const fresh = !WK0.gridQ; prev.apply(this, arguments);
+  if (fresh && WK0.gridQ && WK0.fiaCurfewBreach && WK0.stage !== 'sgrid') WK0.grid.filter(e => e.t.id === G.player).forEach(e => fiaPitStartAdd(e, 'curfew breach (Art. B9.5.3)'));
+}; })(fiaGridInit);
+
+// ---------- B1.6.4 pit entry closed ----------
+Race.prototype.startSC = (function (prev) { return function () {
+  const was = this.sc; prev.apply(this, arguments);
+  if (!was && this.sc && fiaOn(this.G) && Math.random() < 0.12) { this.fiaPitClosed = this.t + this.track.base * rnd(0.8, 1.4); this.msg('🚧 PIT ENTRY CLOSED (Art. B1.6.4)', true); }
+}; })(Race.prototype.startSC);
+Race.prototype.doPit = (function (prev) { return function (c, comp) {
+  if (this.fiaPitClosed && this.t < this.fiaPitClosed && !(c.dmg > 0)) {
+    if (!c.player || c.auto) return; // the teams know: they wait for the pit entry to open
+    prev.apply(this, arguments);
+    c.fiaServe = { kind: 'SG', why: 'PIT ENTRY CLOSED', given: c.laps };
+    const v = { c, why: 'PIT ENTRY CLOSED', what: 'PIT CLOSED', t0: this.t, fiaKind: 'SG' };
+    if (typeof stwDec === 'function') stwDec(this, v, 0);
+    if (typeof p3RC === 'function') p3RC(this, 'STW', `FIA STEWARDS: TEN SECOND STOP-AND-GO PENALTY FOR ${p3Car(c)} — ENTERED THE PIT LANE WHILE CLOSED`, { c, why: 'Pit entry closed', tag: 'S&G', cls: 'pen' });
+    this.msg(`⚖️ ${c.d.code}: stop-and-go penalty — the pit entry was closed`, true);
+    return;
+  }
+  return prev.apply(this, arguments);
+}; })(Race.prototype.doPit);
+hxChain('onStep', race => { if (race.fiaPitClosed && race.t >= race.fiaPitClosed) { race.fiaPitClosed = 0; race.msg('🟢 PIT ENTRY OPEN', true); } });

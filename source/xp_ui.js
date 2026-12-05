@@ -451,7 +451,7 @@ Object.assign(A, {
   xppart(el) {
     const me = G.teams[G.player], s = RD_SIZES[el.dataset.size], part = XP_PARTS[el.dataset.p]; const fac = facLevel(G, 'factory');
     const cost = +(s.cost * (1 - 0.04 * (fac - 1))).toFixed(1), races = Math.max(1, s.races - Math.floor((fac - 1) / 2));
-    if (G.projects.length >= 3 || me.spent + cost > capFor(G) || me.money < cost) return toast('Not possible right now');
+    if (G.projects.length >= 3 || me.spent + cost > (typeof capHard === 'function' ? capHard(G) : capFor(G)) || me.money < cost) return toast('Not possible right now');
     me.money -= cost; me.spent += cost; G.projects.push({ area: part.area, part: el.dataset.p, size: el.dataset.size, left: races });
     toast(`${s.name} ${part.name} project started`); autosave(); render();
   },

@@ -78,7 +78,8 @@ function p3Stewards(S) {
     if (v.done || S.t < v.at) return;
     if (v.stage === 0) { v.stage = 1; v.at = S.t + rnd(60, 200); if (typeof stwInv === 'function') stwInv(S, v); p3RC(S, 'STW', `${v.what || 'INCIDENT'} INVOLVING ${p3Car(v.c)}${v.other ? ' AND ' + p3Car(v.other) : ''} UNDER INVESTIGATION — ${v.why}`, { c: v.c, why: v.why, tag: 'INV', cls: 'inv' }); return; }
     v.done = true;
-    const r = Math.random(), sec = v.fixed != null ? v.fixed : r < 0.5 ? 0 : r < 0.88 ? 5 : 10;
+    const fd = typeof fiaDecide === 'function' ? fiaDecide(S, v) : null; if (fd && fd.handled) return; // FIA rulebook: drive-through, stop-and-go, reprimands
+    const r = Math.random(), sec = fd ? fd.sec : v.fixed != null ? v.fixed : r < 0.5 ? 0 : r < 0.88 ? 5 : 10;
     if (typeof stwDec === 'function') stwDec(S, v, !sec || v.c.out ? 0 : sec);
     if (!sec || v.c.out) { p3RC(S, 'STW', `FIA STEWARDS: ${v.what || 'INCIDENT'} INVOLVING ${p3Car(v.c)} REVIEWED — NO FURTHER ACTION`, { c: v.c, why: v.why, tag: 'NFA', cls: 'nfa' }); return; }
     v.c.penalty = (v.c.penalty || 0) + sec; v.c.penWhy = v.why.charAt(0) + v.why.slice(1).toLowerCase();

@@ -340,7 +340,7 @@ function crErsCard() {
 }
 A.crers = function (el) {
   const s = RD_SIZES[el.dataset.size], me = G.teams[G.player];
-  if (G.crErsProj || me.spent + s.cost > capFor(G) || me.money < s.cost) return toast('Not possible right now');
+  if (G.crErsProj || me.spent + s.cost > (typeof capHard === 'function' ? capHard(G) : capFor(G)) || me.money < s.cost) return toast('Not possible right now');
   me.money -= s.cost; me.spent += s.cost; G.crErsProj = { k: el.dataset.k, size: el.dataset.size, left: s.races };
   toast(`${s.name} ERS ${CR_ERS_K[el.dataset.k].name.toLowerCase()} project started`); autosave(); render();
 };

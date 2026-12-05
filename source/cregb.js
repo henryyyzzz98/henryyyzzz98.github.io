@@ -101,7 +101,7 @@ function crbDev(G0) {
 }
 A.crwt = function (el) {
   const s = RD_SIZES[el.dataset.size], me = G.teams[G.player];
-  if (G.crWtProj || me.spent + s.cost > capFor(G) || me.money < s.cost) return toast('Not possible right now');
+  if (G.crWtProj || me.spent + s.cost > (typeof capHard === 'function' ? capHard(G) : capFor(G)) || me.money < s.cost) return toast('Not possible right now');
   me.money -= s.cost; me.spent += s.cost; G.crWtProj = { size: el.dataset.size, left: s.races };
   toast(`${s.name} weight-saving project started`); autosave(); render();
 };

@@ -53,7 +53,7 @@ function crcRunTest(G0, t, laps) {
 }
 A.crtest = function (el) {
   const me = G.teams[G.player], laps = Math.min(+el.dataset.v, crcTestLeft(G, me.id)), cost = laps * CRC_LAPCOST;
-  if (laps <= 0 || me.money < cost || me.spent + cost > capFor(G)) return toast('Not possible right now');
+  if (laps <= 0 || me.money < cost || me.spent + cost > (typeof capHard === 'function' ? capHard(G) : capFor(G))) return toast('Not possible right now');
   const g = crcRunTest(G, me, laps);
   news(G, `🧪 Private test: ${laps} laps for $${cost.toFixed(1)}M — aero +${g.aero.toFixed(2)}, chassis +${g.chassis.toFixed(2)}, reliability +${g.rel.toFixed(2)}`);
   toast(`${laps} test laps done`); autosave(); render();

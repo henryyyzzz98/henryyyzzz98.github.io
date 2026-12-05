@@ -89,7 +89,8 @@ function stwDocs(sess, endDay, endMin) {
   });
   ev.filter(e => e.k === 'dec').forEach(e => { const inv = e.inv != null ? st.ev[e.inv] : null; decs.push({ e, at: inv && inv.hear ? inv.hear + rint(18, 40) : Math.max(m, Math.floor(e.tod / 60) + rint(3, 9)) }); });
   decs.sort((a, b) => a.at - b.at).forEach(({ e, at }, i) => {
-    const car = stwCar(e.id), what = e.k === 'imp' ? 'Impeding' : e.what === 'TL' ? 'Track limits' : e.what === 'TYRE' ? 'Tyre regulations' : e.what === 'UNSAFE RELEASE' ? 'Unsafe release' : 'Collision';
+    const car = stwCar(e.id), what = e.k === 'imp' ? 'Impeding' : typeof FIA_WHAT !== 'undefined' && FIA_WHAT[e.what] ? FIA_WHAT[e.what] : e.what === 'TL' ? 'Track limits' : e.what === 'TYRE' ? 'Tyre regulations' : e.what === 'UNSAFE RELEASE' ? 'Unsafe release' : 'Collision';
+    if (typeof fiaStwOut === 'function') fiaStwOut(sess, e);
     docAdd(`dec-${sess}-${i + 1}`, `Decision - Car ${car.no} - ${what}`, `Decision - Car ${car.no} - ${what}`, endDay, Math.max(at, m), { kind: 'stw-dec', sess, e: Object.assign({}, e) });
     if (e.k === 'imp' && e.out === 'grid' && !e.applied && WK.grid) { const en = WK.grid.find(x => x.d.id === e.id); if (en) { applyGridPenalty(en, 3, 'Impeding in qualifying'); e.applied = true; } }
   });
@@ -140,10 +141,12 @@ function stwPaper(doc, D, B) {
   if (B.kind === 'stw-dec') {
     const e = B.e, x = E(e.id), o = e.other ? E(e.other) : null, t = docHM(Math.floor((e.at != null ? e.at : e.tod) / 60));
     let fact, inf, dec, why;
-    if (e.k === 'imp') {
+    const fpx = typeof fiaPaper === 'function' ? fiaPaper(e, x, sess) : null;
+    if (fpx) ({ fact, inf, dec, why } = fpx);
+    else if (e.k === 'imp') {
       fact = `Alleged impeding of Car ${o.no} (${o.name}) at Turn ${e.turn}.`;
       inf = e.out === 'nfa' ? 'Alleged breach of Article B1.5.7 of the FIA F1 Regulations.' : 'Breach of Article B1.5.7 of the FIA F1 Regulations.';
-      dec = e.out === 'grid' ? `Drop of 3 grid positions for the ${sess === 'Sprint Qualifying' ? 'Sprint' : 'Race'}.<br>1 penalty point (total 1 point for the 12-month period).` : e.out === 'rep' ? 'Reprimand (Driving).' : 'No further action.';
+      dec = e.out === 'grid' ? `Drop of 3 grid positions for the ${sess === 'Sprint Qualifying' ? 'Sprint' : 'Race'}.<br>${e.ppTot != null ? fiaPPTxt(e) : '1 penalty point (total 1 point for the 12-month period).'}` : e.out === 'rep' ? `Reprimand (Driving).${e.repN ? `<br>This is the driver's ${fiaOrd(e.repN)} reprimand of the season${e.repGrid ? ' — the fifth, so a 10 grid place penalty for the Race (Article B1.9.5f)' : ''}.` : ''}` : 'No further action.';
       why = e.out === 'nfa' ? `The Stewards heard from the driver of Car ${x.no} and the team representative and reviewed video and team radio evidence. Car ${x.no} was on a slow lap and was warned by the team of the approaching car; the driver moved off the racing line in time and Car ${o.no} was not unnecessarily impeded. The Stewards therefore take no further action.`
         : `The Stewards heard from the driver of Car ${x.no} and the team representative and reviewed video, telemetry and team radio evidence. Car ${x.no} was on a slow lap at Turn ${e.turn} when Car ${o.no} approached on a push lap. ${e.out === 'grid' ? `The team did not inform the driver in time and Car ${o.no} had to lift and take avoiding action, which the Stewards consider unnecessary impeding. The penalty imposed is in line with precedent for similar incidents.` : `The team informed the driver late, but Car ${o.no} was only slightly compromised. Given these mitigating circumstances, the Stewards decided that a reprimand was the appropriate penalty.`}`;
     } else if (e.what === 'TL') {
@@ -159,7 +162,7 @@ function stwPaper(doc, D, B) {
     } else {
       fact = `Collision with Car ${o ? o.no + ' (' + o.name + ')' : ''}${e.turn ? ` at Turn ${e.turn}` : ''}.`;
       inf = e.sec ? 'Breach of Article 2d) of Chapter IV of Appendix L of the International Sporting Code.' : 'Alleged breach of Article 2d) of Chapter IV of Appendix L of the International Sporting Code.';
-      dec = e.sec ? `${e.sec} second time penalty.<br>${e.sec >= 10 ? 2 : 1} penalty point${e.sec >= 10 ? 's' : ''}.` : 'No further action.';
+      dec = e.kind === 'DT' ? `Drive-through penalty${e.conv ? `, converted to ${e.conv} seconds added to the elapsed race time (Article B1.9.6c)` : ''}.<br>${fiaPPTxt(e)}` : e.kind === 'SG' ? `Ten second stop-and-go penalty${e.conv ? `, converted to ${e.conv} seconds added to the elapsed race time (Article B1.9.6c)` : ''}.<br>${fiaPPTxt(e)}` : e.kind === 'REP' ? `Reprimand (Driving).${e.repN ? `<br>This is the driver's ${fiaOrd(e.repN)} reprimand of the season${e.repGrid ? ' — the fifth, so a 10 grid place penalty at the next Race (Article B1.9.5f)' : ''}.` : ''}` : e.sec ? `${e.sec} second time penalty.<br>${e.ppTot != null ? fiaPPTxt(e) : `${e.sec >= 10 ? 2 : 1} penalty point${e.sec >= 10 ? 's' : ''}.`}` : 'No further action.';
       why = e.sec ? `The Stewards heard from the driver of Car ${x.no} and the team representative and reviewed video and telemetry evidence. The Stewards determined that the driver of Car ${x.no} was wholly or predominantly to blame for the collision and impose a ${e.sec} second time penalty.`
         : `The Stewards reviewed video and telemetry evidence and determined that no driver was wholly or predominantly to blame for the incident, which they consider a racing incident. They therefore take no further action.`;
     }

@@ -122,7 +122,9 @@ function docRaceData(s, sprint) {
   // provisional: before the stewards' time penalties were applied
   const provSrc = fin.map(r => Object.assign({}, r, { time: r.time != null ? r.time - penOf(r.id) : r.time })).sort((a, b) => b.laps - a.laps || a.time - b.time);
   // points follow the provisional order: the position's points plus the driver's own bonus (pole, fastest lap)
-  const PT = sprint ? ((G.rules && G.rules.sprintPts) || SPRINT_POINTS) : ((G.rules && G.rules.points) || POINTS);
+  let PT = sprint ? ((G.rules && G.rules.sprintPts) || SPRINT_POINTS) : ((G.rules && G.rules.points) || POINTS);
+  if (!sprint && s.fiaCol != null && typeof FIA_PTS !== 'undefined') PT = s.fiaCol < 0 ? [] : FIA_PTS[s.fiaCol]; // shortened race (Art. A2.2.1)
+  if (typeof fiaPast === 'function' && fiaPast(G)) PT = sprint ? [8, 7, 6, 5, 4, 3, 2, 1] : (s.fiaCol != null && s.fiaCol < 3 ? (s.fiaCol < 0 ? [] : FIA_PTS[s.fiaCol]) : FIA_PTS[3]);
   provSrc.forEach((r, i) => { const base = PT[r.pos - 1] || 0, bonus = Math.max(0, (r.pts || 0) - base); if ((r.pts || 0) >= base) r.pts = (PT[i] || 0) + bonus; });
   const provRows = mk(provSrc).map(x => Object.assign(x, { pen: false }));
   const nc = s.rows.filter(r => r.out).sort((a, b) => b.laps - a.laps).map(r => { const c = liveOf(r.id), f = fastOf(r.id), t = c && c.cross && c.cross[r.laps];

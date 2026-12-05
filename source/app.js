@@ -949,7 +949,7 @@ const A = {
   endseason() { SEASON_SUM = G.timeline ? endSeasonTimeline(G) : endSeason(G); autosave(); VIEW = 'season'; render(); window.scrollTo(0, 0); },
   rd(el) {
     const s = RD_SIZES[el.dataset.size], me = G.teams[G.player];
-    if (G.projects.length >= 3 || me.spent + s.cost > capFor(G) || me.money < s.cost) return toast('Not possible right now');
+    if (G.projects.length >= 3 || me.spent + s.cost > (typeof capHard === 'function' ? capHard(G) : capFor(G)) || me.money < s.cost) return toast('Not possible right now');
     me.money -= s.cost; me.spent += s.cost; G.projects.push({ area: el.dataset.area, size: el.dataset.size, left: s.races });
     toast(`${s.name} ${RD_AREAS[el.dataset.area].name} project started`); autosave(); render();
   },
