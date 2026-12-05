@@ -2571,6 +2571,16 @@
     "mode": "flat",
     "text": "#eb611b"
    }
+  },
+  "idntt-autumn25--401z": {
+   "style": {
+    "mode": "image",
+    "text": "black",
+    "image": "images/backs/idntt-summer25--401z.png?v=a8c1a90",
+    "fit": "cover",
+    "tint": 0,
+    "avg": "#e5e0de"
+   }
   }
  },
  "names": {
