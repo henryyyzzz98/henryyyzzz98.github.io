@@ -182,8 +182,16 @@ function fiaCrOf(G0) {
   if (!fiaPicked(r)) return r;
   const live = fiaOn(G0), key = (live ? 1 : 0) + ':' + G0.year;
   if (G0._fiaCr && G0._fiaCr.src === r && G0._fiaCr.key === key) return G0._fiaCr.v;
-  const v = Object.assign({}, r);
-  Object.entries(FIA_LOCK).forEach(([k, [, val]]) => { if (live && val != null) v[k] = val; else delete v[k]; });
+  const lk = k => Object.prototype.hasOwnProperty.call(FIA_LOCK, k);
+  const lv = k => live ? FIA_LOCK[k][1] : null;
+  const v = new Proxy(r, {
+    get: (t, k) => typeof k === 'string' && lk(k) ? (lv(k) != null ? lv(k) : undefined) : t[k],
+    has: (t, k) => typeof k === 'string' && lk(k) ? lv(k) != null : k in t,
+    set: (t, k, x) => { if (!(typeof k === 'string' && lk(k))) t[k] = x; return true; },
+    deleteProperty: (t, k) => { delete t[k]; return true; },
+    ownKeys: t => { const s = new Set(Reflect.ownKeys(t).filter(k => !lk(k))); Object.keys(FIA_LOCK).forEach(k => { if (lv(k) != null) s.add(k); }); return [...s]; },
+    getOwnPropertyDescriptor: (t, k) => { if (typeof k === 'string' && lk(k)) return lv(k) != null ? { value: lv(k), writable: true, enumerable: true, configurable: true } : undefined; return Reflect.getOwnPropertyDescriptor(t, k); }
+  });
   Object.defineProperty(G0, '_fiaCr', { value: { src: r, key, v }, writable: true, configurable: true, enumerable: false });
   return v;
 }
