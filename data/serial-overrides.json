@@ -2527,6 +2527,50 @@
     "mode": "flat",
     "text": "black"
    }
+  },
+  "idntt-autumn25-hwanhee-204z": {
+   "style": {
+    "mode": "flat",
+    "text": "auto",
+    "color": "#345570"
+   }
+  },
+  "idntt-autumn25-juho-204z": {
+   "style": {
+    "mode": "flat",
+    "text": "auto",
+    "color": "#345570"
+   }
+  },
+  "idntt-autumn25--205z": {
+   "style": {
+    "mode": "flat",
+    "text": "#a4e1ff"
+   }
+  },
+  "idntt-autumn25--206z": {
+   "style": {
+    "mode": "flat",
+    "text": "#a4e1ff"
+   }
+  },
+  "idntt-autumn25--207z": {
+   "style": {
+    "mode": "flat",
+    "text": "#a4e1ff"
+   }
+  },
+  "idntt-autumn25--208z": {
+   "style": {
+    "mode": "flat",
+    "text": "#a4e1ff"
+   }
+  },
+  "idntt-autumn25--209z": {
+   "style": {
+    "mode": "flat",
+    "text": "#eb611b"
+   }
   }
  },
  "names": {
