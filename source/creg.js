@@ -89,7 +89,7 @@ function crApply(G0) {
   else if (r.pts) { const s = CR_PTS_SETS.find(x => x[0] === r.pts); if (s) b.points = s[2].slice(); }
   if (r.quali) { // the chosen format applies to every round, whatever the real season used
     const q = { hour: 'single', ko: 'knockout' }[r.quali] || r.quali;
-    b.qfmt = q; b.quali = ['twoday', 'onelap', 'agg', 'single'].includes(q) ? 'single' : q === 'kofuel' ? 'knockout' : (q === 'ielim' || q === 'cu') ? 'lapelim' : q;
+    b.qfmt = q; b.quali = ['twoday', 'onelap', 'agg', 'single', 'se'].includes(q) ? 'single' : q === 'kofuel' ? 'knockout' : (q === 'ielim' || q === 'cu') ? 'lapelim' : q;
   }
   if (r.sc) { b.sc = r.sc !== 'none'; b.vsc = r.sc === 'all'; }
   if (r.tyre) b.twoCompound = r.tyre === 'on';

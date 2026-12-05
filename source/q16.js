@@ -184,7 +184,7 @@ const _q16_updQ = updateQualiUI;
 updateQualiUI = function () {
   const r = _q16_updQ.apply(this, arguments);
   try {
-    const Q = curQS().live; if (!Q || !Q.elim) return r;
+    const Q = curQS().live; if (!Q || !Q.elim || Q.se) return r;
     const nx = Q.nextElim(), left = Q.cars.filter(c => !c.elim).length;
     // compact so the header keeps its size: "Q1 · 9:12 · OUT IN 0:45 · 18 LEFT"
     let txt = nx == null ? '' : `OUT IN ${fmtClock(nx)}`;

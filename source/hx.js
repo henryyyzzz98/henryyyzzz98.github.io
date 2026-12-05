@@ -236,6 +236,7 @@ deskQualiRes = function () {
   try { const QS = WK && (WK.stage === 'squali' ? WK.SQ : WK.Q); const done = QS && QS.rounds && QS.rounds.length;
     const g = WK && WK.stage !== 'squali' ? WK.grid : null; let best = null;
     if (done) QS.rounds[QS.rounds.length - 1].res.forEach(x => { if (x.t != null && (best == null || x.t < best)) best = x.t; });
+    if (done && QS.seRounds) { const p0 = QS.rounds[QS.rounds.length - 1].res[0]; best = p0 ? p0.t : null; } // Sector Elimination: pole is decided by the final three
     const sq = WK.stage === 'squali' && !(typeof dkAcad === 'function' && dkAcad()), r = hxRound(G, WK.round), fin = html.includes('data-a="tostage"') || /Results/.test(html.slice(0, 600));
     let strip = `<div class="dkx-strip">${esc(hxOfficial(G, WK.round))}`;
     if (!sq && r && r.p && fin) strip += `<span class="sp"></span><span><b class="dkx-rw">${r.ry === G.year ? 'REAL POLE' : 'REAL POLE ' + r.ry}</b> ${esc(hxName(r.p[1]))} · ${fmtTime(r.p[0])}${best != null ? ` <em class="${best - r.p[0] <= 0 ? 'g' : 'r'}">(game pole ${best - r.p[0] <= 0 ? '−' : '+'}${Math.abs(best - r.p[0]).toFixed(3)})</em>` : ''}</span>`;

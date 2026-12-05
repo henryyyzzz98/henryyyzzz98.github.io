@@ -25,7 +25,7 @@ function stwDec(S, v, sec) {
 const _stw_ld = QualiLive.prototype.lapDone;
 QualiLive.prototype.lapDone = function (c, lt) {
   const st = stwStore(); if (st) st.live = Object.assign(st.live || {}, { [stwWhere(this).sess]: 1 });
-  if (st && this.t > 30 && Math.random() < 0.012) { // lap through a double-waved yellow sector: deleted
+  if (st && !this.se && this.t > 30 && Math.random() < 0.012) { // (no double yellows with one car on track) // lap through a double-waved yellow sector: deleted
     c.last = lt; c.laps++; (c.p3del = c.p3del || new Set()).add(c.laps);
     const turn = P3_TURN(this); stwDY(this, c, turn, fmtTime(lt));
     if (typeof p3RC === 'function') p3RC(this, 'STW', `${p3Car(c)} TIME ${fmtTime(lt)} DELETED — DOUBLE YELLOW FLAGS AT TURN ${turn}`, { c, why: `Double yellow T${turn} · lap deleted`, tag: 'LAP DEL', cls: 'warn' });
