@@ -314,7 +314,14 @@ function docModal() {
   <div class="doc-view">${cur ? docPaper(cur) : ''}</div></div></div>`;
 }
 Object.assign(A, {
-  docopen(el) { if (!docSets().length) return; const v = el && el.dataset && el.dataset.v; if (v) DOCV.key = v; else if (!el || el.id === 'doc-tab') { DOCV.set = null; DOCV.key = null; } const t = document.getElementById('doc-toast'); if (t) t.className = ''; hxOpen(docModal()); const vw = document.querySelector('.doc-view'); if (vw) vw.scrollTop = 0; },
+  docopen(el) { if (!docSets().length) return; const v = el && el.dataset && el.dataset.v; if (v) DOCV.key = v; else if (!el || el.id === 'doc-tab') { DOCV.set = null; DOCV.key = null; } const t = document.getElementById('doc-toast'); if (t) t.className = ''; const L0 = document.querySelector('.doc-mod .doc-list'), keep = L0 && el && el.closest && el.closest('.doc-list') ? { x: L0.scrollLeft, y: L0.scrollTop } : null;
+    hxOpen(docModal()); const vw = document.querySelector('.doc-view'); if (vw) vw.scrollTop = 0;
+    // keep the document list where it was (tapping a card) or bring the open document into view (opening the window)
+    const L = document.querySelector('.doc-mod .doc-list'), on = L && L.querySelector('button.on');
+    if (L && keep) { L.scrollLeft = keep.x; L.scrollTop = keep.y; }
+    if (L && on) { const wide = L.scrollWidth > L.clientWidth + 2;
+      if (wide && (on.offsetLeft < L.scrollLeft || on.offsetLeft + on.offsetWidth > L.scrollLeft + L.clientWidth)) L.scrollLeft = on.offsetLeft - (L.clientWidth - on.offsetWidth) / 2;
+      if (!wide && (on.offsetTop < L.scrollTop || on.offsetTop + on.offsetHeight > L.scrollTop + L.clientHeight)) L.scrollTop = on.offsetTop - (L.clientHeight - on.offsetHeight) / 2; } },
   doctoastx() { const t = document.getElementById('doc-toast'); if (t) t.className = ''; }
 });
 const _doc_render = render;

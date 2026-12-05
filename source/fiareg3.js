@@ -166,3 +166,43 @@ Race.prototype.doPit = (function (prev) { return function (c, comp) {
   return prev.apply(this, arguments);
 }; })(Race.prototype.doPit);
 hxChain('onStep', race => { if (race.fiaPitClosed && race.t >= race.fiaPitClosed) { race.fiaPitClosed = 0; race.msg('🟢 PIT ENTRY OPEN', true); } });
+
+// ---------- the regulation settings: options the FIA rulebook covers are locked while it is followed ----------
+// [article, value forced while the rulebook applies (null = the season's real rule)]
+const FIA_LOCK = {
+  entMax: ['B8.1.1', '2'], entReq: ['B8.1.1', 'exact'], share: ['B1.7', 'ban'], reserve: ['B1.7.3', null],
+  sc: ['B5.12 / B5.13', 'all'], refuel: ['B1.5.9', 'ban'], tlim: ['B2.5.2 / B2.5.3', 'on'], tyre: ['B6.3.6', 'on'],
+  drs: ['B7.1', 'off'], ers: ['B7.2 / C5', null], pts: ['A2.2.1', 'p10'], best: ['A2.1.4', 'all'], pole: ['A2.2.1', 'off'], fl: ['A2.2.1', 'off'],
+  tank: ['B1.5.9', null], weight: ['C4.1', null], aids: ['C9.8.1', 'modern'], test: ['B11.2.7', 'gen'], comp: ['B8.2', null], wtyre: ['B6.2', null]
+};
+const fiaPicked = r => !!r && (r.fia === 'on' || r.fia === 'all');
+// what the rest of the game reads: the rulebook's values (2026 on, or every season), or the real rules of older seasons
+function fiaCrOf(G0) {
+  const r = (G0 && G0.cr) || {};
+  if (!fiaPicked(r)) return r;
+  const live = fiaOn(G0), key = (live ? 1 : 0) + ':' + G0.year;
+  if (G0._fiaCr && G0._fiaCr.src === r && G0._fiaCr.key === key) return G0._fiaCr.v;
+  const v = Object.assign({}, r);
+  Object.entries(FIA_LOCK).forEach(([k, [, val]]) => { if (live && val != null) v[k] = val; else delete v[k]; });
+  Object.defineProperty(G0, '_fiaCr', { value: { src: r, key, v }, writable: true, configurable: true, enumerable: false });
+  return v;
+}
+// picking the rulebook unticks the options it covers straight away
+crChanged = (function (prev) { return function (ctx) {
+  const r = crTarget(ctx);
+  if (fiaPicked(r)) Object.keys(FIA_LOCK).forEach(k => { delete r[k]; if (k === 'pts') delete r.ptsC; });
+  if (G && G._fiaCr) G._fiaCr = null;
+  return prev.apply(this, arguments);
+}; })(crChanged);
+crCells = (function (prev) { return function (r, ctx, defs) {
+  const html = prev.apply(this, arguments);
+  if (!fiaPicked(r)) return html;
+  // swap each covered option's cell for a locked one, in place
+  return html.split('<div class="cr-cell').map((part, i) => {
+    if (!i) return part;
+    const m = part.match(/data-crt="([^"]+)"/), k = m && m[1];
+    if (!k || !FIA_LOCK[k]) return '<div class="cr-cell' + part;
+    const D = CR_DEF.find(x => x.k === k), tail = part.lastIndexOf('</div></div>'), rest = tail >= 0 ? part.slice(tail + 12) : '';
+    return `<div class="cr-cell cr-lock"><label class="cr-h"><input type="checkbox" disabled aria-disabled="true"><b>${esc(D.name)}</b></label><div class="small cr-note">🔒 Set by the FIA rulebook (Art. ${FIA_LOCK[k][0]})${r.fia === 'on' ? ' from 2026; earlier seasons follow their real rules' : ''}.</div></div>` + rest;
+  }).join('');
+}; })(crCells);

@@ -26,7 +26,7 @@ const CR_DEF = [
     ['knockout', 'Knockout qualifying (2010–present)', 'Q1, Q2 and Q3: the slowest cars drop out each round, the top 10 shoot out for pole.'],
     ['elim', 'Elimination qualifying (2016)', 'Q1, Q2 and Q3 with the slowest car knocked out every 90 seconds.']] },
 ];
-const crOf = G0 => (G0 && G0.cr) || {};
+const crOf = G0 => typeof fiaCrOf === 'function' ? fiaCrOf(G0) : (G0 && G0.cr) || {};
 const crAny = G0 => Object.keys(crOf(G0)).some(k => k !== 'ptsC' && k !== 'sprintR' && k !== 'bestNv');
 
 // ---------- settings form ----------
