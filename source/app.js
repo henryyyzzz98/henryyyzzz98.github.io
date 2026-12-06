@@ -632,7 +632,7 @@ function renderQualiTower(Q, ord, cutAt, lead) {
   let html = twHead(title, `<b>${esc(Q.label)}</b> · ${fmtClock(Q.clock())}`) + (Q.chequered ? '<div class="tw-ban chq">CHEQUERED FLAG</div>' : '');
   ord.forEach((c, i) => {
     const purple = Q.best && Q.best.c === c, green = !purple && Q.t - c.pbT < 25;
-    const right = Q.se ? (c.elim ? 'OUT' : seIdeal(c) == null ? (Q.se.cur === c ? (c.phase === 'flying' ? 'FLYING' : c.phase === 'out' ? 'OUT LAP' : 'IN LAP') : 'PIT') : i === 0 || seIdeal(ord[0]) == null ? fmtTime(seIdeal(c)) : '+' + (seIdeal(c) - seIdeal(ord[0])).toFixed(3)) : Q.cu ? cuInt(ord, i, Q) : c.best != null ? (i === 0 ? fmtTime(c.best) : '+' + (c.best - lead.best).toFixed(3)) : c.out ? 'OUT' : c.phase === 'flying' ? 'FLYING' : c.phase === 'out' ? 'OUT LAP' : c.phase === 'in' ? 'IN LAP' : 'PIT';
+    const right = Q.h2h ? h2TowerVal(Q, c) : Q.cu ? cuInt(ord, i, Q) : c.best != null ? (i === 0 ? fmtTime(c.best) : '+' + (c.best - lead.best).toFixed(3)) : c.out ? 'OUT' : c.phase === 'flying' ? 'FLYING' : c.phase === 'out' ? 'OUT LAP' : c.phase === 'in' ? 'IN LAP' : 'PIT';
     const status = c.out ? '' : c.phase === 'flying' ? '<span class="tw-ty" style="color:#b46bff">●</span>' : '<span class="tw-ty"></span>';
     html += twRow(i, c, right, { cls: (cutAt != null && i >= cutAt ? 'elim ' : '') + (cutAt === i ? 'cut ' : '') + (c.out ? 'out' : ''), gapCls: purple ? 'purple' : green ? 'greentxt' : c.best == null ? 'dim' : '', tyre: status });
   });

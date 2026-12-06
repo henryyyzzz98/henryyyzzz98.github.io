@@ -187,8 +187,8 @@ const dkP3 = (id, title, sub, cls = '') => `<section class="p3p p3${id} dk-p3 ${
 function deskLive(kind) {
   const t = WK.track, pr = dkProf(t), S = kind === 'race' ? RACE : curQS().live;
   if (DK.view === 'tele') return deskTele(kind);
-  const se = kind !== 'race' && S && S.se; if (se && !/^se/.test(DK.tab)) DK.tab = 'serun'; if (!se && /^se/.test(DK.tab)) DK.tab = 'order';
-  const tabs = kind === 'race' ? [['order', 'Race Order'], ['sectors', 'Sectors'], ['tyres', 'Tyre History']] : se ? [['serun', 'Running Order'], ['sesec', 'Sector Timing'], ['seout', 'Eliminations']] : [['order', 'Order'], ['sectors', 'Sectors'], ['tyres', 'Tyre History']];
+  const h2 = kind !== 'race' && S && S.h2h; if (h2 && !/^h2/.test(DK.tab)) DK.tab = 'h2match'; if (!h2 && /^(h2|se)/.test(DK.tab)) DK.tab = 'order';
+  const tabs = kind === 'race' ? [['order', 'Race Order'], ['sectors', 'Sectors'], ['tyres', 'Tyre History']] : h2 ? [['h2match', 'Match'], ['h2brk', 'Bracket'], ['h2res', 'Results']] : [['order', 'Order'], ['sectors', 'Sectors'], ['tyres', 'Tyre History']];
   return `<div class="dk" id="dk">
   <div class="dk-topbar">
     <div class="dk-loc">${dkFlag(t.cc, 'lg')}<div><b>${esc(t.short.toUpperCase())}</b><small>LIVE SESSION</small></div></div>
@@ -207,7 +207,7 @@ function deskLive(kind) {
   </div></div>`;
 }
 function dkOrderTable(kind, S, ord) {
-  if (kind !== 'race' && S.se && typeof seOrderTable === 'function') return seOrderTable(S, ord);
+  if (kind !== 'race' && S.h2h && typeof h2OrderTable === 'function') return h2OrderTable(S);
   const leader = ord[0];
   if (DK.tab === 'tyres') {
     return `<table class="dkt"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th class="l">Tyre history</th><th>Age</th></tr></thead><tbody>${ord.map((c, i) => {
@@ -270,7 +270,7 @@ function deskTele(kind) {
   </div></div>`;
 }
 function dkTeleTable(kind, S, ord) {
-  if (kind !== 'race' && S.se) return seSecTable(S, ord);
+  if (kind !== 'race' && S.h2h) return h2MatchPanel(S, true);
   const leader = ord[0], SB = S._bs || [];
   const secCell = (c, i) => { let v = null;
     if (kind === 'race') v = c._cs && c._cs[i] != null ? c._cs[i] : c._ls ? c._ls[i] : null;
@@ -322,7 +322,7 @@ function dkPace(kind, S, ord) {
 // running order: every car in position order with lap + gap; rows slide to their new place on a position change
 function dkRun(kind, S, ord) {
   const box = document.getElementById('dkcross'); if (!box) return;
-  if (kind !== 'race' && S.se) { const h = seRunBox(S); if (box._seh !== h) { box.innerHTML = h; box._seh = h; box._list = null; } return; }
+  if (kind !== 'race' && S.h2h) { const h = h2RunBox(S); if (box._seh !== h) { box.innerHTML = h; box._seh = h; box._list = null; } return; }
   if (box._seh) { box._seh = null; box.innerHTML = ''; }
   const race = kind === 'race', leader = ord[0], now = performance.now();
   if (!box._list) { box.innerHTML = '<div class="dk-mut dkrun-h"></div><div class="dkrun"></div>'; box._list = box.lastChild; box._rows = new Map(); box._pos = new Map(); }
@@ -423,7 +423,7 @@ function dkUpdate() {
   const [fl, fc] = dkFlagState(kind, S);
   const fe = document.getElementById('dkflag'); if (fe) { fe.textContent = fl; fe.className = 'dk-flagst ' + fc + (fe.classList.contains('sm') ? ' sm' : ''); }
   const leader = ord[0];
-  set('dksess', kind !== 'race' && S.se ? seSess(S) : kind === 'race' ? `LAP ${Math.min(RACE.laps, leader.laps + (leader.finished ? 0 : RACE.started ? 1 : 0))} / ${RACE.laps}` : `${esc(S.label)} · TIME ${fmtClock(S.clock())}`);
+  set('dksess', kind !== 'race' && S.h2h ? h2Sess(S) : kind === 'race' ? `LAP ${Math.min(RACE.laps, leader.laps + (leader.finished ? 0 : RACE.started ? 1 : 0))} / ${RACE.laps}` : `${esc(S.label)} · TIME ${fmtClock(S.clock())}`);
   if (kind !== 'race') p3QCollect(S);
   set('dkclk', p3HMS(p3Wall(kind, S, kind === 'race' ? RACE.t : S.t)));
   set('p3-rc', p3Feed(kind, S)); set('p3-pen', p3Pen(S));

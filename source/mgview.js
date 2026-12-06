@@ -52,7 +52,7 @@ function mgTower(kind, S, ord) {
       else val = `${c.stops} stop${c.stops === 1 ? '' : 's'}`;
     } else {
       if (c.elim) val = 'OUT';
-      else if (mode === 'LEADER' && S.se) { const a = seIdeal(c), b = seIdeal(lead); val = a == null ? '-- : -- . ---' : i === 0 ? fmtTime(a) : b != null ? '+' + (a - b).toFixed(3) : fmtTime(a); }
+      else if (mode === 'LEADER' && S.h2h) val = h2TowerVal(S, c);
       else if (mode === 'LEADER' && S.cu) val = i === 0 ? 'Leader' : cuInt(ord, i, S);
       else if (mode === 'LEADER') val = c.best == null ? '-- : -- . ---' : i === 0 ? fmtTime(c.best) : '+' + (c.best - lead.best).toFixed(3);
       else if (mode === 'BEST LAP') val = c.best == null ? '-- : -- . ---' : fmtTime(c.best);

@@ -136,7 +136,7 @@ hxChain('onStep', race => {
 // qualifying: track limits delete the lap, red flags and green lights go to race control
 const _p3ld = QualiLive.prototype.lapDone;
 QualiLive.prototype.lapDone = function (c, lt) {
-  if (Math.random() < (this.se ? 0.01 : 0.035) && this.t > 30) { // Sector Elimination: one car alone on track, fewer offs
+  if (Math.random() < (this.h2h ? 0.01 : 0.035) && this.t > 30) { // Head To Head: two cars alone on track, fewer offs
     c.last = lt; c.laps++; (c.p3del = c.p3del || new Set()).add(c.laps);
     const turn = P3_TURN(this), why = `TRACK LIMITS AT TURN ${turn}`; if (typeof stwTL === 'function') stwTL(this, c, turn, fmtTime(lt));
     p3RC(this, 'STW', `${p3Car(c)} TIME ${fmtTime(lt)} DELETED — ${why} AT ${p3HMS(p3Wall('quali', this, this.t))}`, { c, why: `Track limits T${turn} · lap deleted`, tag: 'LAP DEL', cls: 'warn' });
