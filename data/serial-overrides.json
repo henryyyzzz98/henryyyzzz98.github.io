@@ -2581,6 +2581,112 @@
     "tint": 0,
     "avg": "#e5e0de"
    }
+  },
+  "idntt-winter26--201a": {
+   "style": {
+    "mode": "image",
+    "text": "white",
+    "image": "images/backs/triples-divine01--322a.png?v=f4d6495",
+    "fit": "cover",
+    "tint": 0,
+    "avg": "#090600"
+   }
+  },
+  "idntt-winter26--202a": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "idntt-winter26--203a": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "idntt-winter26--204a": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "idntt-winter26--216z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "idntt-winter26--219a": {
+   "style": {
+    "mode": "flat",
+    "text": "#004489"
+   }
+  },
+  "idntt-winter26--221z": {
+   "style": {
+    "mode": "flat",
+    "text": "#136d55"
+   }
+  },
+  "idntt-winter26--222z": {
+   "style": {
+    "mode": "flat",
+    "text": "#ffcdcd"
+   }
+  },
+  "idntt-winter26--223z": {
+   "style": {
+    "mode": "flat",
+    "text": "#ffcdcd"
+   }
+  },
+  "idntt-winter26--224z": {
+   "style": {
+    "mode": "flat",
+    "text": "#ffcdcd"
+   }
+  },
+  "idntt-winter26--225z": {
+   "style": {
+    "mode": "flat",
+    "text": "#ffcdcd"
+   }
+  },
+  "idntt-winter26--226z": {
+   "style": {
+    "mode": "flat",
+    "text": "#3d2e93"
+   }
+  },
+  "idntt-winter26--227z": {
+   "style": {
+    "mode": "flat",
+    "text": "#fad400"
+   }
+  },
+  "idntt-winter26--228z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "idntt-winter26--229z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "idntt-winter26--230z": {
+   "style": {
+    "mode": "flat",
+    "text": "#a4e1ff"
+   }
+  },
+  "idntt-winter26--231z": {
+   "style": {
+    "mode": "flat",
+    "text": "#a4e1ff"
+   }
   }
  },
  "names": {
