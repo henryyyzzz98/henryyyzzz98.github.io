@@ -1841,6 +1841,62 @@ body.dt .dk .se-t tr.me td{background:var(--tc);color:var(--ti)}
 .dk .se-t .dksec.se-now{outline:1px dashed currentColor;outline-offset:1px}
 .dk button.se-box{margin-left:.35em;padding:.05em .45em;font-size:.85em;font-weight:800;border:1px solid #facc15;background:#0b0f18;color:#facc15;border-radius:3px;cursor:pointer}
 .dk button.se-box.on{background:#facc15;color:#0b0d12}
+/* ===================== Head To Head qualifying ===================== */
+.h2c{display:inline-flex;align-items:center;gap:.35em;padding:.15em .5em .15em 0;border-radius:4px;background:#111827;color:#e6ebf5;white-space:nowrap;font-size:.92em;line-height:1.3;cursor:pointer;overflow:hidden}
+.h2c i{display:inline-block;width:4px;align-self:stretch;background:var(--tc)}
+.h2c b{min-width:1.6em;text-align:right;color:#9fb0cc}
+.h2c.me{box-shadow:inset 0 0 0 1px #ffd400}
+.h2c.win{background:#14301e}
+.h2c.bye,.h2c.q{padding:.15em .6em;color:#7b879c;font-weight:800}
+.h2box{overflow:auto}
+.h2sub{margin:.8em 0 .4em;font-weight:800;letter-spacing:.06em;color:#9fb0cc;text-transform:uppercase;font-size:.85em}
+.h2rt{font-weight:800;letter-spacing:.05em;text-transform:uppercase;font-size:.82em;color:#cbd5e1;display:flex;gap:.6em;align-items:baseline;margin-bottom:.35em}
+.h2rt small{font-weight:600;color:#7b879c;letter-spacing:0}
+/* draw */
+.h2draw{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:1em;padding:.6em}
+.h2pots{display:grid;grid-template-columns:1fr 1fr;gap:.8em}
+.h2pot{background:#0b1222;border:1px solid #1f2d4a;border-radius:8px;padding:.6em}
+.h2balls{display:flex;flex-direction:column;gap:.3em}
+.h2ball{display:block}.h2ball.gone{opacity:.25}
+.h2ball .h2c{width:100%}
+.h2dl{background:#0b1222;border:1px solid #1f2d4a;border-radius:8px;padding:.6em;display:flex;flex-direction:column;gap:.3em}
+.h2dm{display:flex;align-items:center;gap:.5em;flex-wrap:wrap}
+.h2dm .n{min-width:4.6em;color:#7b879c;font-weight:800;font-size:.85em}
+.h2dm .vs{color:#7b879c;font-weight:800}
+.h2dm.pend .h2c.q{background:#1e293b;color:#facc15}
+/* bracket */
+.h2b{display:flex;gap:.9em;padding:.5em .3em;min-width:min-content}
+.h2col{display:flex;flex-direction:column;min-width:13.5em}
+.h2ms{display:flex;flex-direction:column;justify-content:space-around;flex:1;gap:.45em}
+.h2m{background:#0b1222;border:1px solid #1f2d4a;border-radius:6px;padding:.25em;display:flex;flex-direction:column;gap:.2em}
+.h2m.live{border-color:#facc15;box-shadow:0 0 0 1px #facc15}
+.h2m.isbye{opacity:.75}
+.h2p{display:flex;align-items:center;gap:.4em;justify-content:space-between}
+.h2p .h2c{flex:1;min-width:0}
+.h2p em{font-style:normal;font-variant-numeric:tabular-nums;font-size:.85em;color:#9fb0cc;min-width:5.6em;text-align:right}
+.h2p.w .h2c{background:#14301e}.h2p.w em{color:#4ade80;font-weight:800}
+.h2p.l{opacity:.55}
+.h2col.fin .h2m{border-color:#d8b4fe}.h2col.p3 .h2m{border-color:#b45309}
+.h2note{padding:.2em .6em .6em;font-size:.82em}
+.h2wrap{overflow:auto}
+/* live match */
+.dk .h2t td.h2avg{font-weight:800}
+.h2up{color:#4ade80;font-weight:800}
+.h2del{color:#f87171;font-weight:800}
+.h2lose{opacity:.75}
+.h2wait{padding:1.2em;text-align:center;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:.6em}
+.h2vs{display:flex;gap:.6em;align-items:center}
+.h2last,.h2up1{display:flex;gap:.5em;align-items:center;flex-wrap:wrap;padding:.35em .6em;border-top:1px solid #1f2d4a}
+.h2up1 .dk-mut{min-width:7.5em;font-size:.85em}
+.h2card .h2box{margin-top:8px}
+/* documents */
+.h2dt tr.h2dsep td{border-bottom:1px solid #999}
+.h2dt tr.h2dbye td{color:#555}
+@media (max-width: 899px){
+  .h2draw{grid-template-columns:1fr;padding:.4em}
+  .h2col{min-width:11.5em}
+  .h2p em{min-width:4.8em}
+}
 </style></head><body><div id="app"></div><script>
 // ===== DATA: teams, drivers, tracks =====
 const ENGINES = {
@@ -4087,7 +4143,7 @@ function renderQualiTower(Q, ord, cutAt, lead) {
   let html = twHead(title, `<b>${esc(Q.label)}</b> · ${fmtClock(Q.clock())}`) + (Q.chequered ? '<div class="tw-ban chq">CHEQUERED FLAG</div>' : '');
   ord.forEach((c, i) => {
     const purple = Q.best && Q.best.c === c, green = !purple && Q.t - c.pbT < 25;
-    const right = Q.se ? (c.elim ? 'OUT' : seIdeal(c) == null ? (Q.se.cur === c ? (c.phase === 'flying' ? 'FLYING' : c.phase === 'out' ? 'OUT LAP' : 'IN LAP') : 'PIT') : i === 0 || seIdeal(ord[0]) == null ? fmtTime(seIdeal(c)) : '+' + (seIdeal(c) - seIdeal(ord[0])).toFixed(3)) : Q.cu ? cuInt(ord, i, Q) : c.best != null ? (i === 0 ? fmtTime(c.best) : '+' + (c.best - lead.best).toFixed(3)) : c.out ? 'OUT' : c.phase === 'flying' ? 'FLYING' : c.phase === 'out' ? 'OUT LAP' : c.phase === 'in' ? 'IN LAP' : 'PIT';
+    const right = Q.h2h ? h2TowerVal(Q, c) : Q.cu ? cuInt(ord, i, Q) : c.best != null ? (i === 0 ? fmtTime(c.best) : '+' + (c.best - lead.best).toFixed(3)) : c.out ? 'OUT' : c.phase === 'flying' ? 'FLYING' : c.phase === 'out' ? 'OUT LAP' : c.phase === 'in' ? 'IN LAP' : 'PIT';
     const status = c.out ? '' : c.phase === 'flying' ? '<span class="tw-ty" style="color:#b46bff">●</span>' : '<span class="tw-ty"></span>';
     html += twRow(i, c, right, { cls: (cutAt != null && i >= cutAt ? 'elim ' : '') + (cutAt === i ? 'cut ' : '') + (c.out ? 'out' : ''), gapCls: purple ? 'purple' : green ? 'greentxt' : c.best == null ? 'dim' : '', tyre: status });
   });
@@ -6246,8 +6302,8 @@ const dkP3 = (id, title, sub, cls = '') => `<section class="p3p p3${id} dk-p3 ${
 function deskLive(kind) {
   const t = WK.track, pr = dkProf(t), S = kind === 'race' ? RACE : curQS().live;
   if (DK.view === 'tele') return deskTele(kind);
-  const se = kind !== 'race' && S && S.se; if (se && !/^se/.test(DK.tab)) DK.tab = 'serun'; if (!se && /^se/.test(DK.tab)) DK.tab = 'order';
-  const tabs = kind === 'race' ? [['order', 'Race Order'], ['sectors', 'Sectors'], ['tyres', 'Tyre History']] : se ? [['serun', 'Running Order'], ['sesec', 'Sector Timing'], ['seout', 'Eliminations']] : [['order', 'Order'], ['sectors', 'Sectors'], ['tyres', 'Tyre History']];
+  const h2 = kind !== 'race' && S && S.h2h; if (h2 && !/^h2/.test(DK.tab)) DK.tab = 'h2match'; if (!h2 && /^(h2|se)/.test(DK.tab)) DK.tab = 'order';
+  const tabs = kind === 'race' ? [['order', 'Race Order'], ['sectors', 'Sectors'], ['tyres', 'Tyre History']] : h2 ? [['h2match', 'Match'], ['h2brk', 'Bracket'], ['h2res', 'Results']] : [['order', 'Order'], ['sectors', 'Sectors'], ['tyres', 'Tyre History']];
   return `<div class="dk" id="dk">
   <div class="dk-topbar">
     <div class="dk-loc">${dkFlag(t.cc, 'lg')}<div><b>${esc(t.short.toUpperCase())}</b><small>LIVE SESSION</small></div></div>
@@ -6266,7 +6322,7 @@ function deskLive(kind) {
   </div></div>`;
 }
 function dkOrderTable(kind, S, ord) {
-  if (kind !== 'race' && S.se && typeof seOrderTable === 'function') return seOrderTable(S, ord);
+  if (kind !== 'race' && S.h2h && typeof h2OrderTable === 'function') return h2OrderTable(S);
   const leader = ord[0];
   if (DK.tab === 'tyres') {
     return `<table class="dkt"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th class="l">Tyre history</th><th>Age</th></tr></thead><tbody>${ord.map((c, i) => {
@@ -6329,7 +6385,7 @@ function deskTele(kind) {
   </div></div>`;
 }
 function dkTeleTable(kind, S, ord) {
-  if (kind !== 'race' && S.se) return seSecTable(S, ord);
+  if (kind !== 'race' && S.h2h) return h2MatchPanel(S, true);
   const leader = ord[0], SB = S._bs || [];
   const secCell = (c, i) => { let v = null;
     if (kind === 'race') v = c._cs && c._cs[i] != null ? c._cs[i] : c._ls ? c._ls[i] : null;
@@ -6381,7 +6437,7 @@ function dkPace(kind, S, ord) {
 // running order: every car in position order with lap + gap; rows slide to their new place on a position change
 function dkRun(kind, S, ord) {
   const box = document.getElementById('dkcross'); if (!box) return;
-  if (kind !== 'race' && S.se) { const h = seRunBox(S); if (box._seh !== h) { box.innerHTML = h; box._seh = h; box._list = null; } return; }
+  if (kind !== 'race' && S.h2h) { const h = h2RunBox(S); if (box._seh !== h) { box.innerHTML = h; box._seh = h; box._list = null; } return; }
   if (box._seh) { box._seh = null; box.innerHTML = ''; }
   const race = kind === 'race', leader = ord[0], now = performance.now();
   if (!box._list) { box.innerHTML = '<div class="dk-mut dkrun-h"></div><div class="dkrun"></div>'; box._list = box.lastChild; box._rows = new Map(); box._pos = new Map(); }
@@ -6482,7 +6538,7 @@ function dkUpdate() {
   const [fl, fc] = dkFlagState(kind, S);
   const fe = document.getElementById('dkflag'); if (fe) { fe.textContent = fl; fe.className = 'dk-flagst ' + fc + (fe.classList.contains('sm') ? ' sm' : ''); }
   const leader = ord[0];
-  set('dksess', kind !== 'race' && S.se ? seSess(S) : kind === 'race' ? `LAP ${Math.min(RACE.laps, leader.laps + (leader.finished ? 0 : RACE.started ? 1 : 0))} / ${RACE.laps}` : `${esc(S.label)} · TIME ${fmtClock(S.clock())}`);
+  set('dksess', kind !== 'race' && S.h2h ? h2Sess(S) : kind === 'race' ? `LAP ${Math.min(RACE.laps, leader.laps + (leader.finished ? 0 : RACE.started ? 1 : 0))} / ${RACE.laps}` : `${esc(S.label)} · TIME ${fmtClock(S.clock())}`);
   if (kind !== 'race') p3QCollect(S);
   set('dkclk', p3HMS(p3Wall(kind, S, kind === 'race' ? RACE.t : S.t)));
   set('p3-rc', p3Feed(kind, S)); set('p3-pen', p3Pen(S));
@@ -7690,7 +7746,7 @@ deskQualiRes = function () {
   try { const QS = WK && (WK.stage === 'squali' ? WK.SQ : WK.Q); const done = QS && QS.rounds && QS.rounds.length;
     const g = WK && WK.stage !== 'squali' ? WK.grid : null; let best = null;
     if (done) QS.rounds[QS.rounds.length - 1].res.forEach(x => { if (x.t != null && (best == null || x.t < best)) best = x.t; });
-    if (done && QS.seRounds) { const p0 = QS.rounds[QS.rounds.length - 1].res[0]; best = p0 ? p0.t : null; } // Sector Elimination: pole is decided by the final three
+    if (done && (QS.seRounds || QS.h2h)) { const p0 = QS.rounds[QS.rounds.length - 1].res[0]; best = p0 ? p0.t : null; } // Sector Elimination: pole is decided by the final three
     const sq = WK.stage === 'squali' && !(typeof dkAcad === 'function' && dkAcad()), r = hxRound(G, WK.round), fin = html.includes('data-a="tostage"') || /Results/.test(html.slice(0, 600));
     let strip = `<div class="dkx-strip">${esc(hxOfficial(G, WK.round))}`;
     if (!sq && r && r.p && fin) strip += `<span class="sp"></span><span><b class="dkx-rw">${r.ry === G.year ? 'REAL POLE' : 'REAL POLE ' + r.ry}</b> ${esc(hxName(r.p[1]))} · ${fmtTime(r.p[0])}${best != null ? ` <em class="${best - r.p[0] <= 0 ? 'g' : 'r'}">(game pole ${best - r.p[0] <= 0 ? '−' : '+'}${Math.abs(best - r.p[0]).toFixed(3)})</em>` : ''}</span>`;
@@ -7994,7 +8050,7 @@ const _q16_updQ = updateQualiUI;
 updateQualiUI = function () {
   const r = _q16_updQ.apply(this, arguments);
   try {
-    const Q = curQS().live; if (!Q || !Q.elim || Q.se) return r;
+    const Q = curQS().live; if (!Q || !Q.elim || Q.h2h) return r;
     const nx = Q.nextElim(), left = Q.cars.filter(c => !c.elim).length;
     // compact so the header keeps its size: "Q1 · 9:12 · OUT IN 0:45 · 18 LEFT"
     let txt = nx == null ? '' : `OUT IN ${fmtClock(nx)}`;
@@ -15084,7 +15140,7 @@ hxChain('onStep', race => {
 // qualifying: track limits delete the lap, red flags and green lights go to race control
 const _p3ld = QualiLive.prototype.lapDone;
 QualiLive.prototype.lapDone = function (c, lt) {
-  if (Math.random() < (this.se ? 0.01 : 0.035) && this.t > 30) { // Sector Elimination: one car alone on track, fewer offs
+  if (Math.random() < (this.h2h ? 0.01 : 0.035) && this.t > 30) { // Head To Head: two cars alone on track, fewer offs
     c.last = lt; c.laps++; (c.p3del = c.p3del || new Set()).add(c.laps);
     const turn = P3_TURN(this), why = `TRACK LIMITS AT TURN ${turn}`; if (typeof stwTL === 'function') stwTL(this, c, turn, fmtTime(lt));
     p3RC(this, 'STW', `${p3Car(c)} TIME ${fmtTime(lt)} DELETED — ${why} AT ${p3HMS(p3Wall('quali', this, this.t))}`, { c, why: `Track limits T${turn} · lap deleted`, tag: 'LAP DEL', cls: 'warn' });
@@ -15779,7 +15835,7 @@ function stwDec(S, v, sec) {
 const _stw_ld = QualiLive.prototype.lapDone;
 QualiLive.prototype.lapDone = function (c, lt) {
   const st = stwStore(); if (st) st.live = Object.assign(st.live || {}, { [stwWhere(this).sess]: 1 });
-  if (st && !this.se && this.t > 30 && Math.random() < 0.012) { // (no double yellows with one car on track) // lap through a double-waved yellow sector: deleted
+  if (st && !this.h2h && this.t > 30 && Math.random() < 0.012) { // (no double yellows with one car on track) // lap through a double-waved yellow sector: deleted
     c.last = lt; c.laps++; (c.p3del = c.p3del || new Set()).add(c.laps);
     const turn = P3_TURN(this); stwDY(this, c, turn, fmtTime(lt));
     if (typeof p3RC === 'function') p3RC(this, 'STW', `${p3Car(c)} TIME ${fmtTime(lt)} DELETED — DOUBLE YELLOW FLAGS AT TURN ${turn}`, { c, why: `Double yellow T${turn} · lap deleted`, tag: 'LAP DEL', cls: 'warn' });
@@ -16147,7 +16203,7 @@ function mgTower(kind, S, ord) {
       else val = `${c.stops} stop${c.stops === 1 ? '' : 's'}`;
     } else {
       if (c.elim) val = 'OUT';
-      else if (mode === 'LEADER' && S.se) { const a = seIdeal(c), b = seIdeal(lead); val = a == null ? '-- : -- . ---' : i === 0 ? fmtTime(a) : b != null ? '+' + (a - b).toFixed(3) : fmtTime(a); }
+      else if (mode === 'LEADER' && S.h2h) val = h2TowerVal(S, c);
       else if (mode === 'LEADER' && S.cu) val = i === 0 ? 'Leader' : cuInt(ord, i, S);
       else if (mode === 'LEADER') val = c.best == null ? '-- : -- . ---' : i === 0 ? fmtTime(c.best) : '+' + (c.best - lead.best).toFixed(3);
       else if (mode === 'BEST LAP') val = c.best == null ? '-- : -- . ---' : fmtTime(c.best);
@@ -16469,324 +16525,413 @@ QualiLive = class extends QualiLive {
     if (E.left === 0) { this.chequered = true; this.finish(); }
   }
 };
-// ===================== SECTOR ELIMINATION qualifying (custom format) =====================
-// The whole field runs continuously and every lap is a round: once every driver has crossed the line on a new lap,
-// the slowest in the judged sector of his latest lap is out (lap 1 judges S1, lap 2 S2, lap 3 S3, then round again)
-// until three remain, ranked on best S1 + S2 + S3 from all their laps. Tyres fade lap by lap; a driver who boxes for
-// fresh ones is judged on his last lap until he is back.
+// ===================== HEAD TO HEAD qualifying (custom format) =====================
+// A single-elimination bracket. Before qualifying, each team's drivers are split at random between Pot A and Pot B and the
+// host draws one from each pot to form every opening matchup. A head-to-head is 1 out lap + 3 timed laps with no return to
+// the pits; the better average of the three wins. Only one matchup is on track at a time. Winners go on (byes fill the
+// bracket when the numbers don't split evenly), the Round of 4 losers race for P3, the winners for P1. Losers of each round
+// are placed on the grid by their average, fastest first. Day 1 (Saturday morning, in place of FP3) runs the opening round;
+// Day 2 runs the rest.
 (function () {
-  const Q = CR_DEF.find(d => d.k === 'quali');
-  const txt = 'The whole field runs flat out, lap after lap, and every lap is a round: once everyone has crossed the line, the slowest in Sector 1 is out; the next lap judges Sector 2, then Sector 3, and the cycle repeats until three drivers remain. Tyres fade every lap; a driver who pits for fresh ones is judged on his last lap until he is back. The final three are ranked on their best S1 + S2 + S3 from all their laps.';
-  const o = Q && Q.opts.find(o => o[0] === 'se');
-  if (o) o[2] = txt; else if (Q) Q.opts.push(['se', 'Sector Elimination (custom)', txt]);
+  const Q = CR_DEF.find(d => d.k === 'quali'); if (!Q) return;
+  Q.opts = Q.opts.filter(o => o[0] !== 'se'); // Sector Elimination has been retired
+  const txt = 'A single-elimination bracket over two days. Each team\'s drivers are split at random into Pot A and Pot B, and you draw one from each pot to form every opening matchup. A head-to-head is one out lap then three timed laps with no return to the pits; the better average wins. One matchup on track at a time. Day 1 (in place of FP3) runs the opening round, Day 2 the rest through to the P3 and P1 matches. Losers line up by their average time.';
+  if (!Q.opts.some(o => o[0] === 'h2h')) Q.opts.push(['h2h', 'Head To Head (custom)', txt]);
 })();
-const SE_SEC = ['S1', 'S2', 'S3'];
-const qSE = () => typeof qFmt === 'function' && qFmt() === 'se' && !!WK && (WK.stage === 'quali' || (WK.stage === 'squali' && sqSameOn()));
-const seIdeal = c => c && c.seB && c.seB.every(x => x != null) ? c.seB[0] + c.seB[1] + c.seB[2] : null;
-const seRec = (c, rd) => c.seL ? c.seL.find(l => l.round === rd) : null;
+// saves that picked Sector Elimination go back to the default format
+crApply = (function (prev) { return function (G0) { if (G0 && G0.cr && G0.cr.quali === 'se') delete G0.cr.quali; return prev.apply(this, arguments); }; })(crApply);
+
+const qH2Hfmt = () => typeof qFmt === 'function' && qFmt() === 'h2h';
+const qH2H = () => qH2Hfmt() && !!WK && WK.stage === 'quali';
+const h2Ent = id => WK.entries.find(e => e.d.id === id);
+const h2RoundName = k => k > 32 ? 'Round of 64' : k > 16 ? 'Round of 32' : k > 8 ? 'Round of 16' : k > 4 ? 'Round of 8' : k > 2 ? 'Round of 4' : 'P1 Position Match';
+function h2Stat(side) {
+  if (!side) return null;
+  const v = side.laps.filter(t => t != null);
+  return { valid: v.length, avg: v.length ? v.reduce((s, x) => s + x, 0) / v.length : null, best: v.length ? Math.min(...v) : null, crash: !!side.crash };
+}
+// more valid laps first (a crash always loses), then the lower average, then the best single lap
+const h2Key = s => s ? [s.crash ? 1 : -s.valid, s.avg != null ? s.avg : 1e9, s.best != null ? s.best : 1e9] : [2, 1e9, 1e9];
+const h2Cmp = (x, y) => { const a = h2Key(x), b = h2Key(y); for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; };
+const h2Side = (m, id) => m.a === id ? m.ra : m.b === id ? m.rb : null;
+
+// ---------- pots and the draw ----------
+function h2Ensure() {
+  const QS = WK.Q; if (QS.h2h) return QS.h2h;
+  const teams = new Map(); WK.entries.forEach(e => { const k = e.t.id || e.t.name; if (!teams.has(k)) teams.set(k, []); teams.get(k).push(e.d.id); });
+  const A = [], B = [];
+  teams.forEach(ids => { ids = ids.slice().sort(() => Math.random() - 0.5); ids.forEach((id, i) => { const toA = i === 0 ? Math.random() < 0.5 : i === 1 ? !A.includes(ids[0]) : A.length < B.length || (A.length === B.length && Math.random() < 0.5); (toA ? A : B).push(id); }); });
+  QS.h2h = { pots: { A: A.slice(), B: B.slice() }, potsAll: { A, B }, pick: null, drawn: [], rounds: [], done: false };
+  return QS.h2h;
+}
+const h2Drawn = H => !H.pots.A.length && !H.pots.B.length && H.pick == null;
+function h2DrawOne(H) {
+  if (h2Drawn(H)) return null;
+  const take = p => H.pots[p].splice(Math.floor(Math.random() * H.pots[p].length), 1)[0];
+  if (H.pick == null) { const p = H.pots.A.length ? 'A' : 'B'; H.pick = take(p); H.pickPot = p; if (!H.pots.A.length && !H.pots.B.length) { H.drawn.push({ a: H.pick, b: null, bye: true }); H.pick = null; } }
+  else { const p = H.pots.B.length && H.pickPot === 'A' ? 'B' : H.pots.A.length ? 'A' : 'B'; H.drawn.push({ a: H.pick, b: take(p) }); H.pick = null; }
+  if (h2Drawn(H) && !H.rounds.length) h2BuildR1(H);
+  return H.drawn[H.drawn.length - 1];
+}
+function h2BuildR1(H) {
+  const n = H.drawn.reduce((s, m) => s + (m.b ? 2 : 1), 0);
+  H.rounds = [{ name: h2RoundName(n), day: 1, semi: n > 2 && n <= 4, final: n <= 2, matches: H.drawn.map(m => m.bye ? { a: m.a, b: null, bye: true, done: true, w: m.a } : { a: m.a, b: m.b }) }];
+}
+// next round from the winners in bracket order; byes fill the lines when the numbers don't split evenly
+function h2Next(H) {
+  const last = H.rounds[H.rounds.length - 1];
+  if (last.final || last.p3) { H.done = true; return; }
+  const W = last.matches.map(m => m.w), L = last.matches.filter(m => !m.bye).map(m => m.l), k = W.length;
+  if (last.semi) {
+    if (L.length >= 2) H.rounds.push({ name: 'P3 Position Match', day: 2, p3: true, matches: [{ a: L[0], b: L[1] }] });
+    H.rounds.push({ name: 'P1 Position Match', day: 2, final: true, matches: [{ a: W[0], b: W[1] }] });
+    return;
+  }
+  if (k <= 1) { H.done = true; return; }
+  if (k === 2) { H.rounds.push({ name: 'P1 Position Match', day: 2, final: true, matches: [{ a: W[0], b: W[1] }] }); return; }
+  let P = 1; while (P * 2 < k) P *= 2;
+  const mn = k - P, ms = []; let j = 0;
+  for (let i = 0; i < P; i++) {
+    if (Math.floor((i + 1) * mn / P) > Math.floor(i * mn / P)) { ms.push({ a: W[j], b: W[j + 1] }); j += 2; }
+    else { ms.push({ a: W[j], b: null, bye: true, done: true, w: W[j] }); j++; }
+  }
+  H.rounds.push({ name: h2RoundName(k), day: 2, semi: k <= 4, matches: ms });
+}
+// classification: placed (P1/P3 matches), then drivers still in, then each round's losers (latest round first) by average
+function h2Classify(H) {
+  const out = [], seen = new Set();
+  const lastM = id => { let m = null; H.rounds.forEach(R => R.matches.forEach(x => { if (x.done && !x.bye && (x.a === id || x.b === id)) m = x; })); return m; };
+  const add = (id, how) => { if (id && !seen.has(id)) { seen.add(id); const m = lastM(id); out.push({ id, m, s: m ? h2Stat(h2Side(m, id)) : null, how }); } };
+  const F = H.rounds.find(R => R.final), T = H.rounds.find(R => R.p3);
+  if (F && F.matches[0].done) { add(F.matches[0].w, 'P1 Position Match · won'); add(F.matches[0].l, 'P1 Position Match · lost'); }
+  if (T && T.matches[0].done) { add(T.matches[0].w, 'P3 Position Match · won'); add(T.matches[0].l, 'P3 Position Match · lost'); }
+  const losers = new Set(); H.rounds.forEach(R => R.matches.forEach(m => { if (m.done && m.l) losers.add(m.l); }));
+  const inn = []; H.rounds.forEach(R => R.matches.forEach(m => [m.a, m.b].forEach(id => { if (id && !losers.has(id) && !seen.has(id) && !inn.includes(id)) inn.push(id); })));
+  inn.map(id => ({ id, m: lastM(id) })).sort((x, y) => h2Cmp(x.m ? h2Stat(h2Side(x.m, x.id)) : null, y.m ? h2Stat(h2Side(y.m, y.id)) : null)).forEach(x => add(x.id, 'still in'));
+  for (let i = H.rounds.length - 1; i >= 0; i--) {
+    const R = H.rounds[i]; if (R.final || R.p3) continue;
+    R.matches.filter(m => m.done && m.l && !seen.has(m.l)).map(m => ({ id: m.l, s: h2Stat(h2Side(m, m.l)) })).sort((x, y) => h2Cmp(x.s, y.s)).forEach(x => add(x.id, R.name + ' · lost'));
+  }
+  WK.entries.forEach(e => add(e.d.id, 'no run'));
+  return out;
+}
 
 qualiInfo = (function (prev) { return function (key) {
   const I = prev.apply(this, arguments);
-  if (!qSE() || (key === 'SQ') !== (WK.stage === 'squali')) return I;
-  return Object.assign(I, { single: true, se: true, dur: 1e7, label: key === 'SQ' ? 'SQ Sector Elimination' : 'Sector Elimination', cut: 0, runs: 1 });
+  if (key !== 'Q' || !qH2H()) return I;
+  const day = Math.min(2, I.QS.stage);
+  return Object.assign(I, { label: `Head To Head · Day ${day}`, dur: 1e7, cut: 0, runs: 1, single: true, h2h: true, day });
 }; })(qualiInfo);
-wkQuali = (function (prev) { return function (key) {
-  let h = prev.apply(this, arguments);
-  if (!qSE() || (key === 'SQ') !== (WK.stage === 'squali')) return h;
-  return h.replace(/Qualifying · one session \(\d+ format\)/, 'Sector Elimination qualifying · every lap is a round')
-    .replace(' · fastest lap takes pole', ' · the slowest in S1, then S2, then S3 is out lap after lap until 3 remain · best S1 + S2 + S3 decides pole')
-    .replace('Knockout qualifying decides the grid. Watch every flying lap live.', 'Sector Elimination decides the grid: every lap is a round, one sector judged per lap.');
-}; })(wkQuali);
+// Day 1 takes FP3's place on a normal weekend
+startWeekend = (function (prev) { return function () {
+  const r = prev.apply(this, arguments);
+  if (WK && G && qH2Hfmt() && !WK.sprint && WK.sessions >= 3) { WK.sessions = 2; WK.h2hFP3 = true; }
+  return r;
+}; })(startWeekend);
 
-// SE_TY: tyre fade (s) on the n-th flying lap of a set (0 = first lap on fresh tyres)
-const SE_TY = n => 0.12 * n + 0.03 * n * n;
+// ---------- the live session: one matchup on track at a time ----------
 QualiLive = class extends QualiLive {
   constructor(G0, wk, list, opts) {
     super(G0, wk, list, opts);
-    this.se = null;
-    if (qSE()) this.seInit();
+    this.h2h = null;
+    if (qH2H()) this.h2Init();
   }
-  seInit() {
-    const n = this.cars.length, base = this.base;
-    this.elapsed = true; this.dur = 1e7; this.cut = 0; this.log = []; this.events = []; this.seSB = [null, null, null];
-    this.elim = n > 3 ? { left: n - 3, gap: 1e9, next: Infinity, order: [] } : null;
-    const pace = this.sePace(), q = this.cars.slice().sort((a, b) => pace.get(b) - pace.get(a));
-    const gap = Math.min(3, base * 0.7 / Math.max(1, n)); // the whole field leaves inside one lap
-    this.se = { round: 1, sec: 0, lastDec: 0, rounds: [], target: Math.min(3, n), red: 0, fin: false };
-    q.forEach((c, i) => {
-      Object.assign(c, { runs: [], seB: [null, null, null], seLast: null, seLapT: -1, seTy: 0, seSets: 6, seStops: 0, sePit: false, seN: 0, seQ: i, seBox: false });
-      this.seStint(c, 20 + i * gap, true);
-    });
-    this.msg(`🟢 ${this.label} is under way — the whole field runs flat out, lap after lap. Every lap is a round: when the field has crossed the line, the slowest in that lap's judged sector is out (S1, then S2, then S3, and round again) until ${this.se.target} remain, ranked on best S1 + S2 + S3. A driver who pits is judged on his last lap until he's back.`, true);
+  h2Init() {
+    const QS = WK.Q, day = QS.stage === 1 ? 1 : 2, H0 = h2Ensure();
+    while (!h2Drawn(H0)) h2DrawOne(H0);
+    const H = JSON.parse(JSON.stringify(H0));
+    if (day === 2 && H.rounds.length === 1) h2Next(H);
+    this.h2h = { H, day, cur: null, hold: 25, red: 0 };
+    this.elapsed = true; this.dur = 1e7; this.cut = 0; this.elim = null; this.log = []; this.events = [];
+    this.cars.forEach(c => { c.runs = []; c.h2 = null; });
+    const todo = H.rounds.filter(R => R.day === day || day === 2).reduce((s, R) => s + R.matches.filter(m => !m.done).length, 0);
+    this.msg(`🟢 Head To Head · Day ${day} is under way — ${day === 1 ? H.rounds[0].name + ', ' + todo + ' matches' : 'from the ' + H.rounds[H.rounds.length - 1].name + ' to the P1 Position Match'}. One matchup on track at a time: an out lap, then three timed laps with no return to the pits; the better average goes through.`, true);
   }
-  sePace() {
-    const m = new Map();
-    (WK.fp || []).forEach(s => (s || []).forEach(r => { if (r.t != null && (!m.has(r.e.d.id) || r.t < m.get(r.e.d.id))) m.set(r.e.d.id, r.t); }));
-    if (!m.size) this.cars.forEach(c => { const x = qualiLap(this.G, c.e, this.track, this.wet, 'normal'); m.set(c.d.id, x.t || this.base); });
-    const worst = Math.max(...m.values());
-    return new Map(this.cars.map(c => [c, m.has(c.d.id) ? m.get(c.d.id) : worst + 0.5]));
+  h2Car(id) { return this.cars.find(c => c.d.id === id); }
+  h2Pending() {
+    const H = this.h2h.H;
+    for (let guard = 0; guard < 20; guard++) {
+      for (const R of H.rounds) { const m = R.matches.find(m => !m.done); if (m) return { R, m }; }
+      if (this.h2h.day === 1 || H.done) return null;
+      const n0 = H.rounds.length; h2Next(H); if (H.rounds.length === n0) { H.done = true; return null; }
+      const R = H.rounds[H.rounds.length - 1];
+      this.msg(`🔁 ${R.p3 ? 'P3 and P1 Position Matches' : R.name}: ${H.rounds.slice(n0).map(R => R.matches.map(m => m.bye ? `${h2Ent(m.a).d.code} (bye)` : `${h2Ent(m.a).d.code} v ${h2Ent(m.b).d.code}`).join(', ')).join(' · ')}`, true);
+    }
+    return null;
   }
-  seLap(c, start, OL) {
-    const base = this.base, q = qualiLap(this.G, c.e, this.track, this.wet, c.risk), crash = q.crash && Math.random() < 0.3;
-    let pace = q.crash ? null : q.t; if (pace == null) { const q2 = qualiLap(this.G, c.e, this.track, this.wet, 'safe'); pace = q2.t || base * 1.01; }
-    const fly = pace + SE_TY(c.seTy) - Math.min(0.5, (this.se ? this.se.round : 1) * 0.02);
-    const r = { start, OL, IL: 0.001, fly, crash, crashAt: rnd(0.15, 0.95), done: false, aborted: false, ty: c.seTy };
-    r._sp = dkSplit(this.track, fly, c.d.id + ':se' + c.runs.length + ':' + start.toFixed(1));
-    c.runs.push(r); c.seTy++;
-    return r;
+  h2Plan(c, t0) {
+    const base = this.base; let st = t0; c.runs = [];
+    for (let i = 0; i < 3; i++) {
+      const q = qualiLap(this.G, c.e, this.track, this.wet, c.risk), crash = q.crash && Math.random() < 0.35;
+      let pace = q.crash ? null : q.t; if (pace == null) { const q2 = qualiLap(this.G, c.e, this.track, this.wet, 'safe'); pace = q2.t || base * 1.01; }
+      const fly = pace + 0.09 * i + 0.03 * i * i; // the tyres fade over the three laps
+      const OL = i === 0 ? base * 1.4 * rnd(0.97, 1.03) : 0.001, IL = i === 2 ? base * 1.45 * rnd(0.97, 1.03) : 0.001;
+      const r = { start: st, OL, IL, fly, crash, crashAt: rnd(0.15, 0.95), done: false, aborted: false, h2i: i };
+      r._sp = dkSplit(this.track, fly, c.d.id + ':h2' + this.h2h.day + ':' + st.toFixed(1));
+      c.runs.push(r); st += OL + fly + IL;
+      if (crash) break;
+    }
   }
-  // out of the pits: out lap + first flying lap on the set
-  seStint(c, t0, fresh) { if (fresh) c.seTy = 0; return this.seLap(c, t0, this.base * 1.4 * rnd(0.97, 1.03)); }
-  seFlyEnd(r) { return r.start + r.OL + r.fly; }
-  // ranks of a car's latest sectors among the drivers still running (1 = fastest)
-  seRank(c, k, v) {
-    const alive = this.cars.filter(x => !x.elim), val = x => x === c ? v : x.seLast ? x.seLast.s[k] : Infinity;
-    return alive.filter(x => val(x) < v).length + 1;
-  }
-  // AI: box for fresh tyres when the tyres have gone off and the lap just done keeps him out of the drop zone while he's in the pits
-  seWantPit(c, r) {
-    if (c.seSets <= 0) return false;
-    if (c.seBox) return true;
-    const age = c.seTy, n = this.cars.filter(x => !x.elim).length; if (age < 3 || n <= this.se.target + 1) return false;
-    const safe = [1, 2].every(d => { const k = (this.se.sec + d) % 3; return this.seRank(c, k, r._sp[k]) <= n - 2; });
-    return safe && (age >= 5 || Math.random() < 0.45);
-  }
-  seSec(c, s, i) {
-    if (c.seB[i] == null || s < c.seB[i]) c.seB[i] = s;
-    if (this.seSB[i] == null || s < this.seSB[i]) this.seSB[i] = s;
+  h2Start(R, m) {
+    const a = this.h2Car(m.a), b = this.h2Car(m.b), t0 = this.t + 1, aFirst = Math.random() < 0.5;
+    m.ra = { laps: [null, null, null], del: [false, false, false], crash: false }; m.rb = { laps: [null, null, null], del: [false, false, false], crash: false }; m.day = this.h2h.day;
+    a.h2 = { m, side: m.ra }; b.h2 = { m, side: m.rb };
+    this.h2Plan(a, t0 + (aFirst ? 0 : 3)); this.h2Plan(b, t0 + (aFirst ? 3 : 0));
+    this.h2h.cur = { R, m, a, b };
+    const no = R.matches.filter(x => !x.bye).indexOf(m) + 1, of = R.matches.filter(x => !x.bye).length;
+    this.msg(`🚦 ${R.name}${of > 1 ? ` · match ${no}/${of}` : ''}: ${a.d.name} v ${b.d.name}`, a.fav || a.player || b.fav || b.player || R.final || R.p3);
   }
   lapDone(c, lt) {
-    if (!this.se) return super.lapDone(c, lt);
-    const r = c.runs.find(r => r.timed && !r._se); if (r) r._se = 1;
+    if (!this.h2h) return super.lapDone(c, lt);
+    const r = c.runs.find(r => r.timed && !r._h2); if (r) r._h2 = 1;
     const res = super.lapDone(c, lt);
-    c.seLapT = this.t; c.seN++;
-    if (c.sePit && r && !r.pitIn) c.sePit = false; // back up to speed: from now on he must cross the line like everyone else
-    if (c.p3del && c.p3del.has(c.laps)) return res; // deleted: the lap doesn't count, his previous lap stands
-    if (r) { c.seLast = { s: r._sp.slice(), t: lt, at: this.t, ty: r.ty }; r._sp.forEach((s, i) => this.seSec(c, s, i)); }
+    if (r && c.h2) {
+      const i = r.h2i, side = c.h2.side, del = !!(c.p3del && c.p3del.has(c.laps));
+      if (del) side.del[i] = true; else side.laps[i] = lt;
+      const s = h2Stat(side), o = this.h2h.cur && (this.h2h.cur.a === c ? this.h2h.cur.b : this.h2h.cur.a), os = o && o.h2 ? h2Stat(o.h2.side) : null;
+      this.msg(`⏱ ${c.d.code} lap ${i + 1}: ${del ? 'DELETED' : fmtTime(lt)}${s.avg != null ? ` · average ${fmtTime(s.avg)}` : ''}${os && os.valid === s.valid && os.avg != null && s.avg != null ? ` (${s.avg <= os.avg ? '−' : '+'}${Math.abs(s.avg - os.avg).toFixed(3)} on ${o.d.code})` : ''}`, c.fav || c.player);
+    }
     return res;
   }
   crash(c, r) {
-    super.crash(c, r);
-    if (!this.se) return;
-    const S = this.se; S.red = this.t + 90;
-    // red flag: everyone back to the pits; the session restarts with the field released again, same tyres
-    const run = this.cars.filter(o => !o.elim && !o.out), gap = Math.min(3, this.base * 0.7 / Math.max(1, run.length));
-    run.forEach((o, i) => {
-      o.runs.forEach(rr => { if (rr.done || rr.aborted) return; if (this.t < rr.start + rr.OL) rr.done = true; else if (this.t < this.seFlyEnd(rr)) { rr.aborted = true; rr.abortT = this.t; } });
-      o.runs = o.runs.filter(rr => rr.start <= this.t || !rr.done); o.sePit = false;
-      this.seStint(o, S.red + i * gap, false);
-    });
-    this.msg(`🕒 Red flag — the session resumes in 1:30; everyone must set a new lap before the next elimination`, true);
+    if (!this.h2h) return super.crash(c, r);
+    c.out = true; c.phase = 'crashed';
+    if (c.h2) c.h2.side.crash = true;
+    const cur = this.h2h.cur, o = cur ? (cur.a === c ? cur.b : cur.b === c ? cur.a : null) : null;
+    this.msg(`🟥 RED FLAG — ${c.d.name} crashes and loses the head-to-head${o ? `; ${o.d.name} goes through` : ''}`, true);
+    if (o && !o.out) o.runs.forEach(rr => { if (rr.done || rr.aborted) return; if (this.t < rr.start + rr.OL) rr.done = true; else if (this.t < rr.start + rr.OL + rr.fly) { rr.aborted = true; rr.abortT = this.t; } });
+    this.h2h.red = this.t + 90; this.h2h.hold = this.t + 90;
   }
-  clock() { return this.se ? this.t : super.clock(); }
-  nextElim() { return this.se ? null : super.nextElim(); }
+  h2End(cur) {
+    const m = cur.m; m.sa = h2Stat(m.ra); m.sb = h2Stat(m.rb);
+    let c = h2Cmp(m.sa, m.sb); if (c === 0) c = Math.random() < 0.5 ? -1 : 1;
+    m.w = c < 0 ? m.a : m.b; m.l = c < 0 ? m.b : m.a; m.done = true; m.at = this.t;
+    const W = this.h2Car(m.w), L = this.h2Car(m.l), sw = c < 0 ? m.sa : m.sb, sl = c < 0 ? m.sb : m.sa;
+    const why = sl.crash ? `${L.d.code} crashed` : sl.valid < sw.valid ? `${L.d.code} had ${3 - sl.valid} lap${3 - sl.valid > 1 ? 's' : ''} deleted` : `average ${fmtTime(sw.avg)} v ${fmtTime(sl.avg)}, ${(sl.avg - sw.avg).toFixed(3)}s`;
+    this.msg(`🏁 ${cur.R.final ? '🏆 ' : ''}${W.d.name} beats ${L.d.name} — ${why}${cur.R.final ? ' · POLE POSITION' : cur.R.p3 ? ' · P3' : ''}`, true);
+    cur.a.h2 = null; cur.b.h2 = null;
+  }
+  clock() { return this.h2h ? this.t : super.clock(); }
+  nextElim() { return this.h2h ? null : super.nextElim(); }
   order() {
-    if (!this.se) return super.order();
-    const out = this.elim ? this.elim.order.slice().reverse() : [];
-    return this.cars.filter(c => !c.elim).sort((a, b) => (seIdeal(a) ?? 1e9) - (seIdeal(b) ?? 1e9) || a.seQ - b.seQ).concat(out);
+    if (!this.h2h) return super.order();
+    return h2Classify(this.h2h.H).map(x => this.h2Car(x.id)).filter(Boolean);
   }
-  seVal(c, k) { return c.seLast && c.phase !== 'crashed' ? c.seLast.s[k] : Infinity; } // a crashed car can't continue: no time
   step(dt) {
-    if (!this.se) return super.step(dt);
+    if (!this.h2h) return super.step(dt);
     if (this.done) return;
     super.step(dt);
     if (this.done) return;
-    const S = this.se, t = this.t, alive = this.cars.filter(c => !c.elim);
-    // keep everyone lapping: plan the next lap (or a pit stop) just before the current one ends
-    alive.forEach(c => {
-      if (c.out) return;
-      const r = c.runs[c.runs.length - 1]; if (!r || r._next || r.aborted || t < this.seFlyEnd(r) - 3) return;
-      r._next = 1;
-      if (this.seWantPit(c, r)) {
-        r.IL = this.base * 1.45 * rnd(0.97, 1.03); r.pitIn = 1; c.sePit = true; c.seStops++; c.seSets--; c.seBox = false;
-        this.seStint(c, this.seFlyEnd(r) + r.IL + rnd(20, 26), true);
-        this.msg(`🛞 ${c.d.code} boxes for fresh tyres after ${r.ty + 1} lap${r.ty ? 's' : ''} — judged on his last lap until he's back (${c.seSets} set${c.seSets === 1 ? '' : 's'} left)`, c.fav || c.player);
-      } else this.seLap(c, this.seFlyEnd(r) + 0.001, 0.001);
-    });
-    if (t < S.red) return;
-    // a round is decided once every driver has crossed the line on a lap since the last decision (drivers in a pit stop are judged on their last lap)
-    if (!this.elim || this.elim.left <= 0) return;
-    const ready = alive.every(c => c.out || c.seLapT > S.lastDec || (c.sePit && c.seLast));
-    if (!ready || !alive.some(c => c.seLapT > S.lastDec)) return;
-    this.seDecide();
+    const X = this.h2h, cur = X.cur;
+    if (cur) {
+      const fin = c => c.out || c.runs.every(r => r.done);
+      if (fin(cur.a) && fin(cur.b)) { this.h2End(cur); X.cur = null; X.hold = Math.max(X.hold, this.t + 15); }
+      return;
+    }
+    if (this.t < X.hold) return;
+    const nx = this.h2Pending();
+    if (!nx) return this.h2Final();
+    this.h2Start(nx.R, nx.m);
   }
-  seDecide() {
-    const S = this.se, k = S.sec, alive = this.cars.filter(c => !c.elim), val = c => this.seVal(c, k);
-    const rank = alive.slice().sort((a, b) => val(a) - val(b) || (seIdeal(a) ?? 1e9) - (seIdeal(b) ?? 1e9) || a.seQ - b.seQ);
-    const x = rank[rank.length - 1], y = rank[rank.length - 2], vx = val(x), vy = y ? val(y) : Infinity;
-    const rec = { round: S.round, sec: k, out: x.d.id, t: vx === Infinity ? null : vx, margin: vx !== Infinity && vy !== Infinity ? vx - vy : null, pos: alive.length, by: y ? y.d.id : null, pit: !!x.sePit, at: this.t };
-    x.elim = true; x.out = true; if (x.phase !== 'crashed') x.phase = 'garage'; x.seOut = { round: S.round, sec: k, t: rec.t, pos: alive.length };
-    x.runs.forEach(r => { r.done = true; });
-    this.elim.order.push(x); this.elim.left--;
-    this.msg(`⛔ ${x.d.name} is eliminated — slowest in ${SE_SEC[k]} on lap ${S.round}${rec.t != null ? ` (${rec.t.toFixed(3)}${rec.margin != null ? `, +${rec.margin.toFixed(3)} to ${y.d.code}` : ''})` : ' (no time)'}${rec.pit ? ' while in the pits' : ''} · classified P${alive.length}`, true);
-    S.rounds.push(rec); S.lastDec = this.t;
-    const left = this.cars.filter(c => !c.elim);
-    if (left.length <= S.target || left.every(c => c.out)) return this.seFinal();
-    S.round++; S.sec = (S.sec + 1) % 3;
-  }
-  seFinal() {
-    this.chequered = true; this.se.fin = true;
-    const top = this.order().filter(c => !c.elim), p = top[0];
-    if (p) this.msg(`🏆 POLE POSITION: ${p.d.name} — ${seIdeal(p) != null ? fmtTime(seIdeal(p)) : 'no time'} (best S1 + S2 + S3) · ${top.slice(1).map((c, i) => `P${i + 2} ${c.d.code}${seIdeal(c) != null && seIdeal(p) != null ? ' +' + (seIdeal(c) - seIdeal(p)).toFixed(3) : ''}`).join(' · ')}`, true);
+  h2Final() {
+    this.chequered = true; const H = this.h2h.H;
+    if (this.h2h.day === 1) { const R = H.rounds[0], W = R.matches.map(m => h2Ent(m.w).d.code); this.msg(`📋 Day 1 complete — through to Day 2: ${W.join(', ')}`, true); }
+    else { const c = h2Classify(H); this.msg(`🏆 POLE POSITION: ${h2Ent(c[0].id).d.name} · P2 ${h2Ent(c[1].id).d.code}${c[2] ? ' · P3 ' + h2Ent(c[2].id).d.code : ''}${c[3] ? ' · P4 ' + h2Ent(c[3].id).d.code : ''}`, true); }
     this.finish();
   }
   finish() {
-    if (!this.se) return super.finish();
+    if (!this.h2h) return super.finish();
     if (this.done) return;
     super.finish();
-    this.result.forEach(r => {
-      const c = this.cars.find(x => x.e === r.e);
-      r.lap = c.best; r.t = seIdeal(c); r.crash = r.t == null && c.phase === 'crashed';
-      r.se = { b: c.seB.slice(), out: c.seOut || null, n: c.seN, stops: c.seStops };
-    });
-    this.result.seRounds = this.se.rounds.map(r => Object.assign({}, r));
+    const H = this.h2h.H, cls = h2Classify(H), byId = new Map(this.result.map(r => [r.e.d.id, r]));
+    const res = cls.map(x => { const r = byId.get(x.id) || { e: h2Ent(x.id), laps: 0 }; return Object.assign(r, { t: x.s ? x.s.avg : null, lap: x.s ? x.s.best : null, crash: !!(x.s && x.s.crash && x.s.valid === 0), h2: { how: x.how, valid: x.s ? x.s.valid : 0, avg: x.s ? x.s.avg : null } }); });
+    this.result = res; this.result.h2h = H;
   }
 };
-A.sebox = el => { const Q = curQS() && curQS().live; if (!Q || !Q.se) return; const c = Q.cars.find(x => x.d.id === el.dataset.v); if (!c || !c.player || c.elim || c.out) return; c.seBox = !c.seBox; Q.msg(c.seBox ? `📻 ${c.d.code}: box at the end of this lap` : `📻 ${c.d.code}: stay out`, true); if (typeof dkUpdate === 'function') dkUpdate(); };
+A.h2skip = () => { const Q = curQS() && curQS().live; if (!Q || !Q.h2h || Q.done) return; const m0 = Q.h2h.cur && Q.h2h.cur.m; let n = 0;
+  if (m0) while (!Q.done && !m0.done && n++ < 100000) Q.step(0.5);
+  else { while (!Q.done && !Q.h2h.cur && n++ < 100000) Q.step(0.5); const m1 = Q.h2h.cur && Q.h2h.cur.m; while (m1 && !Q.done && !m1.done && n++ < 100000) Q.step(0.5); }
+  if (typeof dkUpdate === 'function') dkUpdate(); };
 
-// one session decides the whole grid
 applyQualiStage = (function (prev) { return function (QS, res) {
-  if (!qSE()) return prev.apply(this, arguments);
-  QS.rounds.push({ stage: QS.stage, res }); QS.top = res; QS.stage = 4; QS.seRounds = res.seRounds || QS.seRounds || [];
-  if (WK.stage === 'squali') WK.sgrid = res.map(r => r.e); else WK.grid = res.map(r => r.e);
+  if (!qH2H() || QS !== WK.Q) return prev.apply(this, arguments);
+  if (res.h2h) QS.h2h = res.h2h;
+  if (QS.stage === 1) { QS.h2d1 = res; QS.stage = 2; return; }
+  const d1 = new Map((QS.h2d1 || []).map(r => [r.e.d.id, r.laps || 0]));
+  res.forEach(r => { r.laps = (r.laps || 0) + (d1.get(r.e.d.id) || 0); });
+  QS.rounds = [{ stage: 1, res }]; QS.top = res; QS.stage = 4; WK.grid = res.map(r => r.e);
 }; })(applyQualiStage);
 runQualiSession = (function (prev) { return function (G0, wk, list, stage, risks) {
-  if (!qSE() || wk !== WK) return prev.apply(this, arguments);
-  const I = qualiInfo(wk.stage === 'squali' ? 'SQ' : 'Q'), Q = new QualiLive(G0, wk, list, { dur: I.dur, label: I.label, cut: 0, runs: 1, risks: risks || {} }); let n = 0;
+  if (!qH2H() || wk !== WK) return prev.apply(this, arguments);
+  const I = qualiInfo('Q'), Q = new QualiLive(G0, wk, list, { dur: I.dur, label: I.label, cut: 0, runs: 1, risks: risks || {} }); let n = 0;
   while (!Q.done && n++ < 100000) Q.step(0.5);
   return Q.result;
 }; })(runQualiSession);
-A.qskip = (function (prev) { return function () { const Q = curQS() && curQS().live; if (!Q || !Q.se) return prev.apply(this, arguments); let n = 0; while (!Q.done && n++ < 100000) Q.step(0.5); }; })(A.qskip);
-A.seskip = () => { const Q = curQS() && curQS().live; if (!Q || !Q.se || Q.done) return; const r0 = Q.se.round; let n = 0; while (!Q.done && Q.se.round === r0 && n++ < 100000) Q.step(0.5); if (typeof dkUpdate === 'function') dkUpdate(); };
+A.qskip = (function (prev) { return function () { const Q = curQS() && curQS().live; if (!Q || !Q.h2h) return prev.apply(this, arguments); let n = 0; while (!Q.done && n++ < 100000) Q.step(0.5); }; })(A.qskip);
+A.qlive = (function (prev) { return function () { if (qH2H() && WK.Q.stage === 1) { const H = h2Ensure(); while (!h2Drawn(H)) h2DrawOne(H); } return prev.apply(this, arguments); }; })(A.qlive);
+A.h2draw = () => { if (!qH2H()) return; const H = h2Ensure(); h2DrawOne(H); if (typeof autosave === 'function') autosave(); render(); };
+A.h2drawall = () => { if (!qH2H()) return; const H = h2Ensure(); while (!h2Drawn(H)) h2DrawOne(H); if (typeof autosave === 'function') autosave(); render(); };
 
-// ---------- broadcast: running order, sector timing, eliminations ----------
-function seSess(S) {
-  const E = S.se, left = S.cars.filter(c => !c.elim).length;
-  return E.fin ? `${esc(S.label)} · FINAL · best S1 + S2 + S3` : `LAP ${E.round} · <span class="se-k s${E.sec + 1}">${SE_SEC[E.sec]} DECIDES</span> · ${left} LEFT · ${fmtClock(S.t)}`;
+// ---------- shared pieces: driver chip, bracket ----------
+function h2Chip(id, extra) {
+  const e = h2Ent(id); if (!e) return '<span class="h2c bye">BYE</span>';
+  return `<span class="h2c ${isMine(e) || (G.follow === id) ? 'me' : ''} ${extra || ''}" style="--tc:${e.t.color};--ti:${dkInk(e.t.color)}" data-prof="${id}"><i></i><b>${e.d.num || ''}</b>${esc(e.d.name)}</span>`;
 }
-// the judged sector for this car: latest valid lap, or the one being driven right now once he's through that sector
-function seLive(S, c, k) {
-  const r = c.phase === 'flying' && !c.elim ? dkQRun(S, c) : null;
-  if (r && c.frac >= (k + 1) / 3) return { v: r._sp[k], now: true };
-  if (c.seLast) return { v: c.seLast.s[k], now: false, live: !!r };
-  return { live: !!r };
+function h2BracketHTML(H, live) {
+  if (!H.rounds.length) return '';
+  const cur = live && live.cur ? live.cur.m : null;
+  const side = (m, id) => {
+    if (!id) return `<div class="h2p bye"><span class="h2c bye">BYE</span></div>`;
+    const s = m.done && !m.bye ? h2Stat(h2Side(m, id)) : cur === m ? h2Stat(h2Side(m, id)) : null;
+    return `<div class="h2p ${m.done && m.w === id && !m.bye ? 'w' : ''} ${m.done && m.l === id ? 'l' : ''}">${h2Chip(id)}<em>${s ? (s.crash ? 'CRASH' : s.avg != null ? fmtTime(s.avg) + (s.valid < 3 && m.done ? '*' : '') : '—') : m.bye ? 'BYE' : ''}</em></div>`;
+  };
+  return `<div class="h2b">${H.rounds.map(R => `<div class="h2col ${R.final ? 'fin' : R.p3 ? 'p3' : ''}"><div class="h2rt">${esc(R.name)}<small>Day ${R.day || 2}</small></div><div class="h2ms">${R.matches.map(m => `<div class="h2m ${cur === m ? 'live' : ''} ${m.bye ? 'isbye' : ''}">${side(m, m.a)}${m.bye ? '' : side(m, m.b)}</div>`).join('')}</div></div>`).join('')}</div>
+  <div class="dk-mut h2note">* fewer than three valid laps (deleted or crashed). More valid laps beats fewer; then the better average.</div>`;
 }
-const SE_SHORT = { 'OUT LAP': 'OUT', 'IN LAP': 'IN', 'PIT STOP': 'PIT', CRASHED: 'CRS', GARAGE: 'GAR', 'RED FLAG': 'RED' };
-function seStatus(S, c) {
-  if (c.elim) return ['OUT', 'r'];
-  if (c.phase === 'crashed' || c.out) return ['CRASHED', 'r'];
-  if (S.t < S.se.red) return ['RED FLAG', 'r'];
-  if (c.phase === 'flying') return [`FLYING ${Math.round(c.frac * 100)}%`, 'pu'];
-  if (c.phase === 'in') return ['IN LAP', 'y'];
+function h2DrawHTML(H) {
+  const pot = (p, nm) => `<div class="h2pot"><div class="h2rt">Pot ${p}<small>${H.pots[p].length} left</small></div><div class="h2balls">${H.potsAll[p].map(id => `<span class="h2ball ${H.pots[p].includes(id) ? '' : 'gone'}">${h2Chip(id)}</span>`).join('')}</div></div>`;
+  const mt = H.drawn.map((m, i) => `<div class="h2dm"><span class="n">${m.bye ? 'BYE' : 'Match ' + (i + 1)}</span>${h2Chip(m.a)}${m.bye ? '<span class="vs">through to the next round</span>' : `<span class="vs">v</span>${h2Chip(m.b)}`}</div>`).join('');
+  const pend = H.pick != null ? `<div class="h2dm pend"><span class="n">Match ${H.drawn.length + 1}</span>${h2Chip(H.pick)}<span class="vs">v</span><span class="h2c q">?</span></div>` : '';
+  return `<div class="h2draw"><div class="h2pots">${pot('A')}${pot('B')}</div><div class="h2dl"><div class="h2rt">The draw<small>${H.drawn.length} drawn</small></div>${mt}${pend}${!mt && !pend ? '<div class="dk-mut">Draw a driver from Pot A, then one from Pot B, to form each head-to-head.</div>' : ''}</div></div>`;
+}
+function h2ResTable(QS) {
+  const res = QS.rounds[QS.rounds.length - 1].res, p = res[0];
+  return `<table class="dkfp"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th class="l">Result</th><th class="ra">Average</th><th class="ra hm">Best</th></tr></thead><tbody>${res.map((r, i) => {
+    const e = r.e; return `<tr class="${isMine(e) ? 'me' : ''}" data-prof="${e.d.id}" style="--tc:${e.t.color};--ti:${dkInk(e.t.color)}"><td class="pos">P${String(i + 1).padStart(2, '0')}</td><td class="l">${dkFlag(e.d.nat)} ${dkNm(e.d.name)}</td><td class="l hm">${esc(e.t.name)}</td><td class="l">${esc(r.h2 ? r.h2.how : '')}</td><td class="ra">${r.t != null ? fmtTime(r.t) + (r.h2 && r.h2.valid < 3 ? '*' : '') : 'NO TIME'}</td><td class="ra hm">${r.lap != null ? fmtTime(r.lap) : ''}</td></tr>`; }).join('')}</tbody></table>`;
+}
+
+// ---------- qualifying page (draw, Day 1, Day 2, result) ----------
+function h2Page(QS) {
+  const H = h2Ensure(), st = QS.stage, done = st > 3, drawing = st === 1 && !h2Drawn(H), t = WK.track;
+  let title, box, foot;
+  if (drawing) {
+    title = `Head To Head Draw - ${esc(t.short)}<span class="dk-mut">ROUND ${WK.round + 1} · ${G.year} · ${G.spectator ? 'YOU ARE THE HOST' : 'THE HOST DRAWS'} · ${H.potsAll.A.length + H.potsAll.B.length} DRIVERS</span>`;
+    box = h2DrawHTML(H);
+    foot = `<span class="dk-mut kbhint">Draw one driver from Pot A, then one from Pot B, for each matchup.</span><span class="sp"></span><button data-a="h2drawall">Draw the rest</button><button class="pri" data-a="h2draw" data-enter="1">Draw from Pot ${H.pick == null ? (H.pots.A.length ? 'A' : 'B') : (H.pots.B.length ? 'B' : 'A')}</button>`;
+  } else if (!done) {
+    title = `Head To Head · Day ${st} - ${esc(t.short)}<span class="dk-mut">ROUND ${WK.round + 1} · ${G.year} · ${st === 1 ? (WK.h2hFP3 ? 'SATURDAY MORNING · IN PLACE OF FP3 · ' : '') + H.rounds[0].name.toUpperCase() : 'ROUND OF 16 TO THE P1 POSITION MATCH'} · ONE MATCHUP ON TRACK AT A TIME</span>`;
+    box = (st === 2 ? `<div class="h2sub">Day 1 results — the bracket so far</div>` : `<div class="h2sub">The draw is made — 1 out lap + 3 timed laps, no return to the pits, the better average goes through</div>`) + h2BracketHTML(H);
+    foot = `<span class="dk-mut kbhint">Press ENTER/SPACE or click Watch live.</span><span class="sp"></span><button data-a="runq">Skip Day ${st}</button><button class="pri" data-a="qlive" data-enter="1">Watch Day ${st} live</button>`;
+  } else {
+    title = `Head To Head Results - ${esc(t.short)}<span class="dk-mut">Losers of each round line up by their average time</span>`;
+    box = h2ResTable(QS) + `<div class="h2sub">The bracket</div>` + h2BracketHTML(H);
+    foot = `<span class="dk-mut kbhint">Press ENTER/SPACE or click Continue.</span><span class="sp"></span><button data-a="dkqexport">Export Logs</button><button class="pri" data-a="togrid" data-enter="1">Continue</button>`;
+  }
+  return { title, box, foot };
+}
+deskQualiRes = (function (prev) { return function (key) {
+  const html = prev.apply(this, arguments);
+  if (key !== 'Q' || !qH2H()) return html;
+  const P = h2Page(WK.Q);
+  return html.replace(/<div class="dk-fptitle">[\s\S]*?<\/span><\/div>/, `<div class="dk-fptitle">${P.title}</div>`)
+    .replace(/<div class="dk-fpbox">[\s\S]*$/, `<div class="dk-fpbox h2box">${P.box}</div><div class="dk-fpfoot">${P.foot}</div></div>`);
+}; })(deskQualiRes);
+wkQuali = (function (prev) { return function (key) {
+  if (key !== 'Q' || !qH2H() || (WK.Q.live && !WK.Q.live.done)) return prev.apply(this, arguments);
+  const P = h2Page(WK.Q);
+  return `<div class="card hl h2card"><h3>${P.title.replace(/<span class="dk-mut">/, '<div class="small mut">').replace(/<\/span>$/, '</div>')}</h3><div class="h2box">${P.box}</div><div class="row" style="margin-top:10px">${P.foot.replace(/<span class="dk-mut kbhint">[\s\S]*?<\/span>/, '')}</div></div>`;
+}; })(wkQuali);
+
+// ---------- broadcast: match, bracket, results ----------
+function h2Sess(S) {
+  const X = S.h2h, cur = X.cur, R = cur ? cur.R : null;
+  if (S.chequered) return `HEAD TO HEAD · DAY ${X.day} · COMPLETE`;
+  if (!R) return `HEAD TO HEAD · DAY ${X.day} · NEXT MATCHUP · ${fmtClock(S.t)}`;
+  const real = R.matches.filter(m => !m.bye), no = real.indexOf(cur.m) + 1;
+  return `DAY ${X.day} · ${esc(R.name.toUpperCase())}${real.length > 1 ? ` · MATCH ${no}/${real.length}` : ''} · ${fmtClock(S.t)}`;
+}
+function h2Status(S, c) {
+  if (!c) return ['', ''];
+  if (c.phase === 'crashed') return ['CRASHED', 'r'];
+  if (S.t < S.h2h.red) return ['RED FLAG', 'r'];
   if (c.phase === 'out') return ['OUT LAP', 'g'];
-  return c.sePit ? ['PIT STOP', 'y'] : ['GARAGE', 'dim'];
+  if (c.phase === 'flying') { const r = dkQRun(S, c); return [`LAP ${r ? r.h2i + 1 : '?'} · ${Math.round(c.frac * 100)}%`, 'pu']; }
+  if (c.phase === 'in') return ['IN LAP', 'y'];
+  return ['PIT', 'dim'];
 }
-// live standing in the judged sector (provisional: a lap still being driven replaces the old one)
-function seStand(S) {
-  const k = S.se.sec, alive = S.cars.filter(c => !c.elim), v = c => { const j = seLive(S, c, k); return j.v != null && c.phase !== 'crashed' ? j.v : Infinity; };
-  return alive.map(c => ({ c, v: v(c), j: seLive(S, c, k) })).sort((a, b) => a.v - b.v || (seIdeal(a.c) ?? 1e9) - (seIdeal(b.c) ?? 1e9) || a.c.seQ - b.c.seQ);
+function h2Upcoming(S, n) {
+  const H = S.h2h.H, list = [];
+  H.rounds.forEach(R => R.matches.forEach(m => { if (!m.done && (!S.h2h.cur || S.h2h.cur.m !== m)) list.push({ R, m }); }));
+  return list.slice(0, n);
 }
-function seDanger(S) { if (S.se.fin) return null; const st = seStand(S); return st.length > S.se.target ? st[st.length - 1].c : null; }
-function seHead(S) {
-  const E = S.se, alive = S.cars.filter(c => !c.elim), inn = alive.filter(c => c.out || c.seLapT > E.lastDec || (c.sePit && c.seLast)).length;
-  return `<div class="se-head"><b>LAP ${E.round}</b><span class="se-k s${E.sec + 1}">${SE_SEC[E.sec]} DECIDES</span><span class="dk-mut">${E.fin ? 'final three ranked on best S1 + S2 + S3' : `${inn}/${alive.length} across the line · ${alive.length} left · ${E.target} go through`}</span><span class="sp"></span>${E.fin ? '' : '<button data-a="seskip" title="Simulate to the next elimination">Next elimination ⏩</button>'}</div>`;
+function h2MatchPanel(S, tele) {
+  const X = S.h2h, cur = X.cur, H = X.H;
+  const last = (() => { let r = null; H.rounds.forEach(R => R.matches.forEach(m => { if (m.done && !m.bye && (!r || m.at > r.m.at)) r = { R, m }; })); return r; })();
+  let main = '';
+  if (cur) {
+    const rows = [cur.a, cur.b].map(c => {
+      const side = c === cur.a ? cur.m.ra : cur.m.rb, s = h2Stat(side), o = c === cur.a ? cur.b : cur.a, os = h2Stat(o === cur.a ? cur.m.ra : cur.m.rb), [st, sc] = h2Status(S, c);
+      const lead = s.avg != null && os.avg != null && s.valid >= os.valid ? s.avg - os.avg : null;
+      const r = c.phase === 'flying' ? dkQRun(S, c) : null;
+      const lap = i => side.del[i] ? '<span class="h2del">DELETED</span>' : side.laps[i] != null ? dkT(side.laps[i]) : r && r.h2i === i ? `<span class="dk-mut">${[0, 1, 2].map(k => c.frac >= (k + 1) / 3 ? r._sp[k].toFixed(1) : '').filter(Boolean).join(' · ') || '···'}</span>` : '—';
+      return `<tr class="${isMine(c.e) || c.fav ? 'me' : ''}" style="--tc:${c.t.color};--ti:${dkInk(c.t.color)}" data-a="follow" data-v="${c.d.id}"><td class="l">${esc(dkShort(c.d))}</td><td><span class="se-st ${sc}">${st}</span></td><td>${lap(0)}</td><td>${lap(1)}</td><td>${lap(2)}</td><td class="h2avg">${s.crash ? 'CRASH' : s.avg != null ? dkT(s.avg) : '—'}</td><td>${lead == null ? '' : lead <= 0 ? '<span class="h2up">AHEAD</span>' : '+' + lead.toFixed(3)}</td></tr>`;
+    }).join('');
+    main = `<table class="dkt h2t"><thead><tr><th class="l">${esc(cur.R.name)}</th><th>Status</th><th>Lap 1</th><th>Lap 2</th><th>Lap 3</th><th>Average</th><th>Δ</th></tr></thead><tbody>${rows}</tbody></table>`;
+  } else if (!S.chequered) {
+    const nx = h2Upcoming(S, 1)[0];
+    main = `<div class="h2wait">${X.red > S.t ? '🟥 Red flag — the track is being cleared' : 'Next matchup heading out'}${nx ? `<div class="h2vs">${h2Chip(nx.m.a)}<span>v</span>${h2Chip(nx.m.b)}</div><div class="dk-mut">${esc(nx.R.name)}</div>` : ''}</div>`;
+  } else main = `<div class="h2wait">Day ${X.day} complete</div>`;
+  if (tele) return main;
+  const lr = last ? `<div class="h2last"><span class="dk-mut">Last result · ${esc(last.R.name)}</span>${h2Chip(last.m.w, 'win')}<span>beat</span>${h2Chip(last.m.l)}<span class="dk-mut">${(() => { const a = h2Stat(h2Side(last.m, last.m.w)), b = h2Stat(h2Side(last.m, last.m.l)); return b.crash ? 'crash' : a.avg != null && b.avg != null && a.valid === b.valid ? '+' + (b.avg - a.avg).toFixed(3) : 'deleted lap'; })()}</span></div>` : '';
+  const up = h2Upcoming(S, 4).map(x => `<div class="h2up1"><span class="dk-mut">${esc(x.R.name)}</span>${h2Chip(x.m.a)}<span>v</span>${h2Chip(x.m.b)}</div>`).join('');
+  return main + lr + (up ? `<div class="h2sub">Up next</div>${up}` : '');
 }
-const seTyC = c => `<span class="se-ty">${c.seTy}<i>L</i></span>${c.seSets < 6 ? `<em class="se-sets">${c.seSets}</em>` : ''}`;
-function seRunTable(S) {
-  const E = S.se, k = E.sec, st = seStand(S), dz = seDanger(S), fast = st.length ? st[0].v : null;
-  const rows = st.map(({ c, v, j }, i) => {
-    const [s, sc] = seStatus(S, c), crossed = c.seLapT > E.lastDec;
-    const cls = v === fast && v !== Infinity ? 'pu' : dz === c ? 'rd' : 'ye';
-    const box = c.player && !c.out ? `<button class="se-box ${c.seBox ? 'on' : ''}" data-a="sebox" data-v="${c.d.id}" title="Box for fresh tyres at the end of this lap">${c.seBox ? 'BOXING' : 'BOX'}</button>` : '';
-    return `<tr class="${c.player || c.fav ? 'me' : ''} ${dz === c ? 'se-dz' : ''} ${c.out ? 'out' : ''}" style="--tc:${c.t.color};--ti:${dkInk(c.t.color)}" data-a="follow" data-v="${c.d.id}">
-      <td>${i + 1}</td><td class="l">${esc(dkShort(c.d))}</td><td><span class="se-st ${sc}">${s}</span>${box}</td><td class="hm">${seTyC(c)}</td><td class="hm">${c.seLast ? dkT(c.seLast.t) : '—'}</td>
-      <td class="se-j">${c.phase === 'crashed' ? 'NO TIME' : v !== Infinity ? `<span class="dksec ${cls} ${j.now ? 'se-now' : ''}">${v.toFixed(3)}</span>` : j.live ? '<span class="dk-mut">···</span>' : 'NO TIME'}</td>
-      <td>${dz === c ? '⚠ DROP' : crossed ? '✓' : c.sePit && c.phase !== 'flying' ? 'PIT' : '…'}</td></tr>`; }).join('');
-  const out = E.rounds.filter(r => r.out).slice().reverse().map(r => { const c = S.cars.find(x => x.d.id === r.out);
-    return `<tr class="out" style="--tc:${c.t.color};--ti:${dkInk(c.t.color)}" data-a="follow" data-v="${c.d.id}"><td>${r.pos}</td><td class="l">${esc(dkShort(c.d))}</td><td><span class="se-st r">OUT</span></td><td class="hm"></td><td class="hm"></td><td class="se-j">L${r.round} ${SE_SEC[r.sec]}</td><td></td></tr>`; }).join('');
-  return `<table class="dkt se-t"><thead><tr><th>Pos</th><th class="l">Driver</th><th>Status</th><th class="hm">Tyre</th><th class="hm">Last lap</th><th class="se-j">${SE_SEC[k]}</th><th>Lap ${E.round}</th></tr></thead><tbody>${rows}${out}</tbody></table>`;
+function h2ResList(S) {
+  const H = S.h2h.H, done = []; H.rounds.forEach(R => R.matches.forEach(m => { if (m.done && !m.bye) done.push({ R, m }); }));
+  if (!done.length) return '<div class="dk-mut se-none">No results yet.</div>';
+  return `<table class="dkt h2t"><thead><tr><th class="l">Round</th><th class="l">Winner</th><th>Average</th><th class="l">Loser</th><th>Average</th><th>Margin</th></tr></thead><tbody>${done.reverse().map(({ R, m }) => {
+    const a = h2Stat(h2Side(m, m.w)), b = h2Stat(h2Side(m, m.l)), W = h2Ent(m.w), L = h2Ent(m.l);
+    return `<tr style="--tc:${W.t.color};--ti:${dkInk(W.t.color)}"><td class="l">${esc(R.name.replace('Position Match', 'Match'))}</td><td class="l">${esc(dkShort(W.d))}</td><td>${a.avg != null ? dkT(a.avg) : '—'}</td><td class="l h2lose">${esc(dkShort(L.d))}</td><td>${b.crash ? 'CRASH' : b.avg != null ? dkT(b.avg) + (b.valid < 3 ? '*' : '') : '—'}</td><td>${a.avg != null && b.avg != null && a.valid === b.valid && !b.crash ? '+' + (b.avg - a.avg).toFixed(3) : '—'}</td></tr>`; }).join('')}</tbody></table>`;
 }
-function seSecTable(S, ord) {
-  const E = S.se, k = E.sec, SB = S.seSB, dz = seDanger(S), alive = ord.filter(c => !c.elim), p = alive[0], pi = seIdeal(p);
-  return `<table class="dkt se-t"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="hm">Last lap</th><th class="se-j">Latest ${SE_SEC[k]}</th>${[0, 1, 2].map(x => `<th class="${x === k ? '' : 'hm'}">Best ${SE_SEC[x]}</th>`).join('')}<th>Total</th><th>Gap</th></tr></thead><tbody>${ord.map((c, i) => {
-    const id = seIdeal(c), j = seLive(S, c, k);
-    const jc = c.elim ? '<td class="se-j"></td>' : j.v != null ? `<td class="se-j"><span class="dksec ${SB[k] != null && Math.abs(j.v - SB[k]) < 1e-9 ? 'pu' : dz === c ? 'rd' : Math.abs(j.v - c.seB[k]) < 1e-9 ? 'gr' : 'ye'} ${j.now ? 'se-now' : ''}">${j.v.toFixed(3)}</span></td>` : `<td class="se-j">${j.live ? '<span class="dk-mut">···</span>' : 'NO TIME'}</td>`;
-    const bestC = x => { const v = c.seB[x], h = x === k ? '' : 'hm'; return v == null ? `<td class="${h}">-.-</td>` : `<td class="${h}"><span class="dksec ${SB[x] != null && Math.abs(v - SB[x]) < 1e-9 ? 'pu' : ''}">${v.toFixed(3)}</span></td>`; };
-    const gap = c.elim ? `OUT L${c.seOut.round} ${SE_SEC[c.seOut.sec]}` : i === 0 ? (id != null ? 'POLE' : '—') : id != null && pi != null ? '+' + (id - pi).toFixed(3) : '—';
-    return `<tr class="${c.player || c.fav ? 'me' : ''} ${c.elim ? 'out' : ''} ${dz === c ? 'se-dz' : ''} ${E.fin && i === E.target - 1 ? 'se-cutl' : ''}" style="--tc:${c.t.color};--ti:${dkInk(c.t.color)}" data-a="follow" data-v="${c.d.id}">
-      <td>${i + 1}</td><td class="l">${esc(dkShort(c.d))}</td><td class="hm">${c.elim ? '' : c.seLast ? dkT(c.seLast.t) : '—'}</td>${jc}${bestC(0)}${bestC(1)}${bestC(2)}<td>${id != null ? dkT(id) : '--:--.---'}</td><td>${gap}</td></tr>`; }).join('')}</tbody></table>`;
+function h2OrderTable(S) {
+  const tab = /^h2/.test(DK.tab) ? DK.tab : 'h2match', X = S.h2h;
+  const head = `<div class="se-head"><b>DAY ${X.day}</b><span class="se-k s2">${X.cur ? esc(X.cur.R.name.toUpperCase()) : 'HEAD TO HEAD'}</span><span class="dk-mut">1 out lap + 3 timed laps · better average goes through</span><span class="sp"></span>${S.chequered ? '' : '<button data-a="h2skip" title="Simulate to the end of this matchup">Next match ⏩</button>'}</div>`;
+  return head + (tab === 'h2brk' ? `<div class="h2wrap">${h2BracketHTML(X.H, X)}</div>` : tab === 'h2res' ? h2ResList(S) : h2MatchPanel(S));
 }
-function seOutTable(S) {
-  const E = S.se, R = E.rounds.filter(r => r.out).slice().reverse(), nm = id => S.cars.find(x => x.d.id === id) || null;
-  if (!R.length) return `<div class="dk-mut se-none">No one is out yet. The first elimination comes when the whole field has crossed the line on lap 1 — the slowest in Sector 1 goes.</div>`;
-  return `<table class="dkt se-t"><thead><tr><th>Lap</th><th>Sector</th><th class="l">Eliminated</th><th>Time</th><th>Margin</th><th class="l hm">To</th><th>Classified</th></tr></thead><tbody>${R.map(r => {
-    const c = nm(r.out), y = r.by ? nm(r.by) : null;
-    return `<tr class="${c.player || c.fav ? 'me' : ''}" style="--tc:${c.t.color};--ti:${dkInk(c.t.color)}" data-a="follow" data-v="${c.d.id}"><td>L${r.round}</td><td><span class="se-k s${r.sec + 1}">${SE_SEC[r.sec]}</span></td><td class="l">${esc(dkShort(c.d))}${r.pit ? ' <small>(in pits)</small>' : ''}</td><td>${r.t != null ? r.t.toFixed(3) : 'NO TIME'}</td><td>${r.margin != null ? '+' + r.margin.toFixed(3) : '—'}</td><td class="l hm">${y ? esc(y.d.code) : ''}</td><td>P${r.pos}</td></tr>`; }).join('')}</tbody></table>`;
+function h2RunBox(S) {
+  const X = S.h2h, up = h2Upcoming(S, 12);
+  return `<div class="dk-mut dkrun-h">DAY ${X.day} · RUNNING ORDER</div>` + (X.cur ? `<div class="dkx first"><span>NOW</span><i style="background:${X.cur.a.t.color}"></i><span class="nm">${esc(X.cur.a.d.code)} v ${esc(X.cur.b.d.code)}</span><span class="lp">${esc(X.cur.R.name.replace('Position Match', 'Match'))}</span></div>` : '') +
+    up.map((x, i) => `<div class="dkx"><span>${i + 1}</span><i style="background:${h2Ent(x.m.a).t.color}"></i><span class="nm">${esc(h2Ent(x.m.a).d.code)} v ${esc(h2Ent(x.m.b).d.code)}</span><span class="lp">${esc(x.R.name.replace('Position Match', 'Match'))}</span></div>`).join('');
 }
-function seOrderTable(S, ord) {
-  const tab = /^se/.test(DK.tab) ? DK.tab : 'serun';
-  return seHead(S) + (tab === 'sesec' ? seSecTable(S, ord) : tab === 'seout' ? seOutTable(S) : seRunTable(S));
+// tower value (manager view / classic tower)
+function h2TowerVal(S, c) {
+  const X = S.h2h; if (X.cur && (X.cur.a === c || X.cur.b === c)) { const s = h2Stat(c === X.cur.a ? X.cur.m.ra : X.cur.m.rb); return s.avg != null ? fmtTime(s.avg) : h2Status(S, c)[0]; }
+  const x = h2Classify(X.H).find(y => y.id === c.d.id); return x ? (/lost/.test(x.how) ? 'OUT' : x.s && x.s.avg != null ? fmtTime(x.s.avg) : 'IN') : '';
 }
-// telemetry page: live standing in the judged sector
-function seRunBox(S) {
-  const E = S.se, k = E.sec, dz = seDanger(S);
-  return `<div class="dk-mut dkrun-h">LAP ${E.round} · ${SE_SEC[k]} DECIDES · ${S.cars.filter(c => !c.elim).length} LEFT</div>` + seStand(S).map(({ c, v }, i) => {
-    const [s, sc] = seStatus(S, c);
-    return `<div class="dkx ${i === 0 ? 'first' : ''} ${c.player || c.fav ? 'me' : ''}" data-a="follow" data-v="${c.d.id}"><span>P${i + 1}</span><i style="background:${c.t.color}"></i><b>${c.d.num || ''}</b><span class="nm">${esc(c.d.name)}</span><span class="lp se-st ${sc}">${/^FLYING/.test(s) ? 'FLY' : SE_SHORT[s] || s}</span><span class="${dz === c ? 'se-dzt' : ''}">${v !== Infinity ? v.toFixed(3) : '—'}</span></div>`; }).join('');
-}
+dkFlagState = (function (prev) { return function (kind, S) { if (kind !== 'race' && S && S.h2h) return S.chequered ? ['CHEQUERED FLAG', 'chq'] : S.t < S.h2h.red ? ['RED FLAG', 'red'] : ['GREEN FLAG', 'green']; return prev.apply(this, arguments); }; })(dkFlagState);
 
-// ---------- official document: Sector Elimination classification ----------
+// ---------- official document: Head To Head classification ----------
 docQRows = (function (prev) { return function (QS, sprint) {
   const o = prev.apply(this, arguments);
-  if (QS && QS.seRounds && QS.rounds && QS.rounds.length) {
-    const res = QS.rounds[QS.rounds.length - 1].res;
-    o.se = { rounds: QS.seRounds.map(r => ({ round: r.round, sec: r.sec, out: r.out || null, by: r.by || null, t: r.t != null ? r.t : null, margin: r.margin != null ? r.margin : null, pos: r.pos || null, pit: !!r.pit })),
-      rows: res.map(r => ({ id: r.e.d.id, b: r.se ? r.se.b : [null, null, null], tot: r.t != null ? r.t : null, lap: r.lap != null ? r.lap : null, laps: r.laps || 0, n: r.se ? r.se.n : 0, stops: r.se && r.se.stops != null ? r.se.stops : null, out: r.se ? r.se.out : null, crash: !!r.crash })) };
+  if (QS && QS.h2h && QS.stage > 3 && !sprint) {
+    const H = QS.h2h, res = QS.rounds[QS.rounds.length - 1].res;
+    o.h2h = { rounds: H.rounds.map(R => ({ name: R.name, day: R.day || 2, matches: R.matches.map(m => ({ a: m.a, b: m.b || null, bye: !!m.bye, w: m.w || null, ra: m.ra || null, rb: m.rb || null })) })),
+      rows: res.map(r => ({ id: r.e.d.id, how: r.h2 ? r.h2.how : '', avg: r.t != null ? r.t : null, best: r.lap != null ? r.lap : null, valid: r.h2 ? r.h2.valid : 0, laps: r.laps || 0 })) };
   }
   return o;
 }; })(docQRows);
 docPaper = (function (prev) { return function (doc) {
   const D = DOCV.set || WK.docs, raw = doc.body; let B = raw;
   if (raw && raw.ref) { const src = D.list.find(d => d.key === raw.ref); B = src ? Object.assign({}, src.body, { final: raw.final }) : raw; }
-  if (!B || B.kind !== 'quali' || !B.se) return prev.apply(this, arguments);
-  return docCover(doc, D) + seDocSheet(doc, D, B);
+  if (!B || B.kind !== 'quali' || !B.h2h) return prev.apply(this, arguments);
+  return docCover(doc, D) + h2DocSheet(doc, D, B);
 }; })(docPaper);
-function seDocSheet(doc, D, B) {
-  const E = id => docEntOf(id) || { no: '', name: id, nat: '', team: '', code: '' }, X = B.se, rows = X.rows, nm = B.sprint ? 'Sprint Qualifying' : 'Qualifying';
-  const SB = [0, 1, 2].map(i => { let b = null; rows.forEach(r => { const v = r.b && r.b[i]; if (v != null && (!b || v < b.t)) b = { id: r.id, t: v }; }); return b; });
-  const top = rows.filter(r => !r.out), pole = top[0] && top[0].tot != null ? top[0] : null;
-  const sc = (r, i) => { const v = r.b && r.b[i]; if (v == null) return '<td></td>'; const best = SB[i] && SB[i].id === r.id; return `<td class="${i === 0 ? 'fd-q' : ''}">${best ? `<b class="se-dbest">${v.toFixed(3)}</b>` : v.toFixed(3)}</td>`; };
-  const fmtS = (r) => r.out ? `LAP ${r.out.round} · ${SE_SEC[r.out.sec]} · ${r.out.t != null ? r.out.t.toFixed(3) : 'NO TIME'}` : '';
-  const main = `<table class="fd-tab fd-time fd-qt se-dt"><thead><tr><th></th><th>NO</th><th class="l">DRIVER</th><th>NAT</th><th class="l">ENTRANT</th><th class="fd-q">BEST S1</th><th>BEST S2</th><th>BEST S3</th><th class="fd-q">TOTAL</th><th>GAP</th><th class="fd-q">LAPS</th><th>TIMED</th><th>STOPS</th><th class="fd-q l">ELIMINATED</th></tr></thead><tbody>
-    ${rows.map((r, i) => { const x = E(r.id); return `<tr class="${i === top.length - 1 ? 'fd-cut' : ''}"><td>${i + 1}</td><td><b>${x.no}</b></td><td class="l"><b>${esc(docName(x.name))}</b></td><td>${docFlag(x.nat)}</td><td class="l">${esc(x.team)}</td>${sc(r, 0)}${sc(r, 1)}${sc(r, 2)}<td class="fd-q">${r.out ? (r.tot != null ? `<span class="se-dmut">${docLap(r.tot)}</span>` : '') : `<b>${docLap(r.tot)}</b>`}</td><td>${!r.out && i > 0 && pole && r.tot != null ? (r.tot - pole.tot).toFixed(3) : ''}</td><td class="fd-q">${r.laps}</td><td>${r.n}</td><td>${r.stops != null ? r.stops : ''}</td><td class="fd-q l">${fmtS(r)}</td></tr>`; }).join('')}</tbody></table>`;
-  const outs = X.rounds.filter(r => r.out);
-  const elim = outs.length ? `<h4 class="fd-h4">ELIMINATION SUMMARY</h4><table class="fd-tab fd-time se-dt"><thead><tr><th>LAP</th><th>SECTOR JUDGED</th><th>NO</th><th class="l">DRIVER ELIMINATED</th><th>SECTOR TIME</th><th>MARGIN</th><th class="l">NEXT SLOWEST</th><th>CLASSIFIED</th></tr></thead><tbody>
-    ${outs.map(r => { const x = E(r.out), y = r.by ? E(r.by) : null; return `<tr><td>${r.round}</td><td>SECTOR ${r.sec + 1}</td><td><b>${x.no}</b></td><td class="l"><b>${esc(docName(x.name))}</b></td><td>${r.t != null ? r.t.toFixed(3) : 'NO TIME'}${r.pit ? ' (IN PITS)' : ''}</td><td>${r.margin != null ? '+' + r.margin.toFixed(3) : ''}</td><td class="l">${y ? esc(docName(y.name)) : ''}</td><td>${r.pos}</td></tr>`; }).join('')}</tbody></table>` : '';
-  const pl = pole ? (() => { const x = E(pole.id); return `<div class="fd-pl"><h4>POLE POSITION · BEST S1 + S2 + S3</h4><div><b>${x.no}</b> <b>${esc(docName(x.name))}</b> ${docFlag(x.nat)} ${esc(x.team)}<span>${docLap(pole.tot)}</span><span>${pole.b.map(v => v.toFixed(3)).join(' + ')}</span></div></div>`; })() : '';
-  const fs = SB.some(Boolean) ? `<div class="fd-pl"><h4>FASTEST SECTORS</h4>${SB.map((s, i) => { if (!s) return ''; const x = E(s.id); return `<div><b>S${i + 1}</b> <b>${x.no}</b> <b>${esc(docName(x.name))}</b> ${esc(x.team)}<span>${s.t.toFixed(3)}</span></div>`; }).join('')}</div>` : '';
-  return `<div class="fd-page fd-wide">${docSheetHead(doc, D, `${nm} Session ${B.final ? 'Final' : 'Provisional'} Classification - Sector Elimination`)}
-    <div class="se-dnote">All cars on track together and every lap is a round: when every remaining driver has crossed the line, the slowest in the sector judged on that lap (S1, S2, S3 in turn) is eliminated, until ${top.length} remain. Drivers in the pits are judged on their last lap. The final ${top.length} are ranked on the total of their best sectors.</div>
-    ${main}${pl}${fs}${elim}
-    ${B.final ? `<div class="fd-sigs fd-sigs2"><b>The Stewards</b></div>` : `<div class="fd-sigs fd-sigs2"><b>Clerk of the Course</b></div>`}<div class="fd-foot">Simulated in PitWall — timing produced by the game for this weekend.</div></div>`;
+function h2DocSheet(doc, D, B) {
+  const E = id => docEntOf(id) || { no: '', name: id, nat: '', team: '' }, X = B.h2h;
+  const accAt = side => side && side.crash ? side.laps.findIndex((t, i) => t == null && !side.del[i]) : -1;
+  const lapC = (side, i) => !side ? '<td></td>' : side.del[i] ? '<td>DEL</td>' : side.laps[i] != null ? `<td>${docLap(side.laps[i])}</td>` : `<td>${accAt(side) === i ? 'ACC' : ''}</td>`;
+  const st = side => side ? h2Stat(side) : null;
+  const main = `<table class="fd-tab fd-time fd-qt h2dt"><thead><tr><th></th><th>NO</th><th class="l">DRIVER</th><th>NAT</th><th class="l">ENTRANT</th><th class="l fd-q">RESULT</th><th class="fd-q">AVERAGE</th><th>BEST LAP</th><th class="fd-q">VALID</th><th>LAPS</th></tr></thead><tbody>
+    ${X.rows.map((r, i) => { const x = E(r.id), p = X.rows[0]; return `<tr class="${i === 3 ? 'fd-cut' : ''}"><td>${i + 1}</td><td><b>${x.no}</b></td><td class="l"><b>${esc(docName(x.name))}</b></td><td>${docFlag(x.nat)}</td><td class="l">${esc(x.team)}</td><td class="l fd-q">${esc(r.how.toUpperCase())}</td><td class="fd-q"><b>${r.avg != null ? docLap(r.avg) : 'NO TIME'}</b></td><td>${r.best != null ? docLap(r.best) : ''}</td><td class="fd-q">${r.valid}/3</td><td>${r.laps}</td></tr>`; }).join('')}</tbody></table>`;
+  const rounds = X.rounds.map(R => `<h4 class="fd-h4">${esc(R.name.toUpperCase())} · DAY ${R.day}</h4><table class="fd-tab fd-time h2dt h2dm2"><thead><tr><th>MATCH</th><th>NO</th><th class="l">DRIVER</th><th>LAP 1</th><th>LAP 2</th><th>LAP 3</th><th>AVERAGE</th><th>MARGIN</th><th class="l">RESULT</th></tr></thead><tbody>
+    ${R.matches.map((m, i) => { if (m.bye) { const x = E(m.a); return `<tr class="h2dbye"><td>${i + 1}</td><td><b>${x.no}</b></td><td class="l"><b>${esc(docName(x.name))}</b></td><td colspan="5">BYE</td><td class="l">THROUGH</td></tr>`; }
+      const sa = st(m.ra), sb = st(m.rb), ws = m.w === m.a ? sa : sb, ls = m.w === m.a ? sb : sa, mar = ws && ls && ws.avg != null && ls.avg != null && ws.valid === ls.valid && !ls.crash ? (ls.avg - ws.avg).toFixed(3) : '';
+      return [[m.a, m.ra, sa], [m.b, m.rb, sb]].map(([id, side, s], k) => { const x = E(id), won = m.w === id; return `<tr class="${k === 1 ? 'h2dsep' : ''}"><td>${k === 0 ? i + 1 : ''}</td><td><b>${x.no}</b></td><td class="l">${won ? '<b>' : ''}${esc(docName(x.name))}${won ? '</b>' : ''}</td>${lapC(side, 0)}${lapC(side, 1)}${lapC(side, 2)}<td>${won ? '<b>' : ''}${s && s.avg != null ? docLap(s.avg) : s && s.crash ? 'ACCIDENT' : ''}${won ? '</b>' : ''}</td><td>${won ? '' : mar ? '+' + mar : ''}</td><td class="l">${m.w ? (won ? 'WON' : 'LOST') : ''}</td></tr>`; }).join(''); }).join('')}</tbody></table>`).join('');
+  return `<div class="fd-page fd-wide">${docSheetHead(doc, D, `Qualifying Session ${B.final ? 'Final' : 'Provisional'} Classification - Head To Head`)}
+    <div class="se-dnote">Single-elimination bracket. Each head-to-head: one out lap and three timed laps with no return to the pits; the better average of the three laps wins (more valid laps beats fewer). The P1 and P3 Position Matches decide the top four; the losers of each earlier round are classified by their average time.</div>
+    ${main}${rounds}
+    <div class="fd-sigs fd-sigs2"><b>${B.final ? 'The Stewards' : 'Clerk of the Course'}</b></div><div class="fd-foot">Simulated in PitWall — timing produced by the game for this weekend.</div></div>`;
 }
-
-// qualifying results screen: best sectors, total and where each driver went out
-deskQualiRes = (function (prev) { return function (key) {
-  let html = prev.apply(this, arguments);
-  if (!qSE() || (key === 'SQ') !== (WK.stage === 'squali')) return html;
-  const QS = key === 'SQ' ? WK.SQ : WK.Q;
-  html = html.replace(/ · \d+ MIN · /, ' · NO CLOCK · ').replace('One session · fastest lap takes pole', 'Sector Elimination · every lap is a round · the slowest in S1, then S2, then S3 is out until 3 remain');
-  if (!(QS.stage > 3 && QS.seRounds && QS.rounds.length)) return html;
-  const res = QS.rounds[QS.rounds.length - 1].res, top = res.filter(r => !(r.se && r.se.out)), p = top[0];
-  const SB = [0, 1, 2].map(i => Math.min(...res.map(r => r.se && r.se.b[i] != null ? r.se.b[i] : Infinity)));
-  const sc = (r, i) => { const v = r.se && r.se.b[i]; return v == null ? '<td class="ra">-.-</td>' : `<td class="ra ${v === SB[i] ? 'pu' : ''}">${v.toFixed(3)}</td>`; };
-  const tbl = `<table class="dkfp"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th class="ra">Best S1</th><th class="ra">Best S2</th><th class="ra">Best S3</th><th class="ra">Total</th><th class="ra">Gap</th></tr></thead><tbody>${res.map((r, i) => {
-    const e = r.e, o = r.se && r.se.out, gap = o ? `OUT L${o.round} · ${SE_SEC[o.sec]}` : i === 0 ? 'POLE' : r.t != null && p && p.t != null ? '+' + (r.t - p.t).toFixed(3) : '--';
-    return `<tr class="${isMine(e) ? 'me' : ''} ${i === top.length ? 'cut' : ''}" data-prof="${e.d.id}" style="--tc:${e.t.color};--ti:${dkInk(e.t.color)}"><td class="pos">P${String(i + 1).padStart(2, '0')}</td><td class="l">${dkFlag(e.d.nat)} ${dkNm(e.d.name)}</td><td class="l hm">${esc(e.t.name)}</td>${sc(r, 0)}${sc(r, 1)}${sc(r, 2)}<td class="ra">${r.t != null ? fmtTime(r.t) : 'NO TIME'}</td><td class="ra">${gap}</td></tr>`; }).join('')}</tbody></table>`;
-  return html.replace(/<table class="dkfp">[\s\S]*?<\/table>/, tbl);
-}; })(deskQualiRes);
-// flag state: red only while the session is suspended
-dkFlagState = (function (prev) { return function (kind, S) { if (kind !== 'race' && S && S.se) return S.chequered ? ['CHEQUERED FLAG', 'chq'] : S.t < S.se.red ? ['RED FLAG', 'red'] : ['GREEN FLAG', 'green']; return prev.apply(this, arguments); }; })(dkFlagState);
 // ===================== FIA 2026 FORMULA 1 REGULATIONS =====================
 // The full published rulebook (Sections A–F) ships with the game and can be read in-game (📖 Regulations).
 // From the 2026 season on the simulation follows it wherever the game models the thing it regulates.
