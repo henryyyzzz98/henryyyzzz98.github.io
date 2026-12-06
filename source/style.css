@@ -1833,3 +1833,8 @@ body:has(.dk.mg) #doc-toast{bottom:auto!important;top:60px!important}
 .dk .se-t .dksec.pu{color:#d8b4fe}.dk .se-t .dksec.gr{color:#4ade80}.dk .se-t .dksec.ye{color:#facc15}.dk .se-t .dksec.rd{color:#fff}
 .dk .dkfp td.ra.pu{color:#d8b4fe;background:#1a0d2b}
 body.dt .dk .se-t tr.me td{background:var(--tc);color:var(--ti)}
+.se-ty{font-weight:800}.se-ty i{font-style:normal;font-size:.75em;opacity:.8;margin-left:1px}
+.se-sets{font-style:normal;font-size:.75em;margin-left:.35em;padding:0 .3em;border-radius:3px;background:#0b0f18;color:#cbd5e1}
+.dk .se-t .dksec.se-now{outline:1px dashed currentColor;outline-offset:1px}
+.dk button.se-box{margin-left:.35em;padding:.05em .45em;font-size:.85em;font-weight:800;border:1px solid #facc15;background:#0b0f18;color:#facc15;border-radius:3px;cursor:pointer}
+.dk button.se-box.on{background:#facc15;color:#0b0d12}
