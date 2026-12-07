@@ -380,6 +380,7 @@ input[type=time]{background:var(--raised);border:1px solid var(--line);border-ra
 .catalogue #catq{flex:1 1 220px;min-width:0;background:var(--raised);border:1px solid var(--line);color:var(--fg);border-radius:6px;padding:7px 10px;font:inherit;font-size:13.5px}
 .tt.cat{max-height:480px;overflow-y:auto}
 @media (max-width:620px){.tt-h.ctl,.tt-r.ctl{grid-template-columns:62px minmax(0,1fr) 46px 52px}.tt-h.ctl>span:nth-child(n+5),.tt-r.ctl>span:nth-child(n+5){display:none}}
+.clearall{display:flex;flex-direction:column;gap:6px;margin-top:4px}
 </style>
 </head>
 <body>
@@ -896,6 +897,9 @@ function transferFlights(S,fromId,toId){const p=S.fleet.find(x=>x.id===fromId),q
  let moved=0,left=0;for(const e of (p.sched||[]).slice()){p.sched=p.sched.filter(x=>x!==e);
   const res=addFlight(S,q.id,{r:e.r,from:e.from,t:e.t,days:e.days,fn:e.fn,season:e.season},e.id);if(typeof res==='string'){p.sched.push(e);left++;}else moved++;}
  p.sched.sort((x,y)=>x.t-y.t);if(moved)addLog(S,`Moved ${moved} flight${moved>1?'s':''} from ${p.tail} to ${q.tail}.`,'info');return {moved,left};}
+// wipe every aircraft's timetable for a fresh start; routes, slots and aircraft stay
+function clearAllSchedules(S){let n=0,k=0;for(const p of S.fleet){const c=(p.sched||[]).length;if(c){n+=c;k++;}p.sched=[];}
+ if(n)addLog(S,`Cleared the whole timetable: ${n} flight${n>1?'s':''} on ${k} aircraft.`,'info');return {n,k};}
 function clearSchedule(S,planeId,routeId){const p=S.fleet.find(x=>x.id===planeId);if(!p)return;p.sched=(p.sched||[]).filter(e=>routeId!=null&&e.r!==routeId);}
 function codeFrom(name,taken){const w=(name||'').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').split(/\s+/).filter(Boolean);
  const cands=[];if(w.length>1)cands.push(w[0][0]+w[1][0]);if(w[0])cands.push(w[0].slice(0,2));if(w[0]&&w[0].length>2)cands.push(w[0][0]+w[0][2]);
@@ -1951,7 +1955,8 @@ function renderRoutes(){
  h+=`<div class="sec"><h3>Your routes <span class="mono" style="letter-spacing:0">${S.routes.length}</span></h3>`;
  if(!S.routes.length)h+='<div class="empty">No routes yet. Open one above, then schedule an aircraft on it.</div>';
  S.routes.slice().reverse().forEach(r=>{const d=dist(r.a,r.b);const L=r.last;const fl=routeFlights(r);
-  const fits=S.fleet.filter(p=>{if(canFly(S,p,r)!==true)return false;const b=planeBase(S,p);return !b||b===r.a||b===r.b;});
+  // aircraft that can fly it, the one with the least range to spare first, then by registration
+  const fits=S.fleet.filter(p=>{if(canFly(S,p,r)!==true)return false;const b=planeBase(S,p);return !b||b===r.a||b===r.b;}).sort((x,y)=>ACT[x.type].range-ACT[y.type].range||x.tail.localeCompare(y.tail,'en',{numeric:true}));
   h+=`<div class="box"><div class="row sp"><div class="rt">${r.a}<span class="arrow">⇄</span>${r.b}</div><span class="mono mute">${km(d)}</span></div>`;
   if(L&&L.seats){h+=`<div class="kv"><div><small>Passengers</small><b>${L.pax.toLocaleString()}</b></div><div><small>Load factor</small><b>${fmtPct(L.lf)}</b></div><div><small>Revenue</small><b>${money(L.rev)}</b></div><div><small>Flight costs</small><b>${money(L.cost)}</b></div><div><small>Margin</small><b class="${L.profit>=0?'good':'bad'}">${money(L.profit)}</b></div><div><small>Flights</small><b>${L.flights}/wk</b></div></div>
    <div class="lf" aria-hidden="true"><span style="width:${Math.min(100,L.lf*100)}%"></span></div>
@@ -1964,7 +1969,7 @@ function renderRoutes(){
   if(fl.length)h+=`<div class="tt" role="table" aria-label="Timetable ${r.a}–${r.b}"><div class="tt-h" role="row"><span>Flight</span><span>Days</span><span>Departs</span><span>Arrives</span><span>Aircraft</span></div>
    ${fl.map(f=>`<div class="tt-r" role="row"><span class="mono"><b>${S.code} ${f.fn}</b> ${f.from}→${f.to}${f.season!=='all'?` <span class="chip ${activeIn({season:f.season},S.week)?'amb':''}">${f.season==='S'?'Summer':'Winter'}</span>`:''}</span><span class="mono">${dayPat(f.days)}</span><span class="mono">${hhmm(f.R.depOut)}</span><span class="mono">${hhmm(f.R.arrOut)}${dayShift(f.R.arrOut,f.R.depOut)}</span><span>${f.tails.map(p=>`<button class="tail tl" type="button" data-sched="${p.id}">${p.tail}</button>`).join(' ')}</span></div>
     <div class="tt-r ret" role="row"><span class="mono"><b>${S.code} ${f.fn+1}</b> ${f.to}→${f.from}</span><span class="mono">${dayPat(shiftDays(f.days,Math.floor(f.R.depBack/1440)))}</span><span class="mono">${hhmm(f.R.depBack)}</span><span class="mono">${hhmm(f.R.arrBack)}${dayShift(f.R.arrBack,f.R.depBack)}</span><span class="mute" style="font-size:12px">local times</span></div>`).join('')}</div>`;
-  h+=`<div class="row">${fits.length?`<select data-assign="${r.id}" style="flex:1 1 200px;width:auto"><option value="">Auto-schedule an aircraft…</option>${fits.map(p=>`<option value="${p.id}">${p.tail} · ${ACT[p.type].name} · ${Math.round(busyMinutes(S,p)/WEEK*100)}% booked</option>`).join('')}</select>`:`<span class="mute" style="font-size:12.5px">${S.fleet.length?'No aircraft can fly this route from its base.':'No aircraft yet. Buy or lease one.'}</span>`}
+  h+=`<div class="row">${fits.length?`<select data-assign="${r.id}" style="flex:1 1 200px;width:auto"><option value="">Auto-schedule an aircraft…</option>${fits.map(p=>`<option value="${p.id}">${p.tail} · ${ACT[p.type].name} · range ${km(ACT[p.type].range)} · ${Math.round(busyMinutes(S,p)/WEEK*100)}% booked</option>`).join('')}</select>`:`<span class="mute" style="font-size:12.5px">${S.fleet.length?'No aircraft can fly this route from its base.':'No aircraft yet. Buy or lease one.'}</span>`}
    <button class="btn sm danger" type="button" data-close="${r.id}">${UI.confirm==='close'+r.id?'Confirm close':'Close route'}</button></div></div>`;});
  return h+'</div>';}
 
@@ -2279,7 +2284,11 @@ function fleetSummary(){const fams=[...new Set(S.fleet.map(p=>famOf(ACT[p.type])
  const due=S.fleet.filter(p=>!p.check&&(p.nextC-S.week<=8||p.nextD-S.week<=8)).length;const avg=S.fleet.reduce((s,p)=>s+p.cond,0)/Math.max(1,S.fleet.length);
  return `<div class="box"><div class="kv"><div><small>Aircraft families</small><b>${fams.length}</b></div><div><small>Commonality cost</small><b>${money(Math.max(0,fams.length-1)*150000)}/wk</b></div><div><small>Average condition</small><b style="color:${condColor(avg)}">${Math.round(avg)}</b></div><div><small>Checks due within 8 wks</small><b>${due}</b></div><div><small>On order</small><b>${S.orders.length}</b></div></div>
   <div class="row">${short.length?`<span class="chip warn">Crew shortage: ${short.join(', ')}</span>`:'<span class="chip ok">Every family fully crewed</span>'}<label class="chk"><input type="checkbox" id="autoChecks" ${S.autoChecks!==false?'checked':''}> Book C and D checks automatically when due</label></div>
-  <div class="mute" style="font-size:12px">Families: ${fams.join(', ')||'none yet'}. Each family after the first costs $150,000 a week in training and spares.</div></div>`;}
+  <div class="mute" style="font-size:12px">Families: ${fams.join(', ')||'none yet'}. Each family after the first costs $150,000 a week in training and spares.</div>${clearAllHTML()}</div>`;}
+function clearAllHTML(){const n=S.fleet.reduce((a,p)=>a+(p.sched||[]).length,0),k=S.fleet.filter(p=>(p.sched||[]).length).length;if(!n)return '';
+ if(UI.confirm!=='clearall')return `<div class="row"><button class="btn sm ghost danger" type="button" data-clearall="1">Clear every aircraft's schedule</button></div>`;
+ return `<div class="warnbox clearall"><b>Clear ${n} timetable entr${n>1?'ies':'y'} on ${k} aircraft?</b><span style="font-size:12.5px">Every flight stops straight away, so nothing flies until you schedule again. Routes, slots, aircraft and crews all stay, so you can plan from a clean sheet. It can't be undone.</span>
+  <div class="row"><button class="btn sm danger" type="button" data-clearall="1">Yes, clear everything</button><button class="btn sm ghost" type="button" data-act="cancelclearall">Keep the schedule</button></div></div>`;}
 function planeExtras(p){const t=ACT[p.type];const nc=p.nextC-S.week,nd=p.nextD-S.week;
  const chk=c=>{const w=c==='C'?nc:nd;return w<=8&&!p.check?`<button class="btn sm" type="button" data-check="${p.id}|${c}">Book ${c}-check</button>`:'';};
  return `<div class="condrow"><span class="mute">Condition</span><div class="cbar"><span style="width:${p.cond}%;background:${condColor(p.cond)}"></span></div><b class="mono" style="color:${condColor(p.cond)}">${Math.round(p.cond)}</b></div>
@@ -2663,6 +2672,8 @@ $('#view').addEventListener('click',e=>{const t=e.target.closest('button');if(!t
  if(d.open){const [a,b]=d.open.split('|');result(openRoute(S,a,b),'Route opened. Schedule an aircraft on it to start flying.');return;}
  if(d.hub){if(AP[d.hub].size<1){toast('Heliports cannot be hubs.',true);return;}result(openHub(S,d.hub),`${d.hub} is now a hub.`);return;}
  if(d.close){if(UI.confirm!=='close'+d.close){UI.confirm='close'+d.close;render();return;}UI.confirm=null;closeRoute(S,+d.close);save();render();return;}
+ if(d.clearall){if(UI.confirm!=='clearall'){UI.confirm='clearall';render();return;}UI.confirm=null;const r=clearAllSchedules(S);save();render();toast(`Cleared ${r.n} flights on ${r.k} aircraft. Open an aircraft's schedule, or use auto-schedule, to plan again.`);return;}
+ if(d.act==='cancelclearall'){UI.confirm=null;render();return;}
  if(d.act==='canceldisp'){UI.confirm=null;render();return;}
  if(d.xfer){const [a,b]=d.xfer.split('|').map(Number);const r=transferFlights(S,a,b);if(typeof r==='string'){toast(r,true);return;}save();render();toast(r.left?`Moved ${r.moved}; ${r.left} didn't fit there.`:`Moved all ${r.moved} to ${S.fleet.find(x=>x.id===b).tail}.`,!!r.left);return;}
  if(d.dispose){if(UI.confirm!=='disp'+d.dispose){UI.confirm='disp'+d.dispose;render();return;}UI.confirm=null;dispose(S,+d.dispose);save();render();return;}
