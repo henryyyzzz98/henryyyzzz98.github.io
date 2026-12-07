@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PitWall — F1 Team Manager</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chequered Decades — F1 Team Manager</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,600;0,700;0,900;1,900&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0d0f14;--panel:#161a22;--panel2:#1d2230;--line:#2a3142;--txt:#e9edf5;--mut:#8a93a6;--red:#e10600;--acc:#ff2a2a;--good:#2ecc71;--warn:#f5c518;--blue:#4aa3ff;--tc:#e10600}
@@ -1897,6 +1897,42 @@ body.dt .dk .se-t tr.me td{background:var(--tc);color:var(--ti)}
   .h2col{min-width:11.5em}
   .h2p em{min-width:4.8em}
 }
+/* ===================== storage full banner + manager ===================== */
+#pwfull{position:fixed;left:0;right:0;top:0;z-index:9998;display:flex;gap:.8em;align-items:center;flex-wrap:wrap;padding:.6em 1em;background:#7f1d1d;color:#fff;font-size:14px;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+#pwfull span{flex:1;min-width:14em;opacity:.95}
+#pwfull button,.pws button,.pws-line button{padding:.4em .8em;border-radius:4px;border:1px solid #cbd5e1;background:#0b1222;color:#e6ebf5;cursor:pointer;font-weight:700}
+.pws-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9998}
+.pws{position:fixed;z-index:9999;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,94vw);max-height:88vh;overflow:auto;background:#0b1222;border:1px solid #1f2d4a;border-radius:10px;padding:16px;color:#e6ebf5;font-size:14px}
+.pws-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:16px}
+.pws-bar{height:10px;background:#1e293b;border-radius:5px;overflow:hidden;margin:10px 0 4px}.pws-bar i{display:block;height:100%;background:linear-gradient(90deg,#22c55e,#facc15 70%,#ef4444)}
+.pws-r{display:flex;gap:.6em;align-items:center;padding:7px 0;border-bottom:1px solid #1f2d4a}.pws-r span{flex:1}.pws-r b{font-variant-numeric:tabular-nums}
+.pws-f{display:flex;gap:.6em;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+.pws button.pri{background:#1d4ed8;border-color:#3b82f6}
+.pws-line{display:flex;gap:.8em;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:10px 0;font-size:13px;color:#9fb0cc}
+.pws-line.warn{color:#fca5a5}
+/* Head To Head Grand Prix in the Season Planner and HQ picker */
+.spp-sums{margin-left:auto;display:flex;gap:8px}
+.spp-sums .spp-sum{margin-left:0}
+.spp-sum.h2{background:#a855f7;color:#fff}
+.spp-card.h2on{border-color:#a855f7!important;box-shadow:inset 0 0 0 1px #a855f7;background:#1a0f2b!important}
+.spp-card.h2on .spp-rd{background:#a855f7;color:#fff}
+.spr-r.h2r.on{border-color:#a855f7;background:#2a1644;color:#fff}
+/* ===================== Chequered Decades logo ===================== */
+/* compact two-line mark in bars; one line on the title screen */
+.logo{display:inline-flex;flex-direction:column;justify-content:center;line-height:.84;font-size:15px;letter-spacing:0;white-space:nowrap;padding-left:22px;position:relative}
+.logo::before{content:"";position:absolute;left:0;top:50%;width:16px;height:16px;margin-top:-8px;border-radius:2px;background:conic-gradient(#fff 0 25%,#111 0 50%,#fff 0 75%,#111 0) 0 0/8px 8px;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+.logo .lgc{font-size:.82em;letter-spacing:.6px}
+.logo b{font-size:1.06em;letter-spacing:.2px}
+body.dt .logo{font-size:15px}
+.title-screen .logo,body.dt .title-screen .logo,.dkt-head .logo{display:inline-flex;flex-direction:row;align-items:baseline;gap:.22em;line-height:1;padding-left:0}
+.title-screen .logo::before,.dkt-head .logo::before{position:static;display:inline-block;flex:none;width:.72em;height:.72em;margin:0 .18em 0 0;align-self:center;background-size:50% 50%}
+.title-screen .logo .lgc,.dkt-head .logo .lgc{font-size:1em;letter-spacing:-.5px}
+.title-screen .logo b,.dkt-head .logo b{font-size:1em;letter-spacing:-.5px}
+.title-screen .logo{font-size:40px}
+body.dt .title-screen .logo{font-size:52px}
+@media (max-width:600px){.title-screen .logo,body.dt .title-screen .logo{font-size:30px;flex-wrap:wrap;justify-content:center}}
+body.dt .dkt-head .logo,.dkt-head .logo{font-size:clamp(28px,6.4vw,72px);justify-content:center;flex-wrap:wrap}
+.cr-note.h2note2{color:#c4b5fd}
 </style></head><body><div id="app"></div><script>
 // ===== DATA: teams, drivers, tracks =====
 const ENGINES = {
@@ -3545,13 +3581,13 @@ function render() {
 }
 function topBar(noTabs) {
   const me = G.teams[G.player]; const total = G.cal.length;
-  if (!G.spectator && !me) return `<div class="top"><div class="topbar"><span class="logo">PIT<b>WALL</b></span><span class="chip">${G.year} · choose your team</span><span class="chip">💰 ${fmtM(G.bank || 0)}</span></div></div>`;
+  if (!G.spectator && !me) return `<div class="top"><div class="topbar"><span class="logo"><span class="lgc">CHEQUERED</span><b>DECADES</b></span><span class="chip">${G.year} · choose your team</span><span class="chip">💰 ${fmtM(G.bank || 0)}</span></div></div>`;
   const tabs = hqTabs();
   if (G.spectator) { const fav = G.follow && G.drivers[G.follow];
-    return `<div class="top"><div class="topbar"><span class="logo">PIT<b>WALL</b></span><span class="chip">👀 Spectator</span><span class="chip">${G.year} · R${Math.min(G.round + 1, total)}/${total}</span>${fav ? `<span class="chip">⭐ ${esc(fav.name)}</span>` : ''}</div>
+    return `<div class="top"><div class="topbar"><span class="logo"><span class="lgc">CHEQUERED</span><b>DECADES</b></span><span class="chip">👀 Spectator</span><span class="chip">${G.year} · R${Math.min(G.round + 1, total)}/${total}</span>${fav ? `<span class="chip">⭐ ${esc(fav.name)}</span>` : ''}</div>
     ${noTabs ? '' : `<div class="tabs">${tabs.map(t => `<button data-a="tab" data-v="${t}" class="${TAB === t ? 'on' : ''}">${t === 'drivers' ? '👤 Grid' : TAB_NAMES[t]}</button>`).join('')}</div>`}</div>`; }
   const names = TAB_NAMES;
-  return `<div class="top"><div class="topbar"><span class="logo">PIT<b>WALL</b></span>
+  return `<div class="top"><div class="topbar"><span class="logo"><span class="lgc">CHEQUERED</span><b>DECADES</b></span>
   <span class="chip">${tbar(me.id)}${esc(me.name)}</span><span class="chip">${G.year} · R${Math.min(G.round + 1, total)}/${total}</span>
   <span class="chip">💰 ${fmtM(me.money)}</span>${capFor(G) === Infinity ? '<span class="chip">No cost cap</span>' : `<span class="chip">Cap ${fmtM(COST_CAP - me.spent)} left</span>`}</div>
   ${noTabs ? '' : `<div class="tabs">${tabs.map(t => `<button data-a="tab" data-v="${t}" class="${TAB === t ? 'on' : ''}">${names[t]}</button>`).join('')}</div>`}</div>`;
@@ -3560,7 +3596,7 @@ function topBar(noTabs) {
 // ---------- Title ----------
 function viewTitle() {
   const has = loadSave();
-  return `<div class="title-screen"><div class="logo">PIT<b>WALL</b></div><div class="mut" style="margin-top:-12px">F1 Team Manager</div>
+  return `<div class="title-screen"><div class="logo"><span class="lgc">CHEQUERED</span><b>DECADES</b></div><div class="mut" style="margin-top:-12px">F1 Team Manager</div>
   <div class="row" style="justify-content:center"><button class="pri" data-a="newgame">🏎️ Manager career</button><button class="pri" data-a="newspec" style="background:#222;border-color:#555">👀 Spectator season</button><button class="pri" data-a="newhist" style="background:#3a2a10;border-color:#a8822e">🕰️ Historic timeline 1950–</button>
   ${has ? `<button data-a="continue">Continue (${has.year} · ${has.spectator ? 'Spectator' : has.player && has.teams[has.player] ? esc(has.teams[has.player].name) : 'choose team'})</button>` : ''}
   <button data-a="importui">Import save code</button><button data-a="studio">✏️ Track Studio</button></div>
@@ -3608,7 +3644,7 @@ function viewSetup() {
   }
   const ok = S.mode === 'spectator' || S.team;
   const hideCal = !!H;
-  return `<div class="wrap"><div class="row"><span class="logo">PIT<b>WALL</b></span><span class="sp"></span><button data-a="totitle">Back</button></div>
+  return `<div class="wrap"><div class="row"><span class="logo"><span class="lgc">CHEQUERED</span><b>DECADES</b></span><span class="sp"></span><button data-a="totitle">Back</button></div>
   ${modeRow}${eraRow}${main}
   <div class="row" style="margin:16px 0 40px"><span class="sp"></span><button class="pri" data-a="startgame" ${ok ? '' : 'disabled'}>${S.mode === 'spectator' ? 'Start watching →' : 'Start career →'}</button></div></div>`;
 }
@@ -4492,7 +4528,7 @@ render();
 let TR = null, STUDIO_BACK = 'title', STUDIO_FILT = 'all';
 function viewStudio() {
   const list = TRACKS.filter(t => STUDIO_FILT === 'all' || (STUDIO_FILT === 'cur' ? t.era === 'current' : STUDIO_FILT === 'custom' ? t.era === 'custom' : STUDIO_FILT === 'traced' ? !!(LIB.layouts[t.id] || layoutVersions(t.id).length) : (t.era !== 'current' && t.era !== 'custom')));
-  return `<div class="wrap"><div class="row"><span class="logo">PIT<b>WALL</b></span><h2 style="margin:0 0 0 8px" class="sp">Track Studio</h2><button data-a="studioback">Back</button></div>
+  return `<div class="wrap"><div class="row"><span class="logo"><span class="lgc">CHEQUERED</span><b>DECADES</b></span><h2 style="margin:0 0 0 8px" class="sp">Track Studio</h2><button data-a="studioback">Back</button></div>
   <div class="card" style="margin-top:12px"><div class="small">Tap 🔁 Laps to change any circuit's race length. Pick a circuit and tap ✏️ to trace its layout from an image (a track map screenshot works best). You can also create brand-new circuits. Layouts are saved in this browser and travel with your save code.</div>
   <div class="row" style="margin-top:8px"><button class="pri" data-a="newcircuit" data-back="studio">+ New circuit</button><button data-a="tracksexport">📤 Export tracks</button><button data-a="tracksimport">📥 Import tracks</button></div>
   <div class="small mut" style="margin-top:6px">Track Studio changes are saved in this browser only. Export them to move them to another device, back them up, or share them.</div></div>
@@ -4850,7 +4886,7 @@ Object.assign(A, {
   }
 });
 // ===================================================================
-// PITWALL EXPANSION — core systems (state, Team Principal, fan, stats)
+// CHEQUERED DECADES EXPANSION — core systems (state, Team Principal, fan, stats)
 // ===================================================================
 const XP_ROLES = {
   td: { name: 'Technical Director', desc: 'Boosts every R&D project and next-year development' },
@@ -5303,7 +5339,7 @@ function applyAccessibility(G) {
   b.classList.toggle('xp-nomotion', !s.motion); b.classList.toggle('xp-contrast', !!s.contrast);
 }
 // ===================================================================
-// PITWALL EXPANSION — race-time systems (hooks into the Race engine)
+// CHEQUERED DECADES EXPANSION — race-time systems (hooks into the Race engine)
 // ===================================================================
 function ersOn(G) { return G.year >= 2014; }
 function drsOn(G) { return !!G && G.year >= 2011 && G.year <= 2025; } // real DRS era (2026 rules dropped it)
@@ -5484,7 +5520,7 @@ const SND = (() => {
   };
 })();
 // ===================================================================
-// PITWALL EXPANSION — screens & controls
+// CHEQUERED DECADES EXPANSION — screens & controls
 // ===================================================================
 const TAB_NAMES = { home: '🏠 Home', calendar: '📅 Calendar', standings: '🏆 Standings', car: '🔧 Car', team: '🏢 Team', drivers: '👤 Drivers', finance: '💰 Business', stats: '📊 Stats', story: '📰 Storylines', menu: '☰ Menu' };
 function hqTabs() { return G.spectator ? ['home', 'calendar', 'standings', 'drivers', 'story', 'stats', 'menu'] : ['home', 'calendar', 'standings', 'car', 'team', 'drivers', 'finance', 'stats', 'story', 'menu']; }
@@ -6307,7 +6343,7 @@ function deskLive(kind) {
   return `<div class="dk" id="dk">
   <div class="dk-topbar">
     <div class="dk-loc">${dkFlag(t.cc, 'lg')}<div><b>${esc(t.short.toUpperCase())}</b><small>LIVE SESSION</small></div></div>
-    <div class="dk-sess"><i></i><div><b>${kind === 'race' ? (RACE.sprint ? 'SPRINT' : 'RACE') : (/^SQ/.test(S.label) ? 'SPRINT QUALIFYING' : 'QUALIFYING')}</b><small id="dksess"></small></div></div>
+    <div class="dk-sess"><i></i><div><b>${kind === 'race' ? (RACE.sprint ? 'SPRINT' : 'RACE') : (S.h2h && WK && WK.h2gp ? 'HEAD TO HEAD GP' : S.h2h ? 'HEAD TO HEAD' : /^SQ/.test(S.label) ? 'SPRINT QUALIFYING' : 'QUALIFYING')}</b><small id="dksess"></small></div></div>
     <div class="dk-stat dk-clk"><span class="ic">🕒</span><div><b id="dkclk">--:--:--</b><small>LOCAL TIME</small></div></div>
     <div class="dk-btns"><button data-a="dkmodal" data-v="${kind === 'race' ? 'gps' : 'trap'}">${kind === 'race' ? '📍 GPS Data' : '📶 Speed Trap'}</button><button data-a="dkmodal" data-v="weather">⛅ Weather Forecast</button><button data-a="dkview" data-v="tele">📊 Telemetry <kbd>T</kbd></button><button class="ico" data-a="dkmodal" data-v="settings" title="Settings">⚙</button></div>
   </div>
@@ -6580,8 +6616,8 @@ function deskPractice() {
   <div class="dk-fpfoot"><span class="dk-mut kbhint">Press ENTER/SPACE or click ${done ? 'Continue' : 'Run session'}.</span><span class="sp"></span>
     ${last ? '<button data-a="dkexport">Export Logs</button>' : ''}
     ${!done && WK.sessions > 1 && WK.session <= WK.sessions ? '<button data-a="skipfp">Skip practice</button>' : ''}
-    <button data-a="autorace">Skip to the ${WK.sprint && !WK.sprintRows ? 'Sprint' : 'race'}</button>
-    <button class="pri" data-a="dkcont">${done ? (WK.sprint ? 'Continue to Sprint Qualifying' : 'Continue to Qualifying') : 'Run ' + (WK.sprint ? 'Practice' : 'FP' + WK.session)}</button></div></div>`;
+    <button data-a="autorace">Skip to the ${WK.h2gp ? 'Head To Head draw' : WK.sprint && !WK.sprintRows ? 'Sprint' : 'race'}</button>
+    <button class="pri" data-a="dkcont">${done ? (WK.h2gp ? 'Continue to the Head To Head draw' : WK.sprint ? 'Continue to Sprint Qualifying' : 'Continue to Qualifying') : 'Run ' + (WK.sprint ? 'Practice' : 'FP' + WK.session)}</button></div></div>`;
 }
 
 // ---------- hooks into the base game ----------
@@ -7493,7 +7529,7 @@ function deskTitle() {
     cont = `<section class="dkt-cont"><div class="dk-h"><b>CONTINUE</b></div><div class="dkt-cbody"><div><div class="dkt-yr">${has.year}</div><div>${who}</div><div class="dk-mut">${rd}${has.timeline ? ' · Historic timeline' : ''}${has.regs && has.regs.format === 'academy' ? ' · F1 Academy rules' : ''}</div></div><span class="sp"></span><button class="pri" data-a="continue" data-enter="1">Continue ›</button></div></section>`;
   }
   return `<div class="dk dk-page dk-title" id="dk"><div class="dkt-wrap">
-    <div class="dkt-head"><div class="logo">PIT<b>WALL</b></div><div class="dk-mut">F1 TEAM MANAGER</div></div>
+    <div class="dkt-head"><div class="logo"><span class="lgc">CHEQUERED</span><b>DECADES</b></div><div class="dk-mut">F1 TEAM MANAGER</div></div>
     ${cont}
     <section><div class="dk-h"><b>NEW GAME</b></div><div class="dkt-tiles two">
       ${tile('newgame', 'Manager career', 'Run a real 2026 team: drivers, contracts, car development and race strategy.', 'red')}
@@ -11129,7 +11165,7 @@ function docPaper(doc) {
     const upto = rd != null ? (sp ? rd : rd + 1) : B.upto, spR = sp ? (rd != null ? rd + 1 : B.spRound) : null;
     B = Object.assign({}, B, { data: docChampData(upto, spR) }); }
   const E = id => docEntOf(id) || { no: '', name: id, nat: '', team: '', cons: '', code: '' };
-  const foot = `<div class="fd-foot">Simulated in PitWall — timing produced by the game for this weekend.</div>`;
+  const foot = `<div class="fd-foot">Simulated in Chequered Decades — timing produced by the game for this weekend.</div>`;
   let sheet = '';
   if (B.kind === 'entry') {
     sheet = `<div class="fd-page">${docBrand()}${docHeadTable(doc, D)}<table class="fd-tab fd-entry"><thead><tr><th>No.</th><th>TLA</th><th>Driver</th><th>Nat</th><th>Team</th><th>Constructor</th></tr></thead><tbody>
@@ -11418,7 +11454,7 @@ viewSetup = function () {
   const eraRow = `<div class="card" style="margin-bottom:12px"><h3>Era</h3><div class="row">${[['hist', '🕰️ Historic timeline'], ['custom', '🧩 Custom season']].map(([k, v]) => `<button data-a="setera" data-v="${k}" class="${S.era === k ? 'on' : ''}">${v}</button>`).join('')}</div>
     <div class="small mut" style="margin-top:8px">Build your own season: any constructors with the car of any season, any drivers in any team, any circuits and layouts, and your own rules. ${spect ? 'Pick your favourite driver' : 'Pick the team you will run'} on the next screen.</div></div>`;
   const diff = spect ? '' : `<div class="card"><h3>Difficulty</h3><div class="row">${['easy', 'normal', 'hard'].map(d => `<button data-a="diff" data-v="${d}" class="${S.difficulty === d ? 'on' : ''}">${d[0].toUpperCase() + d.slice(1)}</button>`).join('')}</div><div class="small mut" style="margin-top:6px">Controls how fast rival teams develop their cars.</div></div>`;
-  return `<div class="wrap"><div class="row"><span class="logo">PIT<b>WALL</b></span><span class="sp"></span><button data-a="totitle">Back</button></div>
+  return `<div class="wrap"><div class="row"><span class="logo"><span class="lgc">CHEQUERED</span><b>DECADES</b></span><span class="sp"></span><button data-a="totitle">Back</button></div>
   ${modeRow}${eraRow}${diff}
   <div class="row" style="margin:16px 0 40px"><span class="sp"></span><button class="pri" data-a="startgame">Next: line-up and calendar →</button></div></div>`;
 };
@@ -16039,37 +16075,55 @@ isSprintRound = function (G0, i) {
 };
 
 // ---------- season planner: between seasons, the player sets this year's sprint weekends ----------
-const sprNeedPlan = () => G && G.timeline && crOf(G).sprint === 'pick' && G.sprPlanY !== G.year && G.round === 0 && !(G.results && G.results.length)
+const sprNeedPlan = () => G && G.timeline && (crOf(G).sprint === 'pick' || crOf(G).h2gp === 'pick') && G.sprPlanY !== G.year && G.round === 0 && !(G.results && G.results.length)
   && !(typeof dkAcad === 'function' && dkAcad(G)) && !(G.regs && G.regs.format === 'exempt') && !(G.player && typeof seatsOK === 'function' && !seatsOK());
 const SPRP = { y: null, set: null };
 function sprPlanSet() {
-  if (SPRP.y !== G.year || !SPRP.set) { SPRP.y = G.year; SPRP.set = new Set(G.cal.map((c, i) => G.calInfo && G.calInfo[i] && G.calInfo[i].sprint ? i + 1 : 0).filter(Boolean)); }
+  if (SPRP.y !== G.year || !SPRP.set) {
+    SPRP.y = G.year; const v = crOf(G).sprint;
+    SPRP.set = new Set(v === 'none' ? [] : G.cal.map((c, i) => v === 'all' || (G.calInfo && G.calInfo[i] && G.calInfo[i].sprint) ? i + 1 : 0).filter(Boolean));
+    SPRP.h2 = new Set(crOf(G).h2gp === 'all' ? G.cal.map((c, i) => i + 1) : []);
+    SPRP.h2.forEach(n => SPRP.set.delete(n));
+  }
   return SPRP.set;
 }
+const sprH2Set = () => { sprPlanSet(); return SPRP.h2; };
+// which weekend types the planner can switch between, from the regulations
+const sprKinds = () => ['std'].concat(crOf(G).sprint === 'pick' ? ['sp'] : []).concat(crOf(G).h2gp === 'pick' ? ['h2'] : []);
 function viewSprintPlanner() {
   const set = sprPlanSet(), months = [];
   G.cal.forEach((c, i) => {
     const t = roundTrack(G, i), ci = (G.calInfo && G.calInfo[i]) || {}, d = ci.date ? new Date(ci.date + 'T12:00:00Z') : null;
     const mk = d ? d.toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' }) : 'Rounds';
     let M = months[months.length - 1]; if (!M || M.k !== mk) months.push(M = { k: mk, cards: [] });
-    const sp = set.has(i + 1), real = !!ci.sprint;
+    const h2 = sprH2Set().has(i + 1), sp = !h2 && set.has(i + 1), real = !!ci.sprint;
     const day = d ? `${String(new Date(d - 2 * 864e5).getUTCDate()).padStart(2, '0')}–${String(d.getUTCDate()).padStart(2, '0')}` : '';
-    M.cards.push(`<button class="spp-card ${sp ? 'on' : ''}" data-a="sprtog" data-v="${i + 1}">
+    M.cards.push(`<button class="spp-card ${sp ? 'on' : ''} ${h2 ? 'h2on' : ''}" data-a="sprtog" data-v="${i + 1}">
       <div class="spp-top"><span class="spp-rd">R${i + 1}</span><span class="spp-day">${day}</span>${real ? '<span class="spp-real" title="A sprint in the real season">REAL</span>' : ''}</div>
       <div class="spp-mid">${trackSVG(t, 46)}<div><b>${flag(t.cc)} ${esc(ci.gp ? ci.gp + ' GP' : t.short)}</b><small>${esc(t.name)}</small><small>${t.laps} laps · ${(t.laps * t.km).toFixed(1)} km</small></div></div>
-      <div class="spp-fmt">${sp ? '⚡ SPRINT · FP1 · Sprint Quali · Sprint · Quali · Race' : 'STANDARD · FP1 · FP2 · FP3 · Quali · Race'}</div></button>`);
+      <div class="spp-fmt">${h2 ? '⚔️ HEAD TO HEAD · Fri FP1 · FP2 · Sat Round 1 · Sun Round 2 → P1 Match' : sp ? '⚡ SPRINT · FP1 · Sprint Quali · Sprint · Quali · Race' : 'STANDARD · FP1 · FP2 · FP3 · Quali · Race'}</div></button>`);
   });
-  const n = set.size;
+  const K = sprKinds(), h2s = sprH2Set(), n = [...set].filter(x => !h2s.has(x)).length, nh = h2s.size;
+  const what = K.includes('sp') && K.includes('h2') ? 'a standard weekend, a sprint weekend or a Head To Head Grand Prix' : K.includes('h2') ? 'a Head To Head Grand Prix or a normal one' : 'a sprint weekend or a standard one';
   return `<div class="spp">
-    <div class="spp-head"><div><div class="spp-kick">BETWEEN SEASONS</div><h2>${G.year} Season Planner</h2><div class="mut">${G.cal.length} rounds. Tap a weekend to make it a sprint weekend or a standard one.</div></div>
-      <div class="spp-sum"><b>${n}</b><span>sprint${n === 1 ? '' : 's'}</span><small>${G.cal.length - n} standard</small></div></div>
-    <div class="row spp-tools"><button class="sm" data-a="sprall" data-v="real">Real ${G.year} sprints</button><button class="sm" data-a="sprall" data-v="all">All sprints</button><button class="sm" data-a="sprall" data-v="none">No sprints</button><span class="sp"></span><button class="pri" data-a="sprdone">Confirm calendar & start ${G.year} →</button></div>
+    <div class="spp-head"><div><div class="spp-kick">BETWEEN SEASONS</div><h2>${G.year} Season Planner</h2><div class="mut">${G.cal.length} rounds. Tap a weekend to make it ${what}.</div></div>
+      <div class="spp-sums">${K.includes('h2') ? `<div class="spp-sum h2"><b>${nh}</b><span>head to head</span><small>Grand Prix</small></div>` : ''}<div class="spp-sum"><b>${n}</b><span>sprint${n === 1 ? '' : 's'}</span><small>${G.cal.length - n - nh} standard</small></div></div></div>
+    <div class="row spp-tools">${K.includes('sp') ? `<button class="sm" data-a="sprall" data-v="real">Real ${G.year} sprints</button><button class="sm" data-a="sprall" data-v="all">All sprints</button><button class="sm" data-a="sprall" data-v="none">No sprints</button>` : ''}${K.includes('h2') ? `<button class="sm" data-a="sprall" data-v="h2all">All Head To Head</button><button class="sm" data-a="sprall" data-v="h2none">No Head To Head</button>` : ''}<span class="sp"></span><button class="pri" data-a="sprdone">Confirm calendar & start ${G.year} →</button></div>
     ${months.map(M => `<div class="spp-month"><div class="spp-mh">${esc(M.k)}</div><div class="spp-grid">${M.cards.join('')}</div></div>`).join('')}
     <div class="row" style="margin-top:14px"><span class="sp"></span><button class="pri" data-a="sprdone">Confirm calendar & start ${G.year} →</button></div></div>`;
 }
-A.sprtog = el => { const s = sprPlanSet(), n = +el.dataset.v; s.has(n) ? s.delete(n) : s.add(n); render(); };
-A.sprall = el => { const v = el.dataset.v; SPRP.set = null; const s = sprPlanSet(); if (v === 'all') G.cal.forEach((_, i) => s.add(i + 1)); if (v === 'none') s.clear(); render(); };
-A.sprdone = () => { G.cr = G.cr || {}; G.cr.sprintR = [...sprPlanSet()].sort((a, b) => a - b); G.sprPlanY = G.year; SPRP.set = null; VIEW = 'hq'; TAB = 'home'; if (typeof autosave === 'function') autosave(); render(); };
+A.sprtog = el => {
+  const s = sprPlanSet(), h = sprH2Set(), n = +el.dataset.v, K = sprKinds(), cur = h.has(n) ? 'h2' : s.has(n) ? 'sp' : 'std';
+  let nx = K[(K.indexOf(cur) + 1) % K.length]; if (!K.includes(cur)) nx = 'std';
+  s.delete(n); h.delete(n); if (nx === 'sp') s.add(n); if (nx === 'h2') h.add(n); render();
+};
+A.sprall = el => {
+  const v = el.dataset.v, h = sprH2Set();
+  if (v === 'h2all') { G.cal.forEach((_, i) => h.add(i + 1)); sprPlanSet().clear(); return render(); }
+  if (v === 'h2none') { h.clear(); return render(); }
+  const keep = new Set(h); SPRP.set = null; const s = sprPlanSet(); SPRP.h2 = keep; if (v === 'all') G.cal.forEach((_, i) => { if (!keep.has(i + 1)) s.add(i + 1); }); if (v === 'none') s.clear(); keep.forEach(x => s.delete(x)); render();
+};
+A.sprdone = () => { G.cr = G.cr || {}; const h2 = [...sprH2Set()].sort((a, b) => a - b); G.cr.h2R = h2; G.cr.sprintR = [...sprPlanSet()].filter(x => !h2.includes(x)).sort((a, b) => a - b); G.sprPlanY = G.year; SPRP.set = null; VIEW = 'hq'; TAB = 'home'; if (typeof autosave === 'function') autosave(); render(); };
 const _spp_render = render;
 render = function () {
   if (VIEW === 'hq' && sprNeedPlan()) VIEW = 'sprplan';
@@ -16529,7 +16583,7 @@ QualiLive = class extends QualiLive {
 // A single-elimination bracket. Before qualifying, each team's drivers are split at random between Pot A and Pot B and the
 // host draws one from each pot to form every opening matchup. A head-to-head is 1 out lap + 3 timed laps with no return to
 // the pits; the better average of the three wins. Only one matchup is on track at a time. Winners go on; when a round has
-// an odd number, the last one drawn gets a bye. The Round of 4 losers race for P3 (if there are two), the winners for P1. Losers of each round
+// an odd number, the last one drawn gets a bye. When four or fewer are left, the losers race for P3 (if there are two), the winners for P1. Losers of each round
 // are placed on the grid by their average, fastest first. Day 1 (Saturday morning, in place of FP3) runs the opening round;
 // Day 2 runs the rest.
 (function () {
@@ -16542,9 +16596,10 @@ QualiLive = class extends QualiLive {
 crApply = (function (prev) { return function (G0) { if (G0 && G0.cr && G0.cr.quali === 'se') delete G0.cr.quali; return prev.apply(this, arguments); }; })(crApply);
 
 const qH2Hfmt = () => typeof qFmt === 'function' && qFmt() === 'h2h';
-const qH2H = () => qH2Hfmt() && !!WK && WK.stage === 'quali';
+const qH2H = () => !!WK && WK.stage === 'quali' && (qH2Hfmt() || !!WK.h2gp);
+const h2Day = d => WK && WK.h2gp ? (d === 1 ? 'Saturday' : 'Sunday') : 'Day ' + d;
 const h2Ent = id => WK.entries.find(e => e.d.id === id);
-const h2RoundName = k => k > 32 ? 'Round of 64' : k > 16 ? 'Round of 32' : k > 8 ? 'Round of 16' : k > 4 ? 'Round of 8' : k > 2 ? 'Round of 4' : 'P1 Position Match';
+const h2RoundName = (k, n) => k <= 2 ? 'P1 Position Match' : 'Round ' + n;
 function h2Stat(side) {
   if (!side) return null;
   const v = side.laps.filter(t => t != null);
@@ -16575,7 +16630,7 @@ function h2DrawOne(H) {
 }
 function h2BuildR1(H) {
   const n = H.drawn.reduce((s, m) => s + (m.b ? 2 : 1), 0);
-  H.rounds = [{ name: h2RoundName(n), day: 1, semi: n > 2 && n <= 4, final: n <= 2, matches: H.drawn.map(m => m.bye ? { a: m.a, b: null, bye: true, done: true, w: m.a } : { a: m.a, b: m.b }) }];
+  H.rounds = [{ name: h2RoundName(n, 1), day: 1, semi: n > 2 && n <= 4, final: n <= 2, matches: H.drawn.map(m => m.bye ? { a: m.a, b: null, bye: true, done: true, w: m.a } : { a: m.a, b: m.b }) }];
 }
 // next round from the winners in bracket order; byes fill the lines when the numbers don't split evenly
 function h2Next(H) {
@@ -16592,7 +16647,7 @@ function h2Next(H) {
   // pair the winners in bracket order; with an odd number the last one drawn gets a bye
   const ms = [];
   for (let j = 0; j < k; j += 2) ms.push(j + 1 < k ? { a: W[j], b: W[j + 1] } : { a: W[j], b: null, bye: true, done: true, w: W[j] });
-  H.rounds.push({ name: h2RoundName(k), day: 2, semi: k <= 4, matches: ms });
+  H.rounds.push({ name: h2RoundName(k, H.rounds.filter(R => !R.p3 && !R.final).length + 1), day: 2, semi: k <= 4, matches: ms });
 }
 // classification: placed (P1/P3 matches), then drivers still in, then each round's losers (latest round first) by average
 function h2Classify(H) {
@@ -16617,12 +16672,13 @@ qualiInfo = (function (prev) { return function (key) {
   const I = prev.apply(this, arguments);
   if (key !== 'Q' || !qH2H()) return I;
   const day = Math.min(2, I.QS.stage);
-  return Object.assign(I, { label: `Head To Head · Day ${day}`, dur: 1e7, cut: 0, runs: 1, single: true, h2h: true, day });
+  return Object.assign(I, { label: WK.h2gp ? `Head To Head Grand Prix · ${h2Day(day)}` : `Head To Head · Day ${day}`, dur: 1e7, cut: 0, runs: 1, single: true, h2h: true, day });
 }; })(qualiInfo);
 // Day 1 takes FP3's place on a normal weekend
 startWeekend = (function (prev) { return function () {
   const r = prev.apply(this, arguments);
-  if (WK && G && qH2Hfmt() && !WK.sprint && WK.sessions >= 3) { WK.sessions = 2; WK.h2hFP3 = true; }
+  if (WK && G && typeof isH2GP === 'function' && isH2GP(G, G.round)) { WK.h2gp = true; WK.sprint = false; WK.sessions = Math.min(2, WK.sessions); }
+  else if (WK && G && qH2Hfmt() && !WK.sprint && WK.sessions >= 3) { WK.sessions = 2; WK.h2hFP3 = true; }
   return r;
 }; })(startWeekend);
 
@@ -16642,7 +16698,7 @@ QualiLive = class extends QualiLive {
     this.elapsed = true; this.dur = 1e7; this.cut = 0; this.elim = null; this.log = []; this.events = [];
     this.cars.forEach(c => { c.runs = []; c.h2 = null; });
     const todo = H.rounds.filter(R => R.day === day || day === 2).reduce((s, R) => s + R.matches.filter(m => !m.done).length, 0);
-    this.msg(`🟢 Head To Head · Day ${day} is under way — ${day === 1 ? H.rounds[0].name + ', ' + todo + ' matches' : 'from the ' + H.rounds[H.rounds.length - 1].name + ' to the P1 Position Match'}. One matchup on track at a time: an out lap, then three timed laps with no return to the pits; the better average goes through.`, true);
+    this.msg(`🟢 ${WK.h2gp ? 'Head To Head Grand Prix' : 'Head To Head'} · ${h2Day(day)} is under way — ${day === 1 ? H.rounds[0].name + ', ' + todo + ' matches' : H.rounds[H.rounds.length - 1].name + ' to the P1 Position Match'}. One matchup on track at a time: an out lap, then three timed laps with no return to the pits; the better average goes through.`, true);
   }
   h2Car(id) { return this.cars.find(c => c.d.id === id); }
   h2Pending() {
@@ -16705,7 +16761,7 @@ QualiLive = class extends QualiLive {
     m.w = c < 0 ? m.a : m.b; m.l = c < 0 ? m.b : m.a; m.done = true; m.at = this.t;
     const W = this.h2Car(m.w), L = this.h2Car(m.l), sw = c < 0 ? m.sa : m.sb, sl = c < 0 ? m.sb : m.sa;
     const why = sl.crash ? `${L.d.code} crashed` : sl.valid < sw.valid ? `${L.d.code} had ${3 - sl.valid} lap${3 - sl.valid > 1 ? 's' : ''} deleted` : `average ${fmtTime(sw.avg)} v ${fmtTime(sl.avg)}, ${(sl.avg - sw.avg).toFixed(3)}s`;
-    this.msg(`🏁 ${cur.R.final ? '🏆 ' : ''}${W.d.name} beats ${L.d.name} — ${why}${cur.R.final ? ' · POLE POSITION' : cur.R.p3 ? ' · P3' : ''}`, true);
+    this.msg(`🏁 ${cur.R.final ? '🏆 ' : ''}${W.d.name} beats ${L.d.name} — ${why}${cur.R.final ? (WK.h2gp ? ' · WINS THE GRAND PRIX' : ' · POLE POSITION') : cur.R.p3 ? ' · P3' : ''}`, true);
     cur.a.h2 = null; cur.b.h2 = null;
   }
   clock() { return this.h2h ? this.t : super.clock(); }
@@ -16732,8 +16788,8 @@ QualiLive = class extends QualiLive {
   }
   h2Final() {
     this.chequered = true; const H = this.h2h.H;
-    if (this.h2h.day === 1) { const R = H.rounds[0], W = R.matches.map(m => h2Ent(m.w).d.code); this.msg(`📋 Day 1 complete — through to Day 2: ${W.join(', ')}`, true); }
-    else { const c = h2Classify(H); this.msg(`🏆 POLE POSITION: ${h2Ent(c[0].id).d.name} · P2 ${h2Ent(c[1].id).d.code}${c[2] ? ' · P3 ' + h2Ent(c[2].id).d.code : ''}${c[3] ? ' · P4 ' + h2Ent(c[3].id).d.code : ''}`, true); }
+    if (this.h2h.day === 1) { const R = H.rounds[0], W = R.matches.map(m => h2Ent(m.w).d.code); this.msg(`📋 ${h2Day(1)} complete — through to ${h2Day(2)}: ${W.join(', ')}`, true); }
+    else { const c = h2Classify(H); this.msg(`🏆 ${WK.h2gp ? 'WINNER' : 'POLE POSITION'}: ${h2Ent(c[0].id).d.name} · P2 ${h2Ent(c[1].id).d.code}${c[2] ? ' · P3 ' + h2Ent(c[2].id).d.code : ''}${c[3] ? ' · P4 ' + h2Ent(c[3].id).d.code : ''}`, true); }
     this.finish();
   }
   finish() {
@@ -16782,7 +16838,7 @@ function h2BracketHTML(H, live) {
     const s = m.done && !m.bye ? h2Stat(h2Side(m, id)) : cur === m ? h2Stat(h2Side(m, id)) : null;
     return `<div class="h2p ${m.done && m.w === id && !m.bye ? 'w' : ''} ${m.done && m.l === id ? 'l' : ''}">${h2Chip(id)}<em>${s ? (s.crash ? 'CRASH' : s.avg != null ? fmtTime(s.avg) + (s.valid < 3 && m.done ? '*' : '') : '—') : m.bye ? 'BYE' : ''}</em></div>`;
   };
-  return `<div class="h2b">${H.rounds.map(R => `<div class="h2col ${R.final ? 'fin' : R.p3 ? 'p3' : ''}"><div class="h2rt">${esc(R.name)}<small>Day ${R.day || 2}</small></div><div class="h2ms">${R.matches.map(m => `<div class="h2m ${cur === m ? 'live' : ''} ${m.bye ? 'isbye' : ''}">${side(m, m.a)}${m.bye ? '' : side(m, m.b)}</div>`).join('')}</div></div>`).join('')}</div>
+  return `<div class="h2b">${H.rounds.map(R => `<div class="h2col ${R.final ? 'fin' : R.p3 ? 'p3' : ''}"><div class="h2rt">${esc(R.name)}<small>${h2Day(R.day || 2)}</small></div><div class="h2ms">${R.matches.map(m => `<div class="h2m ${cur === m ? 'live' : ''} ${m.bye ? 'isbye' : ''}">${side(m, m.a)}${m.bye ? '' : side(m, m.b)}</div>`).join('')}</div></div>`).join('')}</div>
   <div class="dk-mut h2note">* fewer than three valid laps (deleted or crashed). More valid laps beats fewer; then the better average.</div>`;
 }
 function h2DrawHTML(H) {
@@ -16802,17 +16858,17 @@ function h2Page(QS) {
   const H = h2Ensure(), st = QS.stage, done = st > 3, drawing = st === 1 && !h2Drawn(H), t = WK.track;
   let title, box, foot;
   if (drawing) {
-    title = `Head To Head Draw - ${esc(t.short)}<span class="dk-mut">ROUND ${WK.round + 1} · ${G.year} · ${G.spectator ? 'YOU ARE THE HOST' : 'THE HOST DRAWS'} · ${H.potsAll.A.length + H.potsAll.B.length} DRIVERS</span>`;
+    title = `${WK.h2gp ? 'Head To Head Grand Prix Draw' : 'Head To Head Draw'} - ${esc(t.short)}<span class="dk-mut">ROUND ${WK.round + 1} · ${G.year} · ${G.spectator ? 'YOU ARE THE HOST' : 'THE HOST DRAWS'} · ${H.potsAll.A.length + H.potsAll.B.length} DRIVERS</span>`;
     box = h2DrawHTML(H);
     foot = `<span class="dk-mut kbhint">Draw one driver from Pot A, then one from Pot B, for each matchup.</span><span class="sp"></span><button data-a="h2drawall">Draw the rest</button><button class="pri" data-a="h2draw" data-enter="1">Draw from Pot ${H.pick == null ? (H.pots.A.length ? 'A' : 'B') : (H.pots.B.length ? 'B' : 'A')}</button>`;
   } else if (!done) {
-    title = `Head To Head · Day ${st} - ${esc(t.short)}<span class="dk-mut">ROUND ${WK.round + 1} · ${G.year} · ${st === 1 ? (WK.h2hFP3 ? 'SATURDAY MORNING · IN PLACE OF FP3 · ' : '') + H.rounds[0].name.toUpperCase() : 'ROUND OF 16 TO THE P1 POSITION MATCH'} · ONE MATCHUP ON TRACK AT A TIME</span>`;
-    box = (st === 2 ? `<div class="h2sub">Day 1 results — the bracket so far</div>` : `<div class="h2sub">The draw is made — 1 out lap + 3 timed laps, no return to the pits, the better average goes through</div>`) + h2BracketHTML(H);
-    foot = `<span class="dk-mut kbhint">Press ENTER/SPACE or click Watch live.</span><span class="sp"></span><button data-a="runq">Skip Day ${st}</button><button class="pri" data-a="qlive" data-enter="1">Watch Day ${st} live</button>`;
+    title = `${WK.h2gp ? 'Head To Head Grand Prix' : 'Head To Head'} · ${h2Day(st)} - ${esc(t.short)}<span class="dk-mut">ROUND ${WK.round + 1} · ${G.year} · ${st === 1 ? (WK.h2hFP3 ? 'SATURDAY MORNING · IN PLACE OF FP3 · ' : '') + H.rounds[0].name.toUpperCase() : 'ROUND 2 TO THE P1 POSITION MATCH'} · ONE MATCHUP ON TRACK AT A TIME</span>`;
+    box = (st === 2 ? `<div class="h2sub">${h2Day(1)} results — the bracket so far</div>` : `<div class="h2sub">The draw is made — 1 out lap + 3 timed laps, no return to the pits, the better average goes through</div>`) + h2BracketHTML(H);
+    foot = `<span class="dk-mut kbhint">Press ENTER/SPACE or click Watch live.</span><span class="sp"></span><button data-a="runq">Skip ${h2Day(st)}</button><button class="pri" data-a="qlive" data-enter="1">Watch ${h2Day(st)} live</button>`;
   } else {
-    title = `Head To Head Results - ${esc(t.short)}<span class="dk-mut">Losers of each round line up by their average time</span>`;
+    title = `${WK.h2gp ? 'Head To Head Grand Prix — Final Bracket' : 'Head To Head Results'} - ${esc(t.short)}<span class="dk-mut">${WK.h2gp ? 'This is the Grand Prix result: losers of each round are classified by their average time' : 'Losers of each round line up by their average time'}</span>`;
     box = h2ResTable(QS) + `<div class="h2sub">The bracket</div>` + h2BracketHTML(H);
-    foot = `<span class="dk-mut kbhint">Press ENTER/SPACE or click Continue.</span><span class="sp"></span><button data-a="dkqexport">Export Logs</button><button class="pri" data-a="togrid" data-enter="1">Continue</button>`;
+    foot = `<span class="dk-mut kbhint">Press ENTER/SPACE or click Continue.</span><span class="sp"></span><button data-a="dkqexport">Export Logs</button><button class="pri" data-a="togrid" data-enter="1">${WK.h2gp ? 'Confirm the result' : 'Continue'}</button>`;
   }
   return { title, box, foot };
 }
@@ -16832,10 +16888,11 @@ wkQuali = (function (prev) { return function (key) {
 // ---------- broadcast: match, bracket, results ----------
 function h2Sess(S) {
   const X = S.h2h, cur = X.cur, R = cur ? cur.R : null;
-  if (S.chequered) return `HEAD TO HEAD · DAY ${X.day} · COMPLETE`;
-  if (!R) return `HEAD TO HEAD · DAY ${X.day} · NEXT MATCHUP · ${fmtClock(S.t)}`;
+  const DD = h2Day(X.day).toUpperCase();
+  if (S.chequered) return `HEAD TO HEAD · ${DD} · COMPLETE`;
+  if (!R) return `HEAD TO HEAD · ${DD} · NEXT MATCHUP · ${fmtClock(S.t)}`;
   const real = R.matches.filter(m => !m.bye), no = real.indexOf(cur.m) + 1;
-  return `DAY ${X.day} · ${esc(R.name.toUpperCase())}${real.length > 1 ? ` · MATCH ${no}/${real.length}` : ''} · ${fmtClock(S.t)}`;
+  return `${DD} · ${esc(R.name.toUpperCase())}${real.length > 1 ? ` · MATCH ${no}/${real.length}` : ''} · ${fmtClock(S.t)}`;
 }
 function h2Status(S, c) {
   if (!c) return ['', ''];
@@ -16882,12 +16939,12 @@ function h2ResList(S) {
 }
 function h2OrderTable(S) {
   const tab = /^h2/.test(DK.tab) ? DK.tab : 'h2match', X = S.h2h;
-  const head = `<div class="se-head"><b>DAY ${X.day}</b><span class="se-k s2">${X.cur ? esc(X.cur.R.name.toUpperCase()) : 'HEAD TO HEAD'}</span><span class="dk-mut">1 out lap + 3 timed laps · better average goes through</span><span class="sp"></span>${S.chequered ? '' : '<button data-a="h2skip" title="Simulate to the end of this matchup">Next match ⏩</button>'}</div>`;
+  const head = `<div class="se-head"><b>${h2Day(X.day).toUpperCase()}</b><span class="se-k s2">${X.cur ? esc(X.cur.R.name.toUpperCase()) : 'HEAD TO HEAD'}</span><span class="dk-mut">1 out lap + 3 timed laps · better average goes through</span><span class="sp"></span>${S.chequered ? '' : '<button data-a="h2skip" title="Simulate to the end of this matchup">Next match ⏩</button>'}</div>`;
   return head + (tab === 'h2brk' ? `<div class="h2wrap">${h2BracketHTML(X.H, X)}</div>` : tab === 'h2res' ? h2ResList(S) : h2MatchPanel(S));
 }
 function h2RunBox(S) {
   const X = S.h2h, up = h2Upcoming(S, 12);
-  return `<div class="dk-mut dkrun-h">DAY ${X.day} · RUNNING ORDER</div>` + (X.cur ? `<div class="dkx first"><span>NOW</span><i style="background:${X.cur.a.t.color}"></i><span class="nm">${esc(X.cur.a.d.code)} v ${esc(X.cur.b.d.code)}</span><span class="lp">${esc(X.cur.R.name.replace('Position Match', 'Match'))}</span></div>` : '') +
+  return `<div class="dk-mut dkrun-h">${h2Day(X.day).toUpperCase()} · RUNNING ORDER</div>` + (X.cur ? `<div class="dkx first"><span>NOW</span><i style="background:${X.cur.a.t.color}"></i><span class="nm">${esc(X.cur.a.d.code)} v ${esc(X.cur.b.d.code)}</span><span class="lp">${esc(X.cur.R.name.replace('Position Match', 'Match'))}</span></div>` : '') +
     up.map((x, i) => `<div class="dkx"><span>${i + 1}</span><i style="background:${h2Ent(x.m.a).t.color}"></i><span class="nm">${esc(h2Ent(x.m.a).d.code)} v ${esc(h2Ent(x.m.b).d.code)}</span><span class="lp">${esc(x.R.name.replace('Position Match', 'Match'))}</span></div>`).join('');
 }
 // tower value (manager view / classic tower)
@@ -16902,7 +16959,7 @@ docQRows = (function (prev) { return function (QS, sprint) {
   const o = prev.apply(this, arguments);
   if (QS && QS.h2h && QS.stage > 3 && !sprint) {
     const H = QS.h2h, res = QS.rounds[QS.rounds.length - 1].res;
-    o.h2h = { rounds: H.rounds.map(R => ({ name: R.name, day: R.day || 2, matches: R.matches.map(m => ({ a: m.a, b: m.b || null, bye: !!m.bye, w: m.w || null, ra: m.ra || null, rb: m.rb || null })) })),
+    o.h2h = { gp: !!WK.h2gp, round: WK.round + 1, year: G.year, days: WK.h2gp ? ['Saturday', 'Sunday'] : ['Day 1', 'Day 2'], rounds: H.rounds.map(R => ({ name: R.name, day: R.day || 2, matches: R.matches.map(m => ({ a: m.a, b: m.b || null, bye: !!m.bye, w: m.w || null, ra: m.ra || null, rb: m.rb || null })) })),
       rows: res.map(r => ({ id: r.e.d.id, how: r.h2 ? r.h2.how : '', avg: r.t != null ? r.t : null, best: r.lap != null ? r.lap : null, valid: r.h2 ? r.h2.valid : 0, laps: r.laps || 0 })) };
   }
   return o;
@@ -16914,31 +16971,142 @@ docPaper = (function (prev) { return function (doc) {
   return docCover(doc, D) + h2DocSheet(doc, D, B);
 }; })(docPaper);
 function h2DocSheet(doc, D, B) {
-  const E = id => docEntOf(id) || { no: '', name: id, nat: '', team: '' }, X = B.h2h;
+  const E = id => docEntOf(id) || { no: '', name: id, nat: '', team: '' }, X = B.h2h, gp = !!X.gp, dayN = d => (X.days || ['Day 1', 'Day 2'])[(d || 2) - 1].toUpperCase();
+  const S = gp ? (G.results || []).find(r => r.year === X.year && r.round === X.round) : null, ptsOf = id => { const r = S && S.rows.find(x => x.id === id); return r ? r.pts : ''; };
   const accAt = side => side && side.crash ? side.laps.findIndex((t, i) => t == null && !side.del[i]) : -1;
   const lapC = (side, i) => !side ? '<td></td>' : side.del[i] ? '<td>DEL</td>' : side.laps[i] != null ? `<td>${docLap(side.laps[i])}</td>` : `<td>${accAt(side) === i ? 'ACC' : ''}</td>`;
   const st = side => side ? h2Stat(side) : null;
-  const main = `<table class="fd-tab fd-time fd-qt h2dt"><thead><tr><th></th><th>NO</th><th class="l">DRIVER</th><th>NAT</th><th class="l">ENTRANT</th><th class="l fd-q">RESULT</th><th class="fd-q">AVERAGE</th><th>BEST LAP</th><th class="fd-q">VALID</th><th>LAPS</th></tr></thead><tbody>
-    ${X.rows.map((r, i) => { const x = E(r.id), p = X.rows[0]; return `<tr class="${i === 3 ? 'fd-cut' : ''}"><td>${i + 1}</td><td><b>${x.no}</b></td><td class="l"><b>${esc(docName(x.name))}</b></td><td>${docFlag(x.nat)}</td><td class="l">${esc(x.team)}</td><td class="l fd-q">${esc(r.how.toUpperCase())}</td><td class="fd-q"><b>${r.avg != null ? docLap(r.avg) : 'NO TIME'}</b></td><td>${r.best != null ? docLap(r.best) : ''}</td><td class="fd-q">${r.valid}/3</td><td>${r.laps}</td></tr>`; }).join('')}</tbody></table>`;
-  const rounds = X.rounds.map(R => `<h4 class="fd-h4">${esc(R.name.toUpperCase())} · DAY ${R.day}</h4><table class="fd-tab fd-time h2dt h2dm2"><thead><tr><th>MATCH</th><th>NO</th><th class="l">DRIVER</th><th>LAP 1</th><th>LAP 2</th><th>LAP 3</th><th>AVERAGE</th><th>MARGIN</th><th class="l">RESULT</th></tr></thead><tbody>
+  const main = `<table class="fd-tab fd-time fd-qt h2dt"><thead><tr><th></th><th>NO</th><th class="l">DRIVER</th><th>NAT</th><th class="l">ENTRANT</th><th class="l fd-q">RESULT</th><th class="fd-q">AVERAGE</th><th>BEST LAP</th><th class="fd-q">VALID</th><th>LAPS</th>${gp ? '<th class="fd-q">PTS</th>' : ''}</tr></thead><tbody>
+    ${X.rows.map((r, i) => { const x = E(r.id), p = X.rows[0]; return `<tr class="${i === 3 ? 'fd-cut' : ''}"><td>${i + 1}</td><td><b>${x.no}</b></td><td class="l"><b>${esc(docName(x.name))}</b></td><td>${docFlag(x.nat)}</td><td class="l">${esc(x.team)}</td><td class="l fd-q">${esc(r.how.toUpperCase())}</td><td class="fd-q"><b>${r.avg != null ? docLap(r.avg) : 'NO TIME'}</b></td><td>${r.best != null ? docLap(r.best) : ''}</td><td class="fd-q">${r.valid}/3</td><td>${r.laps}</td>${gp ? `<td class="fd-q"><b>${ptsOf(r.id)}</b></td>` : ''}</tr>`; }).join('')}</tbody></table>`;
+  const rounds = X.rounds.map(R => `<h4 class="fd-h4">${esc(R.name.toUpperCase())} · ${dayN(R.day)}</h4><table class="fd-tab fd-time h2dt h2dm2"><thead><tr><th>MATCH</th><th>NO</th><th class="l">DRIVER</th><th>LAP 1</th><th>LAP 2</th><th>LAP 3</th><th>AVERAGE</th><th>MARGIN</th><th class="l">RESULT</th></tr></thead><tbody>
     ${R.matches.map((m, i) => { if (m.bye) { const x = E(m.a); return `<tr class="h2dbye"><td>${i + 1}</td><td><b>${x.no}</b></td><td class="l"><b>${esc(docName(x.name))}</b></td><td colspan="5">BYE</td><td class="l">THROUGH</td></tr>`; }
       const sa = st(m.ra), sb = st(m.rb), ws = m.w === m.a ? sa : sb, ls = m.w === m.a ? sb : sa, mar = ws && ls && ws.avg != null && ls.avg != null && ws.valid === ls.valid && !ls.crash ? (ls.avg - ws.avg).toFixed(3) : '';
       return [[m.a, m.ra, sa], [m.b, m.rb, sb]].map(([id, side, s], k) => { const x = E(id), won = m.w === id; return `<tr class="${k === 1 ? 'h2dsep' : ''}"><td>${k === 0 ? i + 1 : ''}</td><td><b>${x.no}</b></td><td class="l">${won ? '<b>' : ''}${esc(docName(x.name))}${won ? '</b>' : ''}</td>${lapC(side, 0)}${lapC(side, 1)}${lapC(side, 2)}<td>${won ? '<b>' : ''}${s && s.avg != null ? docLap(s.avg) : s && s.crash ? 'ACCIDENT' : ''}${won ? '</b>' : ''}</td><td>${won ? '' : mar ? '+' + mar : ''}</td><td class="l">${m.w ? (won ? 'WON' : 'LOST') : ''}</td></tr>`; }).join(''); }).join('')}</tbody></table>`).join('');
-  return `<div class="fd-page fd-wide">${docSheetHead(doc, D, `Qualifying Session ${B.final ? 'Final' : 'Provisional'} Classification - Head To Head`)}
-    <div class="se-dnote">Single-elimination bracket. Each head-to-head: one out lap and three timed laps with no return to the pits; the better average of the three laps wins (more valid laps beats fewer). Winners go on; when a round has an odd number of drivers, the last one drawn gets a bye. The P1 Position Match (and the P3 Position Match, when there are two Round of 4 losers) decides the top places; the losers of each earlier round are classified by their average time.</div>
+  return `<div class="fd-page fd-wide">${docSheetHead(doc, D, `${gp ? 'Grand Prix' : 'Qualifying Session'} ${B.final ? 'Final' : 'Provisional'} Classification - Head To Head`)}
+    <div class="se-dnote">Single-elimination bracket. Each head-to-head: one out lap and three timed laps with no return to the pits; the better average of the three laps wins (more valid laps beats fewer). Winners go on; when a round has an odd number of drivers, the last one drawn gets a bye. The P1 Position Match (and the P3 Position Match, when there is one) decides the top places; the losers of each earlier round are classified by their average time.${gp ? ' This classification is the Grand Prix result and scores the season\'s race points.' : ''}</div>
     ${main}${rounds}
-    <div class="fd-sigs fd-sigs2"><b>${B.final ? 'The Stewards' : 'Clerk of the Course'}</b></div><div class="fd-foot">Simulated in PitWall — timing produced by the game for this weekend.</div></div>`;
+    <div class="fd-sigs fd-sigs2"><b>${B.final ? 'The Stewards' : 'Clerk of the Course'}</b></div><div class="fd-foot">Simulated in Chequered Decades — timing produced by the game for this weekend.</div></div>`;
 }
+
+// ===================== HEAD TO HEAD GRAND PRIX (custom weekend format) =====================
+// Friday: practice. Saturday: the draw and Round 1. Sunday: Round 2 to the P1 Position Match. There is no qualifying and no
+// race: the bracket's classification is the Grand Prix result and scores the season's normal race points (plus any
+// fastest-lap point for the weekend's best single lap). Chosen for every round in the regulations, or per round in the
+// Season Planner / the HQ regulations picker.
+(function () {
+  if (CR_DEF.some(d => d.k === 'h2gp')) return;
+  const at = CR_DEF.findIndex(d => d.k === 'sprint');
+  CR_DEF.splice(at >= 0 ? at + 1 : CR_DEF.length, 0, { k: 'h2gp', sec: 'A', name: 'Head To Head Grand Prix', opts: [
+    ['none', 'None', 'Every Grand Prix is a normal race.'],
+    ['pick', 'Season Planner', 'Before every season starts, the calendar planner lets you make any round a Head To Head Grand Prix: Friday practice, then a single-elimination bracket over Saturday (Round 1) and Sunday (Round 2 to the P1 Position Match) instead of qualifying and the race. The bracket\'s classification scores normal race points.'],
+    ['all', 'Every Round', 'Every Grand Prix is a Head To Head Grand Prix.']],
+    extra: (r, ctx, v) => v === 'pick' && ctx === 'g' ? h2gpPicker(r) : '' });
+  if (typeof CR_START !== 'undefined') CR_START.h2gp = CR_START.h2gp || 'none';
+})();
+function isH2GP(G0, i) {
+  if (!G0) return false;
+  if ((typeof dkAcad === 'function' && dkAcad(G0)) || (G0.regs && G0.regs.format === 'exempt')) return false;
+  const r = crOf(G0), v = r.h2gp;
+  if (v === 'all') return true;
+  if (v === 'pick') return Array.isArray(r.h2R) && G0.sprPlanY === G0.year && r.h2R.includes(i + 1);
+  return false;
+}
+// a round can't be both: a Head To Head Grand Prix is never a sprint weekend
+isSprintRound = (function (prev) { return function (G0, i) { if (isH2GP(G0, i)) return false; return prev.apply(this, arguments); }; })(isSprintRound);
+function h2gpPicker(r) {
+  const cal = sprCal('g'), on = new Set(Array.isArray(r.h2R) && G.sprPlanY === G.year ? r.h2R : []), done = G ? G.round : 0;
+  return `<div class="spr-pick">${cal.map((x, i) => `<button type="button" class="spr-r h2r ${on.has(i + 1) ? 'on' : ''}" data-a="crh2r" data-v="${i + 1}" ${i < done ? 'disabled title="Already run"' : ''}><small>R${i + 1}</small>${esc(x.name)}</button>`).join('')}</div>
+    <div class="small mut" style="margin-top:4px">${on.size} Head To Head Grand Prix${on.size === 1 ? '' : 's'} chosen</div>`;
+}
+A.crh2r = el => {
+  const r = crTarget('g'), n = +el.dataset.v, set = new Set(Array.isArray(r.h2R) && G.sprPlanY === G.year ? r.h2R : []);
+  set.has(n) ? set.delete(n) : set.add(n); r.h2R = [...set].sort((a, b) => a - b);
+  if (G.sprPlanY !== G.year) { r.sprintR = r.sprintR || G.cal.map((c, i) => isSprintRound(G, i) ? i + 1 : 0).filter(Boolean); G.sprPlanY = G.year; }
+  if (Array.isArray(r.sprintR)) r.sprintR = r.sprintR.filter(x => !set.has(x));
+  crChanged('g');
+};
+
+// ---------- the weekend ----------
+// "Straight to the race" stops at the draw: the bracket is the Grand Prix
+A.autorace = (function (prev) { return function () {
+  if (!WK || !WK.h2gp) return prev.apply(this, arguments);
+  let g = 0; while (WK.stage === 'fp' && g++ < 10) { if (WK.session <= WK.sessions) A.runfp(true); else A.toquali(true); }
+  render(); window.scrollTo(0, 0);
+}; })(A.autorace);
+// after Sunday's P1 Position Match, the bracket becomes the race result
+function h2gpFinish() {
+  const QS = WK.Q, res = QS.rounds[QS.rounds.length - 1].res, H = QS.h2h;
+  WK.grid = res.map(r => r.e);
+  WK.entries.forEach(e => { if (!e.startTyre) e.startTyre = 'M'; });
+  RACE = new Race(G, WK, WK.grid);
+  Object.assign(RACE, { h2gp: true, started: true, chequered: true, done: true, log: [], events: [] }); RACE.leaderLap = RACE.laps;
+  const st = {};
+  H.rounds.forEach(R => R.matches.forEach(m => [[m.a, m.ra], [m.b, m.rb]].forEach(([id, s]) => { if (!id || !s) return; const o = st[id] = st[id] || { laps: 0, best: null }; s.laps.forEach((t, i) => { if (t != null || s.del[i]) o.laps++; if (t != null && (o.best == null || t < o.best)) o.best = t; }); })));
+  let fl = null;
+  RACE.result = res.map((r, i) => {
+    const c = RACE.cars.find(x => x.e === r.e) || RACE.cars.find(x => x.d.id === r.e.d.id), o = st[c.d.id] || { laps: 0, best: null };
+    c.laps = RACE.laps; c.finished = true; c.best = o.best; if (o.best != null && (!fl || o.best < fl.t)) fl = { c, t: o.best };
+    return { pos: i + 1, c, id: c.d.id, team: c.t.id, out: null, laps: o.laps, time: null, grid: i + 1, best: o.best, stops: 0 };
+  });
+  RACE.fastest = fl;
+  WK.stage = 'race';
+  finishRace();
+  if (WK.applied && WK.applied.summary) WK.applied.summary.h2gp = true;
+  if (WK.grid[0] && WK.grid[0].d.poles > 0) WK.grid[0].d.poles--; // no pole position in a bracket
+}
+A.togrid = (function (prev) { return function (q) { if (WK && WK.h2gp && WK.stage === 'quali' && WK.Q && WK.Q.stage > 3) return h2gpFinish(); return prev.apply(this, arguments); }; })(A.togrid);
+// results screen
+deskRaceRes = (function (prev) { return function (sprint) {
+  if (sprint || !WK || !WK.h2gp || !WK.Q || !WK.Q.h2h || !WK.applied) return prev.apply(this, arguments);
+  const S = WK.applied.summary, last = G.round >= G.cal.length, H = WK.Q.h2h, res = WK.Q.rounds[WK.Q.rounds.length - 1].res, pts = new Map(S.rows.map(r => [r.id, r.pts]));
+  const tbl = `<table class="dkfp"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th class="l hm">Result</th><th class="ra">Average</th><th class="ra hm">Best</th><th class="ra">Pts</th></tr></thead><tbody>${res.map((r, i) => {
+    const e = r.e; return `<tr class="${isMine(e) ? 'me' : ''}" data-prof="${e.d.id}" style="--tc:${e.t.color};--ti:${dkInk(e.t.color)}"><td class="pos">P${String(i + 1).padStart(2, '0')}</td><td class="l">${dkFlag(e.d.nat)} ${dkNm(e.d.name)}</td><td class="l hm">${esc(e.t.name)}</td><td class="l hm">${esc(r.h2 ? r.h2.how : '')}</td><td class="ra">${r.t != null ? fmtTime(r.t) + (r.h2 && r.h2.valid < 3 ? '*' : '') : 'NO TIME'}</td><td class="ra hm">${r.lap != null ? fmtTime(r.lap) : ''}</td><td class="ra"><b>${pts.get(e.d.id) || ''}</b></td></tr>`; }).join('')}</tbody></table>`;
+  return `<div class="dk dk-fp dk-res" id="dk"><div class="dk-fptitle">${esc(WK.track.short)} Grand Prix — Head To Head<span class="dk-mut">ROUND ${WK.round + 1} · ${G.year} · ${S.fastest ? `FASTEST LAP ${esc(S.fastest.code)} ${fmtTime(S.fastest.t)} · ` : ''}CHAMPIONSHIP: ${standingsDrivers(G).slice(0, 3).map((d, i) => `${i + 1}. ${esc(d.code)} ${d.pts}`).join(' · ')}</span></div>
+    <div class="dk-fpbox h2box">${tbl}<div class="h2sub">The bracket</div>${h2BracketHTML(H)}</div>
+    <div class="dk-fpfoot"><span class="dk-mut kbhint">ENTER or Continue to ${last ? 'see the season review' : 'return to HQ'}.</span><span class="sp"></span><button class="pri" data-a="${last ? 'endseason' : 'tohq'}" data-enter="1">Continue</button></div></div>`;
+}; })(deskRaceRes);
+// documents: the bracket classification is the Grand Prix classification; no grid, no race timing sheets
+docsSync = (function (prev) { return function () {
+  if (!WK || !WK.h2gp) return prev.apply(this, arguments);
+  const oQ = docQuali, oG = docGrid, oR = docRace;
+  docQuali = (sprint, final) => {
+    const QS = WK.Q; if (sprint || !QS || !QS.rounds.length) return;
+    const sc = docSched(WK).race, key = final ? 'gF' : 'gP', prov = docState().list.find(d => d.key === 'gP');
+    const body = prov ? { kind: 'quali', sprint: false, final, ref: 'gP' } : Object.assign({ kind: 'quali', sprint: false, final }, docQRows(QS, false));
+    docAdd(key, `${final ? 'Final' : 'Provisional'} Grand Prix Classification`, 'Timing Sheet', sc[0], sc[1] + 200 + (final ? rint(110, 150) : rint(3, 9)), body);
+  };
+  docGrid = () => { };
+  docRace = () => { if (docState().list.some(d => d.key === 'champ')) return; const sc = docSched(WK).race; docAdd('champ', 'Championship Points', 'Championship Points', sc[0], sc[1] + 200 + rint(155, 200), { kind: 'champ', upto: WK.round + 1 }); };
+  try { return prev.apply(this, arguments); } finally { docQuali = oQ; docGrid = oG; docRace = oR; }
+}; })(docsSync);
+// regulations screen: with every round a Head To Head Grand Prix there is no qualifying, so its options are switched off;
+// with Season Planner picks they still apply to the normal rounds
+const H2GP_OFF = { quali: 'Qualifying format', sqfmt: 'Sprint qualifying format', sprint: 'Sprint weekends', pole: 'Pole point' };
+crCells = (function (prev) { return function (r, ctx, defs) {
+  const html = prev.apply(this, arguments), v = r && r.h2gp;
+  if (v !== 'all' && v !== 'pick') return html;
+  return html.split('<div class="cr-cell').map((part, i) => {
+    if (!i) return part;
+    const m = part.match(/data-crt="([^"]+)"/), k = m && m[1];
+    if (!k || !H2GP_OFF[k]) return '<div class="cr-cell' + part;
+    if (v === 'pick') { if (k !== 'quali') return '<div class="cr-cell' + part; return ('<div class="cr-cell' + part).replace('</label>', '</label><div class="small cr-note h2note2">⚔️ Applies to normal rounds only — Head To Head Grand Prix rounds have no qualifying.</div>'); }
+    // the cell ends where its own <div> closes; anything after belongs to the surrounding layout
+    const full = '<div class="cr-cell' + part, re = /<div\b|<\/div>/g; let dep = 0, end = full.length, mm;
+    while ((mm = re.exec(full))) { dep += mm[0] === '</div>' ? -1 : 1; if (dep === 0) { end = mm.index + 6; break; } }
+    const D = CR_DEF.find(x => x.k === k);
+    return `<div class="cr-cell cr-lock"><label class="cr-h"><input type="checkbox" disabled aria-disabled="true"><b>${esc(D ? D.name : H2GP_OFF[k])}</b></label><div class="small cr-note">🔒 Switched off: every round is a Head To Head Grand Prix, so there is ${k === 'sprint' ? 'no sprint weekend' : k === 'pole' ? 'no pole position' : 'no qualifying'}.</div></div>${full.slice(end)}`;
+  }).join('');
+}; })(crCells);
 // ===================== FIA 2026 FORMULA 1 REGULATIONS =====================
 // The full published rulebook (Sections A–F) ships with the game and can be read in-game (📖 Regulations).
 // From the 2026 season on the simulation follows it wherever the game models the thing it regulates.
-// Each rule below names its article; FIA_APPLIED lists them for the rulebook's "In PitWall" badges.
+// Each rule below names its article; FIA_APPLIED lists them for the rulebook's "In Chequered Decades" badges.
 (function () {
   if (typeof CR_DEF === 'undefined' || CR_DEF.some(d => d.k === 'fia')) return;
   CR_DEF.unshift({ sec: 'A', k: 'fia', name: 'FIA Regulations (2026 rulebook)', opts: [
     ['on', 'Follow the FIA rulebook', 'From 2026 the sim follows the published FIA F1 Regulations wherever it models them: shortened-race points, Q3 length, Sprint distance, 107% and grid-penalty order, power unit element limits, Overtake (no DRS), serving time penalties at a stop, tyre allocation, minimum mass, cost cap and wind tunnel limits. Where they overlap, these take precedence over the custom options below. Read them in 📖 Regulations.'],
     ['all', 'FIA rulebook in every season', 'The 2026 FIA rules in any season, wherever that season has what they regulate: 2026 points (no fastest-lap point) and grid procedure everywhere; power unit element limits and Overtake instead of DRS from the hybrid era (2014); cost cap and wind tunnel limits from 2021; the 13-minute Q3 with knockout qualifying.'],
-    ['off', 'Game simplifications', 'The older, simpler PitWall handling of these rules.']] });
+    ['off', 'Game simplifications', 'The older, simpler Chequered Decades handling of these rules.']] });
   if (typeof CR_START !== 'undefined') CR_START.fia = 'on';
 })();
 const fiaMode = G0 => (G0 && G0.cr && G0.cr.fia) || 'on';
@@ -16955,7 +17123,7 @@ const FIA_APPLIED = {
   'B2.5.4': 'Grid: penalties up to 15 places go to qualifying position + penalty, ties resolved slowest-keeps; over 15 places start behind every other classified car.',
   'B1.9.5': 'Stewards hand out 5- and 10-second penalties.',
   'B1.9.6': '5/10-second penalties are served stationary at the next pit stop, or added to the race time if the car does not stop again.',
-  'B5.12': 'Virtual Safety Car.', 'B5.13': 'Safety Car.', 'B5.14': 'Red flag suspensions (minimum 10 minutes in PitWall).',
+  'B5.12': 'Virtual Safety Car.', 'B5.13': 'Safety Car.', 'B5.14': 'Red flag suspensions (minimum 10 minutes in Chequered Decades).',
   'B6.2.4': 'Tyre allocation: 8 soft, 3 medium, 2 hard (Sprint weekends 6/4/2).',
   'B7.2.2': 'Overtake is disabled at the start, under the Safety Car and in low grip (wet), and comes back the lap after.',
   'B7.2.3': 'Overtake activates for a lap only when the car crossed the detection line less than 1.0 s behind another car.',
@@ -16983,7 +17151,7 @@ applyRaceResult = (function (prev) { return function (G0, race, wk) {
   const out = prev.apply(this, arguments);
   try {
     if (!fiaOn(G0) || !G0.rules || race.sprint || (!fiaStdPts(G0.rules.points) && !fiaPast(G0))) return out;
-    const L = fiaLeaderLaps(race), f = L / Math.max(1, fiaSched(race)), col = L < 2 ? -1 : f < 0.25 ? 0 : f < 0.5 ? 1 : f < 0.75 ? 2 : 3;
+    const L = race.h2gp ? fiaSched(race) : fiaLeaderLaps(race), f = L / Math.max(1, fiaSched(race)), col = L < 2 ? -1 : f < 0.25 ? 0 : f < 0.5 ? 1 : f < 0.75 ? 2 : 3;
     const S = G0.results[G0.results.length - 1]; if (!S || !S.rows) return out;
     if (col === 3) { if (fiaPast(G0)) fiaRepoint(G0, S.rows, FIA_PTS[3]); return out; }
     fiaRepoint(G0, S.rows, col < 0 ? [] : FIA_PTS[col]);
@@ -17250,7 +17418,7 @@ Object.assign(FIA_APPLIED, {
   'B5.13.4': 'Before the Safety Car comes in, lapped cars are told to overtake, unlap themselves and join the back of the queue.',
   'B5.13.5': 'Once lapped cars may overtake, the Safety Car comes in at the end of the following lap.',
   'B5.13.6': 'SAFETY CAR IN THIS LAP: the leader controls the pace to the restart.',
-  'B5.14': 'Red flag: cars wait in the pit lane, may change tyres and repair damage; at least 10 minutes in PitWall.',
+  'B5.14': 'Red flag: cars wait in the pit lane, may change tyres and repair damage; at least 10 minutes in Chequered Decades.',
   'B5.15': 'Resumption from a standing start in the running order; wet resumptions behind the Safety Car.',
   'B5.8.3': 'An aborted start adds a formation lap and shortens the race by one lap.',
   'B5.10.8': 'Heavy rain at the start: the race starts behind the Safety Car, then a standing start once the track allows (rolling start if it stays wet).',
@@ -17262,7 +17430,7 @@ Object.assign(FIA_APPLIED, {
   'B11.2.7': 'Testing of current cars only in the official opportunities: private running is limited to pre-season; no in-season private testing.'
 });
 function fiaClassify(race) {
-  const res = race.result; if (!res || !res.length) return;
+  const res = race.result; if (!res || !res.length || race.h2gp) return;
   const W = Math.max(...res.filter(r => !r.out).map(r => r.laps), 0), need = Math.floor(W * 0.9);
   res.forEach(r => {
     if (!r.out && r.laps < need) { r.out = 'Not classified (under 90% distance)'; r.nc = true; if (r.c) r.c.nc = true; }
@@ -17438,7 +17606,7 @@ const FIA_DSQ = [
   { w: 0.35, fact: n => `Car ${n} weighed ${(rnd(0.3, 1.5)).toFixed(1)} kg below the Minimum Mass after the Race.`, inf: 'Breach of Articles C4.1 and B3.2.3 of the FIA F1 Regulations.', why: n => `Car ${n} was found underweight at the post-race weighing. No component was lost accidentally, so disqualification follows.`, msg: 'underweight' },
   { w: 0.20, fact: n => `It was not possible to extract a 0.70 litre fuel sample from Car ${n} after the Race.`, inf: 'Breach of Article C6.5.2 of the FIA F1 Regulations.', why: n => `The team could not provide the required fuel sample from Car ${n}.`, msg: 'no fuel sample' }];
 function fiaScrutineer(race) {
-  if (!race.result || race._fiaScr) return; race._fiaScr = true;
+  if (!race.result || race._fiaScr || race.h2gp) return; race._fiaScr = true;
   const cls = race.result.filter(r => !r.out);
   const hit = cls.filter(r => Math.random() < 0.003 + (r.c && r.c.dmg > 0 ? 0.01 : 0) + (r.c && r.c.mode === 'push' ? 0.002 : 0));
   if (!hit.length) return;
@@ -17656,8 +17824,8 @@ function regArticle(it) {
   const sub = regSub(it).slice(0, 400), ap = regApplied(it.id);
   const S = regSec(it.sec);
   return `<div class="reg-doc"><div class="reg-crumb">Section ${S.k} · ${esc(S.name)} · Issue ${esc(S.issue)} · ${esc(S.date)}</div>
-  ${ap ? `<div class="reg-in"><b>In PitWall</b> ${ap.id !== it.id ? `(Art. ${ap.id}) ` : ''}${esc(ap.txt)}</div>` : ''}
-  ${sub.map(x => { const a = FIA_APPLIED && FIA_APPLIED[x.id]; return `<section class="reg-art lv${Math.min(3, x.lv)}" id="reg-${x.id.replace(/[^\w]/g, '_')}"><h4><span>${esc(x.id)}</span> ${esc(x.t || '')}${a && x !== it ? ' <i class="reg-tag">In PitWall</i>' : ''}</h4>${x.x ? `<div class="reg-x">${regText(x.x)}</div>` : ''}</section>`; }).join('')}</div>`;
+  ${ap ? `<div class="reg-in"><b>In Chequered Decades</b> ${ap.id !== it.id ? `(Art. ${ap.id}) ` : ''}${esc(ap.txt)}</div>` : ''}
+  ${sub.map(x => { const a = FIA_APPLIED && FIA_APPLIED[x.id]; return `<section class="reg-art lv${Math.min(3, x.lv)}" id="reg-${x.id.replace(/[^\w]/g, '_')}"><h4><span>${esc(x.id)}</span> ${esc(x.t || '')}${a && x !== it ? ' <i class="reg-tag">In Chequered Decades</i>' : ''}</h4>${x.x ? `<div class="reg-x">${regText(x.x)}</div>` : ''}</section>`; }).join('')}</div>`;
 }
 function regList() {
   const q = REGV.q.trim().toLowerCase();
@@ -17674,15 +17842,15 @@ function regList() {
   }
   const S = regSec(REGV.sec);
   const items = REGV.only ? FIA_REGS.flatMap(s2 => s2.items.filter(it => FIA_APPLIED[it.id])) : S.items.filter(it => it.lv <= 1);
-  return items.map(it => `<button class="lv${it.lv}${REGV.id === it.id ? ' on' : ''}" data-a="regart" data-v="${esc(it.id)}"><b>${esc(it.id)}</b><span>${esc(it.t || (it.x || '').slice(0, 60))}</span>${FIA_APPLIED[it.id] ? '<i class="reg-tag">In PitWall</i>' : ''}</button>`).join('');
+  return items.map(it => `<button class="lv${it.lv}${REGV.id === it.id ? ' on' : ''}" data-a="regart" data-v="${esc(it.id)}"><b>${esc(it.id)}</b><span>${esc(it.t || (it.x || '').slice(0, 60))}</span>${FIA_APPLIED[it.id] ? '<i class="reg-tag">In Chequered Decades</i>' : ''}</button>`).join('');
 }
 function regModal() {
   if (!FIA_REGS) return `<div class="dkx-mod doc-mod"><div class="dkx-hd"><h2>FIA Regulations</h2><span class="sp"></span><button class="dkx-x" data-a="hxclose">✕</button></div><div class="reg-hint" style="padding:20px">${esc(REGV.err || 'Unpacking the rulebook…')}</div></div>`;
   const S = regSec(REGV.sec), cur = REGV.id && FIA_IDX.get(REGV.id) || S.items[0];
-  return `<div class="dkx-mod doc-mod reg-mod"><div class="dkx-hd"><div><h2>📖 2026 FIA Formula 1 Regulations</h2><div class="dk-mut">${FIA_REGS.reduce((a, s) => a + s.items.length, 0)} articles · six sections · tap <i class="reg-tag">In PitWall</i> for the rules the game follows</div></div><span class="sp"></span><button class="dkx-x" data-a="hxclose">✕</button></div>
+  return `<div class="dkx-mod doc-mod reg-mod"><div class="dkx-hd"><div><h2>📖 2026 FIA Formula 1 Regulations</h2><div class="dk-mut">${FIA_REGS.reduce((a, s) => a + s.items.length, 0)} articles · six sections · tap <i class="reg-tag">In Chequered Decades</i> for the rules the game follows</div></div><span class="sp"></span><button class="dkx-x" data-a="hxclose">✕</button></div>
   <div class="reg-bar"><div class="reg-secs">${FIA_REGS.map(s => `<button class="${s.k === REGV.sec && !REGV.q ? 'on' : ''}" data-a="regsec" data-v="${s.k}" title="${esc(s.name)} · Issue ${esc(s.issue)}"><b>${s.k}</b> ${esc(s.name)}</button>`).join('')}</div>
   <input id="reg-q" type="search" placeholder="Search all sections — e.g. safety car, 107%, B8.2" value="${esc(REGV.q)}" aria-label="Search the regulations">
-  <label class="reg-only"><input type="checkbox" data-a="regonly" ${REGV.only ? 'checked' : ''}> In PitWall only</label></div>
+  <label class="reg-only"><input type="checkbox" data-a="regonly" ${REGV.only ? 'checked' : ''}> In Chequered Decades only</label></div>
   <div class="doc-wrap"><div class="doc-list reg-list">${regList()}</div><div class="doc-view reg-view">${regArticle(cur)}</div></div></div>`;
 }
 function regRefresh(keepList) {
@@ -17710,5 +17878,144 @@ document.addEventListener('input', ev => {
 }, true);
 // entry points: the official documents window, the regulations settings and the FIA Docs tab
 docModal = (function (prev) { return function () { return prev.apply(this, arguments).replace('<button class="dkx-x" data-a="hxclose">', '<button class="doc-dl" data-a="regopen">📖 Regulations</button><button class="dkx-x" data-a="hxclose">'); }; })(docModal);
-crForm = (function (prev) { return function () { return `<div class="reg-cta"><button data-a="regopen">📖 Read the 2026 FIA Regulations</button><span class="dk-mut">All six sections, searchable. Rules marked <i class="reg-tag">In PitWall</i> are the ones the game follows.</span></div>` + prev.apply(this, arguments); }; })(crForm);
+crForm = (function (prev) { return function () { return `<div class="reg-cta"><button data-a="regopen">📖 Read the 2026 FIA Regulations</button><span class="dk-mut">All six sections, searchable. Rules marked <i class="reg-tag">In Chequered Decades</i> are the ones the game follows.</span></div>` + prev.apply(this, arguments); }; })(crForm);
+// ===================== STORAGE: never fail silently, free space, repair archives =====================
+// Browser storage is shared by every page on the same website, so other games can fill it up. When a save fails,
+// The game first deletes its own expendable data (archives from deleted games, old detailed seasons) and tries again;
+// if that isn't enough it shows a banner instead of quietly losing progress.
+let PW_FULL = false;
+const PW_OWN = k => /^(pitwall_|f1mgr_)/.test(k);
+const pwBytes = s => (s ? s.length : 0); // browsers cap about 5 million characters per website
+function pwUsage() {
+  const out = { total: 0, slots: [], full: 0, fullN: 0, hist: 0, histN: 0, ownOther: 0, other: 0 };
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i), v = localStorage.getItem(k), b = pwBytes(k) + pwBytes(v); out.total += b;
+      if (/^f1mgr_save(_\d)?$/.test(k)) out.slots.push({ k, b }); else if (/^pitwall_full_/.test(k)) { out.full += b; out.fullN++; }
+      else if (/^pitwall_hist_/.test(k)) { out.hist += b; out.histN++; } else if (PW_OWN(k)) out.ownOther += b; else out.other += b;
+    }
+  } catch (e) { }
+  return out;
+}
+const pwMB = b => (b / 1048576).toFixed(b < 104858 ? 2 : 1) + ' MB';
+// sids of the games still in a save slot
+function pwLiveSids() {
+  const s = new Set(); if (G && G.sid) s.add(G.sid);
+  for (let n = 1; n <= 3; n++) { try { const raw = localStorage.getItem(slotKey(n)); const m = raw && raw.match(/"sid":"([^"]+)"/); if (m) s.add(m[1]); } catch (e) { } }
+  return s;
+}
+const _pwSet = Storage.prototype.setItem;
+// delete the game's own expendable data; returns bytes freed
+function pwFree(keepKey, deep) {
+  let freed = 0; const live = pwLiveSids(), keys = [];
+  try { for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i)); } catch (e) { return 0; }
+  const drop = k => { if (k === keepKey) return; try { freed += pwBytes(localStorage.getItem(k)) + pwBytes(k); localStorage.removeItem(k); } catch (e) { } };
+  // 1. archives of games that are no longer in any save slot
+  keys.filter(k => /^pitwall_(full|hist)_/.test(k)).forEach(k => { const sid = k.split('_')[2]; if (!live.has(sid)) drop(k); });
+  // 2. detailed copies of older seasons (their final standings stay in the compact archive); keep the latest two per game
+  const bySid = {}; keys.filter(k => /^pitwall_full_/.test(k) && localStorage.getItem(k) != null).forEach(k => { const [, , sid, y] = k.split('_'); (bySid[sid] = bySid[sid] || []).push(+y); });
+  Object.entries(bySid).forEach(([sid, ys]) => { ys.sort((a, b) => b - a).slice(deep ? 0 : 2).forEach(y => { drop('pitwall_full_' + sid + '_' + y); if (G && G.sid === sid && G.fullYears) G.fullYears = G.fullYears.filter(x => x !== y); }); });
+  return freed;
+}
+Storage.prototype.setItem = function (k, v) {
+  try { _pwSet.call(this, k, v); if (PW_FULL && PW_OWN(k) && /^f1mgr_save/.test(k)) { PW_FULL = false; pwBanner(); } return; }
+  catch (e) {
+    if (this !== localStorage || !PW_OWN(String(k))) throw e;
+    if (pwFree(k, false) > 0) { try { _pwSet.call(this, k, v); return; } catch (e2) { } }
+    if (pwFree(k, true) > 0) { try { _pwSet.call(this, k, v); return; } catch (e3) { } }
+    if (!PW_FULL) { PW_FULL = true; setTimeout(pwBanner, 0); }
+    throw e;
+  }
+};
+function pwBanner() {
+  let b = document.getElementById('pwfull');
+  if (!PW_FULL) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'pwfull'; document.body.appendChild(b); }
+  const U = pwUsage();
+  b.innerHTML = `<b>⚠ Browser storage is full</b><span>Chequered Decades can't save your progress right now. This website's storage (${pwMB(U.total)} used) is shared with your other games on the same site.</span><button data-a="pwstore">Manage storage</button>`;
+}
+// ---------- storage manager ----------
+function pwStoreHTML() {
+  const U = pwUsage(), slotN = k => k === 'f1mgr_save' ? 1 : +k.split('_')[2];
+  const row = (l, b, extra) => `<div class="pws-r"><span>${l}</span><b>${pwMB(b)}</b>${extra || ''}</div>`;
+  return `<div class="pws-bg" data-a="pwclose"></div><div class="pws"><div class="pws-h"><b>Storage on this website</b><button data-a="pwclose">✕</button></div>
+    <div class="dk-mut small">Browsers give each website about 5 MB. Everything on your site shares it — Chequered Decades and any other games you host there.</div>
+    <div class="pws-bar"><i style="width:${Math.min(100, U.total / 52428.8).toFixed(1)}%"></i></div><div class="dk-mut small">${pwMB(U.total)} used of about 5 MB</div>
+    ${U.slots.map(s => row(`Chequered Decades save slot ${slotN(s.k)}`, s.b)).join('')}
+    ${row(`Detailed past seasons (${U.fullN})`, U.full, U.fullN ? '<button data-a="pwclean" data-v="full">Delete</button>' : '')}
+    ${row(`Season standings archive (${U.histN})`, U.hist)}
+    ${row('Other Chequered Decades data (tracks, settings, weekend in progress)', U.ownOther)}
+    ${row('Other games on this website', U.other)}
+    <div class="dk-mut small" style="margin-top:8px">Deleting detailed past seasons keeps their final standings and race results; only practice, qualifying and lap-by-lap detail goes. To free more, clear old saves in your other games or delete an unused Chequered Decades slot from the title screen.</div>
+    <div class="pws-f"><button data-a="pwclean" data-v="orphan">Delete leftovers from old games</button><button class="pri" data-a="pwclose">Done</button></div></div>`;
+}
+Object.assign(A, {
+  pwstore() { let m = document.getElementById('pwstore'); if (!m) { m = document.createElement('div'); m.id = 'pwstore'; document.body.appendChild(m); } m.innerHTML = pwStoreHTML(); },
+  pwclose() { const m = document.getElementById('pwstore'); if (m) m.remove(); },
+  pwclean(el) {
+    if (el.dataset.v === 'full') { Object.keys(localStorage).filter(k => /^pitwall_full_/.test(k)).forEach(k => { try { localStorage.removeItem(k); } catch (e) { } }); if (G) G.fullYears = []; DK4.cache = {}; }
+    else pwFree(null, false);
+    if (G) { const ok = save(G); if (ok && PW_FULL) { PW_FULL = false; pwBanner(); } }
+    A.pwstore(); toast && toast('Storage cleaned up');
+  },
+});
+// the overlay lives outside the app root, so route its clicks to the actions directly
+document.addEventListener('click', ev => { const t = ev.target.closest && ev.target.closest('#pwstore [data-a], #pwfull [data-a]'); if (!t) return; ev.stopPropagation(); const f = A[t.dataset.a]; if (f) f(t); }, true);
+// the title screen shows how full storage is
+slotsHtml = (function (prev) { return function () {
+  const h = prev.apply(this, arguments), U = pwUsage(), pct = U.total / 52428.8;
+  return h + `<div class="pws-line ${pct > 85 ? 'warn' : ''}"><span>Storage: ${pwMB(U.total)} of about 5 MB used${pct > 85 ? ' — nearly full, saves may fail' : ''}</span><button data-a="pwstore">Manage storage</button></div>`;
+}; })(slotsHtml);
+// saves report failure instead of failing quietly
+save = (function (prev) { return function (g) { const ok = prev.apply(this, arguments); if (!ok && !PW_FULL) { PW_FULL = true; setTimeout(pwBanner, 0); } return ok; }; })(save);
+
+// ---------- repair: rebuild rounds missing from a past season's archive using its race documents ----------
+function dkRepairFromDocs(G0) {
+  try {
+    const D = G0 && G0.docArch; if (!D || !D.sets || D.year === G0.year || D._repaired) return false;
+    const y = D.year, key = 'pitwall_hist_' + dkSid(G0) + '_' + y;
+    const A0 = JSON.parse(localStorage.getItem(key) || 'null'); if (!A0 || A0.res.length >= A0.n) return false;
+    const have = A0.res.length, rebuilt = [];
+    // the team he drove for that weekend (stand-ins included): match the entry's team name and colour, then fall back to his contract
+    const teamId = (id, ent) => { const d = A0.d[id], T = Object.entries(A0.t);
+      if (ent) { const nm = ent.team || '', named = ([, t]) => t[0] === nm || nm.includes(t[0]) || t[0].includes(nm);
+        const hit = T.filter(([, t]) => named([, t]) && t[1] === ent.color); if (hit.length === 1) return hit[0][0];
+        const col = T.filter(([, t]) => t[1] === ent.color); if (col.length === 1) return col[0][0];
+        const nmh = T.filter(named); if (nmh.length === 1) return nmh[0][0]; }
+      return d && d[3] && A0.t[d[3]] ? d[3] : null; };
+    for (let i = have; i < A0.n; i++) {
+      const S = D.sets[i]; if (!S) break;
+      const rp = S.list.find(d => d.key === 'rP' && d.body && d.body.data); if (!rp) break;
+      const ents = new Map((S.ents || []).map(e => [e.id, e]));
+      const mk = data => { const rows = [];
+        data.finalRows.forEach((x, j) => { const e = ents.get(x.id); rows.push([x.id, teamId(x.id, e), j + 1, 0, x.pts || 0, 0, e ? e.code : '']); });
+        (data.nc || []).forEach((x, j) => { const e = ents.get(x.id); rows.push([x.id, teamId(x.id, e), data.finalRows.length + j + 1, 1, 0, 0, e ? e.code : '']); });
+        rows.forEach(r => { if (!A0.d[r[0]]) { const e = ents.get(r[0]); A0.d[r[0]] = [e ? e.name : r[0], e ? e.nat : '', e ? e.code : '', r[1], 0]; } });
+        return rows; };
+      const sp = S.list.find(d => d.key === 'spP' && d.body && d.body.data);
+      const fl = rp.body.data.fl, flE = fl && ents.get(fl.id);
+      A0.res.push({ r: mk(rp.body.data), s: sp ? mk(sp.body.data) : null, f: flE ? flE.code : null });
+      rebuilt.push(i + 1);
+    }
+    if (!rebuilt.length) return false;
+    // totals from the rows (pole and fastest-lap bonuses are already inside each row's points)
+    Object.keys(A0.d).forEach(id => { A0.d[id][4] = 0; }); Object.keys(A0.t).forEach(id => { A0.t[id][4] = 0; });
+    A0.res.forEach(x => [x.r, x.s || []].forEach(rs => rs.forEach(r => { if (A0.d[r[0]]) A0.d[r[0]][4] += r[4]; if (r[1] && A0.t[r[1]]) A0.t[r[1]][4] += r[4]; })));
+    A0.rebuilt = (A0.rebuilt || []).concat(rebuilt);
+    localStorage.setItem(key, JSON.stringify(A0));
+    G0.histYears = G0.histYears || []; if (!G0.histYears.includes(y)) G0.histYears.push(y);
+    D._repaired = true; if (typeof DK4 !== 'undefined') delete DK4.cache[y];
+    return rebuilt;
+  } catch (e) { return false; }
+}
+fixSave = (function (prev) { return function (g) { const r = prev.apply(this, arguments); if (g) { const fixed = dkRepairFromDocs(g); if (fixed) setTimeout(() => { try { toast(`${g.docArch.year} season: rounds ${fixed.join(', ')} restored from the race documents`); save(g); } catch (e) { } }, 300); } return r; }; })(fixSave);
+// last chance before the new season's first weekend replaces the previous season's documents
+docsSync = (function (prev) { return function () { if (G && G.docArch && G.docArch.year !== G.year) dkRepairFromDocs(G); return prev.apply(this, arguments); }; })(docsSync);
+// the calendar note for a repaired season
+hqCalendar = (function (prev) { return function () {
+  let h = prev.apply(this, arguments);
+  const P = typeof dkCurPast === 'function' ? dkCurPast() : null;
+  if (P && !P.full) { const A0 = dkLoadSeason(P.year); if (A0 && A0.rebuilt && A0.rebuilt.length) h = h.replace(/This season was played before detailed results were kept, so only the final classification of each race is available\./, `Only race classifications are available for this season — rounds ${A0.rebuilt.join(', ')} were rebuilt from the race documents after the browser's storage filled up.`); }
+  return h;
+}; })(hqCalendar);
 </script></body></html>
