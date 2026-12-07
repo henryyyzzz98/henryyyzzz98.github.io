@@ -353,6 +353,15 @@ input[type=time]{background:var(--raised);border:1px solid var(--line);border-ra
 .mapfocus{position:absolute;left:8px;bottom:8px;right:8px;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;background:color-mix(in srgb,var(--bg) 88%,transparent);border:1px solid var(--line);border-radius:8px;padding:6px 8px 6px 10px;font-size:12.5px;max-width:max-content}
 .mapfocus .btn{margin-left:auto}
 .mapwrap:has(#mapFocus:not([hidden])) .maphint{display:none}
+.terms{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.tt-h.trm,.tt-r.trm{grid-template-columns:minmax(40px,1fr) 48px minmax(80px,1.3fr) 52px;min-width:0}
+.tt-r.tas{min-width:0}
+.tt-r.trm,.tt-r.tas{border-bottom:1px solid var(--line)}.tt-r.trm:last-child,.tt-r.tas:last-child{border-bottom:0}
+.tt-r.tas{grid-template-columns:minmax(80px,1fr) minmax(70px,.8fr) 112px;align-items:center}.tt-r.tas select{padding:4px 6px;width:100%;min-width:0}
+.gatewarn{font-size:12.5px;display:block}
+.buildterm{align-items:center;font-size:13px}.buildterm input{width:60px;text-align:center}
+.termassign{margin:0}
+@media (max-width:620px){.tt-r.tas{grid-template-columns:minmax(0,1fr) minmax(130px,1fr)}.tt-r.tas>span:nth-child(2){display:none}}
 </style>
 </head>
 <body>
@@ -1307,15 +1316,46 @@ function maxGapMinutes(S,p){const iv=(p.sched||[]).filter(e=>activeIn(e,S.week))
 function hubMovements(S,H){const m=new Float32Array(168);for(const p of S.fleet){for(const e of (p.sched||[])){if(!activeIn(e,S.week))continue;const R=rot(S,p,e);if(!R||(R.from!==H&&R.to!==H))continue;
  e.days.forEach((on,k)=>{if(!on)return;const u0=k*1440+e.t-tzOff(R.from);const times=R.from===H?[u0,u0+R.occupy]:[u0+R.leg,u0+R.leg+R.turn];for(const u of times)m[Math.floor(wmod(u)/60)%168]++;});}}return m;}
 function peakMovements(S,H){const m=hubMovements(S,H);let x=0;for(const v of m)x=Math.max(x,v);return x;}
+// ---- terminals: each hub has one or more terminals, each with its own gates; routes are assigned to a terminal
+const TERM_GATE_COST=4e6,TERM_BASE_COST=10e6;
+const termWeeks=n=>4+Math.ceil(n*0.4);
+const termCost=n=>TERM_BASE_COST+n*TERM_GATE_COST;
+function syncTerms(S){S.terms=S.terms||{};S.termAssign=S.termAssign||{};
+ for(const H of S.hubs){if(!S.terms[H]||!S.terms[H].length)S.terms[H]=[{id:1,name:'T1',gates:(S.gates&&S.gates[H])||gatesFor(H)}];S.gates[H]=S.terms[H].reduce((a,t)=>a+t.gates,0);S.termAssign[H]=S.termAssign[H]||{};}
+ for(const H in S.terms)if(!S.hubs.includes(H)){delete S.terms[H];delete S.termAssign[H];}}
+// movements per hour of the week at a hub, split by route
+function hubMovementsByRoute(S,H){const by={};for(const p of S.fleet){for(const e of (p.sched||[])){if(!activeIn(e,S.week))continue;const R=rot(S,p,e);if(!R||(R.from!==H&&R.to!==H))continue;const m=by[e.r]||(by[e.r]=new Float32Array(168));
+ e.days.forEach((on,k)=>{if(!on)return;const u0=k*1440+e.t-tzOff(R.from);const times=R.from===H?[u0,u0+R.occupy]:[u0+R.leg,u0+R.leg+R.turn];for(const u of times)m[Math.floor(wmod(u)/60)%168]++;});}}return by;}
+// the terminal each route uses: the player's choice, else filled automatically into the terminal with the most room
+function termMap(S,H,by){const terms=S.terms[H]||[];const pick=S.termAssign[H]||{};const rt={};const used=terms.map(()=>new Float32Array(168));
+ const peakOf=a=>{let x=0;for(const v of a)x=Math.max(x,v);return x;};const add=(i,m)=>{for(let h=0;h<168;h++)used[i][h]+=m[h];};
+ const ids=Object.keys(by).map(Number);
+ for(const r of ids){const ti=terms.findIndex(t=>t.id===pick[r]);if(ti>=0){rt[r]=terms[ti].id;add(ti,by[r]);}}
+ ids.filter(r=>rt[r]==null).sort((a,b)=>peakOf(by[b])-peakOf(by[a])).forEach(r=>{let best=0,bs=Infinity;terms.forEach((t,i)=>{let pk=0;for(let h=0;h<168;h++)pk=Math.max(pk,used[i][h]+by[r][h]);const sc=pk/t.gates;if(sc<bs){bs=sc;best=i;}});if(terms[best]){rt[r]=terms[best].id;add(best,by[r]);}});
+ return {rt,used};}
 let GATE_CACHE={key:'',load:{}};
-function gateLoad(S){const key=S.week+'|'+S.nextId+'|'+S.fleet.length+'|'+JSON.stringify(S.gates||{});if(GATE_CACHE.key===key)return GATE_CACHE.load;const load={};
- for(const H of S.hubs){const m=hubMovements(S,H);const cap=(S.gates&&S.gates[H]||gatesFor(H))*((S.rwyHub||[]).includes(H)?0.75:1);load[H]={m,cap};}GATE_CACHE={key,load};return load;}
+function gateLoad(S){syncTerms(S);const key=S.week+'|'+S.nextId+'|'+S.fleet.length+'|'+JSON.stringify(S.terms)+JSON.stringify(S.termAssign)+(S.rwyHub||[]).join();if(GATE_CACHE.key===key)return GATE_CACHE.load;const load={};
+ for(const H of S.hubs){const by=hubMovementsByRoute(S,H);const m=new Float32Array(168);for(const r in by)for(let h=0;h<168;h++)m[h]+=by[r][h];const f=(S.rwyHub||[]).includes(H)?0.75:1;
+  const {rt,used}=termMap(S,H,by);const terms=S.terms[H].map((t,i)=>({id:t.id,name:t.name,gates:t.gates,cap:t.gates*f,m:used[i]}));
+  load[H]={m,cap:S.gates[H]*f,terms,rt,by};}GATE_CACHE={key,load};return load;}
+function termLoadFor(L,ap,rid){if(!L)return null;const tid=rid!=null?L.rt[rid]:null;return L.terms.find(t=>t.id===tid)||null;}
 function opsDelay(S,o,d,depU,t,h){if(!S.gates)return 0;const L=gateLoad(S);let dl=0;const leg=t?legMin(t,dist(o,d)):120;
- if(L[o]){const v=L[o].m[Math.floor(wmod(depU)/60)%168];dl+=Math.max(0,v-L[o].cap)*4;const hd=HANDLING[(S.handling||{})[o]||'std'];dl+=hd.delay>0?((h>>>13)%100<30?hd.delay*3:0):hd.delay;}
- if(L[d]){const v=L[d].m[Math.floor(wmod(depU+leg)/60)%168];dl+=Math.max(0,v-L[d].cap)*4;}
+ const rr=S.routes.find(r=>(r.a===o&&r.b===d)||(r.a===d&&r.b===o));const rid=rr?rr.id:null;
+ // crowding is counted per terminal: a full terminal delays its own flights even when another has spare gates
+ const over=(X,hr)=>{const T=termLoadFor(L[X],X,rid);if(T)return Math.max(0,T.m[hr]-T.cap);return Math.max(0,L[X].m[hr]-L[X].cap);};
+ if(L[o]){dl+=over(o,Math.floor(wmod(depU)/60)%168)*4;const hd=HANDLING[(S.handling||{})[o]||'std'];dl+=hd.delay>0?((h>>>13)%100<30?hd.delay*3:0):hd.delay;}
+ if(L[d]){dl+=over(d,Math.floor(wmod(depU+leg)/60)%168)*4;}
  dl=dl/Math.sqrt((S.budget||{}).it||1);return Math.max(0,Math.round(dl/5)*5);}
-function expandTerminal(S,H){if(!S.hubs.includes(H))return 'Only your hubs have terminals.';if(S.gateBuild.some(g=>g.hub===H))return 'An expansion is already being built here.';
- if(!afford(S,40e6))return 'Not enough cash ($40M).';spend(S,40e6,'capex');S.gateBuild.push({hub:H,ready:S.week+8});addLog(S,`Terminal expansion started at ${H}: +10 gates in week ${S.week+8}.`,'good');return true;}
+function expandTerminal(S,H,n){return buildTerminal(S,H,n||10);}
+// a new terminal with n gates: $10M plus $4M a gate, 4 weeks plus 0.4 weeks a gate
+function buildTerminal(S,H,n){syncTerms(S);if(!S.hubs.includes(H))return 'Only your hubs have terminals.';n=Math.round(+n);if(!(n>=4&&n<=80))return 'A terminal needs between 4 and 80 gates.';
+ if(S.gateBuild.some(g=>g.hub===H))return 'A terminal is already being built here.';const cost=termCost(n),wk=termWeeks(n);if(!afford(S,cost))return `Not enough cash (${money(cost)}).`;
+ const name='T'+(S.terms[H].length+1);spend(S,cost,'capex');S.gateBuild.push({hub:H,ready:S.week+wk,gates:n,name});addLog(S,`${H} ${name} under construction: ${n} gates, opening in week ${S.week+wk}.`,'good');return true;}
+// gates the busiest hour needs, with a little slack, and how many more that means
+function gateAdvice(S,H){const L=gateLoad(S)[H];if(!L)return null;let pk=0;for(const v of L.m)pk=Math.max(pk,v);const f=(S.rwyHub||[]).includes(H)?0.75:1;
+ const need=Math.ceil(pk*1.1);const building=(S.gateBuild||[]).filter(g=>g.hub===H).reduce((a,g)=>a+(g.gates||10),0);const have=S.gates[H];
+ const short=Math.max(0,need-have-building);const hot=L.terms.filter(t=>{let x=0;for(const v of t.m)x=Math.max(x,v);return x>t.cap;}).map(t=>t.name);
+ return {peak:pk,need,have,building,short,hot,rwy:f<1,suggest:short?Math.max(4,Math.ceil(short/2)*2):0};}
 
 /* ---------- finance ---------- */
 function slotsValue(S){let v=0;for(const ap in (S.slots||{}))v+=S.slots[ap]*slotPrice(ap)*0.7;return v;}
@@ -1424,7 +1464,9 @@ function advance(S){
  const prepaid=(S.checkCost||0)+(S.trainCost||0)+(S.hedgeCost||0);S.checkCost=0;S.trainCost=0;S.hedgeCost=0;
  // --- deliveries, terminal works, crews in training, market changes
  deliverOrders(S);
- S.gateBuild=S.gateBuild.filter(g=>{if(g.ready<=S.week){S.gates[g.hub]=(S.gates[g.hub]||gatesFor(g.hub))+10;addLog(S,`Terminal expansion finished at ${g.hub}: ${S.gates[g.hub]} gates.`,'good');return false;}return true;});
+ syncTerms(S);S.gateBuild=S.gateBuild.filter(g=>{if(g.ready<=S.week){if(!S.terms[g.hub])return false;
+  if(g.gates){const id=Math.max(...S.terms[g.hub].map(t=>t.id))+1;S.terms[g.hub].push({id,name:g.name||('T'+id),gates:g.gates});}else S.terms[g.hub][0].gates+=10;
+  syncTerms(S);addLog(S,`${g.gates?`${g.name} opened at ${g.hub} with ${g.gates} gates`:`Terminal expansion finished at ${g.hub}`}: ${S.gates[g.hub]} gates in all.`,'good');return false;}return true;});
  for(const f in S.crews){const c=S.crews[f];c.train=c.train.filter(x=>{if(x.w<=S.week){c.have+=x.n;return false;}return true;});}
  for(const k of Object.keys(S.rights))if(S.rights[k]===S.week)addLog(S,`Traffic rights ${k} approved.`,'good');
  S.fuel=clamp(S.fuel*(1+(rng()-0.5)*0.06)+(FUEL_BASE-S.fuel)*0.05,0.45,1.7);
@@ -1629,7 +1671,7 @@ function closeHub(S,code){const pv=closeHubPreview(S,code);if(!pv)return 'Not on
  S.hubs=S.hubs.filter(h=>h!==code);
  // flights still using it (hub-to-hub routes) keep the slots they already use there
  if(S.slots&&SLOT_APS.has(code)){const need=slotNeed(S)[code]||0;S.slots[code]=Math.max(S.slots[code]||0,need);}
- if(S.gates)delete S.gates[code];if(S.handling)delete S.handling[code];if(S.bankQ)delete S.bankQ[code];
+ if(S.gates)delete S.gates[code];if(S.terms)delete S.terms[code];if(S.termAssign)delete S.termAssign[code];if(S.handling)delete S.handling[code];if(S.bankQ)delete S.bankQ[code];
  S.gateBuild=(S.gateBuild||[]).filter(g=>g.hub!==code);S.rwyHub=(S.rwyHub||[]).filter(h=>h!==code);
  S.cash+=pv.refund;if(S.acc)S.acc.capex+=pv.refund;
  addLog(S,`Hub at ${AP[code].city} (${code}) closed: ${pv.routes.length} route${pv.routes.length===1?'':'s'} ended, ${money(pv.refund)} recovered.`,'info');return true;}
@@ -1913,7 +1955,7 @@ function rivalType(d){return d<1600?ACT.A20N:d<4500?ACT.B38M:d<9000?ACT.B789:d<1
 // every flight touching this airport, one entry per weekday, departure time as UTC minutes in the week
 function boardFlights(ap){const out=[];
  S.fleet.forEach(p=>(p.sched||[]).forEach(e=>{if(!activeIn(e,S.week))return;const R=rot(S,p,e);if(!R)return;const t=ACT[p.type];
-  e.days.forEach((on,k)=>{if(!on)return;const st=p.grounded?'cancel':null;const u0=k*1440+e.t-tzOff(R.from);const base={leg:R.leg,t,tail:p.tail,seats:seatsOf(p.layout),mine:1,st,ac:shortType(t)};
+  e.days.forEach((on,k)=>{if(!on)return;const st=p.grounded?'cancel':null;const u0=k*1440+e.t-tzOff(R.from);const base={leg:R.leg,t,tail:p.tail,seats:seatsOf(p.layout),mine:1,st,ac:shortType(t),rid:e.r};
    if(R.from===ap||R.to===ap){out.push({...base,fn:`${S.code} ${e.fn}`,o:R.from,d:R.to,depU:u0});out.push({...base,fn:`${S.code} ${e.fn+1}`,o:R.to,d:R.from,depU:u0+R.leg+R.turn});}});}));
  S.rivals.forEach(Rv=>Rv.routes.forEach(rr=>{if(rr.a!==ap&&rr.b!==ap)return;const d=dist(rr.a,rr.b);const t=rivalType(d);const n=Math.max(1,Math.min(5,Math.round(rr.cap/7/190)));
   const leg=legMin(t,d),diff=tzOff(rr.b)-tzOff(rr.a);const hs=hashN(Rv.code+rr.a+rr.b);const fn0=10+(hs%440)*2+1;
@@ -1922,6 +1964,8 @@ function boardFlights(ap){const out=[];
     out.push({...base,fn:`${Rv.code} ${fn0+i*2}`,o:rr.a,d:rr.b,depU:k*1440+dep-tzOff(rr.a)});out.push({...base,fn:`${Rv.code} ${fn0+i*2+1}`,o:rr.b,d:rr.a,depU:k*1440+back-tzOff(rr.b)});}}}));
  return out;}
 const BOARD_DAYS=3;
+// your flights at your hubs board at a gate in their assigned terminal: T1 gates are A, T2 B, and so on
+function boardGate(ap,f,hs){if(f.mine&&f.rid!=null&&S.hubs.includes(ap)){const L=gateLoad(S)[ap];const T=termLoadFor(L,ap,f.rid);if(T){const i=L.terms.indexOf(T);return 'ABCDEFGHJK'[i%10]+(1+(hs>>>4)%Math.max(1,T.gates));}}return 'ABCDEF'[hs%6]+(1+(hs>>>4)%38);}
 // rolling 3-day board: what a real airport shows, departed and landed flights drop off
 function boardRows(ap,mode){const G=gameNow(),ws=Math.floor(G/WEEK)*WEEK,off0=tzOff(ap),horizon=(Math.floor((G+off0)/1440)+BOARD_DAYS)*1440-off0-1,rows=[];// today plus the next two local days
  for(const f of boardFlights(ap)){if(mode==='dep'?f.o!==ap:f.d!==ap)continue;
@@ -1931,7 +1975,7 @@ function boardRows(ap,mode){const G=gameNow(),ws=Math.floor(G/WEEK)*WEEK,off0=tz
    const keep=cx?sched+30:mode==='dep'?est+15:est+40;if(keep<G||sched>horizon)continue;
    const hs=hashN(f.fn+'@'+Math.floor(abs/1440));
    rows.push({...f,st:cx?'cancel':null,cx:x.cancel?1:0,delay,imp:x.imp,reason:x.reason,absDep:abs,sched,est,place:mode==='dep'?f.d:f.o,
-    gate:'ABCDEF'[hs%6]+(1+(hs>>>4)%38),belt:1+(hs>>>9)%14,m:sched+tzOff(ap)});}}
+    gate:boardGate(ap,f,hs),belt:1+(hs>>>9)%14,m:sched+tzOff(ap)});}}
  rows.sort((a,b)=>a.sched-b.sched||a.fn.localeCompare(b.fn));return rows;}
 // live status from the game clock
 function boardStatus(r,mode){const G=gameNow();const loc=m=>hhmm(m+tzOff(UI.board.ap));
@@ -2214,14 +2258,28 @@ function hubOpsHTML(H){if(!S.hubs.includes(H))return '';const L=gateLoad(S)[H];c
  const busy=S.gateBuild.find(g=>g.hub===H);const ms=marketShare(S,H);const segs=Object.entries(ms.by).sort((a,b)=>b[1]-a[1]);
  const col=k=>k==='__me'?'var(--accent)':(S.rivals.find(R=>R.code===k)||{}).color||'var(--mute)';const nm=k=>k==='__me'?S.code:k;
  return `<div class="sec"><h3>Hub operations · ${H}</h3><div class="box">
-  <div class="kv"><div><small>Gates</small><b>${S.gates[H]}${(S.rwyHub||[]).includes(H)?' <em class="bad">−25% runway works</em>':''}</b></div><div><small>Peak movements / hr</small><b class="${Math.max(...day)>cap?'bad':''}">${Math.max(...day)}</b></div><div><small>Connection bank quality</small><b>${S.bankQ&&S.bankQ[H]!=null?pct(S.bankQ[H]):'—'}</b></div><div><small>Busiest day</small><b>${DAYS[bd]}</b></div></div>
+  <div class="kv"><div><small>Gates</small><b>${S.gates[H]}${L&&L.terms&&L.terms.length>1?` <span class="mute">in ${L.terms.length} terminals</span>`:''}${(S.rwyHub||[]).includes(H)?' <em class="bad">−25% runway works</em>':''}</b></div><div><small>Peak movements / hr</small><b class="${Math.max(...day)>cap?'bad':''}">${Math.max(...day)}</b></div><div><small>Connection bank quality</small><b>${S.bankQ&&S.bankQ[H]!=null?pct(S.bankQ[H]):'—'}</b></div><div><small>Busiest day</small><b>${DAYS[bd]}</b></div></div>
   <div class="gchart"><svg viewBox="0 -2 ${W} ${Hh+16}" width="100%" height="${Hh+18}" preserveAspectRatio="none" role="img" aria-label="Movements per hour on ${DAYS[bd]} against ${cap} gates">${bars}${capOn?`<line x1="0" x2="${W}" y1="${y(cap)}" y2="${y(cap)}" stroke="var(--bad)" stroke-dasharray="4 3"/>`:''}${[0,6,12,18].map(hh=>`<text x="${hh*(bw+gp)}" y="${Hh+12}" font-size="9" fill="var(--mute)" font-family="var(--f-mono)">${String(hh).padStart(2,'0')}</text>`).join('')}</svg>
    <div class="mute" style="font-size:11.5px">Arrivals and departures per hour, local time, against gate capacity (${capOn?'dashed':`${cap}, well above this chart`}). Each movement over capacity adds 4 minutes of delay that hour.</div></div>
-  <div class="row">${busy?`<span class="chip amb">Expansion ready in week ${busy.ready}</span>`:`<button class="btn sm" type="button" data-terminal="${H}">Expand terminal · +10 gates · $40M · 8 wks</button>`}</div>
+  ${terminalsHTML(H)}
   ${closeHubHTML(H)}
   <div class="row sp"><span class="mute" style="font-size:12.5px">Ground handling</span><div class="seg3" role="group" aria-label="Ground handling at ${H}">${Object.keys(HANDLING).map(k=>`<button type="button" data-handling="${H}|${k}" aria-pressed="${(S.handling[H]||'std')===k}">${HANDLING[k].label} · $${(HANDLING[k].cost/1000).toFixed(1)}k</button>`).join('')}</div></div>
   ${ms.tot?`<div><small class="mute">Share of weekly seats at ${H}</small><div class="sharebar">${segs.map(([k,v])=>`<span style="width:${v/ms.tot*100}%;background:${col(k)}" title="${nm(k)} ${pct(v/ms.tot)}"></span>`).join('')}</div><div class="row" style="font-size:11.5px">${segs.slice(0,6).map(([k,v])=>`<span class="cab"><i style="background:${col(k)}"></i>${nm(k)} <b class="mono">${pct(v/ms.tot)}</b></span>`).join('')}</div></div>`:''}
  </div></div>`;}
+function terminalsHTML(H){const L=gateLoad(S)[H];if(!L)return '';const adv=gateAdvice(S,H);const busy=S.gateBuild.find(g=>g.hub===H);const pk=a=>{let x=0;for(const v of a)x=Math.max(x,v);return x;};
+ const cnt=t=>Object.values(L.rt).filter(x=>x===t.id).length;
+ let h=`<div class="terms"><b>Terminals</b><div class="tt"><div class="tt-h trm"><span>Terminal</span><span>Gates</span><span>Peak / hr</span><span>Routes</span></div>${L.terms.map(t=>{const p=pk(t.m);return `<div class="tt-r trm"><span><b>${t.name}</b></span><span class="mono">${t.gates}</span><span class="mono ${p>t.cap?'bad':''}">${p}${p>t.cap?` · ${Math.ceil(p-t.cap)} over`:''}</span><span class="mono">${cnt(t)}</span></div>`;}).join('')}
+  ${busy?`<div class="tt-r trm"><span><b>${busy.name||'Expansion'}</b></span><span class="mono">${busy.gates||10}</span><span class="mute">opens week ${busy.ready}</span><span></span></div>`:''}</div>`;
+ if(adv&&adv.short)h+=`<div class="warnbox gatewarn">Your busiest hour has ${adv.peak} arrivals and departures against ${adv.have} gates${adv.building?` (+${adv.building} being built)`:''}. Suggested: about ${adv.need} gates in all, so build a terminal with <b>${adv.suggest}</b> more.</div>`;
+ if(adv&&adv.rwy)h+=`<div class="mute" style="font-size:12px">Runway works cut ${H}'s capacity by a quarter this week, so expect extra delays until they finish.</div>`;
+ else if(adv&&adv.hot.length)h+=`<div class="warnbox gatewarn">${adv.hot.join(' and ')} ${adv.hot.length>1?'are':'is'} over capacity while another terminal has room. Move some routes below.</div>`;
+ if(!busy){const n=UI.termN&&UI.termN[H]||adv&&adv.suggest||10;h+=`<div class="row buildterm"><label for="termN-${H}">New terminal</label><span class="step"><button class="btn sm" type="button" data-termstep="${H}|-2" aria-label="Fewer gates">−</button><input type="number" id="termN-${H}" data-termn="${H}" min="4" max="80" value="${n}"><button class="btn sm" type="button" data-termstep="${H}|2" aria-label="More gates">+</button></span><span class="mono" id="termCost-${H}">gates · ${money(termCost(n))} · ${termWeeks(n)} wks</span><button class="btn sm primary" type="button" data-buildterm="${H}">Build T${L.terms.length+1}</button></div>`;}
+ // per-route terminal choice
+ const rs=S.routes.filter(r=>(r.a===H||r.b===H)&&L.by[r.id]);
+ if(L.terms.length>1&&rs.length)h+=`<details class="sec nlist termassign" ${UI.termOpen===H?'open':''} data-termopen="${H}"><summary><h3>Terminal for each route · ${rs.length}</h3></summary>
+  <div class="mute" style="font-size:12px">Auto puts a route in whichever terminal has the most room. Your flights board at that terminal's gates (T1 gates A, T2 gates B…).</div>
+  <div class="tt">${rs.map(r=>{const other=r.a===H?r.b:r.a;const cur=(S.termAssign[H]||{})[r.id];const auto=L.terms.find(t=>t.id===L.rt[r.id]);return `<div class="tt-r tas"><span class="mono"><b>${H}–${other}</b></span><span class="mono mute">${pk(L.by[r.id])}/hr peak</span><select data-termassign="${H}|${r.id}" aria-label="Terminal for ${H}–${other}"><option value="">Auto${cur==null&&auto?` (${auto.name})`:''}</option>${L.terms.map(t=>`<option value="${t.id}" ${cur===t.id?'selected':''}>${t.name}</option>`).join('')}</select></div>`;}).join('')}</div></details>`;
+ return h+'</div>';}
 function policyHTML(){return `<div class="sec"><h3>Disruption recovery</h3><div class="box"><div class="seg3" role="group" aria-label="Recovery policy">${Object.keys(POLICY).map(k=>`<button type="button" data-policy="${k}" aria-pressed="${S.policy===k}">${POLICY[k].label}</button>`).join('')}</div>
  <div class="mute" style="font-size:12.5px">${S.policy==='rebook'?'Cancelled passengers move to later flights: $40 each, reputation −0.4 per cancellation.':S.policy==='standby'?`Idle aircraft fly cancelled flights instead (${S.fleet.filter(p=>!(p.sched||[]).length&&!p.grounded).length} idle now). Weather and airspace cancellations still rebook.`:'Passengers are refunded and compensated: $250 each, reputation −0.1 per cancellation.'}${S.opsStats?` Last week: ${S.opsStats.cx} cancelled, ${S.opsStats.recovered} recovered by standby aircraft.`:''}</div></div></div>`;}
 function renderBoard(){const B=UI.board;if(!B.ap||!AP[B.ap])B.ap=S.hubs[0];return hubOpsHTML(B.ap)+(S.hubs.includes(B.ap)?policyHTML():'')+renderBoardBase();}
@@ -2315,7 +2373,7 @@ function renderFinance(){let h='';const sc=S.scenario;
  return h;}
 
 /* ---------- Rivals ---------- */
-document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.classList.contains('regd')){if(d.open)UI.regOpen=d.dataset.reg;else if(UI.regOpen===d.dataset.reg)UI.regOpen=null;}},true);
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.classList.contains('termassign')){UI.termOpen=d.open?d.dataset.termopen:null;return;}if(d&&d.classList&&d.classList.contains('regd')){if(d.open)UI.regOpen=d.dataset.reg;else if(UI.regOpen===d.dataset.reg)UI.regOpen=null;}},true);
 // regional airlines are listed after the main standings so they don't crowd the table
 function standings(){const all=standingsAll();return all.filter(r=>r.me||r.pers!=='regional');}
 function standingsAll(){const rows=[{name:S.name,me:true,color:'var(--accent)',value:companyValue(S)*(S.stake||1),routes:S.routes.length,hubs:S.hubs,profit:S.last?S.last.profit:0}]
@@ -2418,6 +2476,8 @@ $('#view').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(d.cancelord){if(UI.confirm!=='co'+d.cancelord){UI.confirm='co'+d.cancelord;render();return;}UI.confirm=null;cancelOrder(S,+d.cancelord);save();render();return;}
  if(d.buyused){if(UI.confirm!=='bu'+d.buyused){UI.confirm='bu'+d.buyused;render();return;}UI.confirm=null;done(buyUsed(S,+d.buyused),'Bought. It is ready to schedule in Fleet.');return;}
  if(d.terminal){done(expandTerminal(S,d.terminal),'Terminal expansion started.');return;}
+ if(d.termstep){const [H,dv]=d.termstep.split('|');const i=$('#termN-'+H);const n=clamp((+i.value||10)+(+dv),4,80);i.value=n;UI.termN=UI.termN||{};UI.termN[H]=n;$('#termCost-'+H).textContent=`gates · ${money(termCost(n))} · ${termWeeks(n)} wks`;return;}
+ if(d.buildterm){const H=d.buildterm;const n=+$('#termN-'+H).value;const r=buildTerminal(S,H,n);if(typeof r==='string'){toast(r,true);return;}if(UI.termN)delete UI.termN[H];save();render();toast(`Building a ${n}-gate terminal at ${H}.`);return;}
  if(d.handling){const [H,k]=d.handling.split('|');S.handling[H]=k;done(true,`${HANDLING[k].label} handling at ${H}.`);return;}
  if(d.policy){S.policy=d.policy;done(true,`Recovery policy: ${POLICY[d.policy].label}.`);return;}
  if(d.fper){UI.fper=+d.fper;render();return;}
@@ -2431,6 +2491,8 @@ $('#view').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(d.campaign){done(startCampaign(S,$('#cReg').value,+$('#cLvl').value,+$('#cWk').value),'Campaign launched.');return;}
 });
 $('#view').addEventListener('change',e=>{const t=e.target;if(!S)return;
+ if(t.dataset.termassign){const [H,rid]=t.dataset.termassign.split('|');S.termAssign[H]=S.termAssign[H]||{};if(t.value)S.termAssign[H][rid]=+t.value;else delete S.termAssign[H][rid];save();render();return;}
+ if(t.dataset.termn){const H=t.dataset.termn;const n=clamp(Math.round(+t.value||10),4,80);t.value=n;UI.termN=UI.termN||{};UI.termN[H]=n;const c=$('#termCost-'+H);if(c)c.textContent=`gates · ${money(termCost(n))} · ${termWeeks(n)} wks`;return;}
  if(t.id==='acNew'){UI.acNew=t.checked;const g=$('#acgrid');if(g)g.innerHTML=marketGrid();return;}
  if(t.id==='ringHub'){UI.ring={type:(UI.ring&&UI.ring.type)||UI.buy.type,hub:t.value};render();fitRange();return;}
  if(t.id==='nCs'){setNotifyPref('codeshare',t.checked);if(t.checked&&notifyPerm()==='default')notifyAsk();render();return;}
