@@ -298,7 +298,10 @@ input[type=time]{background:var(--raised);border:1px solid var(--line);border-ra
 .cbar{height:6px;background:var(--raised);border-radius:3px;overflow:hidden}.cbar span{display:block;height:100%}
 .chk{display:inline-flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}.chk input{accent-color:var(--accent);width:16px;height:16px}
 .tt-h.ob,.tt-r.ob{grid-template-columns:minmax(160px,1.6fr) 120px 90px 100px 150px}
-.tt-h.crew,.tt-r.crew{grid-template-columns:minmax(70px,1fr) 40px 48px 76px auto;min-width:440px}
+.tt-h.crew,.tt-r.crew{grid-template-columns:minmax(0,1fr) 56px 64px 90px;min-width:0}
+.tt-h.crew .ca{display:none}.tt-r.crew .ca{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px}
+.tt-r.crew>span:first-child small{display:block;font-size:11px}
+@media (max-width:620px){.tt-h.crew,.tt-r.crew{grid-template-columns:minmax(0,1fr) 44px 52px 70px}}
 .ac .chip{white-space:normal}
 .tt-r.ob,.tt-r.crew{border-bottom:1px solid var(--line)}.tt-r.ob:last-child,.tt-r.crew:last-child{border-bottom:0}
 .gchart{display:flex;flex-direction:column;gap:4px}
@@ -1297,6 +1300,14 @@ function famWide(f){return AIRCRAFT.some(t=>famOf(t)===f&&WIDE.has(t.cls));}
 function hireCrews(S,f,n,kind){n=Math.max(0,Math.floor(n));if(!n)return 0;S.crews[f]=S.crews[f]||{have:0,train:[]};
  if(kind==='trained'){n=Math.min(n,S.hireLeft||0);if(!n)return 0;const c=n*120000;if(!afford(S,c))return 0;S.cash-=c;S.hireLeft-=n;S.crews[f].have+=n;S.trainCost=(S.trainCost||0)+c;return n;}
  const c=n*50000;if(!afford(S,c))return 0;S.cash-=c;S.crews[f].train.push({n,w:S.week+4});S.trainCost=(S.trainCost||0)+c;return n;}
+// crews the airline will need soon for aircraft already on order
+function crewOnOrder(S){const n={};for(const o of (S.orders||[])){const t=ACT[o.type];if(!t)continue;const f=famOf(t);n[f]=(n[f]||0)+crewsPer(t);}return n;}
+const famPay=f=>famWide(f)?12000:9000;
+// letting crews go costs four weeks' pay each in severance
+function releaseCost(S,f,n){return n*famPay(f)*4*((S.budget||{}).pay||1);}
+function releaseCrews(S,f,n){const c=S.crews&&S.crews[f];if(!c)return 'No crews in that family.';n=Math.min(Math.floor(n),c.have);if(n<=0)return 'No crews to release.';
+ const cost=releaseCost(S,f,n);if(!afford(S,cost))return `Not enough cash for severance (${money(cost)}).`;S.cash-=cost;S.trainCost=(S.trainCost||0)+cost;c.have-=n;
+ if(!c.have&&!c.train.length&&!(crewNeed(S)[f]||crewOnOrder(S)[f]))delete S.crews[f];addLog(S,`Released ${n} ${f} crew${n>1?'s':''}, paying ${money(cost)} in severance.`,'info');return n;}
 function autoHireNow(S){if(!S.autoHire||!S.crews)return;const need=crewNeed(S);for(const f in need){const c=S.crews[f]||(S.crews[f]={have:0,train:[]});
  const inT=c.train.reduce((s,x)=>s+x.n,0);let def=need[f]-c.have-inT;if(def<=0)continue;const got=hireCrews(S,f,def,'trained');def-=got;if(def>0)hireCrews(S,f,def,'cadet');}}
 function crewRatios(S){const need=crewNeed(S),out={};for(const f in need){const h=(S.crews[f]||{have:0}).have;out[f]=need[f]?Math.min(1,h/need[f]):1;}return out;}
@@ -2476,11 +2487,13 @@ function reviewData(){const st=S.opsStats||{legs:0,cx:0,late:0,lf:0,prod:1};cons
 function renderCompany(){let h='';const sc=S.scenario;
  if(sc){const pr=scenarioProgress(S)||[];h+=`<div class="box hl"><div class="row sp"><b>Scenario · ${esc(sc.name)}</b><span class="chip ${sc.done?'ok':sc.failed?'warn':'amb'}">${sc.done?`Complete in week ${sc.doneWeek}`:sc.failed?'Deadline passed':`${sc.deadline-S.week} weeks left`}</span></div><div class="mute" style="font-size:12.5px">${esc(SCENARIOS[sc.id].desc)}</div><div class="row">${pr.map(x=>`<span class="cab">${esc(x)}</span>`).join('')}</div></div>`;}
  // crews
- const need=crewNeed(S);const fams=[...new Set(Object.keys(need).concat(Object.keys(S.crews||{})))];
+ const need=crewNeed(S);const ord=crewOnOrder(S);const fams=[...new Set(Object.keys(need).concat(Object.keys(S.crews||{})))].sort((a,b)=>(need[b]||0)-(need[a]||0));
  h+=`<div class="sec"><h3>Pilots and type ratings</h3><div class="box"><div class="row sp"><label class="chk"><input type="checkbox" id="autoHire" ${S.autoHire?'checked':''}> Auto-hire to cover every family</label><span class="mono" style="font-size:12.5px">${S.hireLeft||0} trained crews on the market this week</span></div>
-  ${fams.length?`<div class="tt"><div class="tt-h crew"><span>Family</span><span>Need</span><span>Crews</span><span>Training</span><span>Hire</span></div>${fams.map(f=>{const c=S.crews[f]||{have:0,train:[]};const tr=c.train.reduce((s,x)=>s+x.n,0);const n=need[f]||0;const ok=c.have>=n;
-   return `<div class="tt-r crew"><span><b>${esc(f)}</b></span><span class="mono">${n}</span><span class="mono ${ok?'good':'bad'}">${c.have}</span><span class="mono">${tr?`${tr} · wk ${Math.min(...c.train.map(x=>x.w))}`:'—'}</span><span class="row" style="gap:4px"><button class="btn sm" type="button" data-hire="${f}|trained|1" title="$120,000, starts now">+1 trained</button><button class="btn sm" type="button" data-hire="${f}|cadet|5" title="$50,000 each, 4 weeks">+5 cadets</button></span></div>`;}).join('')}</div>`:'<div class="empty">No aircraft yet, so no crews needed.</div>'}
-  <div class="mute" style="font-size:12px">6 crews per regional or narrowbody aircraft, 9 per widebody, jumbo or freighter. Trained crews cost $120,000 and start at once; cadets cost $50,000 and take 4 weeks. Short of crews, a family cancels the flights it can't cover.</div></div></div>`;
+  ${fams.length?`<div class="tt crewt"><div class="tt-h crew"><span>Family</span><span>Need</span><span>Crews</span><span>Training</span><span class="ca">Hire or release</span></div>${fams.map(f=>{const c=S.crews[f]||{have:0,train:[]};const tr=c.train.reduce((s,x)=>s+x.n,0);const n=need[f]||0;const oo=ord[f]||0;const ok=c.have>=n;
+   const spare=Math.max(0,c.have-n-oo);const conf=UI.confirm==='rel'+f;
+   return `<div class="tt-r crew"><span><b>${esc(f)}</b>${!n?`<small class="mute">${oo?` · ${oo} needed for orders`:' · no aircraft'}</small>`:''}</span><span class="mono">${n}</span><span class="mono ${ok?'good':'bad'}">${c.have}</span><span class="mono">${tr?`${tr} · wk ${Math.min(...c.train.map(x=>x.w))}`:'—'}</span>
+    <span class="ca"><button class="btn sm" type="button" data-hire="${f}|trained|1" title="$120,000, starts now">+1 trained</button><button class="btn sm" type="button" data-hire="${f}|cadet|5" title="$50,000 each, 4 weeks">+5 cadets</button>${spare?`<button class="btn sm ${conf?'danger':'ghost'}" type="button" data-release="${f}|${spare}">${conf?`Confirm: ${money(releaseCost(S,f,spare))} severance`:`Release ${spare} spare`}</button>`:''}</span></div>`;}).join('')}</div>`:'<div class="empty">No aircraft yet, so no crews needed.</div>'}
+  <div class="mute" style="font-size:12px">6 crews per regional or narrowbody aircraft, 9 per widebody, jumbo or freighter. Trained crews cost $120,000 and start at once; cadets cost $50,000 and take 4 weeks. Short of crews, a family cancels the flights it can't cover. Crews beyond what your aircraft and orders need can be released for four weeks' pay each.</div></div></div>`;
  // brand
  const regs=Object.keys(S.brand||{});const camp=r=>S.campaigns.find(c=>c.region===r);
  h+=`<div class="sec"><h3>Brand by region</h3><div class="box">${regs.map(r=>`<div class="brandrow"><span>${REGION_NAMES[r]}</span><div class="cbar"><span style="width:${S.brand[r]}%;background:var(--accent)"></span></div><b class="mono">${Math.round(S.brand[r])}</b>${camp(r)?`<span class="chip amb">${CAMPAIGN[camp(r).level].label} · ${camp(r).left} wk</span>`:'<span></span>'}</div>`).join('')}
@@ -2553,6 +2566,7 @@ $('#view').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(d.hedge){done(buyHedge(S,UI.hp||0.5,UI.hw||26),'Fuel hedged.');return;}
  if(d.joinal){done(joinAlliance(S,+d.joinal));return;}if(d.leaveal){done(leaveAlliance(S));return;}
  if(d.buyrival){const i=+d.buyrival;if(UI.confirm!=='buyr'+i){UI.confirm='buyr'+i;render();return;}UI.confirm=null;done(acquireRival(S,i));return;}
+ if(d.release){const [f,n]=d.release.split('|');if(UI.confirm!=='rel'+f){UI.confirm='rel'+f;render();return;}UI.confirm=null;const r=releaseCrews(S,f,+n);if(typeof r==='string'){toast(r,true);return;}save();render();toast(`Released ${r} ${f} crew${r>1?'s':''}.`);return;}
  if(d.hire){const [f,k,n]=d.hire.split('|');const got=hireCrews(S,f,+n,k);if(!got){toast(k==='trained'?'No trained crews left on the market this week, or not enough cash.':'Not enough cash.',true);return;}done(true,`${k==='trained'?'Hired':'Training'} ${got} ${f} crew${got>1?'s':''}.`);return;}
  if(d.campaign){done(startCampaign(S,$('#cReg').value,+$('#cLvl').value,+$('#cWk').value),'Campaign launched.');return;}
 });
