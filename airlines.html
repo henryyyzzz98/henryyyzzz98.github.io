@@ -362,6 +362,10 @@ input[type=time]{background:var(--raised);border:1px solid var(--line);border-ra
 .buildterm{align-items:center;font-size:13px}.buildterm input{width:60px;text-align:center}
 .termassign{margin:0}
 @media (max-width:620px){.tt-r.tas{grid-template-columns:minmax(0,1fr) minmax(130px,1fr)}.tt-r.tas>span:nth-child(2){display:none}}
+.xfer{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.xlist{display:flex;flex-direction:column;gap:4px}
+.xrow{display:grid;grid-template-columns:minmax(0,1.4fr) auto auto auto;gap:8px;align-items:center;font-size:12.5px}
+@media (max-width:620px){.xrow{grid-template-columns:minmax(0,1fr) auto auto}.xrow>span:nth-child(2){display:none}}
 </style>
 </head>
 <body>
@@ -727,7 +731,17 @@ const baseFare=d=>40+0.08*d;
 function distFactor(d){return d<400?0.5+0.5*d/400:1/(1+(d/8000)**2);}
 const SIZE_W=[0,0.03,0.5];const sizeW=s=>s<3?SIZE_W[s]:s;
 function baseDemand(a,b){const d=dist(a,b);return 900*Math.sqrt(sizeW(AP[a].size)*sizeW(AP[b].size))*distFactor(d);}
-function turnaround(t){return t.seats>250||t.cls==='Freighter'?1.5:0.8;}
+function turnaroundOld(t){return t.seats>250||t.cls==='Freighter'?1.5:0.8;}
+// typical real-world turnarounds: turboprops 25-30 min, regional jets 30-40, single-aisle 40-55, twin-aisle 75-90, jumbos 105, A380 2 h
+function turnaround(t){const s=t.seats||0;
+ if(t.cls==='Turboprop')return s<=50?25/60:30/60;
+ if(t.cls==='Regional jet')return s<=60?30/60:s<=100?35/60:40/60;
+ if(t.cls==='Narrowbody')return s<=130?40/60:s<=190?45/60:55/60;
+ if(t.cls==='Widebody')return s<=280?75/60:90/60;
+ if(t.cls==='Jumbo')return t.id==='A388'?2:105/60;
+ if(t.cls==='Freighter')return (t.cargo||0)>=80?2:(t.cargo||0)>=45?1.5:1;
+ if(t.cls==='Supersonic')return 75/60;
+ return 0.8;}
 function blockHours(t,d){return d/t.spd+0.3;}
 const CLASSES=['f','j','w','y'];
 const CLASS_NAME={f:'First',j:'Business',w:'Premium economy',y:'Economy'};
@@ -788,7 +802,7 @@ function otherEnd(r,from){return r.a===from?r.b:r.a;}
 function nDays(e){return e.days.reduce((s,x)=>s+(x?1:0),0);}
 // everything about one timetable entry, times in local clock of each airport
 function rot(S,p,e){const t=ACT[p.type],r=routeById(S,e.r);if(!r)return null;const from=e.from,to=otherEnd(r,from),d=dist(from,to);
- const leg=legMin(t,d),turn=turnMin(t),diff=tzOff(to)-tzOff(from);
+ const leg=legMin(t,d),turn=e.turn!=null?e.turn:turnMin(t),diff=tzOff(to)-tzOff(from);
  return {t,r,from,to,d,leg,turn,occupy:2*leg+turn,busy:2*leg+2*turn,
   depOut:e.t,arrOut:e.t+leg+diff,depBack:e.t+leg+turn+diff,arrBack:e.t+2*leg+turn};}
 function planeBase(S,p){return p.sched&&p.sched.length?p.sched[0].from:null;}
@@ -824,6 +838,19 @@ function removeFlight(S,planeId,entryId){const p=S.fleet.find(x=>x.id===planeId)
 function editFlight(S,planeId,entryId,spec){const p=S.fleet.find(x=>x.id===planeId);const old=(p.sched||[]).find(e=>e.id===entryId);if(!old)return 'Flight not found.';
  removeFlight(S,planeId,entryId);const res=addFlight(S,planeId,{...old,...spec},entryId);if(typeof res==='string'){p.sched.push(old);p.sched.sort((x,y)=>x.t-y.t);}return res;}
 // fill free time with rotations at regular times; reuses existing departure times on the route so flight numbers repeat daily
+// pick the first departure of the day (local time at the base): avoid landing or departing in the small hours at either end,
+// steer away from hours that are already crowded at your hub, and otherwise start early so the day fits more rotations
+function bestStart(S,p,r,from,R){const tz=tzOff(from),diff=tzOff(R.to)-tz;const H=S.hubs.includes(from);const m=H?hubMovements(S,from):null;
+ const cap=H?((S.gates&&S.gates[from])||gatesFor(from)):99;const lm=x=>((x%1440)+1440)%1440;
+ const load=loc=>{if(!m)return 0;const u=lm(loc-tz);let s=0;for(let k=0;k<7;k++)s+=m[Math.floor((k*1440+u)/60)%168];return s/7;};
+ const nightPen=(x,hard)=>{x=lm(x);return x<330?hard:x>=1380?hard*0.25:0;};
+ let best=360,bs=Infinity;
+ for(let T=300;T<1440;T+=5){if(T>=1380&&R.busy<1440)break;
+  const arrOut=T+R.leg+diff,depBack=T+R.leg+R.turn+diff,arrBack=T+2*R.leg+R.turn;
+  let sc=nightPen(arrOut,40)+nightPen(depBack,30)+nightPen(arrBack,25);
+  const l1=load(T),l2=load(arrBack);sc+=3*Math.max(0,l1+1-cap)+3*Math.max(0,l2+1-cap)+0.35*(l1+l2);
+  sc+=(T-300)/150+(T<360?3:0);if(sc<bs){bs=sc;best=T;}}
+ return best;}
 function autoFill(S,planeId,routeId,startT){const p=S.fleet.find(x=>x.id===planeId);const r=routeById(S,routeId);if(!p||!r)return 'Pick a route.';
  const ok=canFly(S,p,r);if(ok!==true)return ok;const base=planeBase(S,p);const from=base&&(r.a===base||r.b===base)?base:(S.hubs.includes(r.a)?r.a:r.b);
  if(base&&from!==base)return `${p.tail} is based at ${base}. Its flights must start and end there.`;
@@ -831,7 +858,7 @@ function autoFill(S,planeId,routeId,startT){const p=S.fleet.find(x=>x.id===plane
  let cap=t.maxRt?t.maxRt-weeklyRotations(p):999;if(cap<=0)return `${t.name} is limited to ${t.maxRt} round trips a week.`;
  const night=m=>m>=60&&m<300;const cands=[];
  S.fleet.forEach(q=>(q.sched||[]).forEach(e=>{if(e.r===r.id&&e.from===from&&!cands.includes(e.t))cands.push(e.t);}));
- let m=startT==null?360:startT;for(let i=0;i<12&&m<1440;i++){if(night(m))m=300;if(!cands.includes(m))cands.push(m);m+=R.busy;if(R.busy>=1440)break;}
+ let m=startT==null?bestStart(S,p,r,from,R):startT;for(let i=0;i<12&&m<1440;i++){if(night(m))m=300;if(!cands.includes(m))cands.push(m);m+=R.busy;if(R.busy>=1440)break;}
  for(let k=0;k<288;k++){const x=(k*5+360)%1440;if(!night(x)&&!cands.includes(x))cands.push(x);}
  const taken=()=>p.sched.flatMap(e=>intervalsOf(S,p,e));let added=0;
  for(const T of cands){if(cap<=0)break;const days=[0,0,0,0,0,0,0];const ints=[];
@@ -843,6 +870,18 @@ function autoFill(S,planeId,routeId,startT){const p=S.fleet.find(x=>x.id===plane
    res=addFlight(S,p.id,{r:r.id,from,t:T,days,fn:nextFn(S)});}
   if(typeof res!=='string')added+=nDays(res);}
  return added?added:'No free time left in this aircraft\'s week for that route.';}
+// moving an aircraft's timetable to another aircraft before it leaves the fleet
+function transferPlan(S,p,q){if(!p||!q||p===q)return null;const es=p.sched||[];const base=planeBase(S,p),qb=planeBase(S,q);
+ if(qb&&base&&qb!==base)return {fit:0,total:es.length,why:`based at ${qb}`};
+ const tq=ACT[q.type];const ints=(q.sched||[]).flatMap(e=>intervalsOf(S,q,e));let rts=weeklyRotations(q),fit=0;
+ for(const e of es){const r=routeById(S,e.r);if(!r||canFly(S,q,r)!==true)continue;const iv=intervalsOf(S,q,{...e,turn:undefined});
+  if(tq.maxRt&&rts+nDays(e)>tq.maxRt)continue;let own=false;for(let a=0;a<iv.length&&!own;a++)for(let b=a+1;b<iv.length;b++)if(clash([iv[a]],[iv[b]])){own=true;break;}
+  if(own||clash(iv,ints))continue;ints.push(...iv);rts+=nDays(e);fit++;}
+ return {fit,total:es.length};}
+function transferFlights(S,fromId,toId){const p=S.fleet.find(x=>x.id===fromId),q=S.fleet.find(x=>x.id===toId);if(!p||!q)return 'Aircraft not found.';
+ let moved=0,left=0;for(const e of (p.sched||[]).slice()){p.sched=p.sched.filter(x=>x!==e);
+  const res=addFlight(S,q.id,{r:e.r,from:e.from,t:e.t,days:e.days,fn:e.fn,season:e.season},e.id);if(typeof res==='string'){p.sched.push(e);left++;}else moved++;}
+ p.sched.sort((x,y)=>x.t-y.t);if(moved)addLog(S,`Moved ${moved} flight${moved>1?'s':''} from ${p.tail} to ${q.tail}.`,'info');return {moved,left};}
 function clearSchedule(S,planeId,routeId){const p=S.fleet.find(x=>x.id===planeId);if(!p)return;p.sched=(p.sched||[]).filter(e=>routeId!=null&&e.r!==routeId);}
 function codeFrom(name,taken){const w=(name||'').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').split(/\s+/).filter(Boolean);
  const cands=[];if(w.length>1)cands.push(w[0][0]+w[1][0]);if(w[0])cands.push(w[0].slice(0,2));if(w[0]&&w[0].length>2)cands.push(w[0][0]+w[0][2]);
@@ -1084,12 +1123,12 @@ function advanceCore(S){
  for(const k in markets){const m=markets[k];const d=dist(m.a,m.b);const cs=m.carriers;const sh=classShare(d);
   const totCap=cs.reduce((s,c)=>s+c.cap,0);const mAvg=cs.reduce((s,c)=>s+c.cap*c.mult,0)/totCap;
   const Dm=baseDemand(m.a,m.b)*season*fxMult(S,m.a)*fxMult(S,m.b)*Math.pow(mAvg,-1.3);
-  let jBoost=1;cs.forEach(c=>{if(!c.capC)c.capC={f:c.cap*sh.f,j:c.cap*sh.j,w:c.cap*sh.w,y:c.cap*sh.y};else if(c.r._conc)jBoost=Math.max(jBoost,1+0.8*c.r._conc);c.paxC={f:0,j:0,w:0,y:0};});
+  let jBoost=1;cs.forEach(c=>{if(!c.capC)c.capC={f:c.cap*sh.f,j:c.cap*sh.j,w:c.cap*sh.w,y:c.cap*sh.y};else if(c.r._conc)jBoost=Math.max(jBoost,1+0.8*c.r._conc);c.paxC={f:0,j:0,w:0,y:0};c.wantC={f:0,j:0,w:0,y:0};});
   let carry=0;
   for(const cl of CLASSES){const Dc=Dm*sh[cl]*(cl==='j'?jBoost:1)+carry;const list=cs.filter(c=>c.capC[cl]>0);
    if(!list.length){carry=Dc*0.6;continue;}
    list.forEach(c=>c.w=c.a*Math.pow(c.mult,-2)*Math.pow(c.capC[cl],0.6)*(cl==='j'&&c.who==='P'?1+1.5*c.r._conc:1));const W=list.reduce((s,c)=>s+c.w,0);
-   list.forEach(c=>c.paxC[cl]=Math.min(c.capC[cl],Dc*c.w/W));
+   list.forEach(c=>{c.paxC[cl]=Math.min(c.capC[cl],Dc*c.w/W);if(c.wantC)c.wantC[cl]+=Dc*c.w/W;if(cl==='y')c.shareY=c.w/W;});
    let left=Dc-list.reduce((s,c)=>s+c.paxC[cl],0);const open=list.filter(c=>c.paxC[cl]<c.capC[cl]);const Wo=open.reduce((s,c)=>s+c.w,0);
    if(left>0&&Wo>0){open.forEach(c=>c.paxC[cl]=Math.min(c.capC[cl],c.paxC[cl]+left*c.w/Wo));left=Dc-list.reduce((s,c)=>s+c.paxC[cl],0);}
    carry=Math.max(0,left)*0.6;}
@@ -1211,7 +1250,13 @@ function initPlane(S,p,migr){const yrs=p.age/52;
  if(!p.product)p.product='std';if(p.mode==='lease'&&!p.lease)p.lease={term:'long',start:S.week-52};}
 // saves from before regional airlines: add some once, unless the player chose to fly without rivals
 function migrateRegionals(S){S.regionalV=1;if(S.rivals.length&&!S.rivals.some(R=>R.pers==='regional')){const n=addRegionals(S,8,false);if(n)addLog(S,`${n} regional airlines now fly to smaller airports around the world. See Rivals.`,'info');}}
-function ensureExpansion(S){if(S.regionalV!==1)migrateRegionals(S);if(S.xv>=1)return;S.xv=1;
+// saves from before type-based turnarounds: keep the old 50/90-minute turns on any aircraft whose timetable wouldn't fit the new ones
+function migrateTurns(S){S.turnV=1;for(const p of S.fleet){const es=p.sched||[];if(!es.length)continue;const t=ACT[p.type];
+ const ivs=es.map(e=>intervalsOf(S,p,e));let bad=es.some(e=>{const R=rot(S,p,e);return R&&R.busy*nDays(e)>WEEK;});
+ for(let i=0;i<ivs.length&&!bad;i++){for(let a=0;a<ivs[i].length&&!bad;a++)for(let b=a+1;b<ivs[i].length;b++)if(clash([ivs[i][a]],[ivs[i][b]])){bad=true;break;}
+  for(let j=i+1;j<ivs.length&&!bad;j++)if(!seasonsExclusive(es[i],es[j])&&clash(ivs[i],ivs[j]))bad=true;}
+ if(bad){const old=r5(turnaroundOld(t)*60);es.forEach(e=>e.turn=old);}}}
+function ensureExpansion(S){if(S.regionalV!==1)migrateRegionals(S);if(S.turnV!==1)migrateTurns(S);if(S.xv>=1)return;S.xv=1;
  S.budget=S.budget||{mkt:1,svc:1,mx:1,it:1,pay:1};S.policy=S.policy||'rebook';if(S.autoHire==null)S.autoHire=true;
  S.orders=S.orders||[];S.used=S.used||[];S.rights=S.rights||{};S.gates=S.gates||{};S.gateBuild=S.gateBuild||[];S.handling=S.handling||{};
  S.bonds=S.bonds||[];S.stake=S.stake||1;S.shareIssues=S.shareIssues||0;S.ledger=S.ledger||[];S.acc={capex:0,fin:0,cash0:S.cash};
@@ -1485,7 +1530,7 @@ function advance(S){
  const todQ=m=>{const h=((m%1440)+1440)%1440/60;return h>=6&&h<22?1:(h>=5||h>=22)?0.85:0.65;};
  const stats={legs:0,cx:0,delaySum:0,late:0,recovered:0,crewCx:0,mxCx:0};let repHit=0;
  for(const r of S.routes){const list=ops[r.id]||[];const d=dist(r.a,r.b);
-  const capC={f:0,j:0,w:0,y:0};let flights=0,conc=0,qs=0,qw=0,cx=0,dsum=0,dn=0,cost=0,prodS=0,belly=0,freight=0;
+  const capC={f:0,j:0,w:0,y:0};let flights=0,conc=0,qs=0,qw=0,cx=0,dsum=0,dn=0,cost=0,prodS=0,belly=0,freight=0;const why_={};
   for(const o of list){const {p,e}=o;const t=ACT[p.type];const L=p.layout||defaultLayout(t);const R=rot(S,p,e);if(!R)continue;let legs=0;o.legs=[];const seats=seatsOf(L);const fam=famOf(t);
    e.days.forEach((on,k)=>{if(!on)return;const u0=k*1440+e.t-tzOff(R.from);
     for(const [fn,a,b,u] of [[`${S.code} ${e.fn}`,R.from,R.to,u0],[`${S.code} ${e.fn+1}`,R.to,R.from,u0+R.leg+R.turn]]){let x=disrupt(S,fn,u,a,b,t);let why=null;
@@ -1493,7 +1538,7 @@ function advance(S){
      else if(!x.cancel&&(hashN('crew'+fn+S.week+k)%1000)/1000>=crewR[fam]){x={...x,cancel:true};why='crew';}
      if(x.cancel){
       if(why&&S.policy==='standby'){const sp=spares.find(s=>s.left>0&&s.t.range>=d&&canServe(s.t,a)&&canServe(s.t,b)&&seatsOf(s.p.layout)>=seats*0.7);if(sp){sp.left--;stats.recovered++;x={...x,cancel:false,delay:x.delay+45};}}
-      if(x.cancel){cx++;stats.cx++;if(why==='crew')stats.crewCx++;if(why==='mx'||why==='tech')stats.mxCx++;const pol=POLICY[S.policy==='standby'?'rebook':S.policy];report.disrupt+=pol.pp*seats*0.8;repHit+=pol.rep;continue;}}
+      if(x.cancel){cx++;stats.cx++;why_[why||'wx']=(why_[why||'wx']||0)+1;if(why==='crew')stats.crewCx++;if(why==='mx'||why==='tech')stats.mxCx++;const pol=POLICY[S.policy==='standby'?'rebook':S.policy];report.disrupt+=pol.pp*seats*0.8;repHit+=pol.rep;continue;}}
      legs++;dsum+=x.delay;dn++;stats.legs++;stats.delaySum+=x.delay;if(x.delay>=15)stats.late++;o.legs.push(x);
      const im=x.imp;const fu=(d+im.extra)*t.burn*S.fuel*im.mult,cr=(blockHours(t,d)+im.airborneExtra/60)*t.crew,fe=600+seats*6+(t.cargo||0)*10+(im.stopFee||0),dl=x.delay*seats*0.4;
      const hd=S.hubs.includes(a)?HANDLING[S.handling[a]||'std'].cost:0;report.fuel+=fu;report.crew+=cr;report.fees+=fe;report.disrupt+=dl;report.handling+=hd;cost+=fu+cr+fe+dl+hd;}});
@@ -1502,7 +1547,7 @@ function advance(S){
   r._cx=cx;r._delay=dn?dsum/dn:0;r._cost=cost;r._belly=belly;r._freight=freight;
   const cap=seatsOf(capC);r._ops=list;r._flights=flights;r._conc=capC.j?conc/capC.j:0;r._q=(qw?qs/qw:1)*(1-Math.min(0.35,r._delay/200));r._prod=qw?prodS/qw:1;
   r._premF=list.length?list.reduce((s,o)=>s+(PRODUCT[o.p.product||'std'].prem),0)/list.length:1;
-  r.last={pax:0,local:0,conn:0,seats:cap*2,lf:0,rev:0,paxRev:0,connRev:0,cargo:{t:0,rev:0},cost,profit:-cost,flights,comp:0,fare:baseFare(d)*r.mult,byClass:{},q:r._q,cx,delay:r._delay,idle:!flights};
+  r.last={pax:0,local:0,conn:0,seats:cap*2,lf:0,rev:0,paxRev:0,connRev:0,cargo:{t:0,rev:0},cost,profit:-cost,flights,comp:0,fare:baseFare(d)*r.mult,byClass:{},q:r._q,cx,cxWhy:why_,delay:r._delay,idle:!flights};
   if(cap>0)add(r.a,r.b,{who:'P',r,cap,capC,mult:r.mult,a:repA*r._q*r._prod*brandF(S,r.a,r.b)*loyalA*(S.alliance!=null?1.02:1)});}
  const pMult={};S.routes.forEach(r=>pMult[pairKey(r.a,r.b)]=r.mult);
  S.rivals.forEach((R,i)=>R.routes.forEach(rr=>{const im=legImpact(S,rr.a,rr.b,null);const cap=rr.cap*(1-im.cancel);const PR=PERS[R.pers||'hub'];const csJ=csWith(S,R.code,rr.a,rr.b)&&pMult[pairKey(rr.a,rr.b)]!=null;if(cap>0)add(rr.a,rr.b,{who:i,rr,cap,mult:csJ?pMult[pairKey(rr.a,rr.b)]:rr.mult,a:D.q*PR.q*(1-Math.min(0.35,im.delay/200))});else{rr.lf=0;rr._p=-40000;}}));
@@ -1510,12 +1555,12 @@ function advance(S){
  for(const k in markets){const m=markets[k];const d=dist(m.a,m.b);const cs=m.carriers;const sh=classShare(d);
   const totCap=cs.reduce((s,c)=>s+c.cap,0);const mAvg=cs.reduce((s,c)=>s+c.cap*c.mult,0)/totCap;
   const csk=csOnPair(S,k);const Dm=baseDemand(m.a,m.b)*season*fxMult(S,m.a)*fxMult(S,m.b)*Math.pow(mAvg,-1.3)*(csk?(csk.op?1.08:1.15):1);
-  let jBoost=1;cs.forEach(c=>{if(!c.capC)c.capC={f:c.cap*sh.f,j:c.cap*sh.j,w:c.cap*sh.w,y:c.cap*sh.y};else if(c.r._conc)jBoost=Math.max(jBoost,1+0.8*c.r._conc);c.paxC={f:0,j:0,w:0,y:0};});
+  let jBoost=1;cs.forEach(c=>{if(!c.capC)c.capC={f:c.cap*sh.f,j:c.cap*sh.j,w:c.cap*sh.w,y:c.cap*sh.y};else if(c.r._conc)jBoost=Math.max(jBoost,1+0.8*c.r._conc);c.paxC={f:0,j:0,w:0,y:0};c.wantC={f:0,j:0,w:0,y:0};});
   let carry=0;
   for(const cl of CLASSES){const Dc=Dm*sh[cl]*(cl==='j'?jBoost:1)+carry;const list=cs.filter(c=>c.capC[cl]>0);
    if(!list.length){carry=Dc*0.6;continue;}
    list.forEach(c=>c.w=c.a*Math.pow(c.mult,-2)*Math.pow(c.capC[cl],0.6)*(cl==='j'&&c.who==='P'?1+1.5*c.r._conc:1)*((cl==='j'||cl==='f')&&c.who==='P'?c.r._premF*(S.loyalty?1.08:1):1));const W=list.reduce((s,c)=>s+c.w,0);
-   list.forEach(c=>c.paxC[cl]=Math.min(c.capC[cl],Dc*c.w/W));
+   list.forEach(c=>{c.paxC[cl]=Math.min(c.capC[cl],Dc*c.w/W);if(c.wantC)c.wantC[cl]+=Dc*c.w/W;if(cl==='y')c.shareY=c.w/W;});
    let left=Dc-list.reduce((s,c)=>s+c.paxC[cl],0);const open=list.filter(c=>c.paxC[cl]<c.capC[cl]);const Wo=open.reduce((s,c)=>s+c.w,0);
    if(left>0&&Wo>0){open.forEach(c=>c.paxC[cl]=Math.min(c.capC[cl],c.paxC[cl]+left*c.w/Wo));left=Dc-list.reduce((s,c)=>s+c.paxC[cl],0);}
    carry=Math.max(0,left)*0.6;}
@@ -1523,7 +1568,7 @@ function advance(S){
   for(const c of cs){const pax=Math.round(seatsOf(c.paxC)*2);
    let rev=CLASSES.reduce((s,cl)=>s+c.paxC[cl]*2*fare*c.mult*CLASS_FARE[cl]*(cl==='j'&&c.who==='P'?1+0.5*c.r._conc:1),0);
    if(c.who==='P'){const r=c.r;if(r.pricing==='auto')rev*=1.05;let csFee=0;if(csk&&!csk.op){csFee=rev*0.05;rev-=csFee;}const byClass={};for(const cl of CLASSES)if(c.capC[cl]>0)byClass[cl]={pax:Math.round(c.paxC[cl]*2),seats:Math.round(c.capC[cl]*2)};
-    r._spare=Math.max(0,c.cap-seatsOf(c.paxC));Object.assign(r.last,{pax,local:pax,paxRev:rev,comp:cs.length-1-(csk&&csk.op?1:0),byClass,csFee,cs:csk?csk.code:null});}
+    r._spare=Math.max(0,c.cap-seatsOf(c.paxC));Object.assign(r.last,{pax,local:pax,paxRev:rev,comp:cs.length-1-(csk&&csk.op?1:0),byClass,csFee,cs:csk?csk.code:null,want:Math.round(seatsOf(c.wantC||c.paxC)*2),elast:1.3+2*(1-(c.shareY!=null?c.shareY:1))});}
    else{const cost=(c.cap*2*(25+0.058*d)/D.q)*ff+40000;c.rr.lf=pax/(c.cap*2);c.rr._p=rev-cost;}}}
  // --- connecting passengers through your hubs (and alliance partners' feed)
  S.bankQ={};const priceF=r=>Math.pow(r.mult,-1.3);
@@ -1825,6 +1870,27 @@ function airportInspector(){if(!UI.sel)return '';const a=AP[UI.sel];const isHub=
   ${isHub||a.size<1?'':`<div class="row"><button class="btn sm" type="button" data-hub="${a.code}">Make ${a.code} a hub · ${money(HUB_COST)}</button></div>`}
  </div>`;}
 
+// how many more round trips, or how much higher a fare, would fill the demand a sold-out route is turning away
+function transferHTML(p){const n=(p.sched||[]).length;const cands=S.fleet.filter(q=>q!==p).map(q=>({q,pl:transferPlan(S,p,q),u:busyMinutes(S,q)/WEEK})).filter(x=>x.pl&&x.pl.fit>0)
+  .sort((a,b)=>b.pl.fit-a.pl.fit||a.u-b.u).slice(0,8);
+ return `<div class="warnbox xfer"><b>${p.tail} still flies ${n} timetable entr${n>1?'ies':'y'}.</b><span class="mute" style="font-size:12px">Move them to another aircraft first, or they're cancelled when it goes. Flight numbers and times stay the same.</span>
+  ${cands.length?`<div class="xlist">${cands.map(({q,pl,u})=>`<div class="xrow"><span><span class="tail">${q.tail}</span> ${esc(ACT[q.type].name)}</span><span class="mono mute">${Math.round(u*100)}% booked</span><span class="mono ${pl.fit<pl.total?'amb':'good'}">fits ${pl.fit}/${pl.total}</span><button class="btn sm" type="button" data-xfer="${p.id}|${q.id}">Move here</button></div>`).join('')}</div>`
+  :'<span style="font-size:12.5px">No other aircraft has room for these flights. Lease or buy one in Buy aircraft (it arrives with an empty week), then move them.</span>'}</div>`;}
+function soldOutHTML(r,L){const spill=Math.max(0,(L.want||0)-L.pax);const perLeg=L.flights?L.seats/L.flights:0;
+ const rt=perLeg?Math.max(1,Math.ceil(spill/(2*perLeg))):1;const e=L.elast||1.5;const target=L.seats*0.9;
+ let up=L.want>target?Math.pow(L.want/target,1/e)-1:0.05;up=Math.min(up,Math.max(0,1.6-r.mult));const pctUp=Math.max(5,Math.round(up*20)*5);
+ const newFare=Math.round(baseFare(dist(r.a,r.b))*Math.min(1.6,r.mult*(1+pctUp/100)));
+ return `<span class="chip amb">Sold out: about ${Math.round(spill).toLocaleString()} more passengers a week wanted seats</span><span class="chip amb">Add ~${rt} round trip${rt>1?'s':''} a week${pctUp>0&&r.mult<1.6?`, or raise fares ~${pctUp}% to about $${newFare}`:''}</span>`;}
+// why a route with flights on the timetable carried nobody last week
+function idleReason(r,L){const ps=S.fleet.filter(p=>(p.sched||[]).some(e=>e.r===r.id));const es=ps.flatMap(p=>(p.sched||[]).filter(e=>e.r===r.id));
+ if(!L)return 'Flies from next week.';
+ if(es.length&&es.every(e=>!activeIn(e,S.week))){const w=((S.week-1)%52)+1;const toS=w>=44?52-w+13:13-w,toW=44-w;return `Only seasonal flights here, and they're out of season now. They fly again in ${es[0].season==='S'?toS:toW} weeks.`;}
+ const bits=[];const crew=crewRatios(S);
+ for(const p of ps){if(p.check)bits.push(`${p.tail} is in its ${p.check.type}-check for ${p.check.left} more week${p.check.left>1?'s':''}`);else if(p.grounded)bits.push(`${p.tail} is out of service this week after a technical fault`);
+  const f=famOf(ACT[p.type]);if(crew[f]!=null&&crew[f]<1)bits.push(`${f} crews are short (${Math.round(crew[f]*100)}% covered)`);}
+ const w=L.cxWhy||{};if(w.wx)bits.push(`${w.wx} flight${w.wx>1?'s were':' was'} cancelled by weather or closed airspace`);
+ if(!bits.length)return 'Flies from next week.';
+ return `No flights operated last week: ${[...new Set(bits)].join('; ')}.${S.policy!=='standby'?' A standby aircraft policy (Departures) can cover maintenance and crew cancellations.':''}`;}
 function routeFlights(r){const g={};S.fleet.forEach(p=>(p.sched||[]).forEach(e=>{if(e.r!==r.id)return;const R=rot(S,p,e);if(!R)return;const k=e.fn;
   const x=g[k]||(g[k]={fn:e.fn,from:e.from,to:R.to,t:e.t,R,days:[0,0,0,0,0,0,0],tails:[],season:e.season||'all'});e.days.forEach((v,i)=>{if(v)x.days[i]=1;});if(!x.tails.find(q=>q.id===p.id))x.tails.push(p);}));
  return Object.values(g).sort((a,b)=>a.t-b.t);}
@@ -1850,9 +1916,9 @@ function renderRoutes(){
   h+=`<div class="box"><div class="row sp"><div class="rt">${r.a}<span class="arrow">⇄</span>${r.b}</div><span class="mono mute">${km(d)}</span></div>`;
   if(L&&L.seats){h+=`<div class="kv"><div><small>Passengers</small><b>${L.pax.toLocaleString()}</b></div><div><small>Load factor</small><b>${fmtPct(L.lf)}</b></div><div><small>Revenue</small><b>${money(L.rev)}</b></div><div><small>Flight costs</small><b>${money(L.cost)}</b></div><div><small>Margin</small><b class="${L.profit>=0?'good':'bad'}">${money(L.profit)}</b></div><div><small>Flights</small><b>${L.flights}/wk</b></div></div>
    <div class="lf" aria-hidden="true"><span style="width:${Math.min(100,L.lf*100)}%"></span></div>
-   <div class="row">${L.comp?`<span class="chip warn">${L.comp} rival${L.comp>1?'s':''} on route</span>`:'<span class="chip ok">No competition</span>'}${L.lf>0.97?'<span class="chip amb">Sold out: add flights or raise fares</span>':''}${L.lf<0.5?'<span class="chip warn">Low load: cut fares or flights</span>':''}${L.q&&L.q<0.95&&!L.delay?'<span class="chip warn">Some late-night departures</span>':''}${L.cx?`<span class="chip warn">${L.cx} flight${L.cx>1?'s':''} cancelled</span>`:''}${L.delay>=10?`<span class="chip warn">Avg delay ${Math.round(L.delay)} min</span>`:''}${(()=>{const im=legImpact(S,r.a,r.b,null);return im.extra?`<span class="chip amb">Rerouted this week +${im.extra} km</span>`:'';})()}</div>
+   <div class="row">${L.comp?`<span class="chip warn">${L.comp} rival${L.comp>1?'s':''} on route</span>`:'<span class="chip ok">No competition</span>'}${L.lf>0.97?soldOutHTML(r,L):''}${L.lf<0.5?'<span class="chip warn">Low load: cut fares or flights</span>':''}${L.q&&L.q<0.95&&!L.delay?'<span class="chip warn">Some late-night departures</span>':''}${L.cx?`<span class="chip warn">${L.cx} flight${L.cx>1?'s':''} cancelled</span>`:''}${L.delay>=10?`<span class="chip warn">Avg delay ${Math.round(L.delay)} min</span>`:''}${(()=>{const im=legImpact(S,r.a,r.b,null);return im.extra?`<span class="chip amb">Rerouted this week +${im.extra} km</span>`:'';})()}</div>
    ${L.byClass?`<div class="row">${CLASSES.filter(c=>L.byClass[c]).map(c=>`<span class="cab"><i style="background:${CLS_COLOR[c]}"></i>${CLASS_NAME[c]} <b class="mono">${fmtPct(L.byClass[c].pax/L.byClass[c].seats)}</b></span>`).join('')}</div>`:''}`;}
-  else h+=`<div class="mute">${fl.length?'Flies from next week.':'Nothing scheduled yet, so nothing flies.'}</div>`;
+  else h+=`<div class="mute">${fl.length?idleReason(r,L):'Nothing scheduled yet, so nothing flies.'}</div>`;
   h+=routeExtras(r);
   h+=r.pricing==='auto'?`<div class="autofare"><span class="mute">Fare set automatically</span><b class="mono">$${Math.round(baseFare(d)*r.mult)} one way</b><span class="mono mute">(${r.mult<1?'':'+'}${Math.round((r.mult-1)*100)}% vs market)</span></div>`
    :`<div class="field"><label for="m${r.id}">Fare · $${Math.round(baseFare(d)*r.mult)} one way (${r.mult<1?'':'+'}${Math.round((r.mult-1)*100)}% vs market)</label><input type="range" id="m${r.id}" min="0.6" max="1.6" step="0.05" value="${r.mult}" data-mult="${r.id}"></div>`;
@@ -1876,7 +1942,7 @@ function renderFleet(){let h=`<div class="sec"><h3>Fleet <span class="mono" styl
   <div class="row sp"><div class="cabinline">${cabinChips(p.layout)}</div>${t.cls==='Freighter'?'':t.fixed?'<span class="chip">Fixed single cabin</span>':UI.edit===p.id?'':`<button class="btn sm" type="button" data-edit="${p.id}">Edit cabin</button>`}</div>
   ${UI.edit===p.id?cabinEditor(p):''}
   <div class="row"><button class="btn sm primary" type="button" data-sched="${p.id}">Schedule</button>
-  <button class="btn sm danger" type="button" data-dispose="${p.id}">${conf?(p.mode==='buy'?'Confirm sale '+money(planeValue(p)):'Confirm return'):(p.mode==='buy'?'Sell':'Return lease')}</button></div></div>`;});
+  <button class="btn sm danger" type="button" data-dispose="${p.id}">${conf?(p.mode==='buy'?'Confirm sale '+money(planeValue(p)):'Confirm return'):(p.mode==='buy'?'Sell':'Return lease')}</button>${conf?'<button class="btn sm ghost" type="button" data-act="canceldisp">Keep it</button>':''}</div>${conf&&(p.sched||[]).length?transferHTML(p):''}</div>`;});
  return h+'</div>';}
 
 const CLS_COLOR={f:'var(--c-f)',j:'var(--c-j)',w:'var(--c-w)',y:'var(--c-y)'};
@@ -2245,7 +2311,7 @@ function seriesCard(k,vs){UI.mvar=UI.mvar||{};let t=null;
   ${vs.length>1?`<div class="vars" role="group" aria-label="${esc(k)} variants">${vs.map(v=>`<button type="button" class="var ${v.used?'':'new'}" data-mvar="${esc(k)}|${v.id}" aria-pressed="${v.id===t.id}">${esc(v.name)}</button>`).join('')}</div>`:''}
   <div><div class="maker">${esc(t.maker)} · ${t.cls}</div><b class="vname">${esc(t.name)}</b></div>
   <div class="row">${t.used?`<span class="chip">Used only · around ${t.used} yrs old</span>`:`<span class="chip ok">New build · ${orderWeeks(S,t,false)} wk delivery</span>`}${t.prem?`<span class="chip amb">Supersonic: business fares ×${t.prem}, max 7 round trips/wk</span>`:''}${t.mm&&t.mm>=2.5?'<span class="chip warn">High maintenance</span>':''}<span class="chip">Type rating: ${esc(famOf(t))}</span><span class="chip">Lands at: ${SIZE_LABEL[MIN_SIZE[t.cls]].toLowerCase()}s and up</span></div>
-  <div class="kv">${fr?`<div><small>Cargo</small><b>${t.cargo} t</b></div>`:`<div><small>Seats</small><b>${t.fixed?t.seats:seatsOf(defaultLayout(t))}</b></div><div><small>Max seats</small><b>${maxUnits(t)}</b></div>`}<div><small>Range</small><b>${km(t.range)}</b></div><div><small>Cruise</small><b>${t.spd.toLocaleString('en-AU')} km/h</b></div><div><small>Fuel burn</small><b>${t.burn} kg/km</b></div><div><small>Crews needed</small><b>${crewsPer(t)}</b></div></div>
+  <div class="kv">${fr?`<div><small>Cargo</small><b>${t.cargo} t</b></div>`:`<div><small>Seats</small><b>${t.fixed?t.seats:seatsOf(defaultLayout(t))}</b></div><div><small>Max seats</small><b>${maxUnits(t)}</b></div>`}<div><small>Range</small><b>${km(t.range)}</b></div><div><small>Cruise</small><b>${t.spd.toLocaleString('en-AU')} km/h</b></div><div><small>Fuel burn</small><b>${t.burn} kg/km</b></div><div><small>Crews needed</small><b>${crewsPer(t)}</b></div><div><small>Turnaround</small><b>${turnMin(t)} min</b></div></div>
   ${UI.buy&&UI.buy.type===t.id?buyPanel(t):`<div class="row"><button class="btn sm primary" type="button" data-xopen="${t.id}|${t.used?'used':'order'}">${t.used?'Buy used':'Order'} · ${money(t.price)}</button><button class="btn sm" type="button" data-xopen="${t.id}|lease">Lease · from ${money(leaseRate(t,'long'))}/wk</button><button class="btn sm ghost ${UI.ring&&UI.ring.type===t.id?'on':''}" type="button" data-ring="${t.id}" aria-pressed="${!!(UI.ring&&UI.ring.type===t.id)}">Range ring</button></div>`}</div>`;}
 
 
@@ -2553,6 +2619,8 @@ $('#view').addEventListener('click',e=>{const t=e.target.closest('button');if(!t
  if(d.open){const [a,b]=d.open.split('|');result(openRoute(S,a,b),'Route opened. Schedule an aircraft on it to start flying.');return;}
  if(d.hub){if(AP[d.hub].size<1){toast('Heliports cannot be hubs.',true);return;}result(openHub(S,d.hub),`${d.hub} is now a hub.`);return;}
  if(d.close){if(UI.confirm!=='close'+d.close){UI.confirm='close'+d.close;render();return;}UI.confirm=null;closeRoute(S,+d.close);save();render();return;}
+ if(d.act==='canceldisp'){UI.confirm=null;render();return;}
+ if(d.xfer){const [a,b]=d.xfer.split('|').map(Number);const r=transferFlights(S,a,b);if(typeof r==='string'){toast(r,true);return;}save();render();toast(r.left?`Moved ${r.moved}; ${r.left} didn't fit there.`:`Moved all ${r.moved} to ${S.fleet.find(x=>x.id===b).tail}.`,!!r.left);return;}
  if(d.dispose){if(UI.confirm!=='disp'+d.dispose){UI.confirm='disp'+d.dispose;render();return;}UI.confirm=null;dispose(S,+d.dispose);save();render();return;}
  if(d.mk){UI.mk=d.mk;render();return;}
  if(d.lease||d.buy){const id=d.lease||d.buy;UI.buy={type:id,mode:d.lease?'lease':'buy',qty:1,layout:defaultLayout(ACT[id]),route:null};render();return;}
