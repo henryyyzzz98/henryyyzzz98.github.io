@@ -133,7 +133,7 @@ Object.assign(FIA_APPLIED, {
   'B5.13.4': 'Before the Safety Car comes in, lapped cars are told to overtake, unlap themselves and join the back of the queue.',
   'B5.13.5': 'Once lapped cars may overtake, the Safety Car comes in at the end of the following lap.',
   'B5.13.6': 'SAFETY CAR IN THIS LAP: the leader controls the pace to the restart.',
-  'B5.14': 'Red flag: cars wait in the pit lane, may change tyres and repair damage; at least 10 minutes in PitWall.',
+  'B5.14': 'Red flag: cars wait in the pit lane, may change tyres and repair damage; at least 10 minutes in Chequered Decades.',
   'B5.15': 'Resumption from a standing start in the running order; wet resumptions behind the Safety Car.',
   'B5.8.3': 'An aborted start adds a formation lap and shortens the race by one lap.',
   'B5.10.8': 'Heavy rain at the start: the race starts behind the Safety Car, then a standing start once the track allows (rolling start if it stays wet).',
@@ -145,7 +145,7 @@ Object.assign(FIA_APPLIED, {
   'B11.2.7': 'Testing of current cars only in the official opportunities: private running is limited to pre-season; no in-season private testing.'
 });
 function fiaClassify(race) {
-  const res = race.result; if (!res || !res.length) return;
+  const res = race.result; if (!res || !res.length || race.h2gp) return;
   const W = Math.max(...res.filter(r => !r.out).map(r => r.laps), 0), need = Math.floor(W * 0.9);
   res.forEach(r => {
     if (!r.out && r.laps < need) { r.out = 'Not classified (under 90% distance)'; r.nc = true; if (r.c) r.c.nc = true; }

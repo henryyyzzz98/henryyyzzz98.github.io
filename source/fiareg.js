@@ -1,13 +1,13 @@
 // ===================== FIA 2026 FORMULA 1 REGULATIONS =====================
 // The full published rulebook (Sections A–F) ships with the game and can be read in-game (📖 Regulations).
 // From the 2026 season on the simulation follows it wherever the game models the thing it regulates.
-// Each rule below names its article; FIA_APPLIED lists them for the rulebook's "In PitWall" badges.
+// Each rule below names its article; FIA_APPLIED lists them for the rulebook's "In Chequered Decades" badges.
 (function () {
   if (typeof CR_DEF === 'undefined' || CR_DEF.some(d => d.k === 'fia')) return;
   CR_DEF.unshift({ sec: 'A', k: 'fia', name: 'FIA Regulations (2026 rulebook)', opts: [
     ['on', 'Follow the FIA rulebook', 'From 2026 the sim follows the published FIA F1 Regulations wherever it models them: shortened-race points, Q3 length, Sprint distance, 107% and grid-penalty order, power unit element limits, Overtake (no DRS), serving time penalties at a stop, tyre allocation, minimum mass, cost cap and wind tunnel limits. Where they overlap, these take precedence over the custom options below. Read them in 📖 Regulations.'],
     ['all', 'FIA rulebook in every season', 'The 2026 FIA rules in any season, wherever that season has what they regulate: 2026 points (no fastest-lap point) and grid procedure everywhere; power unit element limits and Overtake instead of DRS from the hybrid era (2014); cost cap and wind tunnel limits from 2021; the 13-minute Q3 with knockout qualifying.'],
-    ['off', 'Game simplifications', 'The older, simpler PitWall handling of these rules.']] });
+    ['off', 'Game simplifications', 'The older, simpler Chequered Decades handling of these rules.']] });
   if (typeof CR_START !== 'undefined') CR_START.fia = 'on';
 })();
 const fiaMode = G0 => (G0 && G0.cr && G0.cr.fia) || 'on';
@@ -24,7 +24,7 @@ const FIA_APPLIED = {
   'B2.5.4': 'Grid: penalties up to 15 places go to qualifying position + penalty, ties resolved slowest-keeps; over 15 places start behind every other classified car.',
   'B1.9.5': 'Stewards hand out 5- and 10-second penalties.',
   'B1.9.6': '5/10-second penalties are served stationary at the next pit stop, or added to the race time if the car does not stop again.',
-  'B5.12': 'Virtual Safety Car.', 'B5.13': 'Safety Car.', 'B5.14': 'Red flag suspensions (minimum 10 minutes in PitWall).',
+  'B5.12': 'Virtual Safety Car.', 'B5.13': 'Safety Car.', 'B5.14': 'Red flag suspensions (minimum 10 minutes in Chequered Decades).',
   'B6.2.4': 'Tyre allocation: 8 soft, 3 medium, 2 hard (Sprint weekends 6/4/2).',
   'B7.2.2': 'Overtake is disabled at the start, under the Safety Car and in low grip (wet), and comes back the lap after.',
   'B7.2.3': 'Overtake activates for a lap only when the car crossed the detection line less than 1.0 s behind another car.',
@@ -52,7 +52,7 @@ applyRaceResult = (function (prev) { return function (G0, race, wk) {
   const out = prev.apply(this, arguments);
   try {
     if (!fiaOn(G0) || !G0.rules || race.sprint || (!fiaStdPts(G0.rules.points) && !fiaPast(G0))) return out;
-    const L = fiaLeaderLaps(race), f = L / Math.max(1, fiaSched(race)), col = L < 2 ? -1 : f < 0.25 ? 0 : f < 0.5 ? 1 : f < 0.75 ? 2 : 3;
+    const L = race.h2gp ? fiaSched(race) : fiaLeaderLaps(race), f = L / Math.max(1, fiaSched(race)), col = L < 2 ? -1 : f < 0.25 ? 0 : f < 0.5 ? 1 : f < 0.75 ? 2 : 3;
     const S = G0.results[G0.results.length - 1]; if (!S || !S.rows) return out;
     if (col === 3) { if (fiaPast(G0)) fiaRepoint(G0, S.rows, FIA_PTS[3]); return out; }
     fiaRepoint(G0, S.rows, col < 0 ? [] : FIA_PTS[col]);

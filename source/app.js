@@ -34,13 +34,13 @@ function render() {
 }
 function topBar(noTabs) {
   const me = G.teams[G.player]; const total = G.cal.length;
-  if (!G.spectator && !me) return `<div class="top"><div class="topbar"><span class="logo">PIT<b>WALL</b></span><span class="chip">${G.year} · choose your team</span><span class="chip">💰 ${fmtM(G.bank || 0)}</span></div></div>`;
+  if (!G.spectator && !me) return `<div class="top"><div class="topbar"><span class="logo"><span class="lgc">CHEQUERED</span><b>DECADES</b></span><span class="chip">${G.year} · choose your team</span><span class="chip">💰 ${fmtM(G.bank || 0)}</span></div></div>`;
   const tabs = hqTabs();
   if (G.spectator) { const fav = G.follow && G.drivers[G.follow];
-    return `<div class="top"><div class="topbar"><span class="logo">PIT<b>WALL</b></span><span class="chip">👀 Spectator</span><span class="chip">${G.year} · R${Math.min(G.round + 1, total)}/${total}</span>${fav ? `<span class="chip">⭐ ${esc(fav.name)}</span>` : ''}</div>
+    return `<div class="top"><div class="topbar"><span class="logo"><span class="lgc">CHEQUERED</span><b>DECADES</b></span><span class="chip">👀 Spectator</span><span class="chip">${G.year} · R${Math.min(G.round + 1, total)}/${total}</span>${fav ? `<span class="chip">⭐ ${esc(fav.name)}</span>` : ''}</div>
     ${noTabs ? '' : `<div class="tabs">${tabs.map(t => `<button data-a="tab" data-v="${t}" class="${TAB === t ? 'on' : ''}">${t === 'drivers' ? '👤 Grid' : TAB_NAMES[t]}</button>`).join('')}</div>`}</div>`; }
   const names = TAB_NAMES;
-  return `<div class="top"><div class="topbar"><span class="logo">PIT<b>WALL</b></span>
+  return `<div class="top"><div class="topbar"><span class="logo"><span class="lgc">CHEQUERED</span><b>DECADES</b></span>
   <span class="chip">${tbar(me.id)}${esc(me.name)}</span><span class="chip">${G.year} · R${Math.min(G.round + 1, total)}/${total}</span>
   <span class="chip">💰 ${fmtM(me.money)}</span>${capFor(G) === Infinity ? '<span class="chip">No cost cap</span>' : `<span class="chip">Cap ${fmtM(COST_CAP - me.spent)} left</span>`}</div>
   ${noTabs ? '' : `<div class="tabs">${tabs.map(t => `<button data-a="tab" data-v="${t}" class="${TAB === t ? 'on' : ''}">${names[t]}</button>`).join('')}</div>`}</div>`;
@@ -49,7 +49,7 @@ function topBar(noTabs) {
 // ---------- Title ----------
 function viewTitle() {
   const has = loadSave();
-  return `<div class="title-screen"><div class="logo">PIT<b>WALL</b></div><div class="mut" style="margin-top:-12px">F1 Team Manager</div>
+  return `<div class="title-screen"><div class="logo"><span class="lgc">CHEQUERED</span><b>DECADES</b></div><div class="mut" style="margin-top:-12px">F1 Team Manager</div>
   <div class="row" style="justify-content:center"><button class="pri" data-a="newgame">🏎️ Manager career</button><button class="pri" data-a="newspec" style="background:#222;border-color:#555">👀 Spectator season</button><button class="pri" data-a="newhist" style="background:#3a2a10;border-color:#a8822e">🕰️ Historic timeline 1950–</button>
   ${has ? `<button data-a="continue">Continue (${has.year} · ${has.spectator ? 'Spectator' : has.player && has.teams[has.player] ? esc(has.teams[has.player].name) : 'choose team'})</button>` : ''}
   <button data-a="importui">Import save code</button><button data-a="studio">✏️ Track Studio</button></div>
@@ -97,7 +97,7 @@ function viewSetup() {
   }
   const ok = S.mode === 'spectator' || S.team;
   const hideCal = !!H;
-  return `<div class="wrap"><div class="row"><span class="logo">PIT<b>WALL</b></span><span class="sp"></span><button data-a="totitle">Back</button></div>
+  return `<div class="wrap"><div class="row"><span class="logo"><span class="lgc">CHEQUERED</span><b>DECADES</b></span><span class="sp"></span><button data-a="totitle">Back</button></div>
   ${modeRow}${eraRow}${main}
   <div class="row" style="margin:16px 0 40px"><span class="sp"></span><button class="pri" data-a="startgame" ${ok ? '' : 'disabled'}>${S.mode === 'spectator' ? 'Start watching →' : 'Start career →'}</button></div></div>`;
 }

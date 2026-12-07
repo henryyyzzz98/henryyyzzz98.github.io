@@ -207,7 +207,7 @@ viewSetup = function () {
   const eraRow = `<div class="card" style="margin-bottom:12px"><h3>Era</h3><div class="row">${[['hist', '🕰️ Historic timeline'], ['custom', '🧩 Custom season']].map(([k, v]) => `<button data-a="setera" data-v="${k}" class="${S.era === k ? 'on' : ''}">${v}</button>`).join('')}</div>
     <div class="small mut" style="margin-top:8px">Build your own season: any constructors with the car of any season, any drivers in any team, any circuits and layouts, and your own rules. ${spect ? 'Pick your favourite driver' : 'Pick the team you will run'} on the next screen.</div></div>`;
   const diff = spect ? '' : `<div class="card"><h3>Difficulty</h3><div class="row">${['easy', 'normal', 'hard'].map(d => `<button data-a="diff" data-v="${d}" class="${S.difficulty === d ? 'on' : ''}">${d[0].toUpperCase() + d.slice(1)}</button>`).join('')}</div><div class="small mut" style="margin-top:6px">Controls how fast rival teams develop their cars.</div></div>`;
-  return `<div class="wrap"><div class="row"><span class="logo">PIT<b>WALL</b></span><span class="sp"></span><button data-a="totitle">Back</button></div>
+  return `<div class="wrap"><div class="row"><span class="logo"><span class="lgc">CHEQUERED</span><b>DECADES</b></span><span class="sp"></span><button data-a="totitle">Back</button></div>
   ${modeRow}${eraRow}${diff}
   <div class="row" style="margin:16px 0 40px"><span class="sp"></span><button class="pri" data-a="startgame">Next: line-up and calendar →</button></div></div>`;
 };

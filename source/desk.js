@@ -192,7 +192,7 @@ function deskLive(kind) {
   return `<div class="dk" id="dk">
   <div class="dk-topbar">
     <div class="dk-loc">${dkFlag(t.cc, 'lg')}<div><b>${esc(t.short.toUpperCase())}</b><small>LIVE SESSION</small></div></div>
-    <div class="dk-sess"><i></i><div><b>${kind === 'race' ? (RACE.sprint ? 'SPRINT' : 'RACE') : (/^SQ/.test(S.label) ? 'SPRINT QUALIFYING' : 'QUALIFYING')}</b><small id="dksess"></small></div></div>
+    <div class="dk-sess"><i></i><div><b>${kind === 'race' ? (RACE.sprint ? 'SPRINT' : 'RACE') : (S.h2h && WK && WK.h2gp ? 'HEAD TO HEAD GP' : S.h2h ? 'HEAD TO HEAD' : /^SQ/.test(S.label) ? 'SPRINT QUALIFYING' : 'QUALIFYING')}</b><small id="dksess"></small></div></div>
     <div class="dk-stat dk-clk"><span class="ic">🕒</span><div><b id="dkclk">--:--:--</b><small>LOCAL TIME</small></div></div>
     <div class="dk-btns"><button data-a="dkmodal" data-v="${kind === 'race' ? 'gps' : 'trap'}">${kind === 'race' ? '📍 GPS Data' : '📶 Speed Trap'}</button><button data-a="dkmodal" data-v="weather">⛅ Weather Forecast</button><button data-a="dkview" data-v="tele">📊 Telemetry <kbd>T</kbd></button><button class="ico" data-a="dkmodal" data-v="settings" title="Settings">⚙</button></div>
   </div>
@@ -465,8 +465,8 @@ function deskPractice() {
   <div class="dk-fpfoot"><span class="dk-mut kbhint">Press ENTER/SPACE or click ${done ? 'Continue' : 'Run session'}.</span><span class="sp"></span>
     ${last ? '<button data-a="dkexport">Export Logs</button>' : ''}
     ${!done && WK.sessions > 1 && WK.session <= WK.sessions ? '<button data-a="skipfp">Skip practice</button>' : ''}
-    <button data-a="autorace">Skip to the ${WK.sprint && !WK.sprintRows ? 'Sprint' : 'race'}</button>
-    <button class="pri" data-a="dkcont">${done ? (WK.sprint ? 'Continue to Sprint Qualifying' : 'Continue to Qualifying') : 'Run ' + (WK.sprint ? 'Practice' : 'FP' + WK.session)}</button></div></div>`;
+    <button data-a="autorace">Skip to the ${WK.h2gp ? 'Head To Head draw' : WK.sprint && !WK.sprintRows ? 'Sprint' : 'race'}</button>
+    <button class="pri" data-a="dkcont">${done ? (WK.h2gp ? 'Continue to the Head To Head draw' : WK.sprint ? 'Continue to Sprint Qualifying' : 'Continue to Qualifying') : 'Run ' + (WK.sprint ? 'Practice' : 'FP' + WK.session)}</button></div></div>`;
 }
 
 // ---------- hooks into the base game ----------

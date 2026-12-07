@@ -93,7 +93,7 @@ function dkRegsForm(r, act) {
 const _dk3_viewSetup = viewSetup;
 viewSetup = function () {
   let html = _dk3_viewSetup(); const S = SETUP;
-  if (S.mode === 'spectator' || S.era === 'custom') {
+  if (false) { // regulations panel removed (real rules only) — kept here so it can be brought back
     S.regs = S.regs || Object.assign({}, DK_REG0);
     const card = `<div class="card" style="margin-top:12px"><h3>Regulations — alternative history</h3><div class="small mut" style="margin-bottom:8px">Rewrite the rulebook and see how history changes. Leave everything on “real” for the genuine rules of ${S.era === 'hist' ? 'each season' : 'today'}.</div>${dkRegsForm(S.regs, 'dkreg')}</div>`;
     html = html.replace('<div class="row" style="margin:16px 0 40px">', card + '<div class="row" style="margin:16px 0 40px">');
@@ -104,7 +104,7 @@ const _dk3_newGame = newGame; newGame = function (opts) { const g = _dk3_newGame
 const _dk3_newTL = newTimelineGame; newTimelineGame = function (opts) { const g = _dk3_newTL.apply(this, arguments); if (g && g.spectator && SETUP.regs && dkRegsActive(SETUP.regs)) { g.regs = Object.assign({}, SETUP.regs); dkApplyRegs(g); } return g; };
 const _dk3_hqMenu = hqMenu;
 hqMenu = function () {
-  if (!G.spectator && !G.custom) return _dk3_hqMenu();
+  return _dk3_hqMenu(); // regulations panel removed (real rules only)
   const r = G.regs || Object.assign({}, DK_REG0);
   return _dk3_hqMenu() + `<div class="card" style="margin-top:12px"><h3>Regulations</h3><div class="small mut" style="margin-bottom:8px">Changes apply from the next session onwards. Points already scored stay as they are.</div>${dkRegsForm(r, 'dkreg2')}</div>`;
 };

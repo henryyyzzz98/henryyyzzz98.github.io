@@ -26,7 +26,7 @@ loadSeason = function (G0, y) {
 const _mix_viewSetup = viewSetup;
 viewSetup = function () {
   let html = _mix_viewSetup.apply(this, arguments); const S = SETUP;
-  if (S.era !== 'hist') return html;
+  return html; // mix-eras option removed — kept here so it can be brought back
   const ys = HIST_YEARS.slice().reverse();
   const card = `<div class="card" style="margin-top:12px"><h3>Alternative history — mix eras</h3><div class="small mut" style="margin-bottom:8px">Race the ${S.year} line-up on another year's calendar. Each new season loads the real calendar of the following year.</div>
   <div class="grid g2" style="gap:10px"><label class="small">Calendar (and sporting rules)<select data-dkc="mixcal" style="width:100%"><option value="">Same as the line-up — ${S.year}</option>${ys.filter(y => y !== S.year).map(y => `<option value="${y}" ${S.mixCal === y ? 'selected' : ''}>${y} calendar</option>`).join('')}</select></label>

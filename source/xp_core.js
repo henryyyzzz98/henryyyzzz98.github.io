@@ -1,5 +1,5 @@
 // ===================================================================
-// PITWALL EXPANSION — core systems (state, Team Principal, fan, stats)
+// CHEQUERED DECADES EXPANSION — core systems (state, Team Principal, fan, stats)
 // ===================================================================
 const XP_ROLES = {
   td: { name: 'Technical Director', desc: 'Boosts every R&D project and next-year development' },

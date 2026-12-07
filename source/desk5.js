@@ -67,7 +67,7 @@ function deskTitle() {
     cont = `<section class="dkt-cont"><div class="dk-h"><b>CONTINUE</b></div><div class="dkt-cbody"><div><div class="dkt-yr">${has.year}</div><div>${who}</div><div class="dk-mut">${rd}${has.timeline ? ' · Historic timeline' : ''}${has.regs && has.regs.format === 'academy' ? ' · F1 Academy rules' : ''}</div></div><span class="sp"></span><button class="pri" data-a="continue" data-enter="1">Continue ›</button></div></section>`;
   }
   return `<div class="dk dk-page dk-title" id="dk"><div class="dkt-wrap">
-    <div class="dkt-head"><div class="logo">PIT<b>WALL</b></div><div class="dk-mut">F1 TEAM MANAGER</div></div>
+    <div class="dkt-head"><div class="logo"><span class="lgc">CHEQUERED</span><b>DECADES</b></div><div class="dk-mut">F1 TEAM MANAGER</div></div>
     ${cont}
     <section><div class="dk-h"><b>NEW GAME</b></div><div class="dkt-tiles two">
       ${tile('newgame', 'Manager career', 'Run a real 2026 team: drivers, contracts, car development and race strategy.', 'red')}

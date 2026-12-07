@@ -1,5 +1,5 @@
 // ===================================================================
-// PITWALL EXPANSION — screens & controls
+// CHEQUERED DECADES EXPANSION — screens & controls
 // ===================================================================
 const TAB_NAMES = { home: '🏠 Home', calendar: '📅 Calendar', standings: '🏆 Standings', car: '🔧 Car', team: '🏢 Team', drivers: '👤 Drivers', finance: '💰 Business', stats: '📊 Stats', story: '📰 Storylines', menu: '☰ Menu' };
 function hqTabs() { return G.spectator ? ['home', 'calendar', 'standings', 'drivers', 'story', 'stats', 'menu'] : ['home', 'calendar', 'standings', 'car', 'team', 'drivers', 'finance', 'stats', 'story', 'menu']; }

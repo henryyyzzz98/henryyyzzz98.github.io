@@ -31,8 +31,8 @@ function regArticle(it) {
   const sub = regSub(it).slice(0, 400), ap = regApplied(it.id);
   const S = regSec(it.sec);
   return `<div class="reg-doc"><div class="reg-crumb">Section ${S.k} · ${esc(S.name)} · Issue ${esc(S.issue)} · ${esc(S.date)}</div>
-  ${ap ? `<div class="reg-in"><b>In PitWall</b> ${ap.id !== it.id ? `(Art. ${ap.id}) ` : ''}${esc(ap.txt)}</div>` : ''}
-  ${sub.map(x => { const a = FIA_APPLIED && FIA_APPLIED[x.id]; return `<section class="reg-art lv${Math.min(3, x.lv)}" id="reg-${x.id.replace(/[^\w]/g, '_')}"><h4><span>${esc(x.id)}</span> ${esc(x.t || '')}${a && x !== it ? ' <i class="reg-tag">In PitWall</i>' : ''}</h4>${x.x ? `<div class="reg-x">${regText(x.x)}</div>` : ''}</section>`; }).join('')}</div>`;
+  ${ap ? `<div class="reg-in"><b>In Chequered Decades</b> ${ap.id !== it.id ? `(Art. ${ap.id}) ` : ''}${esc(ap.txt)}</div>` : ''}
+  ${sub.map(x => { const a = FIA_APPLIED && FIA_APPLIED[x.id]; return `<section class="reg-art lv${Math.min(3, x.lv)}" id="reg-${x.id.replace(/[^\w]/g, '_')}"><h4><span>${esc(x.id)}</span> ${esc(x.t || '')}${a && x !== it ? ' <i class="reg-tag">In Chequered Decades</i>' : ''}</h4>${x.x ? `<div class="reg-x">${regText(x.x)}</div>` : ''}</section>`; }).join('')}</div>`;
 }
 function regList() {
   const q = REGV.q.trim().toLowerCase();
@@ -49,15 +49,15 @@ function regList() {
   }
   const S = regSec(REGV.sec);
   const items = REGV.only ? FIA_REGS.flatMap(s2 => s2.items.filter(it => FIA_APPLIED[it.id])) : S.items.filter(it => it.lv <= 1);
-  return items.map(it => `<button class="lv${it.lv}${REGV.id === it.id ? ' on' : ''}" data-a="regart" data-v="${esc(it.id)}"><b>${esc(it.id)}</b><span>${esc(it.t || (it.x || '').slice(0, 60))}</span>${FIA_APPLIED[it.id] ? '<i class="reg-tag">In PitWall</i>' : ''}</button>`).join('');
+  return items.map(it => `<button class="lv${it.lv}${REGV.id === it.id ? ' on' : ''}" data-a="regart" data-v="${esc(it.id)}"><b>${esc(it.id)}</b><span>${esc(it.t || (it.x || '').slice(0, 60))}</span>${FIA_APPLIED[it.id] ? '<i class="reg-tag">In Chequered Decades</i>' : ''}</button>`).join('');
 }
 function regModal() {
   if (!FIA_REGS) return `<div class="dkx-mod doc-mod"><div class="dkx-hd"><h2>FIA Regulations</h2><span class="sp"></span><button class="dkx-x" data-a="hxclose">✕</button></div><div class="reg-hint" style="padding:20px">${esc(REGV.err || 'Unpacking the rulebook…')}</div></div>`;
   const S = regSec(REGV.sec), cur = REGV.id && FIA_IDX.get(REGV.id) || S.items[0];
-  return `<div class="dkx-mod doc-mod reg-mod"><div class="dkx-hd"><div><h2>📖 2026 FIA Formula 1 Regulations</h2><div class="dk-mut">${FIA_REGS.reduce((a, s) => a + s.items.length, 0)} articles · six sections · tap <i class="reg-tag">In PitWall</i> for the rules the game follows</div></div><span class="sp"></span><button class="dkx-x" data-a="hxclose">✕</button></div>
+  return `<div class="dkx-mod doc-mod reg-mod"><div class="dkx-hd"><div><h2>📖 2026 FIA Formula 1 Regulations</h2><div class="dk-mut">${FIA_REGS.reduce((a, s) => a + s.items.length, 0)} articles · six sections · tap <i class="reg-tag">In Chequered Decades</i> for the rules the game follows</div></div><span class="sp"></span><button class="dkx-x" data-a="hxclose">✕</button></div>
   <div class="reg-bar"><div class="reg-secs">${FIA_REGS.map(s => `<button class="${s.k === REGV.sec && !REGV.q ? 'on' : ''}" data-a="regsec" data-v="${s.k}" title="${esc(s.name)} · Issue ${esc(s.issue)}"><b>${s.k}</b> ${esc(s.name)}</button>`).join('')}</div>
   <input id="reg-q" type="search" placeholder="Search all sections — e.g. safety car, 107%, B8.2" value="${esc(REGV.q)}" aria-label="Search the regulations">
-  <label class="reg-only"><input type="checkbox" data-a="regonly" ${REGV.only ? 'checked' : ''}> In PitWall only</label></div>
+  <label class="reg-only"><input type="checkbox" data-a="regonly" ${REGV.only ? 'checked' : ''}> In Chequered Decades only</label></div>
   <div class="doc-wrap"><div class="doc-list reg-list">${regList()}</div><div class="doc-view reg-view">${regArticle(cur)}</div></div></div>`;
 }
 function regRefresh(keepList) {
@@ -85,4 +85,4 @@ document.addEventListener('input', ev => {
 }, true);
 // entry points: the official documents window, the regulations settings and the FIA Docs tab
 docModal = (function (prev) { return function () { return prev.apply(this, arguments).replace('<button class="dkx-x" data-a="hxclose">', '<button class="doc-dl" data-a="regopen">📖 Regulations</button><button class="dkx-x" data-a="hxclose">'); }; })(docModal);
-crForm = (function (prev) { return function () { return `<div class="reg-cta"><button data-a="regopen">📖 Read the 2026 FIA Regulations</button><span class="dk-mut">All six sections, searchable. Rules marked <i class="reg-tag">In PitWall</i> are the ones the game follows.</span></div>` + prev.apply(this, arguments); }; })(crForm);
+crForm = (function (prev) { return function () { return `<div class="reg-cta"><button data-a="regopen">📖 Read the 2026 FIA Regulations</button><span class="dk-mut">All six sections, searchable. Rules marked <i class="reg-tag">In Chequered Decades</i> are the ones the game follows.</span></div>` + prev.apply(this, arguments); }; })(crForm);

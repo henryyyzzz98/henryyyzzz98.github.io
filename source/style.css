@@ -1894,3 +1894,39 @@ body.dt .dk .se-t tr.me td{background:var(--tc);color:var(--ti)}
   .h2col{min-width:11.5em}
   .h2p em{min-width:4.8em}
 }
+/* ===================== storage full banner + manager ===================== */
+#pwfull{position:fixed;left:0;right:0;top:0;z-index:9998;display:flex;gap:.8em;align-items:center;flex-wrap:wrap;padding:.6em 1em;background:#7f1d1d;color:#fff;font-size:14px;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+#pwfull span{flex:1;min-width:14em;opacity:.95}
+#pwfull button,.pws button,.pws-line button{padding:.4em .8em;border-radius:4px;border:1px solid #cbd5e1;background:#0b1222;color:#e6ebf5;cursor:pointer;font-weight:700}
+.pws-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9998}
+.pws{position:fixed;z-index:9999;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,94vw);max-height:88vh;overflow:auto;background:#0b1222;border:1px solid #1f2d4a;border-radius:10px;padding:16px;color:#e6ebf5;font-size:14px}
+.pws-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:16px}
+.pws-bar{height:10px;background:#1e293b;border-radius:5px;overflow:hidden;margin:10px 0 4px}.pws-bar i{display:block;height:100%;background:linear-gradient(90deg,#22c55e,#facc15 70%,#ef4444)}
+.pws-r{display:flex;gap:.6em;align-items:center;padding:7px 0;border-bottom:1px solid #1f2d4a}.pws-r span{flex:1}.pws-r b{font-variant-numeric:tabular-nums}
+.pws-f{display:flex;gap:.6em;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+.pws button.pri{background:#1d4ed8;border-color:#3b82f6}
+.pws-line{display:flex;gap:.8em;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:10px 0;font-size:13px;color:#9fb0cc}
+.pws-line.warn{color:#fca5a5}
+/* Head To Head Grand Prix in the Season Planner and HQ picker */
+.spp-sums{margin-left:auto;display:flex;gap:8px}
+.spp-sums .spp-sum{margin-left:0}
+.spp-sum.h2{background:#a855f7;color:#fff}
+.spp-card.h2on{border-color:#a855f7!important;box-shadow:inset 0 0 0 1px #a855f7;background:#1a0f2b!important}
+.spp-card.h2on .spp-rd{background:#a855f7;color:#fff}
+.spr-r.h2r.on{border-color:#a855f7;background:#2a1644;color:#fff}
+/* ===================== Chequered Decades logo ===================== */
+/* compact two-line mark in bars; one line on the title screen */
+.logo{display:inline-flex;flex-direction:column;justify-content:center;line-height:.84;font-size:15px;letter-spacing:0;white-space:nowrap;padding-left:22px;position:relative}
+.logo::before{content:"";position:absolute;left:0;top:50%;width:16px;height:16px;margin-top:-8px;border-radius:2px;background:conic-gradient(#fff 0 25%,#111 0 50%,#fff 0 75%,#111 0) 0 0/8px 8px;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+.logo .lgc{font-size:.82em;letter-spacing:.6px}
+.logo b{font-size:1.06em;letter-spacing:.2px}
+body.dt .logo{font-size:15px}
+.title-screen .logo,body.dt .title-screen .logo,.dkt-head .logo{display:inline-flex;flex-direction:row;align-items:baseline;gap:.22em;line-height:1;padding-left:0}
+.title-screen .logo::before,.dkt-head .logo::before{position:static;display:inline-block;flex:none;width:.72em;height:.72em;margin:0 .18em 0 0;align-self:center;background-size:50% 50%}
+.title-screen .logo .lgc,.dkt-head .logo .lgc{font-size:1em;letter-spacing:-.5px}
+.title-screen .logo b,.dkt-head .logo b{font-size:1em;letter-spacing:-.5px}
+.title-screen .logo{font-size:40px}
+body.dt .title-screen .logo{font-size:52px}
+@media (max-width:600px){.title-screen .logo,body.dt .title-screen .logo{font-size:30px;flex-wrap:wrap;justify-content:center}}
+body.dt .dkt-head .logo,.dkt-head .logo{font-size:clamp(28px,6.4vw,72px);justify-content:center;flex-wrap:wrap}
+.cr-note.h2note2{color:#c4b5fd}

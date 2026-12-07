@@ -1,5 +1,5 @@
 // ===================================================================
-// PITWALL EXPANSION — race-time systems (hooks into the Race engine)
+// CHEQUERED DECADES EXPANSION — race-time systems (hooks into the Race engine)
 // ===================================================================
 function ersOn(G) { return G.year >= 2014; }
 function drsOn(G) { return !!G && G.year >= 2011 && G.year <= 2025; } // real DRS era (2026 rules dropped it)

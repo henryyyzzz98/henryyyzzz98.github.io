@@ -31,7 +31,7 @@ const FIA_DSQ = [
   { w: 0.35, fact: n => `Car ${n} weighed ${(rnd(0.3, 1.5)).toFixed(1)} kg below the Minimum Mass after the Race.`, inf: 'Breach of Articles C4.1 and B3.2.3 of the FIA F1 Regulations.', why: n => `Car ${n} was found underweight at the post-race weighing. No component was lost accidentally, so disqualification follows.`, msg: 'underweight' },
   { w: 0.20, fact: n => `It was not possible to extract a 0.70 litre fuel sample from Car ${n} after the Race.`, inf: 'Breach of Article C6.5.2 of the FIA F1 Regulations.', why: n => `The team could not provide the required fuel sample from Car ${n}.`, msg: 'no fuel sample' }];
 function fiaScrutineer(race) {
-  if (!race.result || race._fiaScr) return; race._fiaScr = true;
+  if (!race.result || race._fiaScr || race.h2gp) return; race._fiaScr = true;
   const cls = race.result.filter(r => !r.out);
   const hit = cls.filter(r => Math.random() < 0.003 + (r.c && r.c.dmg > 0 ? 0.01 : 0) + (r.c && r.c.mode === 'push' ? 0.002 : 0));
   if (!hit.length) return;

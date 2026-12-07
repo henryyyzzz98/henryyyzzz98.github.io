@@ -254,7 +254,7 @@ function docPaper(doc) {
     const upto = rd != null ? (sp ? rd : rd + 1) : B.upto, spR = sp ? (rd != null ? rd + 1 : B.spRound) : null;
     B = Object.assign({}, B, { data: docChampData(upto, spR) }); }
   const E = id => docEntOf(id) || { no: '', name: id, nat: '', team: '', cons: '', code: '' };
-  const foot = `<div class="fd-foot">Simulated in PitWall — timing produced by the game for this weekend.</div>`;
+  const foot = `<div class="fd-foot">Simulated in Chequered Decades — timing produced by the game for this weekend.</div>`;
   let sheet = '';
   if (B.kind === 'entry') {
     sheet = `<div class="fd-page">${docBrand()}${docHeadTable(doc, D)}<table class="fd-tab fd-entry"><thead><tr><th>No.</th><th>TLA</th><th>Driver</th><th>Nat</th><th>Team</th><th>Constructor</th></tr></thead><tbody>

@@ -2,7 +2,7 @@
 let TR = null, STUDIO_BACK = 'title', STUDIO_FILT = 'all';
 function viewStudio() {
   const list = TRACKS.filter(t => STUDIO_FILT === 'all' || (STUDIO_FILT === 'cur' ? t.era === 'current' : STUDIO_FILT === 'custom' ? t.era === 'custom' : STUDIO_FILT === 'traced' ? !!(LIB.layouts[t.id] || layoutVersions(t.id).length) : (t.era !== 'current' && t.era !== 'custom')));
-  return `<div class="wrap"><div class="row"><span class="logo">PIT<b>WALL</b></span><h2 style="margin:0 0 0 8px" class="sp">Track Studio</h2><button data-a="studioback">Back</button></div>
+  return `<div class="wrap"><div class="row"><span class="logo"><span class="lgc">CHEQUERED</span><b>DECADES</b></span><h2 style="margin:0 0 0 8px" class="sp">Track Studio</h2><button data-a="studioback">Back</button></div>
   <div class="card" style="margin-top:12px"><div class="small">Tap 🔁 Laps to change any circuit's race length. Pick a circuit and tap ✏️ to trace its layout from an image (a track map screenshot works best). You can also create brand-new circuits. Layouts are saved in this browser and travel with your save code.</div>
   <div class="row" style="margin-top:8px"><button class="pri" data-a="newcircuit" data-back="studio">+ New circuit</button><button data-a="tracksexport">📤 Export tracks</button><button data-a="tracksimport">📥 Import tracks</button></div>
   <div class="small mut" style="margin-top:6px">Track Studio changes are saved in this browser only. Export them to move them to another device, back them up, or share them.</div></div>
