@@ -18018,4 +18018,15 @@ hqCalendar = (function (prev) { return function () {
   if (P && !P.full) { const A0 = dkLoadSeason(P.year); if (A0 && A0.rebuilt && A0.rebuilt.length) h = h.replace(/This season was played before detailed results were kept, so only the final classification of each race is available\./, `Only race classifications are available for this season — rounds ${A0.rebuilt.join(', ')} were rebuilt from the race documents after the browser's storage filled up.`); }
   return h;
 }; })(hqCalendar);
+
+// ---------- live timing: keep the reader's scroll position when a panel is redrawn ----------
+// Panels like the Head To Head bracket are rebuilt on every update; without this they jump back to the start.
+const DK_KEEP = ['#dktable', '#dktable .h2wrap', '#dktable .h2b', '#dkttable', '#dkcross', '.h2box'];
+dkUpdate = (function (prev) { return function () {
+  const saved = [];
+  try { DK_KEEP.forEach(sel => document.querySelectorAll(sel).forEach((el, i) => { if (el.scrollLeft || el.scrollTop) saved.push([sel, i, el.scrollLeft, el.scrollTop]); })); } catch (e) { }
+  const r = prev.apply(this, arguments);
+  try { saved.forEach(([sel, i, x, y]) => { const el = document.querySelectorAll(sel)[i]; if (el) { if (el.scrollLeft !== x) el.scrollLeft = x; if (el.scrollTop !== y) el.scrollTop = y; } }); } catch (e) { }
+  return r;
+}; })(dkUpdate);
 </script></body></html>
