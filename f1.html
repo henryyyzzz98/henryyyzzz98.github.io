@@ -16582,14 +16582,14 @@ QualiLive = class extends QualiLive {
 // ===================== HEAD TO HEAD qualifying (custom format) =====================
 // A single-elimination bracket. Before qualifying, each team's drivers are split at random between Pot A and Pot B and the
 // host draws one from each pot to form every opening matchup. A head-to-head is 1 out lap + 3 timed laps with no return to
-// the pits; the better average of the three wins. Only one matchup is on track at a time. Winners go on; when a round has
-// an odd number, the last one drawn gets a bye. When four or fewer are left, the losers race for P3 (if there are two), the winners for P1. Losers of each round
+// the pits; the better average of the three wins. Only one matchup is on track at a time. Winners go on; from Round 2
+// they are paired on their average (fastest v 2nd fastest, 3rd v 4th...), and with an odd number the fastest gets a bye. When four or fewer are left, the losers race for P3 (if there are two), the winners for P1. Losers of each round
 // are placed on the grid by their average, fastest first. Day 1 (Saturday morning, in place of FP3) runs the opening round;
 // Day 2 runs the rest.
 (function () {
   const Q = CR_DEF.find(d => d.k === 'quali'); if (!Q) return;
   Q.opts = Q.opts.filter(o => o[0] !== 'se'); // Sector Elimination has been retired
-  const txt = 'A single-elimination bracket over two days. Each team\'s drivers are split at random into Pot A and Pot B, and you draw one from each pot to form every opening matchup. A head-to-head is one out lap then three timed laps with no return to the pits; the better average wins. One matchup on track at a time. Winners go on; when a round has an odd number of drivers, the last one drawn gets a bye. Day 1 (in place of FP3) runs the opening round, Day 2 the rest through to the P1 Position Match. Losers line up by their average time.';
+  const txt = 'A single-elimination bracket over two days. Each team\'s drivers are split at random into Pot A and Pot B, and you draw one from each pot to form every opening matchup. A head-to-head is one out lap then three timed laps with no return to the pits; the better average wins. One matchup on track at a time. From Round 2, winners are paired on their average: fastest v 2nd fastest, 3rd v 4th, and so on; with an odd number the fastest gets a bye. Day 1 (in place of FP3) runs the opening round, Day 2 the rest through to the P1 Position Match. Losers line up by their average time.';
   if (!Q.opts.some(o => o[0] === 'h2h')) Q.opts.push(['h2h', 'Head To Head (custom)', txt]);
 })();
 // saves that picked Sector Elimination go back to the default format
@@ -16632,7 +16632,13 @@ function h2BuildR1(H) {
   const n = H.drawn.reduce((s, m) => s + (m.b ? 2 : 1), 0);
   H.rounds = [{ name: h2RoundName(n, 1), day: 1, semi: n > 2 && n <= 4, final: n <= 2, matches: H.drawn.map(m => m.bye ? { a: m.a, b: null, bye: true, done: true, w: m.a } : { a: m.a, b: m.b }) }];
 }
-// next round from the winners in bracket order; byes fill the lines when the numbers don't split evenly
+// winners ranked by their most recent head-to-head: more valid laps first, then the better average, then the best lap
+function h2Seed(H, ids) {
+  const st = id => { let m = null; H.rounds.forEach(R => R.matches.forEach(x => { if (x.done && !x.bye && (x.a === id || x.b === id)) m = x; })); return m ? h2Stat(h2Side(m, id)) : null; };
+  const S = new Map(ids.map(id => [id, st(id)]));
+  return ids.slice().sort((a, b) => h2Cmp(S.get(a), S.get(b)) || ids.indexOf(a) - ids.indexOf(b));
+}
+// next round from the winners, seeded on their average
 function h2Next(H) {
   const last = H.rounds[H.rounds.length - 1];
   if (last.final || last.p3) { H.done = true; return; }
@@ -16644,9 +16650,12 @@ function h2Next(H) {
   }
   if (k <= 1) { H.done = true; return; }
   if (k === 2) { H.rounds.push({ name: 'P1 Position Match', day: 2, final: true, matches: [{ a: W[0], b: W[1] }] }); return; }
-  // pair the winners in bracket order; with an odd number the last one drawn gets a bye
-  const ms = [];
-  for (let j = 0; j < k; j += 2) ms.push(j + 1 < k ? { a: W[j], b: W[j + 1] } : { a: W[j], b: null, bye: true, done: true, w: W[j] });
+  // from Round 2 the winners are seeded on their average (more valid laps first, then the better average; a driver coming
+  // off a bye uses his latest average): fastest v 2nd, 3rd v 4th... With an odd number the fastest gets the bye and the
+  // matches start 2nd v 3rd.
+  const seed = h2Seed(H, W), ms = []; let j = 0;
+  if (k % 2) { ms.push({ a: seed[0], b: null, bye: true, done: true, w: seed[0] }); j = 1; }
+  for (; j < k; j += 2) ms.push({ a: seed[j], b: seed[j + 1] });
   H.rounds.push({ name: h2RoundName(k, H.rounds.filter(R => !R.p3 && !R.final).length + 1), day: 2, semi: k <= 4, matches: ms });
 }
 // classification: placed (P1/P3 matches), then drivers still in, then each round's losers (latest round first) by average
@@ -16983,7 +16992,7 @@ function h2DocSheet(doc, D, B) {
       const sa = st(m.ra), sb = st(m.rb), ws = m.w === m.a ? sa : sb, ls = m.w === m.a ? sb : sa, mar = ws && ls && ws.avg != null && ls.avg != null && ws.valid === ls.valid && !ls.crash ? (ls.avg - ws.avg).toFixed(3) : '';
       return [[m.a, m.ra, sa], [m.b, m.rb, sb]].map(([id, side, s], k) => { const x = E(id), won = m.w === id; return `<tr class="${k === 1 ? 'h2dsep' : ''}"><td>${k === 0 ? i + 1 : ''}</td><td><b>${x.no}</b></td><td class="l">${won ? '<b>' : ''}${esc(docName(x.name))}${won ? '</b>' : ''}</td>${lapC(side, 0)}${lapC(side, 1)}${lapC(side, 2)}<td>${won ? '<b>' : ''}${s && s.avg != null ? docLap(s.avg) : s && s.crash ? 'ACCIDENT' : ''}${won ? '</b>' : ''}</td><td>${won ? '' : mar ? '+' + mar : ''}</td><td class="l">${m.w ? (won ? 'WON' : 'LOST') : ''}</td></tr>`; }).join(''); }).join('')}</tbody></table>`).join('');
   return `<div class="fd-page fd-wide">${docSheetHead(doc, D, `${gp ? 'Grand Prix' : 'Qualifying Session'} ${B.final ? 'Final' : 'Provisional'} Classification - Head To Head`)}
-    <div class="se-dnote">Single-elimination bracket. Each head-to-head: one out lap and three timed laps with no return to the pits; the better average of the three laps wins (more valid laps beats fewer). Winners go on; when a round has an odd number of drivers, the last one drawn gets a bye. The P1 Position Match (and the P3 Position Match, when there is one) decides the top places; the losers of each earlier round are classified by their average time.${gp ? ' This classification is the Grand Prix result and scores the season\'s race points.' : ''}</div>
+    <div class="se-dnote">Single-elimination bracket. Each head-to-head: one out lap and three timed laps with no return to the pits; the better average of the three laps wins (more valid laps beats fewer). From Round 2, winners are paired on their average from their previous match: fastest v 2nd fastest, 3rd v 4th, and so on; with an odd number of drivers the fastest gets a bye. The P1 Position Match (and the P3 Position Match, when there is one) decides the top places; the losers of each earlier round are classified by their average time.${gp ? ' This classification is the Grand Prix result and scores the season\'s race points.' : ''}</div>
     ${main}${rounds}
     <div class="fd-sigs fd-sigs2"><b>${B.final ? 'The Stewards' : 'Clerk of the Course'}</b></div><div class="fd-foot">Simulated in Chequered Decades — timing produced by the game for this weekend.</div></div>`;
 }
