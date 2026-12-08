@@ -19,6 +19,7 @@ concurrency:
 
 env:
   RPC_URLS: ${{ secrets.RPC_URL && format('{0},https://api.mainnet.abs.xyz', secrets.RPC_URL) || 'https://api.mainnet.abs.xyz,https://abstract.api.onfinality.io/public' }}
+  BASE_RPC_URLS: ${{ secrets.BASE_RPC_URL && format('{0},https://mainnet.base.org,https://base-rpc.publicnode.com', secrets.BASE_RPC_URL) || 'https://mainnet.base.org,https://base-rpc.publicnode.com,https://base.drpc.org' }}
   META_DIR: store/data/meta
   OUT_FILE: store/data/contest.json
   STATE_FILE: store/data/contest-state.json
