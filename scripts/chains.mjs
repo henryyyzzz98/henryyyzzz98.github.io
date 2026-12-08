@@ -21,7 +21,7 @@ export const CHAINS = {
   },
   base: {
     name: "Base",
-    contract: "0x1aa0859967ddc2d2b5bbe743c8701b881c1705a4",
+    contract: "0xfff1b07ea8439d571c35dd36e942c66e3f63f56c",   // the Objekt token (proxy); its code lives at 0x1aa0…05a4
     rpcs: (process.env.BASE_RPC_URLS || "https://mainnet.base.org,https://base-rpc.publicnode.com,https://base.drpc.org").split(",").map(s => s.trim()).filter(Boolean),
   },
 };

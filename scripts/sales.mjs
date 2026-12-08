@@ -164,17 +164,27 @@ function attributeBonus(st, counted, secPerBlock) {
 }
 
 /* ---------- earlier versions kept a separate state per season: move it over (nothing is re-read) ---------- */
-const STATE_VERSION = 5;
+const STATE_VERSION = 6;
 function migrate(old) {
   if (old?.v === STATE_VERSION) return old;
+  if (old?.v === 5) {   // v5 read Base at the wrong address (the contract's code, not the token): read Base again
+    for (const k of Object.keys(old.cur || {})) if (k.endsWith("@base")) delete old.cur[k];
+    for (const k of Object.keys(old.final || {})) {   // sales that reach into Base time are counted again, all of their window
+      const end = Number(k.split("|")[3]);
+      if (end > BASE_START) { delete old.final[k]; for (const c of Object.keys(old.cur || {})) if (c.startsWith(k + "@")) delete old.cur[c]; }
+    }
+    old.v = STATE_VERSION;
+    log("Base will be read again (corrected contract address)");
+    return old;
+  }
   if (old?.v === 4) {   // before Base: everything was on Abstract
     for (const r of Object.values(old.mints || {})) r.ch ||= "abstract";
     for (const r of Object.values(old.retry || {})) r.ch ||= "abstract";
     old.cur = Object.fromEntries(Object.entries(old.cur || {}).map(([k, v]) => [`${k}@abstract`, v]));
     old.blocks = Object.fromEntries(Object.entries(old.blocks || {}).map(([k, v]) => [`abstract|${k}`, v]));
-    old.v = STATE_VERSION;
+    old.v = 5;
     log("State moved to the Abstract + Base format");
-    return old;
+    return migrate(old);
   }
   const st = { v: 4, mints: {}, retry: {}, final: {}, blocks: {}, cur: {} };
   for (const [sName, o] of Object.entries(old || {})) {

@@ -88,6 +88,7 @@ export async function run() {
   //    objekt to its holder there also lists every holder at the time)
   const head = Number(await rpcOn.base("eth_blockNumber", []));
   if (state.forward == null) { state.forward = -1; state.backward = await blockAtOn("abstract", ABSTRACT_END); }   // brand-new: all Abstract history is read backwards below
+  if (state.baseContract !== CHAINS.base.contract) { state.baseForward = null; state.baseContract = CHAINS.base.contract; }   // (re)start if the address changed
   if (state.baseForward == null) state.baseForward = await blockAtOn("base", ABSTRACT_END, head);
   const fresh = new Set();
   try { await walletsIn("base", state.baseForward, head, fresh); state.baseForward = head + 1; }
