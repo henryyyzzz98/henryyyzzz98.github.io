@@ -64,6 +64,25 @@ function sprPlanSet() {
 const sprH2Set = () => { sprPlanSet(); return SPRP.h2; };
 // which weekend types the planner can switch between, from the regulations
 const sprKinds = () => ['std'].concat(crOf(G).sprint === 'pick' ? ['sp'] : []).concat(crOf(G).h2gp === 'pick' ? ['h2'] : []);
+// expected dry race lap for the whole field at round i: the lap model with average fuel, wear and setup
+let SPP_LAP = null;
+function sppAvgLap(i) {
+  const key = G.year + ':' + i + ':' + G.cal.length;
+  SPP_LAP = SPP_LAP && SPP_LAP.y === G.year ? SPP_LAP : { y: G.year, m: {} };
+  if (SPP_LAP.m[key] != null) return SPP_LAP.m[key];
+  let v = null;
+  try {
+    const t = roundTrack(G, i), ent = weekendEntries(G).filter(e => e.d && e.t);
+    if (ent.length && t.base) {
+      const ty = (TYRES.M || TYRES.H || Object.values(TYRES)[0]).off || 0;
+      v = ent.reduce((s, e) => s + t.base * (1 + (100 - carScore(G, e.t, t)) * 0.0011 + (100 - e.d.pace) * 0.0006), 0) / ent.length + ty + SPP_ADJ
+      v *= 0.995 + 0.055 * Math.max(0, Math.min(1, (G.year - 1960) / 35));   // pit stops and tyre wear grow with the eras (calibrated on simulated races)
+    }
+  } catch (err) { v = null; }
+  return (SPP_LAP.m[key] = v);
+}
+let SPP_ADJ = 1.6;   // fuel, tyre wear and setup over a race, on average
+function sppDur(sec) { const m = Math.round(sec / 60); return m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : `${m}m`; }
 function viewSprintPlanner() {
   const set = sprPlanSet(), months = [];
   G.cal.forEach((c, i) => {
@@ -74,7 +93,7 @@ function viewSprintPlanner() {
     const day = d ? `${String(new Date(d - 2 * 864e5).getUTCDate()).padStart(2, '0')}–${String(d.getUTCDate()).padStart(2, '0')}` : '';
     M.cards.push(`<button class="spp-card ${sp ? 'on' : ''} ${h2 ? 'h2on' : ''}" data-a="sprtog" data-v="${i + 1}">
       <div class="spp-top"><span class="spp-rd">R${i + 1}</span><span class="spp-day">${day}</span>${real ? '<span class="spp-real" title="A sprint in the real season">REAL</span>' : ''}</div>
-      <div class="spp-mid">${trackSVG(t, 46)}<div><b>${flag(t.cc)} ${esc(ci.gp ? ci.gp + ' GP' : t.short)}</b><small>${esc(t.name)}</small><small>${t.laps} laps · ${(t.laps * t.km).toFixed(1)} km</small></div></div>
+      <div class="spp-mid">${trackSVG(t, 46)}<div><b>${flag(t.cc)} ${esc(ci.gp ? ci.gp + ' GP' : t.short)}</b><small>${esc(t.name)}</small><small>${t.laps} laps · ${(t.laps * t.km).toFixed(1)} km</small>${(() => { const L = sppAvgLap(i); return L ? `<small class="spp-lap" title="Expected average dry race lap for the field, and the race length at that pace">⏱ avg lap ~${fmtLap(L).replace(/\d$/, '')}</small><small class="spp-lap">⏳ race ≈ ${sppDur(L * t.laps)}</small>` : ''; })()}</div></div>
       <div class="spp-fmt">${h2 ? '⚔️ HEAD TO HEAD · Fri FP1 · FP2 · Sat Round 1 · Sun Round 2 → P1 Match' : sp ? '⚡ SPRINT · FP1 · Sprint Quali · Sprint · Quali · Race' : 'STANDARD · FP1 · FP2 · FP3 · Quali · Race'}</div></button>`);
   });
   const K = sprKinds(), h2s = sprH2Set(), n = [...set].filter(x => !h2s.has(x)).length, nh = h2s.size;
@@ -101,7 +120,7 @@ A.sprdone = () => { G.cr = G.cr || {}; const h2 = [...sprH2Set()].sort((a, b) =>
 const _spp_render = render;
 render = function () {
   if (VIEW === 'hq' && sprNeedPlan()) VIEW = 'sprplan';
-  if (VIEW === 'sprplan') { if (!sprNeedPlan()) VIEW = 'hq'; else { cancelAnimationFrame(raf); $app().innerHTML = topBar() + `<div class="wrap">${viewSprintPlanner()}</div>`; window.scrollTo && window.scrollTo(0, 0); return; } }
+  if (VIEW === 'sprplan') { if (!sprNeedPlan()) VIEW = 'hq'; else { cancelAnimationFrame(raf); const again = !!document.querySelector('.spp-card'), y = window.scrollY; $app().innerHTML = topBar() + `<div class="wrap">${viewSprintPlanner()}</div>`; window.scrollTo && window.scrollTo(0, again ? y : 0); return; } }   // only jump to the top when the planner first opens
   return _spp_render.apply(this, arguments);
 };
 const _spp_start = A.startgame;

@@ -7,12 +7,12 @@ function lotDefaults() {
   const drv = {}, team = {};
   LOT_DA.forEach(([k]) => drv[k] = { on: true, size: 0.6 });
   LOT_TA.forEach(([k]) => team[k] = { on: true, size: 0.35 });
-  return { v2: 1, on: false, auto: false, mode: 'half', nB: 5, nH: 5, drv, team, dCeil: 85, dFloor: 40, tCeil: 85, tFloor: 30, cap: 8, sup: true, supN: 5, supX: 2, talent: 20 };
+  return { v2: 1, v3: 1, on: false, auto: false, mode: 'half', nB: 5, nH: 5, bias: 3, taper: true, span: 10, drv, team, dCeil: 85, dFloor: 65, tCeil: 85, tFloor: 55, cap: 8, sup: true, supN: 5, supX: 2, talent: 20 };
 }
 // numeric fields: [min, max, step]
-const LOT_NUM = { nB: [0, 15, 1], nH: [0, 15, 1], dCeil: [60, 99, 1], dFloor: [20, 90, 1], tCeil: [60, 99, 1], tFloor: [20, 90, 1], cap: [0, 40, 0.5], supN: [2, 20, 1], supX: [1, 5, 0.5], talent: [0, 100, 5] };
+const LOT_NUM = { nB: [0, 15, 1], nH: [0, 15, 1], bias: [1, 6, 0.5], span: [2, 40, 1], dCeil: [60, 99, 1], dFloor: [20, 90, 1], tCeil: [60, 99, 1], tFloor: [20, 90, 1], cap: [0, 40, 0.5], supN: [2, 20, 1], supX: [1, 5, 0.5], talent: [0, 100, 5] };
 const LOT_W = { pace: .45, craft: .2, cons: .15, wet: .1, tyre: .1 };
-const LOT_HARD = 99;   // no single rating ever goes past this
+const LOT_HARD = 99, LOT_HARD_LO = 20;   // no single rating ever goes past these
 const lotR2 = x => Math.round(x * 100) / 100;
 const lotClamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const lotSign = x => (x > 0 ? '+' : x < 0 ? '−' : '±') + Math.abs(x).toFixed(2).replace(/\.?0+$/, '');
@@ -25,7 +25,15 @@ function lotMig(G0) {
   o.v2 = 1; o.mode = 'half'; o.dCeil = Math.min(o.dCeil, 85); o.tCeil = Math.min(o.tCeil, 85);
   if (G0.lot.pending && G0.lot.applied !== lotKey(G0)) G0.lot.pending = null;
 }
-const lotOn = (G0 = G) => { const on = !!(G0 && G0.lot && G0.lot.on); if (on) lotMig(G0); return on; };
+// v3: weighted balls, tapered effects, floors on overall rating
+function lotMig3(G0) {
+  const o = G0.lot.opt; if (o.v3) return;
+  o.v3 = 1; o.bias = 3; o.taper = true; o.span = 10;
+  o.dFloor = Math.max(o.dFloor, 65); o.tFloor = Math.max(o.tFloor, 55);
+  if (o.dFloor > o.dCeil) o.dFloor = o.dCeil - 10; if (o.tFloor > o.tCeil) o.tFloor = o.tCeil - 10;
+  if (G0.lot.pending && G0.lot.applied !== lotKey(G0)) G0.lot.pending = null;
+}
+const lotOn = (G0 = G) => { const on = !!(G0 && G0.lot && G0.lot.on); if (on) { lotMig(G0); lotMig3(G0); } return on; };
 const lotKey = (G0 = G) => G0.year + '-' + G0.round;
 const lotSeasonNo = (G0 = G) => G0.year - G0.lot.y0 + 1;
 const lotSuper = (G0 = G) => { const o = G0.lot.opt; return !!o.sup && o.supN > 0 && lotSeasonNo(G0) % o.supN === 0; };
@@ -40,40 +48,38 @@ teamPower = (function (prev) {
   return function (G0, t) {
     const p = prev.apply(this, arguments);
     if (!G0 || !G0.lot || !t || !G0.lot.t[t.id] || !G0.lot.t[t.id].power) return p;
-    const off = G0.lot.t[t.id].power, f = off > 0 && t.lotF != null ? t.lotF : 1;
-    return lotClamp(p + off * f, Math.min(G0.lot.opt.tFloor, p), Math.max(LOT_HARD, p));
+    const off = G0.lot.t[t.id].power, f = t.lotF != null ? t.lotF : 1;
+    return lotClamp(p + off * f, Math.min(LOT_HARD_LO, p), Math.max(LOT_HARD, p));
   };
 })(teamPower);
 const lotTeamOvr = (G0, T) => (T.aero + T.chassis + teamPower(G0, T) + T.rel) / 4;
 
-// Driver change: handicaps stop at the floor of each rating; boosts stop at the overall ceiling.
-function lotDrvChange(D, want, o) {
-  const out = {}, pos = {};
-  let ov = overall(D);
+// A change in either direction stops at an overall limit: boosts at the ceiling, handicaps at the floor.
+// cur: current ratings, w: weight of each rating in the overall, ov: current overall.
+function lotChange(cur, w, ov, want, ceil, floor) {
+  const out = {}, pos = {}, neg = {};
   Object.entries(want).forEach(([k, v]) => {
-    if (!v) return;
-    if (v < 0) { const nv = Math.min(D[k], Math.max(o.dFloor, D[k] + v)), dv = nv - D[k]; if (dv) { out[k] = dv; ov += dv * LOT_W[k]; } }
-    else { const dv = Math.max(0, Math.min(LOT_HARD, D[k] + v) - D[k]); if (dv) pos[k] = dv; }
+    if (!v || cur[k] == null) return;
+    if (v < 0) { const dv = Math.min(0, Math.max(LOT_HARD_LO, cur[k] + v) - cur[k]); if (dv) neg[k] = dv; }
+    else { const dv = Math.max(0, Math.min(LOT_HARD, cur[k] + v) - cur[k]); if (dv) pos[k] = dv; }
   });
-  const g = Object.entries(pos).reduce((s, [k, v]) => s + v * LOT_W[k], 0), room = Math.max(0, o.dCeil - ov);
-  const f = g > room ? room / g : 1;
-  Object.entries(pos).forEach(([k, v]) => { const dv = v * f; if (dv >= 0.005) out[k] = dv; });
+  const sum = o => Object.entries(o).reduce((s, [k, v]) => s + v * w[k], 0);
+  const l = -sum(neg), roomL = Math.max(0, ov - floor), fl = l > roomL ? roomL / l : 1;
+  Object.entries(neg).forEach(([k, v]) => { out[k] = v * fl; });
+  const ov2 = ov - l * fl, g = sum(pos), roomG = Math.max(0, ceil - ov2), fg = g > roomG ? roomG / g : 1;
+  Object.entries(pos).forEach(([k, v]) => { out[k] = v * fg; });
   Object.keys(out).forEach(k => { out[k] = lotR2(out[k]); if (!out[k]) delete out[k]; });
   return out;
 }
-// Constructor change: same idea, overall = average of aero, chassis, power and reliability.
-function lotTeamChange(G0, T, want, o) {
-  const out = {}, pos = {}, cur = { aero: T.aero, chassis: T.chassis, power: teamPower(G0, T), rel: T.rel };
-  let ov = (cur.aero + cur.chassis + cur.power + cur.rel) / 4;
-  Object.entries(want).forEach(([k, v]) => {
-    if (!v) return;
-    if (v < 0) { const nv = Math.min(cur[k], Math.max(o.tFloor, cur[k] + v)), dv = nv - cur[k]; if (dv) { out[k] = dv; ov += dv / 4; } }
-    else { const dv = Math.max(0, Math.min(LOT_HARD, cur[k] + v) - cur[k]); if (dv) pos[k] = dv; }
-  });
-  const g = Object.values(pos).reduce((s, v) => s + v / 4, 0), room = Math.max(0, o.tCeil - ov), f = g > room ? room / g : 1;
-  Object.entries(pos).forEach(([k, v]) => { const dv = v * f; if (dv >= 0.005) out[k] = dv; });
-  Object.keys(out).forEach(k => { out[k] = lotR2(out[k]); if (!out[k]) delete out[k]; });
-  return out;
+const LOT_TW = { aero: .25, chassis: .25, power: .25, rel: .25 };
+function lotDrvChange(D, want, o) { return lotChange(D, LOT_W, overall(D), want, o.dCeil, o.dFloor); }
+function lotTeamCur(G0, T, pow) { return { aero: T.aero, chassis: T.chassis, power: pow != null ? pow : teamPower(G0, T), rel: T.rel }; }
+function lotTeamChange(G0, T, want, o, cur) { cur = cur || lotTeamCur(G0, T); return lotChange(cur, LOT_TW, (cur.aero + cur.chassis + cur.power + cur.rel) / 4, want, o.tCeil, o.tFloor); }
+// taper: effects shrink as an overall nears the ceiling (boosts) or the floor (handicaps)
+function lotTaper(ov, s, o, ceil, floor) {
+  if (!o.taper) return 1;
+  const room = s > 0 ? ceil - ov : ov - floor;
+  return lotClamp(room / Math.max(1, o.span), 0, 1);
 }
 
 // ---------- the draw ----------
@@ -85,11 +91,25 @@ function lotCounts(n, o) {
   while (nB + nH > n && (nB || nH)) { if (nB >= nH && nB) nB--; else nH--; }
   return [nB, nH];
 }
+// boost weight per driver from their team's place: 1 for the leaders up to o.bias for the last team
+function lotTeamRanks() {
+  const ts = Object.values(G.teams).filter(T => teamDrivers(G, T.id).length);
+  const anyPts = G.round > 0 && ts.some(T => T.pts > 0);
+  const sc = T => anyPts ? T.pts + lotTeamOvr(G, T) / 1000 : lotTeamOvr(G, T);
+  return ts.sort((a, b) => sc(b) - sc(a)).map(T => T.id);
+}
+function lotWeights(tm) {
+  const o = G.lot.opt, b = Math.max(1, o.bias || 1), rk = lotTeamRanks(), n = Math.max(1, rk.length - 1), wt = {};
+  Object.entries(tm).forEach(([id, tid]) => { const i = rk.indexOf(tid); wt[id] = b === 1 || i < 0 ? 1 : Math.pow(b, i / n); });
+  return wt;
+}
 function lotDraw() {
   const o = G.lot.opt, ent = lotEntries(), tm = {}, cd = {}; ent.forEach(e => { tm[e.d.id] = e.t.id; cd[e.d.id] = e.d.code || e.d.name.slice(0, 3).toUpperCase(); }); const pool = ent.map(e => e.d);
-  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-  const [nB, nH] = lotCounts(pool.length, o);
-  const boost = pool.slice(0, nB).map(d => d.id), hand = pool.slice(nB, nB + nH).map(d => d.id);
+  const [nB, nH] = lotCounts(pool.length, o), wt = lotWeights(tm);
+  // weighted draw without replacement: underdogs hold more green balls, leaders more red ones
+  const pick = (list, n, f) => { const out = [], rest = list.slice(); while (out.length < n && rest.length) { const tot = rest.reduce((s, d) => s + f(d), 0); let r = Math.random() * tot, i = 0; while (i < rest.length - 1 && (r -= f(rest[i])) > 0) i++; out.push(rest.splice(i, 1)[0]); } return [out, rest]; };
+  const [bl, rest] = pick(pool, nB, d => wt[d.id]), [hl] = pick(rest, nH, d => 1 / wt[d.id]);
+  const boost = bl.map(d => d.id), hand = hl.map(d => d.id);
   const sup = lotSuper();
   G.lot.pending = { key: lotKey(), boost, hand, sup, tm, cd, eff: lotEffects(boost, hand, sup, tm) };
   return G.lot.pending;
@@ -98,7 +118,8 @@ function lotEffects(boost, hand, sup, tm = {}) {
   const o = G.lot.opt, mult = sup ? o.supX : 1, d = {}, t = {}, sign = {}, nb = {}, nh = {};
   const doDrv = (id, s) => {
     const D = G.drivers[id]; if (!D) return; const want = {};
-    LOT_DA.forEach(([k]) => { const c = o.drv[k]; if (c.on && c.size) want[k] = s * c.size * mult; });
+    const tp = lotTaper(overall(D), s, o, o.dCeil, o.dFloor);
+    LOT_DA.forEach(([k]) => { const c = o.drv[k]; if (c.on && c.size) want[k] = s * c.size * mult * tp; });
     d[id] = lotDrvChange(D, want, o);
     const tid = tm[id] || D.team; if (tid) { sign[tid] = (sign[tid] || 0) + s; if (s > 0) nb[tid] = (nb[tid] || 0) + 1; else nh[tid] = (nh[tid] || 0) + 1; }
   };
@@ -106,10 +127,10 @@ function lotEffects(boost, hand, sup, tm = {}) {
   Object.entries(sign).forEach(([tid, s]) => {
     const T = G.teams[tid]; if (!T) return;
     if (!s) { t[tid] = { _s: 0, _b: nb[tid] || 0, _h: nh[tid] || 0 }; return; }
-    const cum = G.lot.t[tid] || {}, want = {};
+    const cum = G.lot.t[tid] || {}, want = {}, tp = lotTaper(lotTeamOvr(G, T), s, o, o.tCeil, o.tFloor);
     LOT_TA.forEach(([k]) => {
       const c = o.team[k]; if (!c.on || !c.size) return;
-      const before = cum[k] || 0; want[k] = lotClamp(before + s * c.size * mult, -o.cap, o.cap) - before;   // lifetime cap
+      const before = cum[k] || 0; want[k] = lotClamp(before + s * c.size * mult * tp, -o.cap, o.cap) - before;   // lifetime cap
     });
     t[tid] = Object.assign(lotTeamChange(G, T, want, o), { _s: s, _b: nb[tid] || 0, _h: nh[tid] || 0 });
   });
@@ -158,17 +179,14 @@ loadSeason = (function (prev) {
   return function (G0) {
     const r = prev.apply(this, arguments);
     if (G0 && G0.lot && G0.lot.on) {
-      lotMig(G0);
+      lotMig(G0); lotMig3(G0);
       const o = G0.lot.opt;
       Object.values(G0.drivers).forEach(D => { const off = G0.lot.d[D.id]; if (!off) return; const ch = lotDrvChange(D, off, o); Object.entries(ch).forEach(([k, v]) => D[k] = lotR2(D[k] + v)); });
       Object.values(G0.teams).forEach(T => {
         const off = G0.lot.t[T.id]; delete T.lotF; if (!off) return;
-        const base = { aero: T.aero, chassis: T.chassis, power: LOT_POW0(G0, T), rel: T.rel };
-        let ov = (base.aero + base.chassis + base.power + base.rel) / 4, g = 0;
-        LOT_TA.forEach(([k]) => { const v = off[k] || 0; if (v < 0) ov += (Math.min(base[k], Math.max(o.tFloor, base[k] + v)) - base[k]) / 4; else g += v / 4; });
-        const room = Math.max(0, o.tCeil - ov), f = g > room ? room / g : 1;
-        ['aero', 'chassis', 'rel'].forEach(k => { const v = off[k] || 0; if (!v) return; T[k] = lotR2(v < 0 ? Math.min(T[k], Math.max(o.tFloor, T[k] + v)) : Math.min(LOT_HARD, T[k] + v * f)); });
-        if (f < 1) T.lotF = lotR2(f);
+        const ch = lotTeamChange(G0, T, off, o, lotTeamCur(G0, T, LOT_POW0(G0, T)));
+        ['aero', 'chassis', 'rel'].forEach(k => { if (ch[k]) T[k] = lotR2(T[k] + ch[k]); });
+        if (off.power) { const f = (ch.power || 0) / off.power; if (Math.abs(f - 1) > 0.005) T.lotF = lotR2(f); }
       });
       G0.lot.pending = null;
     }
@@ -282,7 +300,7 @@ function viewLottery() {
   const t = roundTrack(G, G.round), applied = G.lot.applied === P.key, ord = lotOrder(P), shown = Math.min(LOTP.shown, ord.length), done = shown >= ord.length;
   const col = s => ord.slice(0, shown).filter(x => x[1] === s).map(x => lotColItem(x[0], s, P)).join('');
   const head = `<div class="ld-head ${P.sup ? 'sup' : ''}"><div><div class="wk-round">ROUND ${G.round + 1} OF ${G.cal.length} · ${G.year} · SEASON ${lotSeasonNo()} OF THIS SAVE</div><div class="ld-title">${P.sup ? '⭐ SUPER DRAW ⭐' : '🎱 LOTTERY DRAW'}</div>
-    <div class="mut">${flag(t.cc)} ${esc(t.short)} GP · ${lotPool().length} balls in the drum · ${P.boost.length} boosted, ${P.hand.length} handicapped${lotPool().length > P.boost.length + P.hand.length ? ` · ${lotPool().length - P.boost.length - P.hand.length} stay${lotPool().length - P.boost.length - P.hand.length === 1 ? 's' : ''} in the drum` : ''}${P.sup ? ` · every effect ×${o.supX}` : ''}</div></div>
+    <div class="mut">${flag(t.cc)} ${esc(t.short)} GP · ${lotPool().length} balls in the drum · ${P.boost.length} boosted, ${P.hand.length} handicapped${lotPool().length > P.boost.length + P.hand.length ? ` · ${lotPool().length - P.boost.length - P.hand.length} stay${lotPool().length - P.boost.length - P.hand.length === 1 ? 's' : ''} in the drum` : ''}${P.sup ? ` · every effect ×${o.supX}` : ''}${o.bias > 1 ? ` · underdogs ×${o.bias} likelier to be boosted` : ''}</div></div>
     <div class="row"><button class="sm ${LOTP.tab === 'draw' ? 'on' : ''}" data-a="lottab" data-v="draw">Draw</button><button class="sm ${LOTP.tab === 'tot' ? 'on' : ''}" data-a="lottab" data-v="tot">Running totals</button><button class="sm" data-a="lotset">⚙ Settings</button></div></div>`;
   if (LOTP.tab === 'tot') return head + lotTotals() + `<div class="row" style="margin:14px 0 40px"><button data-a="lotback">‹ HQ</button><span class="sp"></span><button class="pri" data-a="lottab" data-v="draw">Back to the draw</button></div>`;
   let ctl = '';
@@ -368,20 +386,22 @@ function lotOptions(o, ctx) {
       <label class="ld-opt"><span class="sp">Drivers drawn each race</span><select data-lot="mode" ${L}><option value="half" ${o.mode !== 'fixed' ? 'selected' : ''}>Everyone — half boosted, half handicapped</option><option value="fixed" ${o.mode === 'fixed' ? 'selected' : ''}>Set numbers</option></select></label>
       ${o.mode === 'fixed' ? `<label class="ld-opt"><span class="sp">Boosted drivers per race</span>${lotNumIn('nB', o.nB, ctx)}</label>
       <label class="ld-opt"><span class="sp">Handicapped drivers per race</span>${lotNumIn('nH', o.nH, ctx)}</label>` : `<div class="small mut">With an odd number of cars, one ball stays in the drum.</div>`}
+      <label class="ld-opt"><span class="sp">Underdog weighting — the last team's drivers are this many times likelier to be boosted than the leaders' (1 = equal)</span>×${lotNumIn('bias', o.bias, ctx)}</label>
+      <label class="ld-opt"><input type="checkbox" data-lot="taper" ${L} ${o.taper ? 'checked' : ''}> <span class="sp">Taper effects near the ceiling and floor, over the last</span>${lotNumIn('span', o.span, ctx)}<span>points</span></label>
       <label class="ld-opt"><input type="checkbox" data-lot="auto" ${L} ${o.auto ? 'checked' : ''}> <span class="sp">Apply draws automatically (no draw screen)</span></label>
       <div class="ld-sh">Super draw</div>
       <label class="ld-opt"><input type="checkbox" data-lot="sup" ${L} ${o.sup ? 'checked' : ''}> <span class="sp">Super draw every</span>${lotNumIn('supN', o.supN, ctx)}<span>seasons</span></label>
       <label class="ld-opt"><span class="sp">Effects multiplied by</span>×${lotNumIn('supX', o.supX, ctx)}</label></div>
     <div><div class="ld-sh">Effects on drivers (per draw)</div>${eff('drv', LOT_DA)}
       <label class="ld-opt"><span class="sp">Ceiling — no boost above this overall</span>${lotNumIn('dCeil', o.dCeil, ctx)}</label>
-      <label class="ld-opt"><span class="sp">Floor — no handicap takes a rating below</span>${lotNumIn('dFloor', o.dFloor, ctx)}</label></div>
+      <label class="ld-opt"><span class="sp">Floor — no handicap below this overall</span>${lotNumIn('dFloor', o.dFloor, ctx)}</label></div>
     <div><div class="ld-sh">Effects on constructors (per drawn driver)</div>${eff('team', LOT_TA)}
       <label class="ld-opt"><span class="sp">Ceiling — no boost above this overall</span>${lotNumIn('tCeil', o.tCeil, ctx)}</label>
-      <label class="ld-opt"><span class="sp">Floor — no handicap takes a rating below</span>${lotNumIn('tFloor', o.tFloor, ctx)}</label>
+      <label class="ld-opt"><span class="sp">Floor — no handicap below this overall</span>${lotNumIn('tFloor', o.tFloor, ctx)}</label>
       <label class="ld-opt"><span class="sp">Lifetime cap per team (±, each rating)</span>${lotNumIn('cap', o.cap, ctx)}</label>
       <label class="ld-opt"><span class="sp">Talent: share of the team's total passed to its drivers each season</span>${lotNumIn('talent', o.talent, ctx)}<span>%</span></label></div>
   </div>
-  <div class="row" style="margin-top:8px"><span class="small mut sp">A constructor's overall is the average of aero, chassis, power and reliability. Two boosted drivers in one team make a double boost; a boost and a handicap cancel out. Drivers keep their totals when they change teams.</span><button class="sm" data-a="lotreset" data-v="${ctx}">Reset to defaults</button></div>`;
+  <div class="row" style="margin-top:8px"><span class="small mut sp">A constructor's overall is the average of aero, chassis, power and reliability. With tapering, a boost shrinks as the overall nears the ceiling and a handicap shrinks as it nears the floor, so the stars lose the most and the strugglers gain the most. Two boosted drivers in one team make a double boost; a boost and a handicap cancel out. Drivers keep their totals when they change teams.</span><button class="sm" data-a="lotreset" data-v="${ctx}">Reset to defaults</button></div>`;
 }
 function lotSetupCard() {
   const o = SETUP_LOT;
