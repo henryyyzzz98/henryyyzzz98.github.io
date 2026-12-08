@@ -22,14 +22,15 @@ export const CHAINS = {
   base: {
     name: "Base",
     contract: "0xfff1b07ea8439d571c35dd36e942c66e3f63f56c",   // the Objekt token (proxy); its code lives at 0x1aa0…05a4
-    rpcs: (process.env.BASE_RPC_URLS || "https://mainnet.base.org,https://base-rpc.publicnode.com,https://base.drpc.org").split(",").map(s => s.trim()).filter(Boolean),
+    rpcs: (process.env.BASE_RPC_URLS || "https://mainnet.base.org,https://base.drpc.org,https://base.llamarpc.com,https://1rpc.io/base,https://base-rpc.publicnode.com").split(",").map(s => s.trim()).filter(Boolean),
   },
 };
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // JSON-RPC for one chain: throttled, retried, rotating through its endpoints.
-// Errors like "too many results / range too large" are thrown straight away so the caller can shrink the range.
+// Errors like "too many results / range too large" are thrown straight away so the caller can shrink the range;
+// any other error (e.g. a free endpoint that won't serve older blocks) moves on to the next endpoint.
 export function makeRpc(chain, gapMs = Number(process.env.RPC_GAP_MS || 250)) {
   const urls = CHAINS[chain].rpcs;
   let idx = 0, last = 0, id = 1;
