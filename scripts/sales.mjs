@@ -16,12 +16,9 @@
 
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { rpc } from "./contest.mjs";
+import { rpcOn, blockAtOn, blockTimeOn, chainSpans, CHAINS, TRANSFER, ZERO32, BASE_START } from "./chains.mjs";
 import { fetchMeta } from "./crawl-meta.mjs";
 
-const CONTRACT = "0x99bb83ae9bb0c0a6be865cacf67760947f91cb70";
-const TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
-const ZERO32 = "0x" + "0".repeat(64);
 export const EDITIONS = {
   1: { name: "1st edition", colls: range(101, 108) },
   2: { name: "2nd edition", colls: range(109, 116) },
@@ -60,37 +57,6 @@ async function metaMany(ids) {   // → Map id → meta | null (not an objekt) |
   return out;
 }
 
-/* ---------- block number at a moment in time (first block at or after it) ---------- */
-const blockTimes = new Map();
-async function blockTime(n) {
-  if (!blockTimes.has(n)) blockTimes.set(n, Number((await rpc("eth_getBlockByNumber", ["0x" + n.toString(16), false])).timestamp) * 1000);
-  return blockTimes.get(n);
-}
-export async function blockAt(ms, latest) {
-  if (ms > await blockTime(latest)) return latest + 1;   // in the future
-  let lo = 0, hi = latest;
-  while (lo < hi) { const mid = Math.floor((lo + hi) / 2); if (await blockTime(mid) >= ms) hi = mid; else lo = mid + 1; }
-  return lo;
-}
-
-/* ---------- getLogs over a block range, splitting the range if the node refuses ---------- */
-async function logsInRange(topics, from, to) {
-  const out = [];
-  const stack = [[from, to]];
-  while (stack.length) {
-    const [a, b] = stack.pop();
-    if (a > b) continue;
-    try {
-      out.push(...await rpc("eth_getLogs", [{ address: CONTRACT, fromBlock: "0x" + a.toString(16), toBlock: "0x" + b.toString(16), topics }]));
-    } catch (e) {
-      if (b - a < 1) throw e;
-      const m = Math.floor((a + b) / 2); stack.push([m + 1, b], [a, m]);
-    }
-  }
-  return out.map(l => ({ block: Number(l.blockNumber), li: Number(l.logIndex), tx: l.transactionHash,
-    from: "0x" + l.topics[1].slice(26), to: "0x" + l.topics[2].slice(26), id: BigInt(l.topics[3]).toString() }));
-}
-
 /* ---------- every sale to count, from sales-config.json ---------- */
 // a window is "2026-11-01T10:00:00Z" (24 hours from then) or { start, end }
 export function windowOf(v) {
@@ -118,9 +84,11 @@ const isMain = (d, r) => lc(r.a) === lc(d.artist) && lc(r.s) === lc(d.season) &&
 const isBonus = (d, r) => lc(r.a) === lc(d.artist) && lc(r.s) === lc(d.season) && ((d.bonusCls && lc(r.k) === d.bonusCls) || d.bonusColls.includes(r.c));
 
 /* ---------- read new mints from the chain and keep the copies any sale needs ---------- */
-// sales: the sales still being counted (with b0/b1 block ranges and a key); st.cur[key] = first block
-// not yet checked for that sale, so a sale added later with an earlier start gets its own blocks read.
-async function scanMints(st, sales, toBlock) {
+// sales: the parts of sales still being counted on one chain (with b0/b1 block ranges and a key); st.cur[key] =
+// first block not yet checked for it, so a sale added later with an earlier start gets its own blocks read.
+// Objekts moved from Abstract to Base in Dec 2026, so a sale's window can have a part on each (see chains.mjs).
+async function scanMints(st, sales, toBlock, chain) {
+  const rpc = rpcOn[chain], CONTRACT = CHAINS[chain].contract;
   const memberSets = new Map(sales.map(x => [x, new Set(Object.keys(x.def.windows).map(lc))]));
   const wanted = r => sales.some(x => isBonus(x.def, r) || (isMain(x.def, r) && memberSets.get(x).has(lc(r.m))));
   let step = 2000, seen = 0, kept = 0;
@@ -130,7 +98,7 @@ async function scanMints(st, sales, toBlock) {
     if (wanted(r)) { st.mints[id] = r; kept++; }
   };
   // copies whose metadata couldn't be fetched last time get another go first
-  const retry = Object.keys(st.retry || {});
+  const retry = Object.keys(st.retry || {}).filter(id => (st.retry[id].ch || "abstract") === chain);
   if (retry.length) {
     const metas = await metaMany(retry);
     for (const id of retry) {
@@ -148,7 +116,7 @@ async function scanMints(st, sales, toBlock) {
     let logs;
     try { logs = await rpc("eth_getLogs", [{ address: CONTRACT, fromBlock: "0x" + a.toString(16), toBlock: "0x" + b.toString(16), topics: [TRANSFER, ZERO32] }]); }
     catch (e) { if (step > 50) { step = Math.floor(step / 2); continue; } throw e; }
-    const mints = logs.map(l => [BigInt(l.topics[3]).toString(), { to: "0x" + l.topics[2].slice(26), block: Number(l.blockNumber), li: Number(l.logIndex), tx: l.transactionHash }])
+    const mints = logs.map(l => [BigInt(l.topics[3]).toString(), { ch: chain, to: "0x" + l.topics[2].slice(26), block: Number(l.blockNumber), li: Number(l.logIndex), tx: l.transactionHash }])
       .filter(([id]) => !st.mints[id] && !st.retry?.[id]);   // already found: no need to ask COSMO again
     const metas = await metaMany(mints.map(x => x[0]));
     for (const [id, mint] of mints) {
@@ -161,7 +129,7 @@ async function scanMints(st, sales, toBlock) {
     seen += mints.length;
     if (logs.length < 300 && step < 20000) step *= 2;   // quiet stretch: take bigger steps
   }
-  log(`  checked ${seen.toLocaleString()} new mints, kept ${kept} for the sales being counted`);
+  log(`  ${CHAINS[chain].name}: checked ${seen.toLocaleString()} new mints, kept ${kept} for the sales being counted`);
 }
 
 /* ---------- bonus objekts (Premier, or the sale's bonus collection) that came with a sale copy ---------- */
@@ -169,22 +137,23 @@ async function scanMints(st, sales, toBlock) {
 // transaction or within PREMIER_SECONDS of it, inside the sale window. Her own sale is preferred when a wallet
 // bought from several. Bonus copies minted on their own (e.g. spin prizes) aren't counted.
 const PREMIER_SECONDS = Number(process.env.PREMIER_SECONDS || 60);
-function attributeBonus(st, counted, latest, latestTime) {
+const chOf = r => r.ch || "abstract";
+const inPart = (x, r) => x.parts.some(q => q.ch === chOf(r) && r.block >= q.b0 && r.block < q.b1);
+function attributeBonus(st, counted, secPerBlock) {
   if (!counted.length) return;
-  const spans = counted.map(x => ({ blocks: Math.min(x.b1, latest) - x.b0, secs: (Math.min(x.end, latestTime) - x.start) / 1000 })).filter(v => v.blocks > 0 && v.secs > 0);
-  const secPerBlock = spans.length ? spans.reduce((a, v) => a + v.secs, 0) / spans.reduce((a, v) => a + v.blocks, 0) : 1;
-  const near = Math.max(1, Math.round(PREMIER_SECONDS / secPerBlock));
+  const near = ch => Math.max(1, Math.round(PREMIER_SECONDS / (secPerBlock[ch] || 1)));
   for (const p of Object.values(st.mints)) {
     let best = null;
+    const n = near(chOf(p));
     for (const x of counted) {
-      if (!isBonus(x.def, p) || p.block < x.b0 || p.block >= x.b1) continue;   // locked to the window
+      if (!isBonus(x.def, p) || !inPart(x, p)) continue;   // locked to the window
       const sameMember = lc(x.member) === lc(p.m);
       for (const s of x.saleMints) {
-        if (s === p || s.to !== p.to) continue;
+        if (s === p || s.to !== p.to || chOf(s) !== chOf(p)) continue;
         const gap = s.tx === p.tx ? 0 : Math.abs(s.block - p.block);
-        if (s.tx !== p.tx && gap > near) continue;
+        if (s.tx !== p.tx && gap > n) continue;
         // best: same transaction and same member; then same transaction; then same member nearby; then nearest
-        const score = (s.tx === p.tx ? 0 : 2 * (near + 1)) + (sameMember ? 0 : near + 1) + gap;
+        const score = (s.tx === p.tx ? 0 : 2 * (n + 1)) + (sameMember ? 0 : n + 1) + gap;
         if (!best || score < best.score) best = { x, score };
       }
     }
@@ -195,10 +164,19 @@ function attributeBonus(st, counted, latest, latestTime) {
 }
 
 /* ---------- earlier versions kept a separate state per season: move it over (nothing is re-read) ---------- */
-const STATE_VERSION = 4;
+const STATE_VERSION = 5;
 function migrate(old) {
   if (old?.v === STATE_VERSION) return old;
-  const st = { v: STATE_VERSION, mints: {}, retry: {}, final: {}, blocks: {}, cur: {} };
+  if (old?.v === 4) {   // before Base: everything was on Abstract
+    for (const r of Object.values(old.mints || {})) r.ch ||= "abstract";
+    for (const r of Object.values(old.retry || {})) r.ch ||= "abstract";
+    old.cur = Object.fromEntries(Object.entries(old.cur || {}).map(([k, v]) => [`${k}@abstract`, v]));
+    old.blocks = Object.fromEntries(Object.entries(old.blocks || {}).map(([k, v]) => [`abstract|${k}`, v]));
+    old.v = STATE_VERSION;
+    log("State moved to the Abstract + Base format");
+    return old;
+  }
+  const st = { v: 4, mints: {}, retry: {}, final: {}, blocks: {}, cur: {} };
   for (const [sName, o] of Object.entries(old || {})) {
     if (!o || typeof o !== "object" || !o.mints) continue;
     for (const [id, r] of Object.entries(o.mints)) st.mints[id] = { ...r, a: "tripleS", s: sName, k: "First" };
@@ -212,7 +190,7 @@ function migrate(old) {
     if (o.scanned != null) st.cur[`season:${sName}`] = o.scanned;   // applied to this season's sales below
   }
   log("State moved to the new format");
-  return st;
+  return migrate(st);
 }
 
 export async function main() {
@@ -223,16 +201,22 @@ export async function main() {
   const st = migrate(await readJSON(STATE_FILE, {}));
   const prevOut = await readJSON(OUT_FILE, null);
   const now = Date.now();
-  const latest = Number(await rpc("eth_blockNumber", []));
-  const latestTime = await blockTime(latest);
+  const latest = {}, latestTime = {};
+  const head = async ch => {
+    if (latest[ch] == null) { latest[ch] = Number(await rpcOn[ch]("eth_blockNumber", [])); latestTime[ch] = await blockTimeOn(ch, latest[ch]); }
+    return latest[ch];
+  };
+  // "live" by the newest chain's clock (Base), so a sale only ends once the chain has passed its end time
+  let chainNow = now;
+  try { await head("base"); chainNow = latestTime.base; } catch (e) { log(`Couldn't reach Base: ${e.message}`); }
 
-  // every member's sale, with its block range
+  // every member's sale
   const sales = [];
   for (const def of defs) for (const [member, v] of Object.entries(def.windows)) {
     const w = windowOf(v); if (!w) continue;
     const key = `${def.id}|${member}|${w.start}|${w.end}`;
-    if (def.kind === "fc" && st.cur[`season:${def.sName}`] != null && st.cur[key] == null) st.cur[key] = st.cur[`season:${def.sName}`];
-    sales.push({ def, member, ...w, key, status: now < w.start ? "upcoming" : latestTime < w.end ? "live" : "ended" });
+    if (def.kind === "fc" && st.cur[`season:${def.sName}`] != null && st.cur[`${key}@abstract`] == null) st.cur[`${key}@abstract`] = st.cur[`season:${def.sName}`];
+    sales.push({ def, member, ...w, key, status: now < w.start ? "upcoming" : chainNow < w.end ? "live" : "ended" });
   }
   for (const k of Object.keys(st.cur)) if (k.startsWith("season:")) delete st.cur[k];
   const oldRow = x => {
@@ -240,17 +224,31 @@ export async function main() {
     return list?.find(m => m.member === x.member && Date.parse(m.start) === x.start && Date.parse(m.end) === x.end);
   };
   const started = sales.filter(x => x.status !== "upcoming");
-  for (const x of started) if (st.final[x.key] && !oldRow(x)) { delete st.final[x.key]; delete st.cur[x.key]; }   // lost its figures: count again
+  for (const x of started) if (st.final[x.key] && !oldRow(x)) {   // lost its figures: count again
+    delete st.final[x.key]; for (const k of Object.keys(st.cur)) if (k.startsWith(x.key + "@")) delete st.cur[k];
+  }
   const active = started.filter(x => !st.final[x.key]);
   let scanErr = null;
   if (started.length) {
     log(`${active.length} sale(s) to count`);
     try {
+      // each sale's window, split by chain: [{ ch, b0, b1, key }]
       for (const x of started) {
-        x.b0 = st.blocks[new Date(x.start).toISOString()] ??= await blockAt(x.start, latest);
-        x.b1 = x.status === "ended" ? (st.blocks[new Date(x.end).toISOString()] ??= await blockAt(x.end, latest)) : latest + 1;
+        x.parts = [];
+        for (const sp of chainSpans(x.start, x.end)) {
+          if (sp.from > now) continue;
+          const L = await head(sp.chain);
+          const b0 = st.blocks[`${sp.chain}|${new Date(sp.from).toISOString()}`] ??= await blockAtOn(sp.chain, sp.from, L);
+          const closed = latestTime[sp.chain] >= sp.to;
+          const b1 = closed ? (st.blocks[`${sp.chain}|${new Date(sp.to).toISOString()}`] ??= await blockAtOn(sp.chain, sp.to, L)) : L + 1;
+          x.parts.push({ ch: sp.chain, b0, b1, key: `${x.key}@${sp.chain}`, def: x.def, x });
+        }
       }
-      if (active.length || Object.keys(st.retry || {}).length) await scanMints(st, active, latest);
+      const retryOn = ch => Object.values(st.retry || {}).some(r => (r.ch || "abstract") === ch);
+      for (const ch of ["abstract", "base"]) {
+        const parts = active.flatMap(x => x.parts.filter(q => q.ch === ch));
+        if (parts.length || retryOn(ch)) await scanMints(st, parts, await head(ch), ch);
+      }
     } catch (e) { scanErr = e.message; log(`  scan failed: ${e.message}`); }
   }
 
@@ -261,21 +259,34 @@ export async function main() {
     const old = oldRow(x);
     if (x.status === "upcoming") { x.row = row; continue; }
     if (st.final[x.key] && old) { const { stale, error, ...keepOld } = old; x.row = { ...keepOld, status: "ended" }; continue; }
-    if (x.b0 == null) { x.row = { ...(old || row), status: x.status, stale: true, ...(scanErr ? { error: scanErr } : {}) }; continue; }
-    // this member's sale copies minted inside her window
-    const inWindow = Object.values(st.mints).filter(m => isMain(x.def, m) && lc(m.m) === lc(x.member) && m.block >= x.b0 && m.block < x.b1);
+    if (!x.parts) { x.row = { ...(old || row), status: x.status, stale: true, ...(scanErr ? { error: scanErr } : {}) }; continue; }
+    // this member's sale copies minted inside her window (on whichever chain)
+    const inWindow = Object.values(st.mints).filter(m => isMain(x.def, m) && lc(m.m) === lc(x.member) && inPart(x, m));
     for (const mint of inWindow) { (row.perColl[mint.c] ||= { sold: 0 }).sold++; row.sold++; }
     x.saleMints = inWindow; row.premier = 0; row.premierColl = {};
-    const waiting = Object.values(st.retry || {}).some(r => r.block >= x.b0 && r.block < x.b1);
-    row.checked = (st.cur[x.key] ?? 0) >= Math.min(x.b1, latest + 1) && !waiting;
+    const waiting = Object.values(st.retry || {}).some(r => inPart(x, r));
+    const coveredAll = x.parts.every(q => (st.cur[q.key] ?? 0) >= Math.min(q.b1, latest[q.ch] + 1))
+      && chainSpans(x.start, x.end).every(sp => sp.from > now || x.parts.some(q => q.ch === sp.chain));
+    row.checked = coveredAll && !waiting;
     if (!row.checked) row.stale = true;
     if (scanErr) row.error = scanErr;
     if (x.status === "ended" && row.checked) st.final[x.key] = true;
     x.row = row; counted.push(x);
   }
-  attributeBonus(st, counted, latest, latestTime);
+  // seconds per block on each chain, from the windows (for "within a minute" in blocks)
+  const secPerBlock = {};
+  for (const ch of ["abstract", "base"]) {
+    let blocks = 0, secs = 0;
+    for (const x of counted) for (const q of x.parts.filter(q => q.ch === ch)) {
+      const sp = chainSpans(x.start, x.end).find(v => v.chain === ch); if (!sp) continue;
+      const b = Math.min(q.b1, latest[ch] ?? q.b1) - q.b0, t = (Math.min(sp.to, latestTime[ch] ?? sp.to) - sp.from) / 1000;
+      if (b > 0 && t > 0) { blocks += b; secs += t; }
+    }
+    secPerBlock[ch] = blocks ? secs / blocks : ch === "base" ? 2 : 1;
+  }
+  attributeBonus(st, counted, secPerBlock);
 
-  const out = { updated: new Date().toISOString(), chainTime: new Date(latestTime).toISOString(), current: config?.current || null,
+  const out = { updated: new Date().toISOString(), chainTime: new Date(chainNow).toISOString(), current: config?.current || null,
     seasons: Object.keys(config?.seasons || {}), data: {}, custom: {} };
   const sum = (rows, f) => rows.reduce((a, m) => a + (m[f] || 0), 0);
   for (const def of saleDefs(config)) {
@@ -291,7 +302,7 @@ export async function main() {
   // copies no sale still needs are dropped
   const open = sales.filter(x => x.status !== "upcoming" && !st.final[x.key]);
   const upcoming = sales.some(x => x.status === "upcoming");
-  if (!open.length && !upcoming) { st.mints = {}; st.cur = Object.fromEntries(Object.entries(st.cur).filter(([k]) => sales.some(x => x.key === k))); }
+  if (!open.length && !upcoming) { st.mints = {}; st.cur = Object.fromEntries(Object.entries(st.cur).filter(([k]) => sales.some(x => k.startsWith(x.key + "@")))); }
   await writeFile(STATE_FILE, JSON.stringify(st));
   // nothing new (e.g. no sale on): leave the file alone so the site isn't republished for nothing
   const live = sales.some(x => x.status === "live");

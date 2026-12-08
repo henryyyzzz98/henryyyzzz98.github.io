@@ -8,6 +8,7 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { loadAll } from "./crawl-meta.mjs";
+import { CHAINS, rpcOn, logsWindowed, abstractMaxTokenId, baseStartBlockNo } from "./chains.mjs";
 
 /* ===== Default contest — normally set from the website instead (Contest tab → "Make this the hourly contest", saved to contest-config.json) ===== */
 export const CONFIG = {
@@ -17,9 +18,9 @@ export const CONFIG = {
   checkHolders: true,                // also rank by current holders (slower); false = buyers only
 };
 
-const CONTRACT = "0x99bb83ae9bb0c0a6be865cacf67760947f91cb70"; // tripleS / ARTMS Objekt on Abstract
+// Objekts are on Base since Dec 2026 (owners are read there); who first bought a copy is on Abstract for older ones
+const CONTRACT = CHAINS.base.contract;
 const OPENSEA_SLUG = "objekt-2";
-const RPCS = (process.env.RPC_URLS || "https://api.mainnet.abs.xyz,https://abstract.api.onfinality.io/public").split(",");
 const OUT_FILE = process.env.OUT_FILE || "data/contest.json";
 const STATE_FILE = process.env.STATE_FILE || "data/contest-state.json";
 const TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
@@ -41,36 +42,8 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 const pad64 = h => h.padStart(64, "0");
 const topicOf = id => "0x" + pad64(BigInt(id).toString(16));
 
-/* ===== JSON-RPC with throttling, retries and endpoint rotation ===== */
-let rpcIdx = 0, lastCall = 0, rpcId = 1;
-const MIN_GAP_MS = Number(process.env.RPC_GAP_MS || 250);
-
-export async function rpc(method, params) {
-  let lastErr;
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const wait = lastCall + MIN_GAP_MS - Date.now();
-    if (wait > 0) await sleep(wait);
-    lastCall = Date.now();
-    try {
-      const r = await fetch(RPCS[rpcIdx], { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: rpcId++, method, params }) });
-      if (r.status === 429 || r.status >= 500) throw new Error(`HTTP ${r.status}`);
-      const j = await r.json();
-      if (j.error) {
-        const e = new Error(j.error.message || "RPC error");
-        if (!/limit|too many|rate/i.test(e.message)) { e.fatal = true; throw e; } // e.g. "too many results": caller shrinks
-        throw e;
-      }
-      return j.result;
-    } catch (e) {
-      if (e.fatal) throw e;
-      lastErr = e;
-      rpcIdx = (rpcIdx + 1) % RPCS.length;
-      await sleep(1000 * 2 ** attempt);
-    }
-  }
-  throw lastErr;
-}
+/* ===== JSON-RPC (Base) — see chains.mjs ===== */
+export const rpc = rpcOn.base;
 
 /* ===== Step 1: every copy of each contest collection, from OpenSea ===== */
 export async function listCopies(season, coll) {
@@ -118,8 +91,15 @@ export async function lookupMints(ids, cache, save = async () => {}) {
     if (++chunks % 20 === 0) await save();
     const chunk = todo.slice(i, i + size);
     try {
-      const logs = await rpc("eth_getLogs", [{ address: CONTRACT, fromBlock: "0x0", toBlock: "latest",
-        topics: [TRANSFER, ZERO32, null, chunk.map(topicOf)] }]);
+      // IDs up to the last one made on Abstract were bought there (Base only has COSMO's copies of them);
+      // higher IDs were first minted on Base, after the move
+      const absMax = await abstractMaxTokenId();
+      const old = chunk.filter(id => BigInt(id) <= absMax), fresh = chunk.filter(id => BigInt(id) > absMax);
+      const logs = [];
+      if (old.length) logs.push(...await rpcOn.abstract("eth_getLogs", [{ address: CHAINS.abstract.contract, fromBlock: "0x0", toBlock: "latest",
+        topics: [TRANSFER, ZERO32, null, old.map(topicOf)] }]));
+      if (fresh.length) logs.push(...await logsWindowed("base", [TRANSFER, ZERO32, null, fresh.map(topicOf)],
+        await baseStartBlockNo(), Number(await rpc("eth_blockNumber", []))));
       for (const l of logs) cache[BigInt(l.topics[3]).toString()] = "0x" + l.topics[2].slice(26);
       i += chunk.length;
       if ((i / chunk.length) % 20 === 0) log(`  mints ${i}/${todo.length}`);

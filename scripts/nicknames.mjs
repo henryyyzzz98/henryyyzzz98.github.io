@@ -13,12 +13,11 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
-const CONTRACT = "0x99bb83ae9bb0c0a6be865cacf67760947f91cb70";
+import { CHAINS, rpcOn, blockAtOn, ABSTRACT_END } from "./chains.mjs";
 const TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 const START_BLOCK = 6_363_806;                 // first Objekt block on Abstract (from apollo.cafe's indexer)
 const SPIN_WALLET = "0xd3d5f29881ad87bb10c1100e2c709c9596de345f";
 const NICK_URL = process.env.NICK_URL || "https://objekt.top/api/v1/profiles/";
-const RPCS = (process.env.RPC_URLS || "https://api.mainnet.abs.xyz,https://abstract.api.onfinality.io/public").split(",");
 const DIR = process.env.NICK_DIR || "data/nicks";
 const BUDGET_MS = Number(process.env.TIME_BUDGET_MIN || 8) * 60_000;
 const LOOKUPS_PER_SEC = Number(process.env.NICK_RPS || 3);
@@ -29,27 +28,11 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 const today = () => Math.floor(Date.now() / 86_400_000);
 async function readJSON(file, fallback) { try { return JSON.parse(await readFile(file, "utf8")); } catch { return fallback; } }
 
-let rpcIdx = 0;
-async function rpc(method, params) {
-  for (let attempt = 0; attempt < 4; attempt++) {
-    try {
-      const r = await fetch(RPCS[rpcIdx], { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: AbortSignal.timeout(30_000) });
-      const j = await r.json();
-      if (j.error) { const e = new Error(j.error.message); e.rpc = true; throw e; }
-      return j.result;
-    } catch (e) {
-      if (e.rpc && /range|limit|too many|exceed/i.test(e.message)) throw e;  // caller shrinks the range
-      rpcIdx = (rpcIdx + 1) % RPCS.length;
-      if (attempt === 3) throw e;
-      await sleep(1500 * (attempt + 1));
-    }
-  }
-}
 const hex = n => "0x" + n.toString(16);
 
-// Wallets in Objekt transfers between two blocks; shrinks the range if the RPC refuses
-async function walletsIn(from, to, out) {
+// Wallets in Objekt transfers between two blocks on one chain; shrinks the range if the RPC refuses
+async function walletsIn(chain, from, to, out) {
+  const rpc = rpcOn[chain], CONTRACT = CHAINS[chain].contract;
   let size = Math.max(1, to - from + 1);
   for (let b = from; b <= to; ) {
     const end = Math.min(to, b + size - 1);
@@ -101,11 +84,13 @@ export async function run() {
     }
   };
 
-  // 1) wallets in transfers since the last run
-  const head = parseInt(await rpc("eth_blockNumber", []), 16);
-  if (state.forward == null) { state.forward = Math.max(START_BLOCK, head - 20_000); state.backward = state.forward - 1; }
+  // 1) wallets in transfers since the last run — on Base since the move in Dec 2026 (COSMO's copying of every
+  //    objekt to its holder there also lists every holder at the time)
+  const head = Number(await rpcOn.base("eth_blockNumber", []));
+  if (state.forward == null) { state.forward = -1; state.backward = await blockAtOn("abstract", ABSTRACT_END); }   // brand-new: all Abstract history is read backwards below
+  if (state.baseForward == null) state.baseForward = await blockAtOn("base", ABSTRACT_END, head);
   const fresh = new Set();
-  try { await walletsIn(state.forward, head, fresh); state.forward = head + 1; }
+  try { await walletsIn("base", state.baseForward, head, fresh); state.baseForward = head + 1; }
   catch (e) { log(`Couldn't read new transfers: ${e.message}`); }
   await enqueue(fresh);
   const newQueued = state.pending.length;
@@ -116,7 +101,7 @@ export async function run() {
   while (state.backward >= START_BLOCK && state.pending.length < capacity && Date.now() < backBudget) {
     const from = Math.max(START_BLOCK, state.backward - 20_000);
     const older = new Set();
-    try { await walletsIn(from, state.backward, older); state.backward = from - 1; }
+    try { await walletsIn("abstract", from, state.backward, older); state.backward = from - 1; }
     catch (e) { log(`Older history paused: ${e.message}`); break; }
     await enqueue(older);
   }

@@ -14,12 +14,9 @@
 
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { rpcOn, logsWindowed, TRANSFER, ZERO32 } from "./chains.mjs";
 
 const META_URL = "https://api.cosmo.fans/bff/v3/objekts/nft-metadata/";
-const CONTRACT = "0x99bb83ae9bb0c0a6be865cacf67760947f91cb70";
-const TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
-const ZERO32 = "0x" + "0".repeat(64);
-const RPCS = (process.env.RPC_URLS || "https://api.mainnet.abs.xyz,https://abstract.api.onfinality.io/public").split(",");
 
 export const DIR = process.env.META_DIR || "data/meta";
 export const CHUNK = 10_000;
@@ -37,24 +34,12 @@ async function readJSON(file, fallback) { try { return JSON.parse(await readFile
 export const collectionKey = (artist, season, member, coll) =>
   `${artist}-${season}-${member}-${coll}`.toLowerCase().replace(/[^a-z0-9-]/g, "");
 
-/* ---------- the newest token ID, from recent mints on the chain ---------- */
-async function rpc(method, params) {
-  for (let attempt = 0; attempt < 4; attempt++) {
-    try {
-      const r = await fetch(RPCS[attempt % RPCS.length], { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: AbortSignal.timeout(30_000) });
-      const j = await r.json();
-      if (j.error) throw new Error(j.error.message);
-      return j.result;
-    } catch (e) { if (attempt === 3) throw e; await sleep(1500 * (attempt + 1)); }
-  }
-}
+/* ---------- the newest token ID, from recent mints on the chain (Base since Dec 2026, see chains.mjs) ---------- */
 export async function latestTokenId() {
-  const head = parseInt(await rpc("eth_blockNumber", []), 16);
-  for (const span of [2_000, 20_000, 200_000]) {
+  const head = Number(await rpcOn.base("eth_blockNumber", []));
+  for (const span of [5_000, 50_000, 500_000]) {
     try {
-      const logs = await rpc("eth_getLogs", [{ address: CONTRACT, topics: [TRANSFER, ZERO32],
-        fromBlock: "0x" + Math.max(0, head - span).toString(16), toBlock: "0x" + head.toString(16) }]);
+      const logs = await logsWindowed("base", [TRANSFER, ZERO32], Math.max(0, head - span), head, { start: span });
       if (logs.length) return logs.reduce((m, l) => Math.max(m, Number(BigInt(l.topics[3]))), 0);
     } catch (e) { log(`  getLogs over ${span} blocks failed: ${e.message}`); }
   }
