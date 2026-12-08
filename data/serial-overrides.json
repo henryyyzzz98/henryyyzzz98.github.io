@@ -2717,6 +2717,446 @@
     "tint": 0,
     "avg": "#090600"
    }
+  },
+  "triples-binary02--302a": {
+   "style": {
+    "mode": "flat",
+    "text": "#d783ec"
+   }
+  },
+  "triples-binary02-seoyeon-307a": {
+   "style": {
+    "mode": "flat",
+    "text": "white",
+    "color": "#d71518"
+   }
+  },
+  "triples-binary02-seoyeon-308a": {
+   "style": {
+    "mode": "flat",
+    "text": "white",
+    "color": "#d71518"
+   }
+  },
+  "triples-binary02--309z": {
+   "style": {
+    "mode": "flat",
+    "text": "#edd1f7"
+   }
+  },
+  "triples-binary02--310a": {
+   "style": {
+    "mode": "flat",
+    "text": "#c01920"
+   }
+  },
+  "triples-binary02--311z": {
+   "style": {
+    "mode": "flat",
+    "text": "#faa3eb"
+   }
+  },
+  "triples-binary02--312z": {
+   "style": {
+    "mode": "flat",
+    "text": "#c4ffff"
+   }
+  },
+  "triples-binary02--313z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "triples-binary02--314z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "triples-binary02--321z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "triples-binary02--322z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "triples-binary02--325z": {
+   "style": {
+    "mode": "flat",
+    "text": "#fad400"
+   }
+  },
+  "triples-binary02--330z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "triples-binary02--333a": {
+   "style": {
+    "mode": "flat",
+    "text": "#f2f7e7"
+   }
+  },
+  "triples-binary02--335z": {
+   "style": {
+    "mode": "flat",
+    "text": "#fad400"
+   }
+  },
+  "triples-binary02--339a": {
+   "style": {
+    "mode": "flat",
+    "text": "#cf88bd"
+   }
+  },
+  "triples-binary02--340a": {
+   "style": {
+    "mode": "flat",
+    "text": "#cf88bd"
+   }
+  },
+  "triples-binary02--341z": {
+   "style": {
+    "mode": "flat",
+    "text": "#545454"
+   }
+  },
+  "triples-binary02--342z": {
+   "style": {
+    "mode": "flat",
+    "text": "#545454"
+   }
+  },
+  "triples-binary02--343z": {
+   "style": {
+    "mode": "flat",
+    "text": "#e14bab"
+   }
+  },
+  "triples-binary02--344z": {
+   "style": {
+    "mode": "flat",
+    "text": "#e14bab"
+   }
+  },
+  "triples-binary02--345z": {
+   "style": {
+    "mode": "flat",
+    "text": "#e14bab"
+   }
+  },
+  "triples-binary02--346z": {
+   "style": {
+    "mode": "flat",
+    "text": "#e14bab"
+   }
+  },
+  "triples-binary02--347z": {
+   "style": {
+    "mode": "flat",
+    "text": "#2a7717"
+   }
+  },
+  "triples-binary02--348z": {
+   "style": {
+    "mode": "flat",
+    "text": "#2a7717"
+   }
+  },
+  "triples-binary02-dahyun-353z": {
+   "style": {
+    "mode": "flat",
+    "text": "#fad400"
+   }
+  },
+  "triples-binary02-kotone-353z": {
+   "style": {
+    "mode": "flat",
+    "text": "#fad400"
+   }
+  },
+  "triples-binary02-nakyoung-353z": {
+   "style": {
+    "mode": "flat",
+    "text": "#fad400"
+   }
+  },
+  "triples-binary02-nien-353z": {
+   "style": {
+    "mode": "flat",
+    "text": "#fad400"
+   }
+  },
+  "triples-binary02-seoah-353z": {
+   "style": {
+    "mode": "flat",
+    "text": "#fad400"
+   }
+  },
+  "triples-binary02-seoyeon-353z": {
+   "style": {
+    "mode": "flat",
+    "text": "#fad400"
+   }
+  },
+  "triples-binary02-hayeon-353z": {
+   "style": {
+    "mode": "flat",
+    "text": "#1a5706"
+   }
+  },
+  "triples-binary02-jiwoo-353z": {
+   "style": {
+    "mode": "flat",
+    "text": "#1a5706"
+   }
+  },
+  "triples-binary02-joobin-353z": {
+   "style": {
+    "mode": "flat",
+    "text": "#1a5706"
+   }
+  },
+  "triples-binary02-soomin-353z": {
+   "style": {
+    "mode": "flat",
+    "text": "#1a5706"
+   }
+  },
+  "triples-binary02-yeonji-353z": {
+   "style": {
+    "mode": "flat",
+    "text": "#1a5706"
+   }
+  },
+  "triples-binary02-yubin-353z": {
+   "style": {
+    "mode": "flat",
+    "text": "#1a5706"
+   }
+  },
+  "triples-binary02-chaewon-353z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "triples-binary02-chaeyeon-353z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "triples-binary02-hyerin-353z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "triples-binary02-mayu-353z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "triples-binary02-xinyu-353z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "triples-binary02-yooyeon-353z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "triples-binary02-chaewon-354z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "triples-binary02-chaeyeon-354z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "triples-binary02-hyerin-354z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "triples-binary02-mayu-354z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "triples-binary02-xinyu-354z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "triples-binary02-yooyeon-354z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "triples-binary02-dahyun-354z": {
+   "style": {
+    "mode": "flat",
+    "text": "#fad400"
+   }
+  },
+  "triples-binary02-kotone-354z": {
+   "style": {
+    "mode": "flat",
+    "text": "#fad400"
+   }
+  },
+  "triples-binary02-nakyoung-354z": {
+   "style": {
+    "mode": "flat",
+    "text": "#fad400"
+   }
+  },
+  "triples-binary02-nien-354z": {
+   "style": {
+    "mode": "flat",
+    "text": "#fad400"
+   }
+  },
+  "triples-binary02-seoah-354z": {
+   "style": {
+    "mode": "flat",
+    "text": "#fad400"
+   }
+  },
+  "triples-binary02-seoyeon-354z": {
+   "style": {
+    "mode": "flat",
+    "text": "#fad400"
+   }
+  },
+  "triples-binary02-hayeon-354z": {
+   "style": {
+    "mode": "flat",
+    "text": "#1a5706"
+   }
+  },
+  "triples-binary02-jiwoo-354z": {
+   "style": {
+    "mode": "flat",
+    "text": "#1a5706"
+   }
+  },
+  "triples-binary02-joobin-354z": {
+   "style": {
+    "mode": "flat",
+    "text": "#1a5706"
+   }
+  },
+  "triples-binary02-soomin-354z": {
+   "style": {
+    "mode": "flat",
+    "text": "#1a5706"
+   }
+  },
+  "triples-binary02-yeonji-354z": {
+   "style": {
+    "mode": "flat",
+    "text": "#1a5706"
+   }
+  },
+  "triples-binary02-yubin-354z": {
+   "style": {
+    "mode": "flat",
+    "text": "#1a5706"
+   }
+  },
+  "triples-binary02-jiyeon-353z": {
+   "style": {
+    "mode": "flat",
+    "text": "#28643a"
+   }
+  },
+  "triples-binary02-kaede-353z": {
+   "style": {
+    "mode": "flat",
+    "text": "#28643a"
+   }
+  },
+  "triples-binary02-lynn-353z": {
+   "style": {
+    "mode": "flat",
+    "text": "#28643a"
+   }
+  },
+  "triples-binary02-shion-353z": {
+   "style": {
+    "mode": "flat",
+    "text": "#28643a"
+   }
+  },
+  "triples-binary02-sohyun-353z": {
+   "style": {
+    "mode": "flat",
+    "text": "#28643a"
+   }
+  },
+  "triples-binary02-sullin-353z": {
+   "style": {
+    "mode": "flat",
+    "text": "#28643a"
+   }
+  },
+  "triples-binary02-jiyeon-354z": {
+   "style": {
+    "mode": "flat",
+    "text": "#28643a"
+   }
+  },
+  "triples-binary02-kaede-354z": {
+   "style": {
+    "mode": "flat",
+    "text": "#28643a"
+   }
+  },
+  "triples-binary02-lynn-354z": {
+   "style": {
+    "mode": "flat",
+    "text": "#28643a"
+   }
+  },
+  "triples-binary02-shion-354z": {
+   "style": {
+    "mode": "flat",
+    "text": "#28643a"
+   }
+  },
+  "triples-binary02-sohyun-354z": {
+   "style": {
+    "mode": "flat",
+    "text": "#28643a"
+   }
+  },
+  "triples-binary02-sullin-354z": {
+   "style": {
+    "mode": "flat",
+    "text": "#28643a"
+   }
   }
  },
  "names": {
