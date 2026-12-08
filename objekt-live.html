@@ -614,6 +614,13 @@
   .bpTile .strip { border-radius: 0 0 7px 7px; padding: 5px 7px; font-size: 10px; }
   .bpTile .strip .r1, .bpTile .strip .r2 { display: flex; justify-content: space-between; gap: 4px; }
   .bpTile .strip i { font-style: normal; font-weight: 800; }
+  .bePick { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 8px; }
+  .bePick input[type=search] { width: 100%; }
+  .bePickRes { display: flex; flex-direction: column; gap: 2px; max-height: 220px; overflow: auto; font-size: 13px; }
+  .bePickRes label { display: flex; gap: 6px; align-items: center; cursor: pointer; } .bePickRes .dim { opacity: .6; }
+  .bePicked { display: flex; flex-wrap: wrap; gap: 6px; max-height: 150px; overflow: auto; }
+  .bePickChip { font-size: 12px; padding: 4px 8px; border-radius: 999px; background: rgba(0,0,0,.08); }
+  .bePickChip button { border: 0; background: none; cursor: pointer; font-size: 14px; line-height: 1; padding: 0 0 0 2px; }
   .beLib { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin: 6px 0 10px; max-height: 320px; overflow: auto; padding: 2px; }
   .beLibItem { display: flex; flex-direction: column; gap: 4px; padding: 4px; border: 1.5px solid #d8d4c8; border-radius: 10px; background: #fff; cursor: pointer; font: 600 10px var(--body, inherit); color: var(--ink); text-align: left; min-width: 0; }
   .beLibItem img { width: 100%; aspect-ratio: 55 / 85; object-fit: cover; border-radius: 6px; background: #eee; }
@@ -3828,7 +3835,11 @@ function renderBackEditor(box) {
   const own = overrides?.backs?.[D.key]?.style || null, shared = overrides?.backs?.[gk]?.style || null, byClass = ck ? overrides?.backs?.[ck]?.style || null : null;
   if (!D.be || D.be.key !== D.key) D.be = { key: D.key, scope: own ? "member" : shared ? "all" : byClass ? "class" : "all", st: JSON.parse(JSON.stringify(own || shared || byClass || { mode: "flat" })), file: null };
   const scope = D.be.scope, target = scope === "all" ? gk : scope === "class" ? ck : D.key;
-  const saved = scope === "all" ? shared : scope === "class" ? byClass : own;
+  const saved = scope === "all" ? shared : scope === "class" ? byClass : scope === "pick" ? null : own;
+  // "Several collections": this one plus any others picked (each gets the design as its own)
+  D.be.pick ||= [D.key];
+  const cByKey = new Map((objIndex?.collections || []).map(c => [c.key, c]));
+  const pickName = k => { const c = cByKey.get(k); return c ? `${c.member} · ${c.season} ${c.coll}` : k === D.key ? `${D.m.member} · ${D.m.season} ${D.m.coll}` : k; };
   const classCount = ck && objIndex ? objIndex.collections.filter(c => c.cls === D.cls).length : 0;
   const collName = `${D.m.season || ""} ${D.m.coll || ""}`.trim();
   const st = D.be.st;
@@ -3841,11 +3852,26 @@ function renderBackEditor(box) {
   wrap.className = "be"; wrap.id = "beBox";
   wrap.innerHTML = `
     <h3>Card back</h3>
-    <div class="row"><span style="font-size:12px;font-weight:600">Apply to</span>${seg("scope", [["all", `All members · ${esc(collName)}`], ["member", `Only ${esc(D.m.member || "")}`], ...(ck ? [["class", `Every ${esc(D.cls)} card${classCount ? ` · ${classCount.toLocaleString()} collections` : ""}`]] : [])], scope)}</div>
+    <div class="row"><span style="font-size:12px;font-weight:600">Apply to</span>${seg("scope", [["all", `All members · ${esc(collName)}`], ["member", `Only ${esc(D.m.member || "")}`],
+      ["pick", `Several collections${D.be.pick.length > 1 ? ` · ${D.be.pick.length} picked` : "…"}`],
+      ...(ck ? [["class", `Every ${esc(D.cls)} card${classCount ? ` · ${classCount.toLocaleString()} collections` : ""}`]] : [])], scope)}</div>
+    ${scope === "pick" ? `<div class="bePick">
+      <div class="row" style="gap:6px;flex-wrap:wrap">
+        <button type="button" class="chip" data-quick="member">+ All ${esc(D.m.member || "")} · ${esc(D.m.season || "")}</button>
+        <button type="button" class="chip" data-quick="memberCls">+ ${esc(D.m.member || "")} · ${esc(D.m.season || "")} ${esc(D.cls || "")}</button>
+        <button type="button" class="chip" data-quick="coll">+ Every member · ${esc(collName)}</button>
+        ${D.be.pick.length > 1 ? `<button type="button" class="linkish" data-quick="clear">Clear</button>` : ""}
+      </div>
+      <input type="search" id="bePickQ" placeholder="Find more, e.g. Kaede Binary02 or 356Z" value="${esc(D.be.pickQ || "")}" autocomplete="off" spellcheck="false">
+      <div class="bePickRes" id="bePickRes"></div>
+      <div class="bePicked">${D.be.pick.map(k => `<span class="bePickChip">${esc(pickName(k))}${k === D.key ? "" : ` <button type="button" data-unpick="${esc(k)}" aria-label="Remove">×</button>`}</span>`).join("")}</div>
+    </div>` : ""}
     <div class="help">${scope === "class"
       ? `Default design for every ${esc(D.cls)} card, from every artist and season. A collection or member with its own design keeps it.${shared || own ? ` This collection has its own design, so it won't show here until you remove that.` : ""}`
       : scope === "all"
       ? `Saves one design for every member of ${esc(collName)}.${own ? ` ${esc(D.m.member)} has her own design, which will be removed so she uses this one.` : ""} Members given their own design keep it.`
+      : scope === "pick"
+      ? `Gives each picked collection this design as its own (like "Only" for each one). ${D.be.pick.length} picked.`
       : `Only ${esc(D.m.member)}'s ${esc(D.m.coll)}. This overrides the collection-wide design${shared ? " that's set" : ""}.`}</div>
     <div class="row">${seg("mode", [["flat", "Flat"], ["gradient", "Gradient"], ["image", "Image"]], st.mode)}</div>
     <div class="bePrev" aria-label="Preview">
@@ -3899,6 +3925,37 @@ function renderBackEditor(box) {
   };
   const redraw = () => renderBackEditor(box);
   wrap.querySelectorAll("[data-scope]").forEach(b => b.onclick = () => { D.be.scope = b.dataset.scope; redraw(); });
+  // picking several collections
+  if (scope === "pick") {
+    const all = objIndex?.collections || [];
+    const addKeys = keys => { for (const k of keys) if (!D.be.pick.includes(k)) D.be.pick.push(k); redraw(); };
+    wrap.querySelectorAll("[data-quick]").forEach(b => b.onclick = () => {
+      const q = b.dataset.quick, sameM = c => c.artist === D.m.artist && c.season === D.m.season && c.member === D.m.member;
+      if (q === "clear") { D.be.pick = [D.key]; redraw(); return; }
+      addKeys(all.filter(c => q === "member" ? sameM(c) : q === "memberCls" ? sameM(c) && c.cls === D.cls
+        : c.artist === D.m.artist && c.season === D.m.season && c.coll === D.m.coll).map(c => c.key));
+    });
+    wrap.querySelectorAll("[data-unpick]").forEach(b => b.onclick = () => { D.be.pick = D.be.pick.filter(k => k !== b.dataset.unpick); redraw(); });
+    const showRes = () => {
+      const words = (D.be.pickQ || "").toLowerCase().split(/\s+/).filter(Boolean), res = wrap.querySelector("#bePickRes");
+      if (!words.length) { res.innerHTML = ""; return; }
+      const hits = all.filter(c => { const h = `${c.artist} ${c.season} ${c.member} ${c.coll} ${c.cls}`.toLowerCase(); return words.every(w => h.includes(w)); });
+      res.innerHTML = hits.slice(0, 40).map(c => `<label><input type="checkbox" data-pk="${esc(c.key)}"${D.be.pick.includes(c.key) ? " checked" : ""}> ${esc(c.member)} · ${esc(c.season)} ${esc(c.coll)} <span class="dim">${esc(c.cls || "")}</span></label>`).join("")
+        + (hits.length > 40 ? `<button type="button" class="linkish" id="bePickAll">Add all ${hits.length.toLocaleString()} matches</button>` : hits.length > 1 ? `<button type="button" class="linkish" id="bePickAll">Add all ${hits.length} matches</button>` : "")
+        + (!hits.length ? `<span class="help">No collections match.</span>` : "");
+      res.querySelectorAll("[data-pk]").forEach(cb => cb.onchange = () => {
+        const k = cb.dataset.pk;
+        D.be.pick = cb.checked ? [...new Set([...D.be.pick, k])] : D.be.pick.filter(x => x !== k || x === D.key);
+        const chips = wrap.querySelector(".bePicked");
+        chips.innerHTML = D.be.pick.map(k2 => `<span class="bePickChip">${esc(pickName(k2))}${k2 === D.key ? "" : ` <button type="button" data-unpick="${esc(k2)}" aria-label="Remove">×</button>`}</span>`).join("");
+        chips.querySelectorAll("[data-unpick]").forEach(b => b.onclick = () => { D.be.pick = D.be.pick.filter(x => x !== b.dataset.unpick); redraw(); });
+      });
+      res.querySelector("#bePickAll")?.addEventListener("click", () => addKeys(hits.map(c => c.key)));
+    };
+    const q = wrap.querySelector("#bePickQ");
+    q.oninput = () => { D.be.pickQ = q.value; clearTimeout(D.be.pickT); D.be.pickT = setTimeout(showRes, 150); };
+    showRes();
+  }
   wrap.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { st.mode = b.dataset.mode; redraw(); });
   wrap.querySelectorAll("[data-fit]").forEach(b => b.onclick = () => { st.fit = b.dataset.fit; redraw(); });
   wrap.querySelectorAll("[data-text]").forEach(b => b.onclick = () => {
@@ -3968,15 +4025,17 @@ function renderBackEditor(box) {
     btn.disabled = true;
     try {
       if (st.mode === "image" && D.be.file) { msg.textContent = "Uploading the image to your repo…"; st.image = await uploadBackImage(target, D.be.file); D.be.file = null; }
+      const picked = scope === "pick" ? D.be.pick.slice() : null;
       const clean = { mode: st.mode, text: st.text };
       if (st.mode === "flat" && hexOk(st.color)) clean.color = st.color;
       if (st.mode === "gradient") Object.assign(clean, { angle: st.angle, stops: st.stops.map(x => ({ color: x.color, at: x.at ?? 0 })) });
       if (st.mode === "image") Object.assign(clean, { image: st.image, fit: st.fit, tint: st.tint, ...(hexOk(st.avg) ? { avg: st.avg } : {}) });
-      queueChange(target, "style", { back: st.mode === "flat" && st.text === "auto" && !clean.color ? null : clean });
+      const back = st.mode === "flat" && st.text === "auto" && !clean.color ? null : clean;
+      for (const k of picked || [target]) queueChange(k, "style", { back: back && { ...back } });
       if (scope === "all" && own) queueChange(D.key, "style", { back: null }); // her own design would hide the shared one
       D.be = null;
       applyDetailStyle();
-      setTimeout(() => { const m2 = $("beMsg"); if (m2) m2.textContent = "Added ✓ — press Publish above to save it for everyone."; }, 0);
+      setTimeout(() => { const m2 = $("beMsg"); if (m2) m2.textContent = `Added ✓${picked ? ` to ${picked.length} collections` : ""} — press Publish above to save it for everyone.`; }, 0);
     } catch (e) { msg.textContent = `Couldn't save: ${e.message}`; btn.disabled = false; }
   };
   wrap.querySelector("#beReset") && (wrap.querySelector("#beReset").onclick = () => {
@@ -4015,7 +4074,21 @@ function applyDetailStyle(override) {
       <div class="foot">${esc(m.artist || "tripleS")} · Objekt</div>
     </div>
     <div class="vs" aria-hidden="true"><span>${esc(backName)}</span><span>${esc(m.artist || "tripleS")}</span></div>`;
+  requestAnimationFrame(fitBackText);
 }
+// long names (e.g. CheongMyeong, "id6 X id7") shrink to fit the line instead of being cut off with "…"
+function fitBackText() {
+  const face = $("dBackFace");
+  if (!face || face.hidden) return;
+  for (const el of face.querySelectorAll(".dBackIn .sec .val")) {
+    el.style.fontSize = "";
+    const full = el.scrollWidth, room = el.clientWidth;
+    if (!room || full <= room) continue;
+    const px = parseFloat(getComputedStyle(el).fontSize);
+    el.style.fontSize = Math.max(px * 0.45, px * room / full * 0.97) + "px";
+  }
+}
+if (window.ResizeObserver) new ResizeObserver(() => fitBackText()).observe(document.getElementById("dBackFace"));
 function setFlip(back) {
   if (!D) return;
   D.flipped = back;
@@ -4023,6 +4096,7 @@ function setFlip(back) {
   $("dImg").style.opacity = back ? "0" : "";   // keep the photo's edge from peeking out round the back's corners
   $("dFlipText").textContent = back ? "Photo" : "Flip";
   $("dFlip").setAttribute("aria-label", back ? "Show the card photo" : "Flip to the card back");
+  if (back) requestAnimationFrame(fitBackText);
 }
 $("dFlip").onclick = () => setFlip(!D?.flipped);
 // tapping the card itself flips it too
