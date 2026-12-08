@@ -12,7 +12,7 @@
 const CONFIG = {
   API_KEY: "AIzaSyBzSzlehyBQI7uIO6ucjYMyxiX9VtbFAWw",          // YouTube Data API v3 key
   CHANNEL: "@triplescosmos",        // "@yourhandle" or a channel ID starting with "UC"
-  SERIES_ROWS: 4,       // how many playlists to show as their own rows
+  SERIES_ROWS: 8,       // playlists shown as their own rows on the home page (all of them are in "All Series")
   ACCENT: "#c9a45c"     // gold accent; change to taste
 };
 </script>
@@ -75,11 +75,12 @@ main{position:relative;z-index:3;margin-top:-70px;padding-bottom:40px}
 .track-wrap:hover .arrow{opacity:1} .arrow.l{left:0} .arrow.r{right:0}
 .tile{flex:0 0 auto;position:relative;width:290px;border-radius:4px;overflow:hidden;background:var(--panel);transition:transform .25s,box-shadow .25s;border:0;padding:0;color:inherit;text-align:left}
 .tile:hover,.tile:focus-visible{transform:scale(1.05);box-shadow:0 18px 40px rgba(0,0,0,.65);z-index:2;outline:none}
+.thumb{position:relative}
 .tile img{width:100%;aspect-ratio:16/9;object-fit:cover}
 .tile .cap{padding:10px 12px 12px}
 .tile .t{font-size:14px;font-weight:500;color:var(--bright);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .tile .s{font-size:12px;color:var(--muted);margin-top:4px}
-.dur{position:absolute;right:8px;top:calc(290px*9/16 - 30px);background:rgba(0,0,0,.8);color:#fff;font-size:12px;font-weight:600;padding:2px 6px;border-radius:3px}
+.dur{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.8);color:#fff;font-size:12px;font-weight:600;padding:2px 6px;border-radius:3px}
 .new{position:absolute;left:0;top:0;background:var(--accent);color:var(--bg);font-size:10px;font-weight:700;letter-spacing:.12em;padding:4px 8px}
 .prog{height:3px;background:rgba(255,255,255,.15)} .prog i{display:block;height:3px;background:var(--accent)}
 /* top 10 */
@@ -103,6 +104,33 @@ main{position:relative;z-index:3;margin-top:-70px;padding-bottom:40px}
 .stats strong{display:block;font-family:var(--serif);font-size:34px;letter-spacing:0;color:var(--bright);font-weight:600}
 .big-sub{padding:18px 36px;background:var(--accent);color:var(--bg);font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase;border-radius:4px}
 footer{margin:56px 4% 0;font-size:13px;color:#8a857a;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+/* series links + cards */
+.row h2 a.all{margin-left:auto;font-size:13px;font-weight:600;color:var(--accent);padding:10px 0}
+.row h2 a.all:hover{color:var(--bright)}
+.row h2{flex-wrap:wrap}
+.scard .count{position:absolute;right:0;top:0;bottom:0;width:38%;background:rgba(11,11,12,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:12px;color:var(--text);letter-spacing:.08em;text-transform:uppercase}
+.scard .count strong{font-family:var(--serif);font-size:30px;color:var(--bright);letter-spacing:0;font-weight:600}
+
+/* series page */
+.sp-hero{position:relative;min-height:440px;display:flex;align-items:flex-end;overflow:hidden;background:#111214;padding:120px 4% 48px}
+.sp-hero > img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.45;filter:blur(2px);transform:scale(1.03)}
+.sp-hero::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,11,12,.96) 0%,rgba(11,11,12,.6) 55%,rgba(11,11,12,.2) 100%)}
+.sp-hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:160px;background:linear-gradient(0deg,var(--bg),rgba(11,11,12,0))}
+.sp-in{position:relative;z-index:2;max-width:760px;display:flex;flex-direction:column;gap:14px}
+.sp-hero h1{margin:0;font-family:var(--serif);font-weight:500;font-size:64px;line-height:1.02;color:var(--bright)}
+.sp-hero p{margin:0;font-size:15px;line-height:1.6;color:#d6d0c3;white-space:pre-line;max-height:6.4em;overflow:hidden}
+.back{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);min-height:44px}
+.back:hover{color:var(--bright)}
+.sp-body{padding:0 4%}
+.sp-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;margin:8px 0 22px}
+.sp-bar h2{margin:0;font-size:20px;color:var(--bright);font-weight:600}
+.toggle{display:inline-flex;border:1px solid #3a3832;border-radius:999px;padding:3px}
+.toggle button{border:0;background:none;color:var(--muted);font-size:13px;font-weight:600;padding:0 18px;height:38px;border-radius:999px}
+.toggle button[aria-pressed="true"]{background:var(--bright);color:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px 14px;padding-bottom:60px}
+.grid .tile{width:auto}
+.ep{color:var(--accent);font-weight:600}
 
 /* modal */
 .modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.8);display:flex;justify-content:center;align-items:flex-start;overflow-y:auto;padding:4vh 16px}
@@ -132,7 +160,8 @@ footer{margin:56px 4% 0;font-size:13px;color:#8a857a;display:flex;justify-conten
   nav{display:none}
   .brand span{font-size:20px}
   .search.open input{width:120px}
-  .tile{width:220px} .dur{top:calc(220px*9/16 - 30px)}
+  .tile{width:220px}
+  .sp-hero h1{font-size:40px} .sp-body{padding:0 4%}
   .short{width:140px}
   .rank b{font-size:140px} .rank img{width:110px;height:154px}
   .hero-body{bottom:14%}
@@ -178,6 +207,7 @@ footer{margin:56px 4% 0;font-size:13px;color:#8a857a;display:flex;justify-conten
     </div>
   </header>
 
+  <div id="home">
   <section class="hero" id="top">
     <img id="heroImg" alt="">
     <div class="hero-body">
@@ -209,6 +239,34 @@ footer{margin:56px 4% 0;font-size:13px;color:#8a857a;display:flex;justify-conten
       <button class="reset" id="reset">Change channel</button>
     </footer>
   </main>
+  </div>
+
+  <div id="seriesPage" class="hidden">
+    <section class="sp-hero">
+      <img id="spImg" alt="">
+      <div class="sp-in">
+        <a class="back" href="#series"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg>All series</a>
+        <div class="eyebrow">Series</div>
+        <h1 id="spTitle"></h1>
+        <div class="meta" id="spMeta"></div>
+        <p id="spDesc"></p>
+        <div class="btns">
+          <button class="btn play" id="spPlay"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>Play Episode 1</button>
+          <button class="btn info" id="spLatest">Watch Latest</button>
+        </div>
+      </div>
+    </section>
+    <div class="sp-body">
+      <div class="sp-bar">
+        <h2 id="spCount">Episodes</h2>
+        <div class="toggle" role="group" aria-label="Sort episodes">
+          <button id="sortNew" aria-pressed="true">Newest first</button>
+          <button id="sortOld" aria-pressed="false">Oldest first</button>
+        </div>
+      </div>
+      <div class="grid" id="spGrid"></div>
+    </div>
+  </div>
 </div>
 
 <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mTitle">
@@ -274,6 +332,8 @@ footer{margin:56px 4% 0;font-size:13px;color:#8a857a;display:flex;justify-conten
 
   // ---------- data ----------
   let videos = [];      // all loaded upload videos (with stats)
+  let playlists = [];   // every playlist on the channel
+  const plById = {}, plCache = {};
   const byId = {};
 
   async function getVideoDetails(ids) {
@@ -309,17 +369,23 @@ footer{margin:56px 4% 0;font-size:13px;color:#8a857a;display:flex;justify-conten
       }
       videos = (await getVideoDetails(ids)).sort((a, b) => new Date(b.date) - new Date(a.date));
 
-      // playlists as series
+      // every playlist on the channel (paged, up to 500)
       let series = [];
       try {
-        const pl = await yt("playlists", { part: "snippet,contentDetails", channelId: ch.id, maxResults: 25 });
-        const top = pl.items.filter((x) => x.contentDetails.itemCount > 0).slice(0, CONFIG.SERIES_ROWS || 4);
-        series = await Promise.all(top.map(async (x) => {
-          const items = await yt("playlistItems", { part: "contentDetails", playlistId: x.id, maxResults: 25 });
+        let pt = "", all = [];
+        do {
+          const pl = await yt("playlists", { part: "snippet,contentDetails", channelId: ch.id, maxResults: 50, ...(pt ? { pageToken: pt } : {}) });
+          all.push(...pl.items); pt = pl.nextPageToken;
+        } while (pt && all.length < 500);
+        playlists = all.filter((x) => x.contentDetails.itemCount > 0).map((x) => ({
+          id: x.id, title: x.snippet.title, desc: x.snippet.description, img: thumb(x.snippet), count: x.contentDetails.itemCount }));
+        playlists.forEach((p) => { plById[p.id] = p; });
+        series = await Promise.all(playlists.slice(0, CONFIG.SERIES_ROWS || 8).map(async (p) => {
+          const items = await yt("playlistItems", { part: "contentDetails", playlistId: p.id, maxResults: 25 });
           const vids = items.items.map((i) => i.contentDetails.videoId);
           const missing = vids.filter((id) => !byId[id]);
           if (missing.length) await getVideoDetails(missing);
-          return { title: x.snippet.title, items: vids.map((id) => byId[id]).filter(Boolean) };
+          return { ...p, items: vids.map((id) => byId[id]).filter(Boolean) };
         }));
       } catch (e) { console.warn("Playlists skipped:", e); }
 
@@ -336,24 +402,30 @@ footer{margin:56px 4% 0;font-size:13px;color:#8a857a;display:flex;justify-conten
   function tile(v, opts = {}) {
     const b = el("button", "tile" + (opts.short ? " short" : ""));
     b.setAttribute("aria-label", v.title);
-    const img = el("img"); img.src = v.img; img.alt = ""; img.loading = "lazy"; b.append(img);
+    const th = el("div", "thumb"); b.append(th);
+    const img = el("img"); img.src = v.img; img.alt = ""; img.loading = "lazy"; th.append(img);
     if (opts.short) { b.append(el("div", "t", v.title)); }
     else {
-      if (opts.isNew) b.append(el("div", "new", "NEW"));
-      if (v.live) b.append(el("span", "dur", "LIVE"));
-      else if (v.secs) b.append(el("span", "dur", clock(v.secs)));
+      if (opts.isNew) th.append(el("div", "new", "NEW"));
+      if (v.live) th.append(el("span", "dur", "LIVE"));
+      else if (v.secs) th.append(el("span", "dur", clock(v.secs)));
       if (opts.progress) { const p = el("div", "prog"); const i = el("i"); i.style.width = opts.progress + "%"; p.append(i); b.append(p); }
-      const cap = el("div", "cap"); cap.append(el("div", "t", v.title), el("div", "s", compact(v.views) + " views · " + ago(v.date)));
+      const sub = el("div", "s");
+      if (opts.ep) sub.append(el("span", "ep", "Ep " + opts.ep + " · "));
+      sub.append(compact(v.views) + " views · " + ago(v.date));
+      const cap = el("div", "cap"); cap.append(el("div", "t", v.title), sub);
       b.append(cap);
     }
     b.addEventListener("click", () => openVideo(v, true));
     return b;
   }
 
-  function row(id, title, nodes, note) {
+  function row(id, title, nodes, note, link) {
     if (!nodes.length) return null;
     const s = el("section", "row"); if (id) s.id = id;
-    const h = el("h2", null, title); if (note) h.append(el("small", null, note)); s.append(h);
+    const h = el("h2", null, title); if (note) h.append(el("small", null, note));
+    if (link) { const a = el("a", "all", link.label); a.href = link.href; h.append(a); }
+    s.append(h);
     const wrap = el("div", "track-wrap"), tr = el("div", "track");
     nodes.forEach((n) => tr.append(n));
     const mk = (cls, dir, label, path) => { const a = el("button", "arrow " + cls); a.setAttribute("aria-label", label);
@@ -408,12 +480,96 @@ footer{margin:56px 4% 0;font-size:13px;color:#8a857a;display:flex;justify-conten
         b.addEventListener("click", () => openVideo(v, true)); return b; });
       add2(row("popular", "Top 10 on the Channel", nodes, "by views"));
     }
-    series.forEach((s, i) => add2(row(i === 0 ? "series" : null, s.title, s.items.map((v) => tile(v)), "Series")));
+    const cards = playlists.map((p) => {
+      const b = el("a", "tile scard"); b.href = "#series/" + p.id; b.setAttribute("aria-label", p.title + ", " + p.count + " videos");
+      const th = el("div", "thumb"); const img = el("img"); img.src = p.img; img.alt = ""; img.loading = "lazy"; th.append(img);
+      const c = el("div", "count"); c.append(el("strong", null, String(p.count)), "videos"); th.append(c); b.append(th);
+      const cap = el("div", "cap"); cap.append(el("div", "t", p.title), el("div", "s", "View series")); b.append(cap);
+      return b;
+    });
+    add2(row("series", "All Series", cards, playlists.length + " playlists"));
+    series.forEach((s) => add2(row(null, s.title, s.items.map((v) => tile(v)), "Series", { label: "See all " + s.count + " ›", href: "#series/" + s.id })));
     add2(row("shorts", "Shorts", shorts.slice(0, 30).map((v) => tile(v, { short: true }))));
     if (!rows.children.length) rows.append(el("p", "empty", "This channel has no public videos yet."));
 
     $("loading").classList.add("hidden"); $("setup").classList.add("hidden"); $("app").classList.remove("hidden");
+    route();
   }
+
+  // ---------- series page ----------
+  let sortOrder = store.get("ytapp.sort", "newest"), currentSeries = null;
+
+  async function getSeries(id) {
+    if (plCache[id]) return plCache[id];
+    let pt = "", ids = [];
+    do {
+      const j = await yt("playlistItems", { part: "contentDetails", playlistId: id, maxResults: 50, ...(pt ? { pageToken: pt } : {}) });
+      ids.push(...j.items.map((i) => i.contentDetails.videoId)); pt = j.nextPageToken;
+    } while (pt && ids.length < 1000);
+    const missing = [...new Set(ids.filter((v) => !byId[v]))];
+    if (missing.length) await getVideoDetails(missing);
+    const items = [...new Set(ids)].map((v) => byId[v]).filter(Boolean)          // drops private/deleted videos
+      .sort((a, b) => new Date(a.date) - new Date(b.date));                         // oldest first = episode order
+    let meta = plById[id];
+    if (!meta) {
+      const pj = await yt("playlists", { part: "snippet,contentDetails", id });
+      const x = pj.items[0]; if (!x) throw new Error("Playlist not found");
+      meta = { id, title: x.snippet.title, desc: x.snippet.description, img: thumb(x.snippet), count: x.contentDetails.itemCount };
+    }
+    return (plCache[id] = { ...meta, items });
+  }
+
+  function drawSeriesGrid() {
+    const s = currentSeries, g = $("spGrid"); g.innerHTML = "";
+    const list = s.items.map((v, i) => ({ v, ep: i + 1 }));
+    if (sortOrder === "newest") list.reverse();
+    list.forEach(({ v, ep }) => g.append(tile(v, { ep })));
+    $("sortNew").setAttribute("aria-pressed", String(sortOrder === "newest"));
+    $("sortOld").setAttribute("aria-pressed", String(sortOrder === "oldest"));
+  }
+  const setSort = (o) => { sortOrder = o; store.set("ytapp.sort", o); if (currentSeries) drawSeriesGrid(); };
+  $("sortNew").addEventListener("click", () => setSort("newest"));
+  $("sortOld").addEventListener("click", () => setSort("oldest"));
+
+  async function showSeries(id) {
+    $("home").classList.add("hidden"); $("seriesPage").classList.remove("hidden"); scrollTo(0, 0);
+    $("spTitle").textContent = (plById[id] && plById[id].title) || "Loading…";
+    $("spImg").src = (plById[id] && plById[id].img) || "";
+    $("spDesc").textContent = ""; $("spMeta").innerHTML = ""; $("spGrid").innerHTML = '<p class="empty" style="margin:0">Loading episodes…</p>';
+    try {
+      const s = await getSeries(id);
+      if (location.hash !== "#series/" + id) return;      // user navigated away meanwhile
+      currentSeries = s;
+      document.title = s.title + " · " + $("chName").textContent;
+      $("spTitle").textContent = s.title;
+      $("spImg").src = s.img || (s.items[0] && s.items[0].img) || "";
+      $("spDesc").textContent = s.desc || "";
+      const total = s.items.reduce((n, v) => n + v.views, 0), mins = Math.round(s.items.reduce((n, v) => n + v.secs, 0) / 60);
+      const m = $("spMeta"); m.innerHTML = "";
+      m.append(el("span", "hi", s.items.length + " episodes"), el("span", null, compact(total) + " total views"));
+      if (mins) m.append(el("span", null, (mins >= 60 ? Math.floor(mins / 60) + "h " : "") + (mins % 60) + "m"));
+      if (s.items.length) m.append(el("span", null, "Updated " + ago(s.items[s.items.length - 1].date)));
+      $("spCount").textContent = "Episodes (" + s.items.length + ")";
+      $("spPlay").onclick = () => s.items[0] && openVideo(s.items[0], true);
+      $("spLatest").onclick = () => s.items.length && openVideo(s.items[s.items.length - 1], true);
+      drawSeriesGrid();
+    } catch (e) {
+      $("spGrid").innerHTML = ""; $("spGrid").append(el("p", "empty", "Couldn't load this series: " + e.message));
+    }
+  }
+
+  // ---------- simple router (#series/<playlistId>) ----------
+  function route() {
+    const h = location.hash;
+    const m = /^#series\/([\w-]+)$/.exec(h);
+    if (m) return showSeries(m[1]);
+    currentSeries = null;
+    document.title = $("chName").textContent || document.title;
+    $("seriesPage").classList.add("hidden"); $("home").classList.remove("hidden");
+    const target = h.length > 1 && document.getElementById(h.slice(1));
+    if (target) requestAnimationFrame(() => target.scrollIntoView());
+  }
+  addEventListener("hashchange", route);
 
   // ---------- search ----------
   const sBox = $("search"), sIn = $("sIn");
@@ -421,6 +577,7 @@ footer{margin:56px 4% 0;font-size:13px;color:#8a857a;display:flex;justify-conten
   sIn.addEventListener("input", runSearch);
   function runSearch() {
     const q = sIn.value.trim().toLowerCase(), res = $("results");
+    if (q && !$("seriesPage").classList.contains("hidden")) history.pushState(null, "", location.pathname), route();
     res.innerHTML = ""; $("rows").classList.toggle("hidden", !!q);
     if (!q) return;
     const hits = Object.values(byId).filter((v) => (v.title + " " + v.desc).toLowerCase().includes(q));
