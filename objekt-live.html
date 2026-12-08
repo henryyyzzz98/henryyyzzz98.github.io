@@ -829,7 +829,7 @@ const ABS_CONTRACT = "0x99bb83ae9bb0c0a6be865cacf67760947f91cb70";  // Objekt on
 const ABSTRACT_END = Date.parse("2026-12-07T10:00:43+09:00");
 const BASE_START = Date.parse("2026-12-08T13:00:00+09:00");
 // Public endpoints, tried in order. For heavier use, put your own Alchemy/QuickNode URL first.
-const HTTP_RPCS = ["https://mainnet.base.org", "https://base-rpc.publicnode.com", "https://base.drpc.org"];
+const HTTP_RPCS = ["https://mainnet.base.org", "https://base.drpc.org", "https://base.llamarpc.com", "https://1rpc.io/base", "https://base-rpc.publicnode.com"];
 const WS_RPCS   = ["wss://base-rpc.publicnode.com", "wss://base.drpc.org"];
 const ABS_RPCS  = ["https://api.mainnet.abs.xyz", "https://abstract.api.onfinality.io/public"];
 const EXPLORER = "https://basescan.org", ABS_EXPLORER = "https://abscan.org";
@@ -886,7 +886,7 @@ let rpcChain = Promise.resolve();
 function rpc(method, params, opts = {}) {
   const abs = opts.chain === "abstract", urls = abs ? ABS_RPCS : HTTP_RPCS;
   const run = async () => {
-    for (let attempt = 0; attempt < 4; attempt++) {
+    for (let attempt = 0; attempt < Math.max(4, urls.length + 1); attempt++) {
       const wait = lastCall + MIN_GAP_MS - Date.now();
       if (wait > 0) await new Promise(r => setTimeout(r, wait));
       lastCall = Date.now();
@@ -897,6 +897,8 @@ function rpc(method, params, opts = {}) {
         if (r.status === 429) throw new Error("rate limited");
         const j = await r.json();
         if (j.error) {
+          // an endpoint that won't serve this kind of request (e.g. older blocks need a paid key): try the next one
+          if (/archive|personal token|api key|apikey|not supported|unauthori[sz]ed|forbidden|whitelist|upgrade your plan|paid/i.test(j.error.message)) throw new Error(j.error.message);
           // a search the node refuses as too big: callers that can shrink it ask to hear straight away
           if (opts.noRetryOnLimit && /limit|too many|range|exceed|timeout/i.test(j.error.message)) throw Object.assign(new Error(j.error.message), { fatal: true, tooBig: true });
           if (/limit|too many|range/i.test(j.error.message)) throw new Error(j.error.message);
@@ -907,7 +909,7 @@ function rpc(method, params, opts = {}) {
         if (e.fatal) throw e;
         console.warn(`RPC ${method} via ${url} failed (${e.message}), retrying…`);
         if (abs) absIdx = (absIdx + 1) % urls.length; else rpcIdx = (rpcIdx + 1) % urls.length;   // try the backup endpoint next
-        await new Promise(r => setTimeout(r, 800 * 2 ** attempt)); // back off: 0.8s, 1.6s, 3.2s…
+        await new Promise(r => setTimeout(r, Math.min(4000, 800 * 2 ** attempt))); // back off: 0.8s, 1.6s, 3.2s, 4s…
       }
     }
     throw new Error(`${method} failed on all endpoints`);
