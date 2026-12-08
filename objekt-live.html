@@ -2512,7 +2512,8 @@ function renderCustomAdmin(box, tabs) {
    a time through Multicall). Token IDs are matched to collections with the crawler's token map
    (objekts/t/<n>.txt); objekts newer than the crawl are asked from COSMO directly. */
 const SEL_BALANCE = "70a08231";
-const W_MAX_COSMO = 500;     // newer-than-crawl objekts looked up one by one at most
+const W_MAX_COSMO = 20000;   // objekts the site's lists don't cover yet, looked up one by one at COSMO (at most)
+const knownMeta = new Map();   // token ID → { artist, season, member, coll, cls, color, image }, from Alchemy
 const addrArg = a => pad64(a.slice(2).toLowerCase());
 // Alchemy's NFT API lists a wallet's objekts directly, 100 per page (null if it can't be used right now)
 async function alchemyOwned(addr, onProgress) {
@@ -2523,7 +2524,7 @@ async function alchemyOwned(addr, onProgress) {
     for (let page = 0; page < 1000; page++) {
       const u = new URL(`https://base-mainnet.g.alchemy.com/nft/v3/${ALCHEMY_KEY}/getNFTsForOwner`);
       u.searchParams.set("owner", addr); u.searchParams.append("contractAddresses[]", CONTRACT);
-      u.searchParams.set("withMetadata", "false"); u.searchParams.set("pageSize", "100");
+      u.searchParams.set("withMetadata", "true"); u.searchParams.set("pageSize", "100");
       if (pageKey) u.searchParams.set("pageKey", pageKey);
       let r;
       for (let attempt = 0; attempt < 3; attempt++) {
@@ -2537,7 +2538,15 @@ async function alchemyOwned(addr, onProgress) {
         const c = (n.contract?.address || n.contractAddress || CONTRACT).toLowerCase();
         if (c !== CONTRACT) continue;
         const t = String(n.tokenId ?? n.id?.tokenId ?? "");
-        if (t) ids.push(BigInt(t));
+        if (!t) continue;
+        const id = BigInt(t); ids.push(id);
+        // the objekt's details come along (COSMO's metadata, as Alchemy last read it)
+        const md = n.raw?.metadata && typeof n.raw.metadata === "object" ? n.raw.metadata : n.metadata;
+        if (md?.attributes?.length) {
+          const meta = { artist: attr(md, "Artist"), season: attr(md, "Season"), member: memberOf(md), coll: attr(md, "Collection"),
+            cls: attr(md, "Class") || attr(md, "Type") || "", color: md.background_color || null, image: md.image || null };
+          if (meta.artist && meta.season && meta.member && meta.coll) knownMeta.set(id.toString(), meta);
+        }
       }
       onProgress?.(ids.length, j.totalCount || ids.length, "alchemy");
       if (!j.pageKey) return ids;
@@ -2596,21 +2605,28 @@ async function groupByCollection(ids, onProgress) {
     const n = Number(id / BigInt(chunk)), v = maps.get(n)?.[Number(id % BigInt(chunk))] || 0;
     if (v && ix.collections[v - 1]) add(ix.collections[v - 1], id); else unknown.push(id);
   }
-  // objekts the crawl hasn't reached yet: ask COSMO (6 at a time)
-  const ask = unknown.slice(0, W_MAX_COSMO);
-  let done = 0, missed = unknown.length - ask.length;
   const byKey = new Map(ix.collections.map(c => [`${lc2(c.artist)}|${lc2(c.season)}|${lc2(c.member)}|${lc2(c.coll)}`, c]));
+  const place = (id, m) => {
+    const k = `${lc2(m.artist)}|${lc2(m.season)}|${lc2(m.member)}|${lc2(m.coll)}`;
+    let c = byKey.get(k);
+    if (!c) { c = { ...m, key: `new:${k}`, copies: null, _i: -1 }; byKey.set(k, c); }
+    add(c, id);
+  };
+  // details Alchemy already sent along with the wallet's list
+  const rest = [];
+  for (const id of unknown) { const m = knownMeta.get(id.toString()); if (m) place(id, m); else rest.push(id); }
+  // anything else: ask COSMO (8 at a time)
+  const ask = rest.slice(0, W_MAX_COSMO);
+  let done = 0, missed = rest.length - ask.length;
   const work = ask.slice();
-  await Promise.all(Array.from({ length: 6 }, async () => {
+  await Promise.all(Array.from({ length: 8 }, async () => {
     while (work.length) {
       const id = work.shift();
-      try {
-        const m = await cosmoMeta(id);
-        const k = `${lc2(m.artist)}|${lc2(m.season)}|${lc2(m.member)}|${lc2(m.coll)}`;
-        let c = byKey.get(k);
-        if (!c) { c = { ...m, key: `new:${k}`, copies: null, _i: -1 }; byKey.set(k, c); }
-        add(c, id);
-      } catch { missed++; }
+      let m = null;
+      for (let attempt = 0; attempt < 3 && !m; attempt++) {
+        try { m = await cosmoMeta(id); } catch { await new Promise(r => setTimeout(r, 1000 * (attempt + 1))); }
+      }
+      if (m) place(id, m); else missed++;
       onProgress?.(++done, ask.length);
     }
   }));
@@ -2640,7 +2656,7 @@ async function loadWallet(text, label) {
     ? `${label}: reading ${n.toLocaleString()} objekts' history from the blockchain…`
     : `${label}: checking which ones it still holds… ${i.toLocaleString()} of ${n.toLocaleString()}`));
   wNote(`${label}: matching ${ids.length.toLocaleString()} objekts to collections…`);
-  const { groups, missed } = await groupByCollection(ids, (i, n) => wNote(`${label}: looking up ${n.toLocaleString()} newer objekts… ${i.toLocaleString()}`));
+  const { groups, missed } = await groupByCollection(ids, (i, n) => wNote(`${label}: looking up ${n.toLocaleString()} objekts at COSMO… ${i.toLocaleString()}`));
   return { ...w, groups, total: ids.length, missed };
 }
 async function runWallets(e) {
