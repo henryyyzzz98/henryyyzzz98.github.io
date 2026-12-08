@@ -1930,3 +1930,45 @@ body.dt .title-screen .logo{font-size:52px}
 @media (max-width:600px){.title-screen .logo,body.dt .title-screen .logo{font-size:30px;flex-wrap:wrap;justify-content:center}}
 body.dt .dkt-head .logo,.dkt-head .logo{font-size:clamp(28px,6.4vw,72px);justify-content:center;flex-wrap:wrap}
 .cr-note.h2note2{color:#c4b5fd}
+/* ---- Lottery Draw ---- */
+.ld-g{color:var(--good)}.ld-r{color:#ff5a5a}
+.ld-head{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between;margin:14px 0 10px;padding:14px 16px;border-radius:12px;background:linear-gradient(135deg,#1b2233,#121620);border:1px solid var(--line)}
+.ld-head.sup{background:linear-gradient(135deg,#3a2c08,#1a1406);border-color:#a07a14;box-shadow:0 0 24px rgba(245,197,24,.18)}
+.ld-title{font-size:clamp(24px,5vw,38px);font-weight:900;font-style:italic;letter-spacing:1px}
+.ld-head.sup .ld-title{color:var(--warn)}
+.ld-head button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.ld-stage{display:grid;grid-template-columns:1fr minmax(220px,280px) 1fr;gap:12px;align-items:start}
+@media(max-width:820px){.ld-stage{grid-template-columns:1fr}.ld-drum{order:-1}}
+.ld-col{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;min-height:120px}
+.ld-col.up{border-top:3px solid var(--good)}.ld-col.dn{border-top:3px solid #ff5a5a}
+.ld-item{display:flex;gap:10px;align-items:flex-start;padding:8px 4px;border-bottom:1px solid var(--line)}
+.ld-item:last-child{border-bottom:none}
+.ld-item.pop{animation:ldpop .5s ease-out}
+@keyframes ldpop{0%{transform:translateY(-14px) scale(.85);opacity:0}70%{transform:translateY(2px) scale(1.03);opacity:1}100%{transform:none}}
+.ld-chips{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:11px;margin-top:2px}
+.ld-ball{--bc:#888;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;flex:none;
+  background:radial-gradient(circle at 32% 28%,#fff 0 12%,color-mix(in srgb,var(--bc) 70%,#fff) 30%,var(--bc) 62%,color-mix(in srgb,var(--bc) 60%,#000) 100%);box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.ld-ball b{background:#fff;color:#111;border-radius:9px;font-size:10px;padding:1px 4px;line-height:1.2;font-weight:900}
+.ld-ball.sm{width:34px;height:34px}
+.ld-drum{position:relative;display:flex;flex-direction:column;align-items:center}
+.ld-cage{position:relative;width:220px;height:220px;border-radius:50%;border:4px solid #8a93a6;background:radial-gradient(circle,rgba(255,255,255,.06),rgba(0,0,0,.35));overflow:hidden;
+  box-shadow:inset 0 0 30px rgba(0,0,0,.7),0 0 0 6px #1d2230,0 0 0 8px #3a4258}
+.ld-cage:before{content:'';position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.08) 0 2deg,transparent 2deg 30deg);pointer-events:none;z-index:2}
+.ld-dball{position:absolute;left:50%;top:50%;transform:rotate(var(--a)) translate(var(--r)) rotate(calc(-1*var(--a)));margin:-20px 0 0 -20px}
+.ld-drum.spin .ld-cage{animation:ldspin 1.2s linear infinite}
+.ld-drum.spin .ld-dball .ld-ball{animation:ldjig .45s ease-in-out infinite alternate;animation-delay:var(--dl)}
+@keyframes ldspin{to{transform:rotate(360deg)}}
+@keyframes ldjig{from{transform:translate(-6px,4px)}to{transform:translate(6px,-6px)}}
+.ld-chute{width:60px;height:58px;margin-top:-4px;border:4px solid #8a93a6;border-top:none;border-radius:0 0 16px 16px;display:flex;align-items:center;justify-content:center;background:#10131a}
+.ld-ball.out{animation:lddrop .5s ease-out}.ld-ball.out.g{box-shadow:0 0 14px var(--good)}.ld-ball.out.r{box-shadow:0 0 14px #ff5a5a}
+@keyframes lddrop{from{transform:translateY(-50px) scale(.6)}to{transform:none}}
+.ld-ctl{margin-top:14px}
+.ld-tt td,.ld-tt th{padding:4px 6px;font-size:13px}
+.ld-hq{border-left:4px solid var(--warn);margin-bottom:12px}.ld-hq.sup{background:linear-gradient(90deg,#3a2c08,var(--panel))}.ld-hq.done{border-left-color:var(--good)}
+.ld-mini{font-size:28px}
+.ld-setup .ld-tog{align-items:flex-start;gap:10px;cursor:pointer}
+.ld-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:10px}
+.ld-sh{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--mut);margin:10px 0 4px;font-weight:700}
+.ld-opt{display:flex;align-items:center;gap:6px;margin:4px 0;font-size:13px}
+.ld-num{width:64px;background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:3px 6px;font:inherit}
+.ld-scroll{overflow-x:auto}
