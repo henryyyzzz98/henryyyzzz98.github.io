@@ -3585,6 +3585,16 @@
     "tint": 0,
     "avg": "#2c2c8b"
    }
+  },
+  "idntt-spring26--401z": {
+   "style": {
+    "mode": "image",
+    "text": "black",
+    "image": "images/backs/idntt-summer25--401z.png?v=a8c1a90",
+    "fit": "cover",
+    "tint": 0,
+    "avg": "#e5e0de"
+   }
   }
  },
  "names": {
