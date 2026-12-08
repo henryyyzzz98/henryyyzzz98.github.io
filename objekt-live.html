@@ -146,6 +146,36 @@
   #contest:not(.ended) .ctOffMsg { padding: 30px 20px 26px; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
   body:not([data-view="contest"]) #contest { display: none !important; }
   body:not([data-view="sales"]) #sales { display: none !important; }
+  body:not([data-view="wallets"]) #wallets { display: none !important; }
+  #wallets { max-width: 1232px; margin: 20px auto 60px; background: var(--cream); border: 12px solid #ffffff; border-radius: 28px;
+    padding: 22px 24px; color: var(--ink); --text: #111111; --dim: #5d5a52; --line: #d6d2c4; }
+  #wBWrap[hidden] { display: none; }
+  #wallets h2 { font-family: var(--disp); font-weight: 800; font-size: 26px; margin: 0; }
+  #wallets input, #wallets select { background: #fff; color: var(--ink); border: 1.5px solid #b9b5a8; border-radius: 10px; padding: 7px 10px; font: inherit; }
+  #wallets .slTz button.on { background: var(--ink); color: #fff; }
+  .wSum { font-size: 15px; margin: 14px 0 4px; } .wSum a { color: inherit; font-weight: 700; } .wDim { color: var(--dim); font-size: 13px; }
+  .wFilters select { max-width: 180px; }
+  .wGrid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); margin-top: 8px; }
+  .wGrid .wCount { grid-column: 1 / -1; margin: 0; color: var(--dim); font-size: 13px; }
+  .wTabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 4px; }
+  .wTabs button { border: 1.5px solid var(--ink); background: transparent; color: var(--ink); border-radius: 999px; padding: 7px 14px; font: 600 13px var(--body, inherit); cursor: pointer; }
+  .wTabs button.on { background: var(--ink); color: #fff; }
+  .wCheck { margin-top: 26px; border-top: 1px solid var(--line); padding-top: 14px; }
+  .wCheck summary { font-family: var(--disp); font-weight: 800; font-size: 18px; cursor: pointer; }
+  .wcTable { border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+  .wcTable th, .wcTable td { border: 1px solid var(--line); padding: 6px 10px; text-align: center; white-space: nowrap; }
+  .wcTable th { background: #111; color: #fff; } .wcTable td.wcMem { text-align: left; font-weight: 700; }
+  .wcTable td.yes { background: #c9efd5; color: #11502a; font-weight: 700; } .wcTable td.no { background: #f4d6d3; color: #8a1d14; }
+  .wcTable td.part { color: var(--dim); }
+  .wcTable td.na { color: #b3ada0; }
+  #wallets .shScroll { background: transparent; border-radius: 0; overflow-x: auto; }
+  .wcTable td { background: #fff; color: var(--ink); }
+  .wsTable td.wsNeed, .wsTable td.wsExtra { text-align: left; white-space: normal; min-width: 150px; }
+  .wsTable td.wsNeed b { color: #8a1d14; } .wsTable td.wsNeed b.ok { color: #11502a; } .wsTable td.wsExtra b { color: #1d4f9a; }
+  .wsHead { font-family: var(--disp); font-size: 16px; margin: 18px 0 4px; }
+  .wsAll { flex-direction: row !important; align-items: center; gap: 6px !important; font-weight: 500 !important; }
+  .wsAll input { width: auto; }
+  @media (max-width: 700px) { #wallets { margin: 12px 8px 40px; padding: 16px 14px; border-width: 8px; } .wGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
   body:not([data-view="live"]) #copies { display: none !important; }
 
   /* ===== Phones ===== */
@@ -231,6 +261,7 @@
   .chainTag { font-size: 10px; font-weight: 600; border-radius: 999px; padding: 1px 6px; margin-left: 6px; vertical-align: middle; }
   .chainTag.poly { color: #b48cff; border: 1px solid rgba(180,140,255,.45); }
   .chainTag.abs { color: var(--mint); border: 1px solid rgba(61,220,151,.4); }
+  .chainTag.base { color: #3d7bff; border: 1px solid rgba(61,123,255,.45); }
   .sb { display: inline-block; font-size: 11px; font-weight: 600; border-radius: 999px; padding: 1px 8px; margin-left: 6px; vertical-align: middle; }
   .sb.est { color: var(--dim); border: 1px solid var(--line); }
   .sb.adj { color: #7aa7ff; border: 1px solid rgba(122,167,255,.45); }
@@ -634,6 +665,7 @@
           <button class="vt" data-view="live">Live activity <span class="vbadge" id="liveBadge" hidden></span></button>
           <button class="vt" data-view="contest">Contest</button>
           <button class="vt" data-view="sales">Sales</button>
+          <button class="vt" data-view="wallets">Wallets</button>
         </nav>
       </div>
       <div class="rule"><span class="lbl">SECTION</span><h1 id="secTitle">Collections</h1></div>
@@ -737,6 +769,21 @@
   <div id="slAdmin" hidden></div>
 </section>
 
+<section id="wallets">
+  <div class="slHead">
+    <h2>Wallets</h2>
+    <span class="slTz" role="group" aria-label="Mode"><button type="button" data-wm="one" class="on">One wallet</button><button type="button" data-wm="compare">Compare two</button></span>
+  </div>
+  <p class="slIntro">Every objekt a wallet holds, read straight from the blockchain. Enter a wallet address (0x…) or a COSMO nickname.</p>
+  <form id="wForm" class="slAdRow">
+    <label style="flex:1;min-width:220px">Wallet <input id="wA" placeholder="0x… or nickname" autocomplete="off" spellcheck="false"></label>
+    <label id="wBWrap" style="flex:1;min-width:220px" hidden>Compare with <input id="wB" placeholder="0x… or nickname" autocomplete="off" spellcheck="false"></label>
+    <button class="chip run" id="wGo" type="submit">Look up</button>
+  </form>
+  <div id="wNote" class="note"></div>
+  <div id="wOut"></div>
+</section>
+
 <div id="detail" role="dialog" aria-modal="true" aria-labelledby="dName">
   <div class="dSheet" id="dSheet">
     <div class="dBar">
@@ -768,14 +815,24 @@
 </div>
 
 <main id="feed"><div class="empty" id="empty">Waiting for Objekt activity…</div></main>
-<footer>Data from the Abstract blockchain · Explorer links via <a href="https://abscan.org" target="_blank" rel="noopener">Abscan</a></footer>
+<footer>Data from the Base blockchain (Abstract and Polygon for older history) · Explorer links via <a href="https://basescan.org" target="_blank" rel="noopener">Basescan</a></footer>
 
 <script>
 /* ===== Config ===== */
-const CONTRACT = "0x99bb83ae9bb0c0a6be865cacf67760947f91cb70"; // tripleS Objekt (ERC-721) on Abstract
+/* Objekts have lived on three blockchains (same token IDs throughout):
+     Polygon  → until April 2025
+     Abstract → April 2025 until 7 Dec 2026, 10:00:43 KST
+     Base     → since then. COSMO copied every objekt to Base by minting it again to its holder, finished by
+                8 Dec 2026, 13:00 KST; Base activity before that is the copying, not real sales or transfers. */
+const CONTRACT = "0x1aa0859967ddc2d2b5bbe743c8701b881c1705a4";      // Objekt (ERC-721) on Base — where they are now
+const ABS_CONTRACT = "0x99bb83ae9bb0c0a6be865cacf67760947f91cb70";  // Objekt on Abstract (history)
+const ABSTRACT_END = Date.parse("2026-12-07T10:00:43+09:00");
+const BASE_START = Date.parse("2026-12-08T13:00:00+09:00");
 // Public endpoints, tried in order. For heavier use, put your own Alchemy/QuickNode URL first.
-const HTTP_RPCS = ["https://api.mainnet.abs.xyz", "https://abstract.api.onfinality.io/public"];
-const WS_RPCS   = ["wss://api.mainnet.abs.xyz/ws", "wss://abstract.api.onfinality.io/public-ws"];
+const HTTP_RPCS = ["https://mainnet.base.org", "https://base-rpc.publicnode.com", "https://base.drpc.org"];
+const WS_RPCS   = ["wss://base-rpc.publicnode.com", "wss://base.drpc.org"];
+const ABS_RPCS  = ["https://api.mainnet.abs.xyz", "https://abstract.api.onfinality.io/public"];
+const EXPLORER = "https://basescan.org", ABS_EXPLORER = "https://abscan.org";
 // "All copies" lookup via OpenSea. Get a free key at https://opensea.io/settings/developer (or docs.opensea.io).
 // Leave empty to just link to OpenSea's search instead.
 const OPENSEA_KEY = "01c0333ec8464a8f97e46611853a3b54"; // optional: or paste it into the 🏆 Contest panel (saved only in your browser)
@@ -821,17 +878,19 @@ const $ = id => document.getElementById(id);
    Public endpoints allow only a few requests per second. Going over the limit makes the
    browser report "Failed to fetch", so every call goes through a throttled queue with
    retries, and switches to a backup endpoint when one keeps failing. */
-let rpcId = 1, rpcIdx = 0, lastCall = 0;
+let rpcId = 1, rpcIdx = 0, absIdx = 0, lastCall = 0;
 const MIN_GAP_MS = 300; // ~3 requests/sec max
 let rpcChain = Promise.resolve();
 
+// opts.chain: "base" (default, where objekts are now) or "abstract" (history before Dec 2026)
 function rpc(method, params, opts = {}) {
+  const abs = opts.chain === "abstract", urls = abs ? ABS_RPCS : HTTP_RPCS;
   const run = async () => {
     for (let attempt = 0; attempt < 4; attempt++) {
       const wait = lastCall + MIN_GAP_MS - Date.now();
       if (wait > 0) await new Promise(r => setTimeout(r, wait));
       lastCall = Date.now();
-      const url = HTTP_RPCS[rpcIdx];
+      const url = urls[abs ? absIdx : rpcIdx];
       try {
         const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ jsonrpc: "2.0", id: rpcId++, method, params }) });
@@ -847,7 +906,7 @@ function rpc(method, params, opts = {}) {
       } catch (e) {
         if (e.fatal) throw e;
         console.warn(`RPC ${method} via ${url} failed (${e.message}), retrying…`);
-        rpcIdx = (rpcIdx + 1) % HTTP_RPCS.length;            // try the backup endpoint next
+        if (abs) absIdx = (absIdx + 1) % urls.length; else rpcIdx = (rpcIdx + 1) % urls.length;   // try the backup endpoint next
         await new Promise(r => setTimeout(r, 800 * 2 ** attempt)); // back off: 0.8s, 1.6s, 3.2s…
       }
     }
@@ -956,10 +1015,10 @@ function render(ev) {
     <div class="info">
       <div class="name">Objekt #${ev.id}</div>
       <div class="sub">#${ev.id}</div>
-      <div class="addr">${ev.type === "mint" ? "minted" : `<a href="https://abscan.org/address/${ev.from}" target="_blank" rel="noopener" data-addr="${ev.from}" title="${ev.from}">${short(ev.from)}</a>`}
-        → ${ev.type === "burn" ? "burned" : `<a href="https://abscan.org/address/${ev.to}" target="_blank" rel="noopener" data-addr="${ev.to}" title="${ev.to}">${short(ev.to)}</a>`}</div>
+      <div class="addr">${ev.type === "mint" ? "minted" : `<a href="https://basescan.org/address/${ev.from}" target="_blank" rel="noopener" data-addr="${ev.from}" title="${ev.from}">${short(ev.from)}</a>`}
+        → ${ev.type === "burn" ? "burned" : `<a href="https://basescan.org/address/${ev.to}" target="_blank" rel="noopener" data-addr="${ev.to}" title="${ev.to}">${short(ev.to)}</a>`}</div>
       <div class="meta"><span class="ago" data-t="${ev.time}">just now</span>
-        <a href="https://abscan.org/tx/${ev.tx}" target="_blank" rel="noopener">tx ↗</a></div>
+        <a href="https://basescan.org/tx/${ev.tx}" target="_blank" rel="noopener">tx ↗</a></div>
     </div>`;
   $("feed").prepend(card);
   applyFilter(card);
@@ -1051,7 +1110,7 @@ function startPolling() {
     } catch (e) {
       fails++;
       console.warn("Poll failed:", e);
-      setStatus("", `Can't reach Abstract — retrying (${fails})`);
+      setStatus("", `Can't reach Base — retrying (${fails})`);
     }
     setTimeout(tick, POLL_MS * Math.min(2 ** fails, 8)); // slow down while failing
   };
@@ -1084,7 +1143,7 @@ async function showCopies(m) {
       if (!crawlCaughtUp(ix)) $("cpNote").insertAdjacentHTML("afterbegin",
         `<div>⏳ The crawl is still catching up (#${ix.crawledUpTo.toLocaleString()} of #${ix.latest.toLocaleString()}), so newer copies may be missing.</div>`);
       list.innerHTML = ids.map((id, i) =>
-        `<div class="cp"><span>#${i + 1}</span><a href="https://abscan.org/nft/${CONTRACT}/${id}" target="_blank" rel="noopener">${id}</a></div>`).join("");
+        `<div class="cp"><span>#${i + 1}</span><a href="https://basescan.org/nft/${CONTRACT}/${id}" target="_blank" rel="noopener">${id}</a></div>`).join("");
       currentIds = ids.slice();
       $("cpHolders").disabled = !ids.length;
       return;
@@ -1153,7 +1212,7 @@ async function showCopies(m) {
   ids.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   $("cpCount").textContent = `${ids.length.toLocaleString()} cop${ids.length === 1 ? "y" : "ies"}${next ? "+ (stopped at 20,000)" : ""}`;
   list.innerHTML = ids.map((id, i) =>
-    `<div class="cp"><span>#${i + 1}</span><a href="https://abscan.org/nft/${CONTRACT}/${id}" target="_blank" rel="noopener">${id}</a></div>`).join("");
+    `<div class="cp"><span>#${i + 1}</span><a href="https://basescan.org/nft/${CONTRACT}/${id}" target="_blank" rel="noopener">${id}</a></div>`).join("");
   currentIds = ids.slice();
   $("cpHolders").disabled = !ids.length;
 }
@@ -1161,14 +1220,15 @@ async function showCopies(m) {
 /* ===== Top holders: ask the chain who owns each copy (ownerOf), then rank wallets ===== */
 let currentIds = [];
 
-async function rpcBatch(calls) { // one HTTP request carrying many JSON-RPC calls
+async function rpcBatch(calls, chain) { // one HTTP request carrying many JSON-RPC calls
+  const abs = chain === "abstract", urls = abs ? ABS_RPCS : HTTP_RPCS;
   const body = calls.map((c, i) => ({ jsonrpc: "2.0", id: i, method: c.method, params: c.params }));
   for (let attempt = 0; attempt < 3; attempt++) {
     const wait = lastCall + MIN_GAP_MS - Date.now();
     if (wait > 0) await new Promise(r => setTimeout(r, wait));
     lastCall = Date.now();
     try {
-      const r = await fetch(HTTP_RPCS[rpcIdx], { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const r = await fetch(urls[abs ? absIdx : rpcIdx], { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       if (r.status === 429) throw new Error("rate limited");
       const j = await r.json();
       if (!Array.isArray(j)) throw Object.assign(new Error("batch not supported"), { noBatch: true });
@@ -1177,7 +1237,7 @@ async function rpcBatch(calls) { // one HTTP request carrying many JSON-RPC call
       return out;
     } catch (e) {
       if (e.noBatch) throw e;
-      rpcIdx = (rpcIdx + 1) % HTTP_RPCS.length;
+      if (abs) absIdx = (absIdx + 1) % urls.length; else rpcIdx = (rpcIdx + 1) % urls.length;
       await new Promise(r => setTimeout(r, 1000 * 2 ** attempt));
     }
   }
@@ -1243,7 +1303,7 @@ $("cpHolders").onclick = async () => {
       const shown = nos.slice(0, 12).map(n => "#" + n).join(" ") + (nos.length > 12 ? ` +${nos.length - 12}` : "");
       return `<tr>
         <td>${i + 1}</td>
-        <td class="addr"><a href="https://abscan.org/address/${addr}" target="_blank" rel="noopener" title="${addr}">${short(addr)}</a></td>
+        <td class="addr"><a href="https://basescan.org/address/${addr}" target="_blank" rel="noopener" title="${addr}">${short(addr)}</a></td>
         <td class="n">${list.length}</td>
         <td><div class="bar" style="width:${(list.length / max * 100).toFixed(1)}%"></div></td>
         <td class="ids">${shown}</td></tr>`;
@@ -1312,7 +1372,7 @@ async function osAllCopies(season, coll, run, onPage) {
 }
 
 // For many token IDs, run one chain lookup each (batched 25 per request)
-async function chainLookup(ids, makeCall, parse, run, onProgress) {
+async function chainLookup(ids, makeCall, parse, run, onProgress, chain) {
   const res = new Map();
   let batching = true;
   for (let i = 0; i < ids.length; ) {
@@ -1320,11 +1380,11 @@ async function chainLookup(ids, makeCall, parse, run, onProgress) {
     const chunk = ids.slice(i, i + (batching ? 25 : 1));
     let results;
     if (batching) {
-      try { results = await rpcBatch(chunk.map(makeCall)); }
+      try { results = await rpcBatch(chunk.map(makeCall), chain); }
       catch (e) { if (e.noBatch) { batching = false; continue; } throw e; }
     } else {
       const c = makeCall(chunk[0]);
-      try { results = [await rpc(c.method, c.params)]; } catch { results = [null]; }
+      try { results = [await rpc(c.method, c.params, { chain })]; } catch { results = [null]; }
     }
     chunk.forEach((id, k) => { const v = results[k] != null ? parse(results[k]) : null; if (v) res.set(id, v); });
     i += chunk.length;
@@ -1334,8 +1394,8 @@ async function chainLookup(ids, makeCall, parse, run, onProgress) {
 }
 const ownerCall = id => ({ method: "eth_call", params: [{ to: CONTRACT, data: "0x6352211e" + id.toString(16).padStart(64, "0") }, "latest"] });
 const ownerParse = r => (r && r.length >= 66 ? "0x" + r.slice(-40) : null);
-const mintCall = id => ({ method: "eth_getLogs", params: [{ address: CONTRACT, fromBlock: "0x0", toBlock: "latest",
-  topics: [TRANSFER, ZERO32, null, "0x" + id.toString(16).padStart(64, "0")] }] });
+const mintCallOn = (chain, fromBlock) => id => ({ method: "eth_getLogs", params: [{ address: chain === "abstract" ? ABS_CONTRACT : CONTRACT,
+  fromBlock: hex(fromBlock || 0), toBlock: "latest", topics: [TRANSFER, ZERO32, null, "0x" + id.toString(16).padStart(64, "0")] }] });
 const mintParse = logs => (Array.isArray(logs) && logs[0] ? "0x" + logs[0].topics[2].slice(26) : null);
 const topicOf = id => "0x" + id.toString(16).padStart(64, "0");
 
@@ -1344,40 +1404,79 @@ const topicOf = id => "0x" + id.toString(16).padStart(64, "0");
 function loadMintCache() { try { return new Map(Object.entries(JSON.parse(localStorage.getItem("mintCache") || "{}"))); } catch { return new Map(); } }
 function saveMintCache(c) { try { localStorage.setItem("mintCache", JSON.stringify(Object.fromEntries(c))); } catch {} }
 
+/* --- Which chain a copy was bought on, and where Base's real history starts (both cached in this browser) --- */
+const lsCache = (k, f) => async () => { const v = ls.get(k); if (v) return v; const got = String(await f()); ls.set(k, got); return got; };
+const blockTimeOf = async (n, chain) => Number((await rpc("eth_getBlockByNumber", [hex(n), false], { chain })).timestamp) * 1000;
+async function blockAtTime(ms, chain) {   // first block at or after a moment (binary search)
+  const latest = Number(await rpc("eth_blockNumber", [], { chain }));
+  let lo = 0, hi = latest;
+  if (chain !== "abstract") {   // Base makes a block every 2 seconds: start the search close to the answer
+    const guess = latest - Math.floor((await blockTimeOf(latest, chain) - ms) / 2000), a = Math.max(0, guess - 50000), b = Math.min(latest, guess + 50000);
+    if (await blockTimeOf(a, chain) <= ms && await blockTimeOf(b, chain) >= ms) { lo = a; hi = b; }
+  }
+  while (lo < hi) { const mid = Math.floor((lo + hi) / 2); if (await blockTimeOf(mid, chain) >= ms) hi = mid; else lo = mid + 1; }
+  return lo;
+}
+const baseStartBlock = (() => { let p; return () => p ||= lsCache("baseStartBlock", () => blockAtTime(BASE_START, "base"))().then(Number); })();
+// The highest token ID made on Abstract: every ID up to it moved to Base, higher IDs were first minted on Base
+const absMaxTokenId = (() => { let p; return () => p ||= lsCache("absMaxToken", async () => {
+  const end = await blockAtTime(ABSTRACT_END + 60_000, "abstract");
+  for (const span of [20000, 200000, 2000000]) {
+    try {
+      const logs = await rpc("eth_getLogs", [{ address: ABS_CONTRACT, fromBlock: hex(Math.max(0, end - span)), toBlock: hex(end), topics: [TRANSFER, ZERO32] }], { chain: "abstract" });
+      if (logs.length) return logs.reduce((m, l) => (BigInt(l.topics[3]) > m ? BigInt(l.topics[3]) : m), 0n);
+    } catch {}
+  }
+  throw new Error("couldn't find the last Abstract objekt");
+})().then(BigInt); })();
+
 async function mintLookupFast(ids, run, onProgress) {
   const cache = loadMintCache(), res = new Map(), todo = [];
   for (const id of ids) { const w = cache.get(id.toString()); if (w) res.set(id, w); else todo.push(id); }
   onProgress(res.size, ids.length);
   if (!todo.length) return res;
+  // copies up to the last Abstract one were bought on Abstract (Base only has COSMO's copies of them);
+  // newer ones were bought on Base, after the move
+  const absMax = await absMaxTokenId();
+  const onAbs = todo.filter(id => id <= absMax), onBase = todo.filter(id => id > absMax);
+  const prog = () => onProgress(res.size, ids.length);
+  if (onAbs.length) await mintScanOn("abstract", 0, onAbs, res, cache, run, prog);
+  if (onBase.length) await mintScanOn("base", await baseStartBlock(), onBase, res, cache, run, prog);
+  saveMintCache(cache);
+  return res;
+}
+async function mintScanOn(chain, startBlock, todo, res, cache, run, prog) {
+  const address = chain === "abstract" ? ABS_CONTRACT : CONTRACT, opt = { chain };
   // Token IDs are handed out in order, so copies with nearby IDs were minted at nearby blocks. Instead of
   // searching the whole chain history for each group (which public nodes often refuse), find where the
   // first copy was minted, then search small block windows moving forward from there.
   todo.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-  let latest = Number(await rpc("eth_blockNumber", []));
+  let latest = Number(await rpc("eth_blockNumber", [], opt));
   const found = (id, w, block) => { res.set(id, w); cache.set(id.toString(), w); };
   const BACK = 30000;   // COSMO doesn't mint strictly in ID order: start each search a little before the last group
-  const firstLogs = await rpc("eth_getLogs", [{ address: CONTRACT, fromBlock: "0x0", toBlock: "latest", topics: [TRANSFER, ZERO32, null, topicOf(todo[0])] }]);
-  let cursor = firstLogs[0] ? Number(firstLogs[0].blockNumber) : 0, groupLow = cursor;
+  let firstLogs = [];
+  try { firstLogs = await rpc("eth_getLogs", [{ address, fromBlock: hex(startBlock), toBlock: "latest", topics: [TRANSFER, ZERO32, null, topicOf(todo[0])] }], opt); } catch {}
+  let cursor = firstLogs[0] ? Number(firstLogs[0].blockNumber) : startBlock, groupLow = cursor;
   let size = 100, span = 20000, slow = [], saved = 0;
   const pending = [...todo];
   while (pending.length) {
     if (run !== ctRun) throw new Error("cancelled");
     const group = pending.slice(0, size);
     const want = new Set(group.map(id => topicOf(id)));
-    let from = Math.max(0, Math.min(cursor, groupLow) - BACK), refused = false, low = Infinity, topUp = false;
+    let from = Math.max(startBlock, Math.min(cursor, groupLow) - BACK), refused = false, low = Infinity, topUp = false;
     span = Math.min(span, 50000);
     // widen the window until every copy in the group has turned up (or we reach the newest block)
     while (want.size) {
       if (from > latest) {
         // a live sale keeps minting: check once for blocks made since this run started
         if (topUp) break;
-        topUp = true; latest = Number(await rpc("eth_blockNumber", []));
+        topUp = true; latest = Number(await rpc("eth_blockNumber", [], opt));
         if (from > latest) break;
       }
       const to = Math.min(latest, from + span - 1);
       let logs;
       try {
-        logs = await rpc("eth_getLogs", [{ address: CONTRACT, fromBlock: hex(from), toBlock: hex(to), topics: [TRANSFER, ZERO32, null, [...want]] }], { noRetryOnLimit: true });
+        logs = await rpc("eth_getLogs", [{ address, fromBlock: hex(from), toBlock: hex(to), topics: [TRANSFER, ZERO32, null, [...want]] }], { noRetryOnLimit: true, chain });
       } catch (e) {
         if (span > 500) { span = Math.floor(span / 2); continue; }   // node refused: smaller window
         if (size > 10) { size = Math.floor(size / 2); refused = true; break; }   // still refused: try a smaller group
@@ -1399,16 +1498,14 @@ async function mintLookupFast(ids, run, onProgress) {
     for (const t of want) slow.push(BigInt(t));
     pending.splice(0, group.length);
     if (++saved % 10 === 0) saveMintCache(cache);
-    onProgress(res.size, ids.length);
+    prog();
   }
   if (slow.length) { // last resort: old one-by-one method
     const left = [...new Set(slow.map(String))].map(BigInt).filter(id => !res.has(id));
-    const done0 = res.size;
-    const more = await chainLookup(left, mintCall, mintParse, run, d => onProgress(Math.min(ids.length, done0 + d), ids.length));
+    const more = await chainLookup(left, mintCallOn(chain, startBlock), mintParse, run, () => {}, chain);
     more.forEach((w, id) => { res.set(id, w); cache.set(id.toString(), w); });
+    prog();
   }
-  saveMintCache(cache);
-  return res;
 }
 
 /* --- Fast current-holder lookup via Multicall3: ~200 ownerOf calls in one request --- */
@@ -1603,7 +1700,7 @@ function renderContest(member) {
   const chips = `<div class="members"><button class="chip" data-m="" aria-pressed="${!member}">All members</button>${members
     .map(m => `<button class="chip" data-m="${m}" aria-pressed="${m === member}">${m}</button>`).join("")}</div>`;
   const collHead = colls.map(c => `<th>${c}</th>`).join("");
-  const addr = w => `<a href="https://abscan.org/address/${w}" target="_blank" rel="noopener" title="${w}" data-addr="${w}">${short(w)}</a>`;
+  const addr = w => `<a href="https://basescan.org/address/${w}" target="_blank" rel="noopener" title="${w}" data-addr="${w}">${short(w)}</a>`;
   let table;
   if (!member) { // overview: #1 wallet for every member
     table = `<table><tr><th>Member</th><th>Top buyer</th>${collHead}<th>Total</th><th>Runner-up</th></tr>${members.map(m => {
@@ -2371,6 +2468,344 @@ function renderCustomAdmin(box, tabs) {
   }
 }
 
+/* ===== Wallets: what a wallet holds, set checks, and comparing two wallets =====
+   Read from the Objekt contract on Base: every objekt sent to the wallet there, kept if it still owns it (ownerOf, many at
+   a time through Multicall). Token IDs are matched to collections with the crawler's token map
+   (objekts/t/<n>.txt); objekts newer than the crawl are asked from COSMO directly. */
+const SEL_BALANCE = "70a08231";
+const W_MAX_COSMO = 500;     // newer-than-crawl objekts looked up one by one at most
+const addrArg = a => pad64(a.slice(2).toLowerCase());
+async function walletTokenIds(addr, onProgress) {
+  // The Base contract can't list a wallet's objekts directly, so: every objekt ever sent to the wallet on Base
+  // (including COSMO's copies of what it held when objekts moved there), then keep the ones it still owns
+  const n = Number(BigInt(await rpc("eth_call", [{ to: CONTRACT, data: "0x" + SEL_BALANCE + addrArg(addr) }, "latest"])));
+  if (!n) return [];
+  if (n > 20000 && !confirm(`This wallet holds ${n.toLocaleString()} objekts. Reading them all takes a while. Continue?`)) throw new Error("Stopped.");
+  onProgress?.(0, n, "history");
+  const logs = await baseLogsFrom([TRANSFER, null, "0x" + addrArg(addr)], await baseMoveBlock());
+  const cands = [...new Set(logs.map(l => BigInt(l.topics[3]).toString()))].map(BigInt);
+  if (!cands.length) return [];
+  const owners = await ownerLookupFast(cands, ctRun, (d, t) => onProgress?.(d, t, "owners"));
+  return cands.filter(id => (owners.get(id) || "").toLowerCase() === addr.toLowerCase());
+}
+// token map files from the site build
+const tokenChunks = new Map();
+function tokenChunk(n) {
+  if (!tokenChunks.has(n)) tokenChunks.set(n, fetch(`${OBJEKT_DATA}/t/${n}.txt`).then(r => r.ok ? r.text() : "").then(txt => {
+    const out = [];
+    for (const part of txt ? txt.split(",") : []) {
+      const [v, c] = part.split("*"), val = parseInt(v, 36), cnt = c ? parseInt(c, 36) : 1;
+      for (let k = 0; k < cnt; k++) out.push(val);
+    }
+    return out;
+  }).catch(() => []));
+  return tokenChunks.get(n);
+}
+const lc2 = x => String(x || "").toLowerCase();
+async function cosmoMeta(id) {
+  const r = await fetch(uriPattern.prefix + id + (uriPattern.suffix || ""));
+  if (!r.ok) throw new Error("COSMO " + r.status);
+  const m = await r.json();
+  return { artist: attr(m, "Artist"), season: attr(m, "Season"), member: memberOf(m), coll: attr(m, "Collection"),
+    cls: attr(m, "Class") || attr(m, "Type") || "", color: m.background_color || null, image: m.image || null };
+}
+// → Map(collection key → { c: index entry, ids: [BigInt] }), plus how many couldn't be matched
+async function groupByCollection(ids, onProgress) {
+  const ix = await loadObjIndex();
+  if (!ix) throw new Error("The collection list isn't available yet.");
+  ix.collections.forEach((c, i) => { c._i = i; });
+  const chunk = ix.tokenChunk || 10000;
+  const groups = new Map(), unknown = [];
+  const add = (c, id) => { let g = groups.get(c.key); if (!g) groups.set(c.key, g = { c, ids: [] }); g.ids.push(id); };
+  const needed = [...new Set(ids.map(id => Number(id / BigInt(chunk))))];
+  const maps = new Map(await Promise.all(needed.map(async n => [n, await tokenChunk(n)])));
+  for (const id of ids) {
+    const n = Number(id / BigInt(chunk)), v = maps.get(n)?.[Number(id % BigInt(chunk))] || 0;
+    if (v && ix.collections[v - 1]) add(ix.collections[v - 1], id); else unknown.push(id);
+  }
+  // objekts the crawl hasn't reached yet: ask COSMO (6 at a time)
+  const ask = unknown.slice(0, W_MAX_COSMO);
+  let done = 0, missed = unknown.length - ask.length;
+  const byKey = new Map(ix.collections.map(c => [`${lc2(c.artist)}|${lc2(c.season)}|${lc2(c.member)}|${lc2(c.coll)}`, c]));
+  const work = ask.slice();
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    while (work.length) {
+      const id = work.shift();
+      try {
+        const m = await cosmoMeta(id);
+        const k = `${lc2(m.artist)}|${lc2(m.season)}|${lc2(m.member)}|${lc2(m.coll)}`;
+        let c = byKey.get(k);
+        if (!c) { c = { ...m, key: `new:${k}`, copies: null, _i: -1 }; byKey.set(k, c); }
+        add(c, id);
+      } catch { missed++; }
+      onProgress?.(++done, ask.length);
+    }
+  }));
+  return { groups, missed };
+}
+// wallet address from "0x…" or a COSMO nickname (nicknames the site has saved)
+async function resolveWallet(text) {
+  const t = String(text || "").trim();
+  if (/^0x[0-9a-fA-F]{40}$/.test(t)) return { addr: t.toLowerCase(), nick: await lookupNick(t) };
+  if (!t) throw new Error("Enter a wallet address or COSMO nickname.");
+  const nick = t.toLowerCase().replace(/^@/, ""), shard = /^[a-z0-9]/.test(nick) ? nick[0] : "_";
+  let map = {};
+  try { const r = await fetch(`data/nicks/by-name/${shard}.json`); if (r.ok) map = await r.json(); } catch {}
+  if (map[nick]) return { addr: map[nick].toLowerCase(), nick: (await lookupNick(map[nick])) || t };
+  throw new Error(`Couldn't find the nickname "${t}". The site only knows nicknames of wallets it has seen trading; paste the wallet address (0x…) instead.`);
+}
+
+let W = { mode: "one", a: null, b: null, tab: "onlyA" };   // a/b: { addr, nick, groups, total, missed }
+const wName = w => w.nick ? `${esc(w.nick)}` : esc(short(w.addr));
+const wNote = t => { $("wNote").innerHTML = t; };
+async function loadWallet(text, label) {
+  const w = await resolveWallet(text);
+  wNote(`${label}: reading ${w.nick ? esc(w.nick) : esc(short(w.addr))}'s objekts from the blockchain…`);
+  const ids = await walletTokenIds(w.addr, (i, n, step) => wNote(step === "history"
+    ? `${label}: reading ${n.toLocaleString()} objekts' history from the blockchain…`
+    : `${label}: checking which ones it still holds… ${i.toLocaleString()} of ${n.toLocaleString()}`));
+  wNote(`${label}: matching ${ids.length.toLocaleString()} objekts to collections…`);
+  const { groups, missed } = await groupByCollection(ids, (i, n) => wNote(`${label}: looking up ${n.toLocaleString()} newer objekts… ${i.toLocaleString()}`));
+  return { ...w, groups, total: ids.length, missed };
+}
+async function runWallets(e) {
+  e?.preventDefault();
+  const btn = $("wGo"); btn.disabled = true;
+  $("wOut").innerHTML = "";
+  try {
+    W.a = await loadWallet($("wA").value, W.mode === "compare" ? "Wallet 1" : "Wallet");
+    W.b = W.mode === "compare" ? await loadWallet($("wB").value, "Wallet 2") : null;
+    if (W.b && W.b.addr === W.a.addr) throw new Error("Those are the same wallet.");
+    try { history.replaceState(null, "", "#w=" + [W.a.addr, W.b?.addr].filter(Boolean).join(",")); } catch {}
+    wNote("");
+    renderWallets();
+  } catch (err) { wNote(`⚠️ ${esc(err.message)}`); }
+  btn.disabled = false;
+}
+// filters (artist / season / class / member / search) over the collections shown
+const W_FIELDS = [["wfArtist", "artist", "Artist"], ["wfSeason", "season", "Season"], ["wfClass", "cls", "Class"], ["wfMember", "member", "Member"]];
+function wMatches(c, skip) {
+  for (const [id, f] of W_FIELDS) { const v = $(id)?.value; if (id !== skip && v && c[f] !== v) return false; }
+  const words = ($("wfQ")?.value || "").toLowerCase().split(/\s+/).filter(Boolean);
+  const hay = `${c.artist} ${c.season} ${c.member} ${c.coll} ${c.cls}`.toLowerCase();
+  return words.every(w => hay.includes(w));
+}
+function wFillFilters(list) {
+  for (const [id, f, label] of W_FIELDS) {
+    const el = $(id), cur = el.value;
+    const vals = [...new Set(list.filter(c => wMatches(c, id)).map(c => c[f]).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    el.innerHTML = `<option value="">${label}: all</option>` + vals.map(v => `<option${v === cur ? " selected" : ""}>${esc(v)}</option>`).join("");
+  }
+}
+function wCard(c, countHtml) {
+  const st = backStyle(c.key, c.color, undefined, c.cls);
+  return `<a class="bc" href="#c=${esc(c.key)}" data-k="${esc(c.key)}">
+      <img class="im" loading="lazy" decoding="async" alt="" width="1083" height="1673" src="${esc(thumbOf(c.image || ""))}" data-full="${esc(c.image || "")}"
+        onerror="if(this.src!==this.dataset.full){this.src=this.dataset.full}else{this.style.visibility='hidden'}">
+      <div class="strip" style="background:${esc(st.bg)};color:${esc(st.fg)}">
+        <div class="r1"><b>${esc(c.member)}</b><i>${esc(c.coll)}</i></div>
+        <div class="r2"><span>${esc(c.season)} · ${esc(c.cls)}</span><span>${countHtml}</span></div>
+      </div></a>`;
+}
+const wPos = c => c._i == null || c._i < 0 ? 1e9 : c._i;   // newer than the crawl = newest
+const wSort = (a, b) => wPos(b.c) - wPos(a.c) || a.c.member.localeCompare(b.c.member);
+function renderWallets() {
+  const A = W.a, B = W.b;
+  if (!A) return;
+  const head = w => `<a href="https://basescan.org/address/${w.addr}" target="_blank" rel="noopener" title="${w.addr}">${wName(w)}</a>
+    · <b>${w.total.toLocaleString()}</b> objekts · <b>${w.groups.size.toLocaleString()}</b> collections${w.missed ? ` <span class="wDim">(${w.missed} not identified yet)</span>` : ""}`;
+  const filters = `<div class="slAdRow wFilters">${W_FIELDS.map(([id]) => `<select id="${id}"></select>`).join("")}
+    <input id="wfQ" placeholder="Search" size="14"></div>`;
+  let body;
+  if (!B) {
+    body = `<div class="wSum">${head(A)}</div>${filters}<div id="wGrid" class="wGrid"></div>
+      <details class="wCheck" id="wSets"${W.setsOpen !== false ? " open" : ""}><summary>🧩 First Class sets</summary>
+        <p class="slIntro">For each member: which First Class objekts (Basic for idntt) this wallet still needs for a set, and which are extra copies it could trade.
+          A set is 101–108, 109–116 or 117–120 for tripleS and ARTMS, and 101–108 for idntt. Digital (Z) and physical (A) both count.</p>
+        <div class="slAdRow">
+          <label>Artist <select id="wsArtist"></select></label>
+          <label>Season <select id="wsSeason"></select></label>
+          <label class="wsAll"><input type="checkbox" id="wsAll"${W.setsAll ? " checked" : ""}> Members with nothing yet too</label>
+        </div>
+        <div id="wsOut"></div>
+      </details>
+      <details class="wCheck" id="wCheck"${W.checkOpen ? " open" : ""}><summary>✅ Set checker</summary>
+        <p class="slIntro">Check whether this wallet has a full set, e.g. Divine02 · 201Z, 202Z · SeoYeon, ShiOn. Leave members blank for everyone who has those collections.</p>
+        <div class="slAdRow">
+          <label>Artist <input id="wcArtist" list="wcArtists" value="${esc(W.chk?.artist || "tripleS")}" size="9"><datalist id="wcArtists"><option>tripleS</option><option>ARTMS</option><option>idntt</option></datalist></label>
+          <label>Season <input id="wcSeason" value="${esc(W.chk?.season || "")}" placeholder="e.g. Divine02" size="10"></label>
+          <label style="flex:1;min-width:160px">Collections <input id="wcColls" value="${esc(W.chk?.colls || "")}" placeholder="e.g. 201Z, 202Z or 101Z-108Z"></label>
+          <label style="flex:1;min-width:160px">Members (optional) <input id="wcMembers" value="${esc(W.chk?.members || "")}" placeholder="e.g. SeoYeon, ShiOn"></label>
+          <button class="chip run" id="wcGo" type="button">Check</button>
+        </div>
+        <div id="wcOut"></div>
+      </details>`;
+  } else {
+    const keys = new Set([...A.groups.keys(), ...B.groups.keys()]);
+    const onlyA = [], onlyB = [], both = [];
+    for (const k of keys) { const a = A.groups.get(k), b = B.groups.get(k); (a && b ? both : a ? onlyA : onlyB).push(k); }
+    W.sets = { onlyA, onlyB, both };
+    const tab = (k, label, n) => `<button type="button" data-wt="${k}" class="${W.tab === k ? "on" : ""}">${label} <b>${n.toLocaleString()}</b></button>`;
+    body = `<div class="wSum">1 · ${head(A)}</div><div class="wSum">2 · ${head(B)}</div>
+      <div class="wTabs">${tab("onlyA", `Only ${wName(A)} has`, onlyA.length)}${tab("onlyB", `Only ${wName(B)} has`, onlyB.length)}${tab("both", "Both have", both.length)}</div>
+      ${filters}<div id="wGrid" class="wGrid"></div>`;
+  }
+  $("wOut").innerHTML = body;
+  W_FIELDS.forEach(([id]) => $(id).onchange = () => drawWalletGrid());
+  $("wfQ").oninput = () => { clearTimeout(W.qt); W.qt = setTimeout(drawWalletGrid, 150); };
+  $("wOut").querySelectorAll("[data-wt]").forEach(b => b.onclick = () => { W.tab = b.dataset.wt; renderWallets(); });
+  if ($("wCheck")) { $("wCheck").ontoggle = () => { W.checkOpen = $("wCheck").open; }; $("wcGo").onclick = runSetCheck; if (W.chk) runSetCheck(); }
+  if ($("wSets")) setupSetBuilder();
+  drawWalletGrid();
+}
+function drawWalletGrid() {
+  const A = W.a, B = W.b;
+  let rows;
+  if (!B) rows = [...A.groups.values()].map(g => ({ c: g.c, html: `×${g.ids.length}` }));
+  else rows = W.sets[W.tab].map(k => {
+    const a = A.groups.get(k), b = B.groups.get(k), c = (a || b).c;
+    return { c, html: W.tab === "both" ? `1: ×${a.ids.length} · 2: ×${b.ids.length}` : `×${(a || b).ids.length}` };
+  });
+  wFillFilters(rows.map(r => r.c));
+  const shown = rows.filter(r => wMatches(r.c)).sort(wSort);
+  const total = shown.reduce((n, r) => n + (B && W.tab === "both" ? 0 : (A.groups.get(r.c.key) || B?.groups.get(r.c.key)).ids.length), 0);
+  $("wGrid").innerHTML = shown.length
+    ? `<p class="wCount">${shown.length.toLocaleString()} collection${shown.length === 1 ? "" : "s"}${total ? ` · ${total.toLocaleString()} objekts` : ""}</p>` + shown.slice(0, 1500).map(r => wCard(r.c, r.html)).join("")
+      + (shown.length > 1500 ? `<p class="wCount">Showing the first 1,500. Use the filters to narrow it down.</p>` : "")
+    : `<p class="wCount">Nothing here${$("wfQ").value || W_FIELDS.some(([id]) => $(id).value) ? " with these filters" : ""}.</p>`;
+}
+$("wallets").addEventListener("click", e => {
+  const el = e.target.closest(".bc[data-k]"); if (!el) return;
+  e.preventDefault();
+  const g = W.a?.groups.get(el.dataset.k) || W.b?.groups.get(el.dataset.k), c = g?.c; if (!c) return;
+  openDetail({ artist: c.artist, season: c.season, member: c.member, coll: c.coll, cls: c.cls, color: c.color, image: c.image });
+});
+/* ----- First Class sets: per member, what's needed for each set and which copies are extra ----- */
+const SET_RULES = {   // which class makes the sets, and the collection-number ranges of one set
+  triples: { cls: "first", sets: [[101, 108], [109, 116], [117, 120]] },
+  artms: { cls: "first", sets: [[101, 108], [109, 116], [117, 120]] },
+  idntt: { cls: "basic", sets: [[101, 108]] },
+};
+const setRule = artist => SET_RULES[lc2(artist)];
+function setupSetBuilder() {
+  $("wSets").ontoggle = () => { W.setsOpen = $("wSets").open; };
+  const mine = [...W.a.groups.values()].map(g => g.c).filter(c => setRule(c.artist) && lc2(c.cls) === setRule(c.artist).cls);
+  const artists = [...new Set(mine.map(c => c.artist))];
+  if (!artists.length) { $("wsArtist").closest(".slAdRow").hidden = true; $("wsOut").innerHTML = `<p class="wCount">This wallet has no First Class (or idntt Basic) objekts.</p>`; return; }
+  const fillSeasons = () => {
+    const a = $("wsArtist").value;
+    const seasons = [...new Set(mine.filter(c => c.artist === a).map(c => c.season))];
+    const order = s => { const i = seasonIdx(s); return i === Infinity ? 1e6 + (wPos(mine.find(c => c.season === s)) || 0) : i; };
+    seasons.sort((x, y) => order(y) - order(x));   // newest first
+    $("wsSeason").innerHTML = seasons.map(v => `<option${v === W.setsPick?.season ? " selected" : ""}>${esc(v)}</option>`).join("");
+  };
+  $("wsArtist").innerHTML = artists.map(v => `<option${v === W.setsPick?.artist ? " selected" : ""}>${esc(v)}</option>`).join("");
+  fillSeasons();
+  const go = () => { W.setsPick = { artist: $("wsArtist").value, season: $("wsSeason").value }; W.setsAll = $("wsAll").checked; runSetBuilder(); };
+  $("wsArtist").onchange = () => { fillSeasons(); go(); };
+  $("wsSeason").onchange = go; $("wsAll").onchange = go;
+  go();
+}
+async function runSetBuilder() {
+  const { artist, season } = W.setsPick, rule = setRule(artist), ix = await loadObjIndex();
+  const same = (x, y) => lc2(x) === lc2(y);
+  const inSeason = c => same(c.artist, artist) && same(c.season, season) && lc2(c.cls) === rule.cls;
+  // what the wallet holds: member → collection number → [{ coll, n }]
+  const held = new Map();
+  for (const g of W.a.groups.values()) if (inSeason(g.c)) {
+    const m = held.get(lc2(g.c.member)) || new Map(); held.set(lc2(g.c.member), m);
+    const no = parseInt(g.c.coll, 10); (m.get(no) || m.set(no, []).get(no)).push({ coll: g.c.coll, n: g.ids.length });
+  }
+  // which collection numbers exist in this season (from the crawled list), and the members who have them
+  const exists = new Map();   // "member|number" → collection names (e.g. 101Z, 101A)
+  for (const c of (ix?.collections || []).filter(inSeason)) {
+    const k = `${lc2(c.member)}|${parseInt(c.coll, 10)}`; (exists.get(k) || exists.set(k, []).get(k)).push(c.coll);
+  }
+  const needName = (m, n) => { const l = exists.get(`${lc2(m)}|${n}`) || [n + "Z"]; return l.find(x => /z$/i.test(x)) || l[0]; };
+  const order = (artistGroup(artist)?.members || []).map(lc2);
+  let members = [...new Set((ix?.collections || []).filter(inSeason).map(c => c.member))];
+  members.sort((a, b) => { const i = order.indexOf(lc2(a)), j = order.indexOf(lc2(b)); return (i < 0 ? 999 : i) - (j < 0 ? 999 : j) || a.localeCompare(b); });
+  const label = m => groupNo(artistGroup(artist), m) + m;
+  const extrasAll = [];
+  const html = rule.sets.map(([from, to]) => {
+    const nums = []; for (let n = from; n <= to; n++) nums.push(n);
+    const rows = [];
+    let done = 0;
+    for (const m of members) {
+      const mine = held.get(lc2(m)) || new Map();
+      const has = nums.filter(n => mine.has(n));
+      const avail = nums.filter(n => exists.has(`${lc2(m)}|${n}`));
+      if (!avail.length) continue;                              // not released for her yet
+      if (!has.length && !W.setsAll) continue;
+      const need = avail.filter(n => !mine.has(n));
+      const extras = [];
+      for (const n of has) {
+        // keep one copy (digital first), the rest are extras
+        const list = mine.get(n).slice().sort((x, y) => (/z$/i.test(y.coll) ? 1 : 0) - (/z$/i.test(x.coll) ? 1 : 0));
+        let keep = 1;
+        for (const { coll, n: cnt } of list) { const spare = Math.max(0, cnt - keep); keep = Math.max(0, keep - cnt); if (spare) extras.push(`${coll}${spare > 1 ? ` ×${spare}` : ""}`); }
+      }
+      if (!need.length) done++;
+      extras.forEach(e => extrasAll.push(`${m} ${e}`));
+      const cells = nums.map(n => {
+        if (!avail.includes(n)) return `<td class="na">—</td>`;
+        const tot = (mine.get(n) || []).reduce((a, x) => a + x.n, 0);
+        return `<td class="${tot ? "yes" : "no"}">${tot ? (tot > 1 ? `✓ +${tot - 1}` : "✓") : "✗"}</td>`;
+      }).join("");
+      rows.push(`<tr><td class="wcMem">${esc(label(m))}</td>${cells}
+        <td class="wsNeed">${need.length ? `<b>Needs</b> ${need.map(n => needName(m, n)).join(", ")}` : `<b class="ok">Set complete ✓</b>`}</td>
+        <td class="wsExtra">${extras.length ? `<b>Extra</b> ${esc(extras.join(", "))}` : `<span class="wDim">—</span>`}</td></tr>`);
+    }
+    return `<h4 class="wsHead">${from}–${to} <span class="wDim">${rows.length ? `${done} of ${rows.length} member${rows.length === 1 ? "" : "s"} complete` : ""}</span></h4>` + (rows.length
+      ? `<div class="shScroll"><table class="wcTable wsTable"><thead><tr><th>Member</th>${nums.map(n => `<th>${n}</th>`).join("")}<th>Still needs</th><th>Can trade</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`
+      : `<p class="wCount">${W.setsAll ? "Not released yet." : "Nothing from this set yet. Tick “Members with nothing yet too” to see everything needed."}</p>`);
+  }).join("");
+  $("wsOut").innerHTML = `<p class="wCount">${extrasAll.length ? `<b>Extras to trade (${extrasAll.length}):</b> ${esc(extrasAll.join(" · "))}` : "No extra copies in this season."}</p>` + html;
+}
+// set checker: members × collections, ✓ / ✗
+async function runSetCheck() {
+  const chk = W.chk = { artist: $("wcArtist").value.trim(), season: $("wcSeason").value.trim(), colls: $("wcColls").value.trim(), members: $("wcMembers").value.trim() };
+  const colls = parseColls(chk.colls);
+  if (!chk.season || !colls.length) { $("wcOut").innerHTML = `<p class="wCount">Enter a season and the collections.</p>`; return; }
+  const ix = await loadObjIndex();
+  const same = (x, y) => lc2(x) === lc2(y);
+  let members = chk.members.split(/[,\n]/).map(x => x.trim()).filter(Boolean);
+  if (!members.length) {
+    members = [...new Set((ix?.collections || []).filter(c => same(c.artist, chk.artist) && same(c.season, chk.season) && colls.includes(String(c.coll).toUpperCase())).map(c => c.member))];
+    const order = (artistGroup(chk.artist)?.members || []).map(lc2);
+    members.sort((a, b) => { const i = order.indexOf(lc2(a)), j = order.indexOf(lc2(b)); return (i < 0 ? 999 : i) - (j < 0 ? 999 : j) || a.localeCompare(b); });
+  }
+  if (!members.length) { $("wcOut").innerHTML = `<p class="wCount">No collections found for that artist, season and collection numbers.</p>`; return; }
+  const held = (m, coll) => { let n = 0; for (const g of W.a.groups.values()) if (same(g.c.artist, chk.artist) && same(g.c.season, chk.season) && same(g.c.member, m) && same(g.c.coll, coll)) n += g.ids.length; return n; };
+  let have = 0, full = 0;
+  const rows = members.map(m => {
+    const cells = colls.map(c => held(m, c)), got = cells.filter(Boolean).length;
+    have += got; if (got === colls.length) full++;
+    return `<tr><td class="wcMem">${esc(m)}</td>${cells.map(n => `<td class="${n ? "yes" : "no"}">${n ? (n > 1 ? `✓ ×${n}` : "✓") : "✗"}</td>`).join("")}
+      <td class="${got === colls.length ? "yes" : "part"}">${got === colls.length ? "Complete" : `${got} / ${colls.length}`}</td></tr>`;
+  }).join("");
+  const together = members.length > 1 && full === members.length;
+  $("wcOut").innerHTML = `<p class="wCount"><b>${have} of ${members.length * colls.length}</b> objekts · ${full} of ${members.length} member${members.length === 1 ? "" : "s"} complete${members.length > 1 ? ` · whole set: <b>${together ? "✅ complete" : "not yet"}</b>` : ""}</p>
+    <div class="shScroll"><table class="wcTable"><thead><tr><th>Member</th>${colls.map(c => `<th>${esc(c)}</th>`).join("")}<th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function setWalletMode(m) {
+  W.mode = m;
+  $("wallets").querySelectorAll("[data-wm]").forEach(b => b.classList.toggle("on", b.dataset.wm === m));
+  $("wBWrap").hidden = m !== "compare";
+}
+$("wallets").querySelectorAll("[data-wm]").forEach(b => b.onclick = () => setWalletMode(b.dataset.wm));
+$("wForm").onsubmit = runWallets;
+function openWallets() {
+  const h = location.hash.match(/^#w=([^&]+)/);
+  if (h) {
+    const [a, b] = decodeURIComponent(h[1]).split(",");
+    if (a && lc2(a) !== lc2(W.a?.addr) || (b || "") !== (W.b?.addr || "")) {
+      setWalletMode(b ? "compare" : "one"); $("wA").value = a || ""; $("wB").value = b || "";
+      runWallets();
+    }
+  } else if (!W.a) setWalletMode(W.mode);
+}
+
 function openContest() {
   $("contest").classList.add("open");
   if (!saved) loadSaved();
@@ -2494,15 +2929,16 @@ $("brQ").oninput = () => { clearTimeout(brTimer); brTimer = setTimeout(brChanged
 /* ----- Sections: Collections (home) · Live activity · Contest ----- */
 let liveUnseen = 0;
 function setView(v, { push = true } = {}) {
-  if (!["collections", "live", "contest", "sales"].includes(v)) v = "collections";
+  if (!["collections", "live", "contest", "sales", "wallets"].includes(v)) v = "collections";
   document.body.dataset.view = v;
   document.querySelectorAll(".vt").forEach(b => b.classList.toggle("on", b.dataset.view === v));
-  $("secTitle").textContent = { collections: "Collections", live: "Live activity", contest: "Contest", sales: "Sales" }[v];
+  $("secTitle").textContent = { collections: "Collections", live: "Live activity", contest: "Contest", sales: "Sales", wallets: "Wallets" }[v];
   if (v === "collections") openBrowse();
   if (v === "contest") openContest();
   if (v === "sales") openSales();
+  if (v === "wallets") openWallets();
   if (v === "live") { liveUnseen = 0; $("liveBadge").hidden = true; }
-  if (push && !location.hash.startsWith("#c=")) try { history.replaceState(null, "", v === "collections" ? location.pathname + location.search : `#${v}`); } catch {}
+  if (push && !location.hash.startsWith("#c=") && !(v === "wallets" && location.hash.startsWith("#w="))) try { history.replaceState(null, "", v === "collections" ? location.pathname + location.search : `#${v}`); } catch {}
   window.scrollTo({ top: 0 });
 }
 function noteLiveActivity() {
@@ -2514,12 +2950,14 @@ function noteLiveActivity() {
 document.querySelectorAll(".vt").forEach(b => b.onclick = () => setView(b.dataset.view));
 window.addEventListener("hashchange", () => {
   const h = location.hash.slice(1);
-  if (["live", "contest", "collections", "sales"].includes(h)) setView(h, { push: false });
+  if (["live", "contest", "collections", "sales", "wallets"].includes(h)) setView(h, { push: false });
+  else if (h.startsWith("w=")) setView("wallets", { push: false });
   else if (!h) setView("collections", { push: false });
 });
 setTimeout(() => loadOverrides(), 0);   // after the whole script has loaded
 { // open the first section once the whole script has loaded (helpers defined further down are needed)
-  const v0 = ["live", "contest", "sales"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "collections";
+  const h0 = location.hash.slice(1);
+  const v0 = ["live", "contest", "sales", "wallets"].includes(h0) ? h0 : h0.startsWith("w=") ? "wallets" : "collections";
   document.body.dataset.view = v0;
   setTimeout(() => setView(v0, { push: false }), 0);
 }
@@ -2959,15 +3397,32 @@ async function etherscanLogs(params) {
   }
   throw new Error("Etherscan is busy");
 }
-async function absLogsBack(topics, toBlock, span) {   // Abstract logs in (toBlock - span, toBlock], splitting if the node refuses
-  const out = [], stack = [[Math.max(0, toBlock - span), toBlock]];
+async function absLogsBack(topics, toBlock, span, chain = "abstract") {   // logs in (toBlock - span, toBlock], splitting if the node refuses
+  const out = [], stack = [[Math.max(0, toBlock - span), toBlock]], address = chain === "abstract" ? ABS_CONTRACT : CONTRACT;
   while (stack.length) {
     const [a, b] = stack.pop();
-    try { out.push(...await rpc("eth_getLogs", [{ address: CONTRACT, fromBlock: "0x" + a.toString(16), toBlock: "0x" + b.toString(16), topics }])); }
+    try { out.push(...await rpc("eth_getLogs", [{ address, fromBlock: "0x" + a.toString(16), toBlock: "0x" + b.toString(16), topics }], { chain })); }
     catch (e) { if (b - a < 100) throw e; const m = Math.floor((a + b) / 2); stack.push([m + 1, b], [a, m]); }
   }
   return out;
 }
+// Base logs from a block to now, in windows that grow while the node allows and shrink when it refuses
+async function baseLogsFrom(topics, from) {
+  const latest = Number(await rpc("eth_blockNumber", []));
+  const out = [];
+  let size = 200000;
+  for (let a = from; a <= latest; ) {
+    const b = Math.min(latest, a + size - 1);
+    try {
+      const logs = await rpc("eth_getLogs", [{ address: CONTRACT, fromBlock: hex(a), toBlock: hex(b), topics }], { noRetryOnLimit: true });
+      out.push(...logs); a = b + 1;
+      if (logs.length < 1000 && size < 4_000_000) size *= 2;
+    } catch (e) { if (size <= 500) throw e; size = Math.floor(size / 4); }
+  }
+  return out;
+}
+// first Base block of COSMO's copying (a little before Abstract's last block, to be safe)
+const baseMoveBlock = (() => { let p; return () => p ||= lsCache("baseMoveBlock", () => blockAtTime(ABSTRACT_END - 3600_000, "base"))().then(Number); })();
 const SPIN_LAUNCH = Date.parse("2025-02-28T00:00:00+09:00");   // COSMO spin started 28 Feb 2025: nothing minted before can be a prize
 // Which objekts COSMO spin can give out (anything else can't be a spin prize). Digital (Z) only.
 //   tripleS  First 101Z–120Z · Premier 402Z · Special: Atom01 201Z 202Z 216Z–219Z, Binary01–Atom02 201Z–206Z, none from Binary02
@@ -3003,7 +3458,7 @@ function spinEligible(artist, season, cls, coll) {   // → true / false, or nul
   return null;
 }
 const spinWinCache = new Map();
-async function wonFromSpin(id, absLogs, poly) {
+async function wonFromSpin(id, absLogs, poly, baseLogs = []) {
   const k = String(id);
   if (spinWinCache.has(k)) return spinWinCache.get(k);
   let res = null;
@@ -3017,6 +3472,16 @@ async function wonFromSpin(id, absLogs, poly) {
     const evs = [...outs, ...ins].map(l => ({ block: parseInt(l.blockNumber, 16), li: parseInt(l.logIndex, 16) || 0, to: "0x" + l.topics[2].slice(26) }))
       .filter(e => chainBefore(e, polyMint)).sort((a, b) => chainBefore(a, b) ? -1 : 1);
     res = { won: !!evs.length && isSpinWallet(evs[evs.length - 1].to), chain: "Polygon" };
+  } else if (BigInt(id) > await absMaxTokenId()) {   // first made on Base, after the move
+    const start = await baseStartBlock();
+    const m = baseLogs.find(l => /^0x0{64}$/.test(l.topics[1]) && parseInt(l.blockNumber, 16) >= start);
+    if (!m) return null;
+    const mint = { block: parseInt(m.blockNumber, 16), li: parseInt(m.logIndex, 16) || 0 }, wt = m.topics[2];
+    const span = 43200;   // about a day of Base blocks
+    const [outs, ins] = [await absLogsBack([TRANSFER, wt], mint.block, span, "base"), await absLogsBack([TRANSFER, null, wt], mint.block, span, "base")];
+    const evs = [...outs, ...ins].map(l => ({ block: parseInt(l.blockNumber, 16), li: parseInt(l.logIndex, 16) || 0, to: "0x" + l.topics[2].slice(26) }))
+      .filter(e => chainBefore(e, mint) && e.block >= start).sort((a, b) => chainBefore(a, b) ? -1 : 1);
+    res = { won: !!evs.length && isSpinWallet(evs[evs.length - 1].to), chain: "Base" };
   } else if (Array.isArray(poly) && !poly.length) {   // no Polygon history: made on Abstract (if Polygon couldn't be read, we can't tell, so skip)
     const m = absLogs.find(l => /^0x0{64}$/.test(l.topics[1]));
     if (!m) return null;
@@ -3032,30 +3497,11 @@ async function wonFromSpin(id, absLogs, poly) {
 }
 
 /* ===== Transferable: read from the Objekt contract (abscan "Read as Proxy", function 21) ===== */
-// The function takes a token ID and returns true/false. Its exact name isn't published, so the page tries
-// the likely names once (a call to a name that doesn't exist fails) and remembers the one that answers.
-const TRANSFERABLE_FNS = [
-  ["b2c03a50", "isObjektTransferable"], ["b2564569", "isTransferable"], ["f4c3b4d7", "transferable"],
-  ["783891a6", "objektTransferable"], ["1e78bf08", "getTransferable"], ["6895de3f", "transferability"],
-];
-let transferSel, transferSearch; // undefined = not looked for yet, null = none found
+// isObjektTransferable(uint256 tokenId) → bool, from the contract's ABI. Its selector is the first
+// 4 bytes of keccak256("isObjektTransferable(uint256)").
+const TRANSFERABLE_SEL = "b2c03a50";
 const boolOf = hex => { const h = (hex || "").replace(/^0x/, ""); return h.length === 64 && /^0{63}[01]$/.test(h) ? h.endsWith("1") : null; };
-function findTransferSel(sampleId) {
-  return transferSearch ||= searchTransferSel(sampleId);   // one search, shared by everything that asks
-}
-async function searchTransferSel(sampleId) {
-  const known = ls.get("transferSel");
-  const tryOrder = known ? [TRANSFERABLE_FNS.find(f => f[0] === known) || [known, "saved"], ...TRANSFERABLE_FNS.filter(f => f[0] !== known)] : TRANSFERABLE_FNS;
-  transferSel = null;
-  for (const [sel, name] of tryOrder) {
-    try {
-      const out = await rpc("eth_call", [{ to: CONTRACT, data: "0x" + sel + pad64(BigInt(sampleId).toString(16)) }, "latest"]);
-      if (boolOf(out) !== null) { transferSel = sel; ls.set("transferSel", sel); console.log("Transferable via", name, sel); break; }
-    } catch {}
-  }
-  if (!transferSel) console.warn("Couldn't find the transferable function on the Objekt contract");
-  return transferSel;
-}
+async function findTransferSel() { return TRANSFERABLE_SEL; }
 async function isTransferable(id) {
   const sel = await findTransferSel(id);
   if (!sel) return null;
@@ -3099,7 +3545,9 @@ async function loadSpun(key, ids, onProgress) {
   for (let i = 0; i < list.length; ) {
     const group = list.slice(i, i + size);
     try {
-      const logs = await rpc("eth_getLogs", [{ address: CONTRACT, fromBlock: "0x0", toBlock: "latest", topics: [TRANSFER, null, SPIN_TOPIC, group] }]);
+      // Abstract (Apr 2025 – Dec 2026), then Base from the end of COSMO's copying (its copies to the spin wallet aren't spins)
+      const logs = await rpc("eth_getLogs", [{ address: ABS_CONTRACT, fromBlock: "0x0", toBlock: "latest", topics: [TRANSFER, null, SPIN_TOPIC, group] }], { chain: "abstract" });
+      logs.push(...await baseLogsFrom([TRANSFER, null, SPIN_TOPIC, group], await baseStartBlock()));
       for (const l of logs) spun.add(BigInt(l.topics[3]).toString());
       i += group.length;
       onProgress?.(i, list.length, spun.size);
@@ -3548,7 +3996,7 @@ async function loadCopy(id, no) {
   box.innerHTML = `
     <table class="dCopy">
       <tr><td>Owner</td><td id="dOwner">Loading…</td></tr>
-      <tr><td>Token ID</td><td><a href="https://abscan.org/nft/${CONTRACT}/${id}" target="_blank" rel="noopener">${id}</a></td></tr>
+      <tr><td>Token ID</td><td><a href="https://basescan.org/nft/${CONTRACT}/${id}" target="_blank" rel="noopener">${id}</a></td></tr>
       ${serialRow(id, no)}
       <tr><td>Spun</td><td>${D.spun ? (D.spun.has(id.toString()) ? `<span class="sb adj" style="margin:0">🌀 Spun</span>` : "No") : "Checking…"}</td></tr>
       <tr><td>Won from a spin</td><td id="dWon">Checking…</td></tr>
@@ -3564,43 +4012,49 @@ async function loadCopy(id, no) {
   if (D.phys && isAdmin()) wireEditor(id, no);
   const topic = "0x" + id.toString(16).padStart(64, "0");
   try {
-    const [ownerRaw, logs, poly] = await Promise.all([
+    const [ownerRaw, logs, baseLogs, poly] = await Promise.all([
       rpc("eth_call", ownerCall(id).params).catch(() => null),
-      rpc("eth_getLogs", [{ address: CONTRACT, fromBlock: "0x0", toBlock: "latest", topics: [TRANSFER, null, null, topic] }]),
+      rpc("eth_getLogs", [{ address: ABS_CONTRACT, fromBlock: "0x0", toBlock: "latest", topics: [TRANSFER, null, null, topic] }], { chain: "abstract" }).catch(() => []),
+      baseMoveBlock().then(b => baseLogsFrom([TRANSFER, null, null, topic], b)),
       ethKey() ? polygonHistory(id).catch(e => ({ error: e.message })) : Promise.resolve({ noKey: true }),
     ]);
     if (run !== dRun) return;
-    const owner = ownerParse(ownerRaw) || (logs.length ? "0x" + logs[logs.length - 1].topics[2].slice(26) : null);
-    $("dOwner").innerHTML = owner ? `<a href="https://abscan.org/address/${owner}" target="_blank" rel="noopener" title="${owner}" data-addr="${owner}">${isSpinWallet(owner) ? "🌀 COSMO spin wallet" : short(owner)}</a>` : "—";
-    for (const l of logs) {
-      const b = l.blockNumber;
+    const owner = ownerParse(ownerRaw) || (baseLogs.length ? "0x" + baseLogs[baseLogs.length - 1].topics[2].slice(26) : null);
+    const startB = await baseStartBlock().catch(() => 0);
+    $("dOwner").innerHTML = owner ? `<a href="https://basescan.org/address/${owner}" target="_blank" rel="noopener" title="${owner}" data-addr="${owner}">${isSpinWallet(owner) ? "🌀 COSMO spin wallet" : short(owner)}</a>` : "—";
+    for (const [chain, list] of [["abstract", logs], ["base", baseLogs]]) for (const l of list) {
+      const b = chain + l.blockNumber;
       if (!blockTimes.has(b)) {
-        const blk = await rpc("eth_getBlockByNumber", [b, false]).catch(() => null);
+        const blk = await rpc("eth_getBlockByNumber", [l.blockNumber, false], { chain }).catch(() => null);
         blockTimes.set(b, blk ? parseInt(blk.timestamp, 16) * 1000 : null);
       }
       if (run !== dRun) return;
     }
     const rows = [
       ...(Array.isArray(poly) ? poly : []),
-      ...logs.map(l => ({ chain: "abstract", to: "0x" + l.topics[2].slice(26), from: "0x" + l.topics[1].slice(26), t: blockTimes.get(l.blockNumber) })),
+      ...logs.map(l => ({ chain: "abstract", to: "0x" + l.topics[2].slice(26), from: "0x" + l.topics[1].slice(26), t: blockTimes.get("abstract" + l.blockNumber) })),
+      // COSMO's copy of each objekt to its holder when moving to Base is shown as "moved to Base"
+      ...baseLogs.map(l => ({ chain: "base", to: "0x" + l.topics[2].slice(26), from: "0x" + l.topics[1].slice(26), t: blockTimes.get("base" + l.blockNumber),
+        moved: /^0x0{64}$/.test(l.topics[1]) && parseInt(l.blockNumber, 16) < startB })),
     ];
     rows.sort((a, b) => (a.t || 0) - (b.t || 0));
     if (D.histDesc) rows.reverse();
     const fmt = t => t ? new Date(t).toLocaleString([], { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "—";
-    const explorer = r => r.chain === "polygon" ? "https://polygonscan.com/address/" : "https://abscan.org/address/";
-    const tag = r => r.chain === "polygon" ? ` <span class="chainTag poly">Polygon</span>` : ` <span class="chainTag abs">Abstract</span>`;
-    const current = i => r => r.chain === "abstract" && r.to.toLowerCase() === (owner || "").toLowerCase() && (D.histDesc ? i === 0 : i === rows.length - 1);
+    const explorer = r => r.chain === "polygon" ? "https://polygonscan.com/address/" : r.chain === "abstract" ? `${ABS_EXPLORER}/address/` : `${EXPLORER}/address/`;
+    const tag = r => r.chain === "polygon" ? ` <span class="chainTag poly">Polygon</span>` : r.chain === "abstract" ? ` <span class="chainTag abs">Abstract</span>` : ` <span class="chainTag base">Base</span>`;
+    const current = i => r => r.chain === "base" && r.to.toLowerCase() === (owner || "").toLowerCase() && (D.histDesc ? i === 0 : i === rows.length - 1);
+    const mintNote = r => r.moved ? "moved to Base" : r.chain === "abstract" && Array.isArray(poly) && poly.length ? "moved to Abstract" : "mint";
     $("dHist").innerHTML = rows.length ? rows.map((r, i) => `<tr>
-        <td><span class="dot ${current(i)(r) ? "" : "old"}"></span><a href="${explorer(r)}${r.to}" target="_blank" rel="noopener" title="${r.to}" data-addr="${r.to}">${isSpinWallet(r.to) ? "🌀 COSMO spin wallet" : r.to === ZERO.slice(0, 42) ? "burned / moved off Polygon" : short(r.to)}</a>${r.from.toLowerCase() === "0x" + "0".repeat(40) ? ` <span style="color:var(--dim);font-size:12px">${r.chain === "abstract" && Array.isArray(poly) && poly.length ? "moved to Abstract" : "mint"}</span>` : ""}${tag(r)}</td>
+        <td><span class="dot ${current(i)(r) ? "" : "old"}"></span><a href="${explorer(r)}${r.to}" target="_blank" rel="noopener" title="${r.to}" data-addr="${r.to}">${isSpinWallet(r.to) ? "🌀 COSMO spin wallet" : r.to === ZERO.slice(0, 42) ? "burned / moved off Polygon" : short(r.to)}</a>${r.from.toLowerCase() === "0x" + "0".repeat(40) ? ` <span style="color:var(--dim);font-size:12px">${mintNote(r)}</span>` : ""}${tag(r)}</td>
         <td>${fmt(r.t)}</td></tr>`).join("")
       : `<tr><td colspan="2" style="color:var(--dim)">No transfers found for this copy.</td></tr>`;
-    wonFromSpin(id, logs, poly).then(r => {
+    wonFromSpin(id, logs, poly, baseLogs).then(r => {
       const el = $("dWon"); if (!el || run !== dRun) return;
       el.innerHTML = !r ? `<span style="color:var(--dim)">—</span>` : r.notSpinClass ? `No <span style="color:var(--dim);font-size:12px">${esc([D.season, D.cls, D.coll].filter(Boolean).join(" "))} isn't a spin prize</span>` : r.won ? `🎰 Yes <span style="color:var(--dim);font-size:12px">spin prize on ${r.chain}</span>` : "No";
     }).catch(e => { const el = $("dWon"); if (el && run === dRun) el.innerHTML = `<span style="color:var(--dim)" title="${esc(e.message)}">Couldn't check</span>`; });
-    $("dHistNote").innerHTML = poly?.noKey ? `Showing Abstract only (from April 2025). Add an Etherscan key to include Polygon history.`
-      : poly?.error ? `Couldn't load Polygon history: ${esc(poly.error)}. Showing Abstract only.`
-      : `Polygon history via Etherscan.io APIs · Abstract from April 2025.`;
+    $("dHistNote").innerHTML = poly?.noKey ? `Showing Abstract (April 2025 – December 2026) and Base (since). Add an Etherscan key to include Polygon history.`
+      : poly?.error ? `Couldn't load Polygon history: ${esc(poly.error)}. Showing Abstract and Base only.`
+      : `Polygon history via Etherscan.io APIs · Abstract from April 2025 · Base from December 2026.`;
   } catch (e) {
     if (run !== dRun) return;
     $("dOwner").textContent = "—";
@@ -3655,7 +4109,7 @@ function renderHolders() {
     <div class="dMsg" style="font-size:15px;margin:0 0 6px">${summary}</div>
     <table class="dTable"><thead><tr><th>RANK</th><th>HOLDER</th><th class="r">COPIES</th><th class="r">LOWEST</th><th class="r">SHARE</th></tr></thead><tbody>
       ${list.slice(0, shown).map(e => `<tr><td>${e.rank}</td>
-        <td><a href="https://abscan.org/address/${e.addr}" target="_blank" rel="noopener" title="${e.addr}" data-addr="${e.addr}">${isSpinWallet(e.addr) ? "🌀 COSMO spin wallet" : short(e.addr)}</a></td>
+        <td><a href="https://basescan.org/address/${e.addr}" target="_blank" rel="noopener" title="${e.addr}" data-addr="${e.addr}">${isSpinWallet(e.addr) ? "🌀 COSMO spin wallet" : short(e.addr)}</a></td>
         <td class="r">${e.count}</td><td class="r">#${e.lowest}</td><td class="r">${pct(e.count, copies)}</td></tr>`).join("")}
     </tbody></table>
     ${shown < holders ? `<button class="chip dMore" id="dMoreH">Show more (${(holders - shown).toLocaleString()} left)</button>` : ""}
