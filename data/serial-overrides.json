@@ -3475,6 +3475,116 @@
     "mode": "flat",
     "text": "#fff3c0"
    }
+  },
+  "triples-divine01--401a": {
+   "style": {
+    "mode": "image",
+    "text": "white",
+    "image": "images/backs/class-premier.png?v=cfa09d7",
+    "fit": "cover",
+    "tint": 0,
+    "avg": "#2d2e8f"
+   }
+  },
+  "triples-ever01--401a": {
+   "style": {
+    "mode": "image",
+    "text": "white",
+    "image": "images/backs/class-premier.png?v=cfa09d7",
+    "fit": "cover",
+    "tint": 0,
+    "avg": "#2d2e8f"
+   }
+  },
+  "triples-ever01--402z": {
+   "style": {
+    "mode": "image",
+    "text": "white",
+    "image": "images/backs/class-premier.png?v=cfa09d7",
+    "fit": "cover",
+    "tint": 0,
+    "avg": "#2d2e8f"
+   }
+  },
+  "triples-atom02--401a": {
+   "style": {
+    "mode": "image",
+    "text": "white",
+    "image": "images/backs/class-premier.png?v=cfa09d7",
+    "fit": "cover",
+    "tint": 0,
+    "avg": "#2d2e8f"
+   }
+  },
+  "triples-atom02--402z": {
+   "style": {
+    "mode": "image",
+    "text": "white",
+    "image": "images/backs/class-premier.png?v=cfa09d7",
+    "fit": "cover",
+    "tint": 0,
+    "avg": "#2d2e8f"
+   }
+  },
+  "triples-atom02--403a": {
+   "style": {
+    "mode": "image",
+    "text": "white",
+    "image": "images/backs/class-premier.png?v=cfa09d7",
+    "fit": "cover",
+    "tint": 0,
+    "avg": "#2d2e8f"
+   }
+  },
+  "triples-binary02--401a": {
+   "style": {
+    "mode": "image",
+    "text": "white",
+    "image": "images/backs/class-premier.png?v=cfa09d7",
+    "fit": "cover",
+    "tint": 0,
+    "avg": "#2d2e8f"
+   }
+  },
+  "triples-binary02--402z": {
+   "style": {
+    "mode": "image",
+    "text": "white",
+    "image": "images/backs/class-premier.png?v=cfa09d7",
+    "fit": "cover",
+    "tint": 0,
+    "avg": "#2d2e8f"
+   }
+  },
+  "triples-cream02--401a": {
+   "style": {
+    "mode": "image",
+    "text": "white",
+    "image": "images/backs/class-premier.png?v=cfa09d7",
+    "fit": "cover",
+    "tint": 0,
+    "avg": "#2d2e8f"
+   }
+  },
+  "triples-cream02--402z": {
+   "style": {
+    "mode": "image",
+    "text": "white",
+    "image": "images/backs/class-premier.png?v=cfa09d7",
+    "fit": "cover",
+    "tint": 0,
+    "avg": "#2d2e8f"
+   }
+  },
+  "artms-ever01--401z": {
+   "style": {
+    "mode": "image",
+    "text": "white",
+    "image": "images/backs/artms-cream01--401z.png?v=0d679dd",
+    "fit": "cover",
+    "tint": 0,
+    "avg": "#2c2c8b"
+   }
   }
  },
  "names": {
