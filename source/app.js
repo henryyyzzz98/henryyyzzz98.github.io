@@ -4,7 +4,7 @@ const $app = () => document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const flag = cc => FLAGS[cc] || (cc && /^[A-Z]{2}$/.test(cc) && cc !== 'XX' ? String.fromCodePoint(...[...cc].map(c => 127397 + c.charCodeAt(0))) : '🏁');
 const teamCol = tid => (G && G.teams[tid] ? G.teams[tid].color : '#888');
-const tbar = tid => `<span class="tbar" style="background:${teamCol(tid)}"></span>`;
+const tbar = tid => `<span class="tbar" data-tid="${tid}" style="background:${teamCol(tid)}"></span>`;
 const tyreB = t => `<span class="tyre" style="border-color:${TYRES[t].col};color:${TYRES[t].col}">${t}</span>`;
 function toast(s) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = s; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
 function modal(html) { closeModal(); const m = document.createElement('div'); m.className = 'modal'; m.id = 'modal'; m.innerHTML = `<div class="card">${html}</div>`; m.addEventListener('click', e => { if (e.target === m) closeModal(); }); document.body.appendChild(m); }
@@ -231,7 +231,7 @@ function driverRow(d, opts = {}) {
   <td><button class="sm" data-a="drv" data-v="${d.id}">${opts.btn || 'View'}</button></td></tr>`;
 }
 function hqDrivers() {
-  if (G.spectator) return `<div class="grid g3">${standingsTeams(G).map(t => `<div class="card" style="border-top:4px solid ${t.color}"><b>${esc(t.name)}</b> <span class="mut small">${t.pts} pts · ${G.engines[t.engine].name}</span>
+  if (G.spectator) return `<div class="grid g3">${standingsTeams(G).map(t => `<div class="card" style="border-top:4px solid ${t.color}"><a class="tlink" data-tprof="${t.id}"><b>${esc(t.name)}</b></a> <span class="mut small">${t.pts} pts · ${G.engines[t.engine].name}</span>
     ${teamDrivers(G, t.id).map(d => `<div class="row" style="margin-top:6px"><span class="sp">${flag(d.nat)} ${esc(d.name)} <span class="mut small">#${d.num} · OVR ${overall(d).toFixed(1)}</span></span>${d.id === G.follow ? '⭐' : ''}<button class="sm" data-a="drv" data-v="${d.id}">View</button></div>`).join('')}</div>`).join('')}</div>`;
   const mine = teamDrivers(G, G.player);
   const fut = Object.values(G.drivers).filter(d => d.next && d.next.team === G.player);

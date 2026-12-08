@@ -319,6 +319,7 @@ document.addEventListener('click', ev => {
   if (ov && ev.target === ov) { hxClose(); return; }
   const p = ev.target.closest('[data-prof]'), t = ev.target.closest('[data-tprof]');
   if (ev.target.closest('[data-a]') && !(ov && ov.contains(ev.target) && (p || t))) return;
+  if (t && p && p.contains(t) && (G.teams[t.dataset.tprof] || HX.tp[t.dataset.tprof])) { ev.stopPropagation(); hxOpen(hxTeamProfile(t.dataset.tprof)); return; }
   if (p && (G.drivers[p.dataset.prof] || hxIdx(p.dataset.prof) >= 0)) { ev.stopPropagation(); hxOpen(hxDriverProfile(p.dataset.prof)); }
   else if (t && (G.teams[t.dataset.tprof] || HX.tp[t.dataset.tprof])) { ev.stopPropagation(); hxOpen(hxTeamProfile(t.dataset.tprof)); }
 }, true);

@@ -1972,3 +1972,6 @@ body.dt .dkt-head .logo,.dkt-head .logo{font-size:clamp(28px,6.4vw,72px);justify
 .ld-opt{display:flex;align-items:center;gap:6px;margin:4px 0;font-size:13px}
 .ld-num{width:64px;background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:3px 6px;font:inherit}
 .ld-scroll{overflow-x:auto}
+.tlink{cursor:pointer;color:inherit;text-decoration:none}.tlink:hover{text-decoration:underline}
+.tlinkc{cursor:pointer}.tlinkc:hover{filter:brightness(1.15);text-decoration:underline}
+.ld-opt select{max-width:62%;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:3px 6px;font:inherit;font-size:12px}
