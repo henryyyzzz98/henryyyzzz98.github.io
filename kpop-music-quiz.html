@@ -86,6 +86,7 @@ input,select,textarea{font:inherit}
 .tile.used.correct::after{content:'✔';color:var(--ok)}
 .tile.used.wrong::after{content:'✖';color:var(--bad)}
 .tile.used.void::after{content:'—';color:#666}
+.tile.used.answered::after{content:'✓';color:#6f78b0}
 .tile.shake{animation:shake .4s}
 @keyframes shake{25%{transform:translateX(-6%)}75%{transform:translateX(6%)}}
 #emptyMsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:10%;
@@ -134,6 +135,17 @@ input,select,textarea{font:inherit}
 .verdict{font-family:'Bebas Neue',Impact,'Arial Narrow',sans-serif;font-size:16cqmin;line-height:1;animation:pop .5s}
 .verdict.ok{color:var(--ok);text-shadow:0 0 24px var(--ok)} .verdict.bad{color:var(--bad);text-shadow:0 0 24px var(--bad)}
 .err{color:#ff8fa3;font-size:2.6cqmin;max-width:85%}
+.ring.sm{width:24cqmin;height:24cqmin} .ring.sm .n{font-size:13cqmin}
+.ansin{width:78%;font-size:4.4cqmin;padding:1.8cqmin 2.4cqmin;border-radius:12px;border:2px solid var(--ice);background:#0b0c22;color:#fff;text-align:center;
+  box-shadow:0 0 14px rgba(140,200,255,.35);outline:none}
+.ansin:focus{border-color:#fff;box-shadow:0 0 22px rgba(170,220,255,.7)}
+.cmp{display:flex;gap:3cqmin;width:96%;justify-content:center;flex-wrap:wrap}
+.cbox{flex:1 1 40%;min-width:0;border:2px solid #4a50a0;border-radius:14px;padding:3.4cqmin 2.6cqmin;background:#14164a}
+.cbox.gold{border-color:var(--gold);box-shadow:0 0 18px rgba(255,213,74,.35)}
+.clbl{font-size:2.8cqmin;letter-spacing:.2em;text-transform:uppercase;color:#9aa3d6}
+.cval{font-family:'Bebas Neue',Impact,'Arial Narrow',sans-serif;font-size:10cqmin;line-height:1.05;margin-top:1.4cqmin;word-break:break-word}
+.cbox.gold .cval{color:var(--gold);text-shadow:0 0 14px rgba(255,213,74,.5)}
+.noans{color:#8088b8}
 
 /* ---------- toolbar ---------- */
 #toolbar{position:fixed;right:10px;bottom:10px;display:flex;gap:6px;opacity:.35;transition:opacity .2s;z-index:5}
@@ -245,6 +257,10 @@ body{height:100dvh}
   .timeup{font-size:40px} .songname{font-size:clamp(30px,11cqw,56px)} .verdict{font-size:clamp(52px,18cqw,90px)}
   #qview .bigtime[style]{font-size:clamp(40px,14cqw,80px)!important}
   #qview .songname[style]{font-size:clamp(60px,24cqw,120px)!important}
+  .ring.sm{width:min(36cqw,22cqh);height:min(36cqw,22cqh)} .ring.sm .n{font-size:min(20cqw,13cqh)}
+  .ansin{width:100%;font-size:20px!important;padding:14px}
+  .cmp{flex-direction:column;width:100%;gap:12px}
+  .clbl{font-size:12px} .cval{font-size:clamp(30px,11cqw,52px)}
   /* admin: full screen, scrollable tab strip */
   #admin{align-items:stretch}
   #admin .shell{width:100vw;height:100dvh;border-radius:0;border:0}
@@ -586,7 +602,7 @@ function broadcast() {
   const g = G();
   CH.postMessage({ kind: 'state', title: S.vault.title, group: g && g.name,
     q: Q ? { no: Q.i + 1, type: Q.t.type, title: Q.song.title, word: Q.song.word, count: Q.t.type === 'count' ? countWord(Q.song) : null,
-             phase: Q.phase, plays: Q.plays, start: Q.start, result: Q.t.result } : null });
+             phase: Q.phase, plays: Q.plays, start: Q.start, result: Q.t.result, typed: Q.t.answer } : null });
 }
 
 /* ------------------------------ board ------------------------------ */
@@ -674,7 +690,7 @@ function showPlay(err) {
       <button class="btn primary" id="playBtn">▶ Play ${Q.plays + 1} of ${MAX_PLAYS}</button>
       ${Q.plays > 0 ? `<button class="btn" id="earlyBtn">I'm ready to answer</button>` : ''}
     </div>
-    <div class="hint">${left === MAX_PLAYS ? `You can play this segment up to ${MAX_PLAYS} times. The ${ANSWER_SECS}-second clock starts automatically after play ${MAX_PLAYS}.` : `${left} play${left === 1 ? '' : 's'} left`}</div>`;
+    <div class="hint">${left === MAX_PLAYS ? `You can play this segment up to ${MAX_PLAYS} times. After play ${MAX_PLAYS} the answer box opens automatically with a ${ansSecs()}-second clock.` : `${left} play${left === 1 ? '' : 's'} left`}</div>`;
   $('#playBtn').onclick = playOnce;
   const eb = $('#earlyBtn'); if (eb) eb.onclick = startCountdown;
 }
@@ -697,49 +713,61 @@ function showCountQuestion() {
     <div class="qtype">Count the Word</div>
     <div class="songname">${esc(Q.song.title)}</div>
     <div class="question">How many times does the word <b>“${esc(Q.song.word.trim())}”</b> appear in the lyrics?</div>
-    <button class="btn primary" id="cdBtn">Start ${ANSWER_SECS}-second clock</button>`;
+    <button class="btn primary" id="cdBtn">Ready: open answer box (${ansSecs()} s)</button>`;
   $('#cdBtn').onclick = startCountdown;
 }
 
+const ansSecs = () => Math.max(3, Math.min(120, +(S.vault && S.vault.answerSecs) || 15));
 function startCountdown() {
   if (!Q) return;
   Player.stop();
   Q.phase = 'countdown'; broadcast();
-  const top = Q.t.type === 'guess' ? `<div class="qtype">Name the song!</div>`
+  const isG = Q.t.type === 'guess', T = ansSecs();
+  const top = isG ? `<div class="qtype">Name the song!</div>`
     : `<div class="qsub">${esc(Q.song.title)} · “<b style="color:var(--gold)">${esc(Q.song.word.trim())}</b>”</div><div class="qtype">How many?</div>`;
   const C = 2 * Math.PI * 45;
   qv.innerHTML = head() + top + `
-    <div class="ring" id="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="#1f2256" stroke-width="7"/>
+    <div class="ring sm" id="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="#1f2256" stroke-width="7"/>
       <circle id="rc" cx="50" cy="50" r="45" fill="none" stroke="#8fd0ff" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></svg>
-      <div class="n" id="rn">${ANSWER_SECS}</div></div>
-    <div id="tu"></div>
-    <div class="row"><button class="btn ok" onclick="judge(true)">✔ Correct</button><button class="btn bad" onclick="judge(false)">✖ Wrong</button></div>
-    <div class="hint">Host: press Y for correct, N for wrong</div>`;
-  const end = now() + ANSWER_SECS * 1000; let shown = ANSWER_SECS; sfx.tick();
+      <div class="n" id="rn">${T}</div></div>
+    <input id="ansIn" class="ansin" ${isG ? 'type="text" placeholder="Type the song name"' : 'type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Type a number"'}
+      autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="120">
+    <button class="btn primary" id="subBtn">Submit answer</button>
+    <div class="hint">Whatever is typed is submitted automatically when the clock runs out.</div>`;
+  const inp = $('#ansIn');
+  if (!isG) inp.addEventListener('input', () => { inp.value = inp.value.replace(/[^0-9]/g, ''); });
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') submitAnswer(); });
+  $('#subBtn').onclick = submitAnswer;
+  setTimeout(() => inp.focus(), 60);
+  const end = now() + T * 1000; let shown = T; sfx.tick();
   clearInterval(CD);
   CD = setInterval(() => {
-    const rem = Math.max(0, end - now()), s = Math.ceil(rem / 1000);
+    const rem = Math.max(0, end - now()), sec = Math.ceil(rem / 1000);
     const rc = $('#rc'); if (!rc) return clearInterval(CD);
-    rc.setAttribute('stroke-dashoffset', C * (1 - rem / (ANSWER_SECS * 1000)));
-    if (s !== shown) { shown = s; $('#rn').textContent = s; if (s > 0) sfx.tick(); if (s <= 2) $('#ring').classList.add('low'); }
-    if (rem <= 0) { clearInterval(CD); CD = null; sfx.buzzer(); Q.phase = 'timeup'; $('#tu').innerHTML = `<div class="timeup">Time's up!</div>`; broadcast(); }
+    rc.setAttribute('stroke-dashoffset', C * (1 - rem / (T * 1000)));
+    if (sec !== shown) { shown = sec; $('#rn').textContent = sec; if (sec > 0 && sec <= 5) sfx.tick(); if (sec <= 3) $('#ring').classList.add('low'); }
+    if (rem <= 0) { clearInterval(CD); CD = null; sfx.buzzer(); submitAnswer(true); }
   }, 40);
 }
 
-function judge(ok) {
-  if (!Q || Q.phase === 'done' || Q.phase === 'intro') return;
+function submitAnswer(timedOut) {
+  if (!Q || Q.phase !== 'countdown') return;
   clearInterval(CD); CD = null; Player.stop();
+  const inp = $('#ansIn'); const typed = inp ? inp.value.trim() : '';
   const g = G(); Q.phase = 'done';
-  Q.t.result = ok ? 'correct' : 'wrong'; Q.t.judgedAt = Date.now();
-  const cnt = Q.t.type === 'count' ? countWord(Q.song) : null;
-  g.log.unshift({ at: Date.now(), tile: Q.i + 1, type: Q.t.type, title: Q.song.title, word: Q.t.type === 'count' ? Q.song.word.trim() : null,
-                  answer: cnt, start: Q.start, plays: Q.plays, result: Q.t.result });
-  save(); ok ? sfx.correct() : sfx.wrong();
+  const isG = Q.t.type === 'guess', cnt = isG ? null : countWord(Q.song);
+  Q.t.result = 'answered'; Q.t.answer = typed; Q.t.judgedAt = Date.now();
+  g.log.unshift({ at: Date.now(), tile: Q.i + 1, type: Q.t.type, title: Q.song.title, word: isG ? null : Q.song.word.trim(),
+                  answer: cnt, typed, timedOut: !!timedOut, start: Q.start, plays: Q.plays, result: 'answered' });
+  save(); sfx.reveal();
+  const theirs = typed ? esc(typed) : '<span class="noans">No answer</span>';
   qv.innerHTML = head().replace(/<button class="qvoid".*?<\/button>/, '') + `
-    <div class="verdict ${ok ? 'ok' : 'bad'}">${ok ? '✔ Correct!' : '✖ Wrong'}</div>
-    ${Q.t.type === 'guess'
-      ? `<div class="qsub">The song was</div><div class="songname">${esc(Q.song.title)}</div>`
-      : `<div class="question">“<b>${esc(Q.song.word.trim())}</b>” appears</div><div class="songname" style="font-size:16cqmin">${cnt}</div><div class="qsub">time${cnt === 1 ? '' : 's'} in ${esc(Q.song.title)}</div>`}
+    ${timedOut ? `<div class="timeup">Time's up!</div>` : ''}
+    <div class="cmp">
+      <div class="cbox"><div class="clbl">Your answer</div><div class="cval">${theirs}</div></div>
+      <div class="cbox gold"><div class="clbl">Correct answer</div><div class="cval">${isG ? esc(Q.song.title) : cnt}</div></div>
+    </div>
+    ${isG ? '' : `<div class="qsub">“${esc(Q.song.word.trim())}” appears ${cnt} time${cnt === 1 ? '' : 's'} in ${esc(Q.song.title)}</div>`}
     <button class="btn primary" id="backBtn">Back to board</button>`;
   $('#backBtn').onclick = closeQ;
   broadcast();
@@ -755,11 +783,10 @@ function closeQ() { clearInterval(CD); CD = null; Player.stop(); Q = null; qv.hi
 
 document.addEventListener('keydown', e => {
   if (e.target.matches('input,textarea,select')) return;
-  if (Q && (Q.phase === 'countdown' || Q.phase === 'timeup')) { if (e.key === 'y' || e.key === 'Y') judge(true); if (e.key === 'n' || e.key === 'N') judge(false); }
-  else if (Q && Q.phase === 'done' && e.key === 'Enter') closeQ();
+  if (Q && Q.phase === 'done' && e.key === 'Enter') closeQ();
   else if (!Q && (e.key === 'a' || e.key === 'A') && S.key && $('#admin').hidden) openAdmin();
 });
-if (CH) CH.onmessage = e => { const m = e.data || {}; if (m.kind === 'hello') broadcast(); if (m.kind === 'judge' && S.key) judge(!!m.ok); };
+if (CH) CH.onmessage = e => { const m = e.data || {}; if (m.kind === 'hello') broadcast(); };
 
 /* ------------------------------ lock / unlock ------------------------------ */
 let lockMode = 'unlock', pendingEnvelope = null;
@@ -859,7 +886,7 @@ function admBoard(body) {
   $$('.atile', body).forEach(b => b.onclick = () => { selTile = +b.dataset.i; admBoard(body); });
   if (g.board && selTile != null) tilePanel(g, selTile);
 }
-const resultPill = r => ({ correct: '<span class="pill g">✔ correct</span>', wrong: '<span class="pill r">✖ wrong</span>', void: '<span class="pill">void</span>', pending: '<span class="pill y">picked</span>' }[r] || '<span class="pill">used</span>');
+const resultPill = r => ({ correct: '<span class="pill g">✔ correct</span>', wrong: '<span class="pill r">✖ wrong</span>', void: '<span class="pill">void</span>', pending: '<span class="pill y">picked</span>', answered: '<span class="pill">answered</span>' }[r] || '<span class="pill">used</span>');
 function tilePanel(g, i) {
   const t = g.board.tiles[i], s = songById(g, t.songId);
   const onBoard = new Set(g.board.tiles.map(x => x.songId));
@@ -881,8 +908,8 @@ function tilePanel(g, i) {
   $('#swT').value = t.type; $('#swT').onchange = fill; fill();
   const done = msg => { save(); renderBoard(); admBoard($('#admBody')); toast(msg); };
   $('#reopen').onclick = () => {
-    if ((t.result === 'correct' || t.result === 'wrong') && !confirm(`Tile ${i + 1} was already judged (${t.result}). Re-open it anyway?`)) return;
-    t.status = 'open'; t.result = null; g.log.unshift({ at: Date.now(), tile: i + 1, type: t.type, title: s && s.title, result: 'reopened' }); done(`Tile ${i + 1} re-opened.`);
+    if ((t.result === 'answered' || t.result === 'correct' || t.result === 'wrong') && !confirm(`Tile ${i + 1} was already answered${t.answer != null ? ` (“${t.answer || 'no answer'}”)` : ''}. Re-open it anyway?`)) return;
+    t.status = 'open'; t.result = null; delete t.answer; g.log.unshift({ at: Date.now(), tile: i + 1, type: t.type, title: s && s.title, result: 'reopened' }); done(`Tile ${i + 1} re-opened.`);
   };
   $('#markU').onclick = () => { t.status = 'used'; t.result = 'void'; done(`Tile ${i + 1} marked as used.`); };
   $('#swapR').onclick = () => { const list = opts(t.type); if (!list.length) return toast('No eligible spare songs for this question type.'); applySwap(g, i, t.type, list[randInt(list.length)]); done(`Tile ${i + 1} swapped.`); };
@@ -892,7 +919,7 @@ function applySwap(g, i, type, song) {
   const t = g.board.tiles[i], old = songById(g, t.songId);
   g.log.unshift({ at: Date.now(), tile: i + 1, type, title: song.title, result: 'swapped', note: old ? 'replaced ' + old.title : '' });
   const nc = g.board.tiles.filter((x, k) => k !== i && x.type === 'count').length + (type === 'count' ? 1 : 0);
-  Object.assign(t, { type, songId: song.id, status: 'open', result: null }); g.board.countTiles = nc;
+  Object.assign(t, { type, songId: song.id, status: 'open', result: null, answer: undefined }); g.board.countTiles = nc;
 }
 
 /* --- Songs --- */
@@ -1108,11 +1135,11 @@ function admGroups(body) {
 /* --- Log --- */
 function admLog(body) {
   const g = G(); if (!g) return needGroup(body);
-  const lbl = { correct: '<span class="pill g">✔ correct</span>', wrong: '<span class="pill r">✖ wrong</span>', void: '<span class="pill">void</span>', reopened: '<span class="pill y">re-opened</span>', swapped: '<span class="pill y">swapped</span>' };
+  const lbl = { correct: '<span class="pill g">✔ correct</span>', wrong: '<span class="pill r">✖ wrong</span>', void: '<span class="pill">void</span>', reopened: '<span class="pill y">re-opened</span>', answered: '<span class="pill">answered</span>', swapped: '<span class="pill y">swapped</span>' };
   body.innerHTML = `<h4>${esc(g.name)}: results log</h4>
     <table class="t"><thead><tr><th>Time</th><th>Tile</th><th>Type</th><th>Song</th><th>Details</th><th>Result</th></tr></thead><tbody>
     ${g.log.map(l => `<tr><td>${new Date(l.at).toLocaleString()}</td><td>${l.tile}</td><td>${l.type === 'guess' ? '🎵' : '🔢'}</td><td>${esc(l.title)}</td>
-      <td class="note">${l.type === 'guess' && l.start != null ? `start ${fmt(l.start)}, ${l.plays} play${l.plays === 1 ? '' : 's'}` : ''}${l.word ? `“${esc(l.word)}” = ${l.answer}` : ''}${l.note ? esc(l.note) : ''}</td>
+      <td class="note">${l.type === 'guess' && l.start != null ? `start ${fmt(l.start)}, ${l.plays} play${l.plays === 1 ? '' : 's'}` : ''}${l.word ? `“${esc(l.word)}” = ${l.answer}` : ''}${l.note ? esc(l.note) : ''}${l.result === 'answered' ? `<br>typed: <b style="color:#fff">${l.typed ? esc(l.typed) : '(no answer)'}</b>${l.timedOut ? ' · time ran out' : ''}${l.type === 'count' ? '' : ''}` : ''}</td>
       <td>${lbl[l.result] || esc(l.result)}</td></tr>`).join('') || '<tr><td colspan="6" class="note">Nothing played yet.</td></tr>'}
     </tbody></table>
     <div class="a-row" style="margin-top:12px"><button class="a-btn d" id="clrLog">Clear log</button></div>`;
@@ -1124,6 +1151,10 @@ function admSettings(body) {
   const v = S.vault;
   body.innerHTML = `<h4>Game title</h4>
     <div class="a-row"><input class="a-in" id="gT" value="${esc(v.title)}" style="width:320px"><button class="a-btn p" id="gTs">Save</button></div>
+
+    <h4>Answer time</h4>
+    <div class="a-row"><input class="a-in" id="aSec" type="number" min="3" max="120" style="width:90px" value="${ansSecs()}"> seconds to type and submit an answer
+      <button class="a-btn p" id="aSecS">Save</button></div>
 
     <h4>Spotify check</h4>
     <p class="note">For full songs (not 30-second previews), this browser must be logged in to Spotify (Premium recommended). Click below, then press play in the Spotify player that appears and check that it plays past 0:30. If it only plays previews, log in at open.spotify.com in this browser and reload.</p>
@@ -1140,7 +1171,7 @@ function admSettings(body) {
       <button class="a-btn p" id="spSave">Save &amp; test</button><span class="note" id="spApiState">${(v.spotifyApi || {}).id ? '✔ saved' : ''}</span></div>
 
     <h4>Host console</h4>
-    <p class="note">Opens a second window (put it on your laptop screen while the game is on the projector or TV). It shows the answer for the current tile and has big ✔/✖ buttons, so you can judge without the contestant seeing the answer.</p>
+    <p class="note">Opens a second window (put it on your laptop screen while the game is on the projector or TV). It shows the correct answer for the current tile and what the contestant typed, without the contestant seeing it first.</p>
     <div class="a-row"><button class="a-btn" onclick="$('#tbHost').click()">🎧 Open host console</button></div>
 
     <h4>Backup &amp; other devices</h4>
@@ -1159,6 +1190,7 @@ function admSettings(body) {
     try { if (!SP.ctl) await spLoad(spUri(s.spotify)); $('#sp-host').classList.add('visible'); $('#spState').textContent = 'Player shown bottom-right.'; }
     catch (e) { toast('⚠ ' + e.message); }
   };
+  $('#aSecS').onclick = () => { v.answerSecs = Math.max(3, Math.min(120, parseInt($('#aSec').value) || 15)); $('#aSec').value = v.answerSecs; save(); toast(`Answer time set to ${v.answerSecs} seconds.`); };
   $('#spHide').onclick = hideSpotify;
   $('#spSave').onclick = async () => {
     v.spotifyApi = { id: $('#spId').value.trim(), secret: $('#spSec').value.trim() }; SPAPI.token = null; await save();
@@ -1198,7 +1230,7 @@ function hostConsole() {
   document.body.className = 'host';
   document.body.innerHTML = `<div class="hc"><h1>🎧 Host console</h1><div class="note" id="hg">Waiting for the game window…</div><div id="hq"></div></div><div id="toast"></div>`;
   if (!CH) { $('#hq').innerHTML = '<div class="box">This browser does not support the host console.</div>'; return; }
-  const phaseTxt = { intro: 'Revealing tile…', pick: 'Contestant is choosing a start point', ready: 'Ready to play', playing: '♪ Segment playing', read: 'Question shown, clock not started', countdown: '⏱ Clock running', timeup: '⏰ Time\'s up. Judge now', done: 'Judged' };
+  const phaseTxt = { intro: 'Revealing tile…', pick: 'Contestant is choosing a start point', ready: 'Ready to play', playing: '♪ Segment playing', read: 'Question shown, clock not started', countdown: '⏱ Answer box open, clock running', done: 'Answer submitted and revealed' };
   CH.onmessage = e => {
     const m = e.data; if (m.kind !== 'state') return;
     $('#hg').textContent = m.group ? `${m.title} · ${m.group}` : 'Game is locked or has no group.';
@@ -1209,9 +1241,8 @@ function hostConsole() {
       <div class="ans">${q.type === 'guess' ? esc(q.title) : `“${esc(q.word)}” × ${q.count}`}</div>
       ${q.type === 'count' ? `<div class="note">in ${esc(q.title)}</div>` : ''}
       <div class="lbl" style="margin-top:12px">Status</div><div style="font-size:17px;margin-top:4px">${phaseTxt[q.phase] || q.phase}
-        ${q.type === 'guess' && q.start != null && q.phase !== 'pick' ? ` · start ${fmt(q.start)} · plays ${q.plays}/${MAX_PLAYS}` : ''}${q.phase === 'done' ? ' · ' + q.result : ''}</div>
-      <div class="jr"><button class="ok" ${['intro', 'done'].includes(q.phase) ? 'disabled' : ''} onclick="CH.postMessage({kind:'judge',ok:true})">✔ Correct</button>
-        <button class="bad" ${['intro', 'done'].includes(q.phase) ? 'disabled' : ''} onclick="CH.postMessage({kind:'judge',ok:false})">✖ Wrong</button></div></div>`;
+        ${q.type === 'guess' && q.start != null && q.phase !== 'pick' ? ` · start ${fmt(q.start)} · plays ${q.plays}/${MAX_PLAYS}` : ''}</div>
+      ${q.phase === 'done' ? `<div class="lbl" style="margin-top:12px">Contestant typed</div><div style="font-size:22px;font-weight:700;margin-top:4px">${q.typed ? esc(q.typed) : '(no answer)'}</div>` : ''}</div>`;
   };
   CH.postMessage({ kind: 'hello' });
 }
