@@ -1985,6 +1985,30 @@ body.dt .dkt-head .logo,.dkt-head .logo{font-size:clamp(28px,6.4vw,72px);justify
 .h2t tr.h2ml + tr:not(.h2cont) td{border-top:2px solid var(--line, #2a3142)}
 .h2t td{white-space:nowrap}
 .h2t td,.h2t th{padding-left:4px!important;padding-right:4px!important}
+/* ---- Lottery Draw: dice edition ---- */
+.ld-y{color:var(--warn)}.ld-n{color:var(--mut)}
+.ld-die{--dc:#e9edf5;--pc:#111;display:inline-grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:2px;padding:5px;width:36px;height:36px;border-radius:8px;background:var(--dc);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),0 2px 6px rgba(0,0,0,.45);flex:none;box-sizing:border-box;vertical-align:middle}
+.ld-die i{border-radius:50%;width:100%;height:100%;display:block}.ld-die i.p{background:var(--pc)}
+.ld-die.g{--dc:#2fbf71;--pc:#fff}.ld-die.r{--dc:#e5484d;--pc:#fff}
+.ld-die.sm{width:24px;height:24px;padding:3px;gap:1px;border-radius:5px}
+.ld-die.big{width:58px;height:58px;padding:8px;gap:4px;border-radius:12px}
+.ld-cup{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:18px 0 6px}
+.ld-cup .ld-die{animation:ldwob 1.6s ease-in-out infinite}.ld-cup .ld-die:nth-child(2n){animation-delay:-.5s}.ld-cup .ld-die:nth-child(3n){animation-delay:-1s}
+@keyframes ldwob{0%,100%{transform:rotate(-8deg) translateY(0)}50%{transform:rotate(8deg) translateY(-6px)}}
+.ld-row{display:flex;gap:10px;align-items:flex-start;padding:8px 4px;border-bottom:1px solid var(--line)}
+.ld-row:last-child{border-bottom:none}
+.ld-row.pop{animation:ldpop .45s ease-out}
+.ld-row.roll .ld-die{animation:ldroll .55s ease-out}
+@keyframes ldroll{0%{transform:rotate(-200deg) scale(.4)}70%{transform:rotate(15deg) scale(1.1)}100%{transform:none}}
+.ld-row.dbl{background:linear-gradient(90deg,rgba(245,197,24,.18),transparent);border-radius:8px}
+.ld-trig{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.5px;padding:1px 6px;border-radius:4px;vertical-align:middle}
+.ld-trig.dbl{background:#f5c518;color:#111}.ld-trig.cap{background:#3b82f6;color:#fff}.ld-trig.life{background:#a855f7;color:#fff}.ld-trig.soft{background:#64748b;color:#fff}
+.ld-grid2{margin-top:12px;align-items:start}
+.ld-rules td{vertical-align:middle}
+.ld-rl div{margin:6px 0}
+.ld-log{margin:4px 0}
+.ld-det{margin-top:10px}.ld-det summary{cursor:pointer;color:var(--acc)}
+.ld-opts{margin-top:8px}
 </style></head><body><div id="app"></div><script>
 // ===== DATA: teams, drivers, tracks =====
 const ENGINES = {
@@ -17210,157 +17234,186 @@ crCells = (function (prev) { return function (r, ctx, defs) {
     return `<div class="cr-cell cr-lock"><label class="cr-h"><input type="checkbox" disabled aria-disabled="true"><b>${esc(D ? D.name : H2GP_OFF[k])}</b></label><div class="small cr-note">🔒 Switched off: every round is a Head To Head Grand Prix, so there is ${k === 'sprint' ? 'no sprint weekend' : k === 'pole' ? 'no pole position' : 'no qualifying'}.</div></div>${full.slice(end)}`;
   }).join('');
 }; })(crCells);
-// ===================== Lottery Draw (gameplay mod) =====================
-// Before every race weekend a drum draws drivers: some are boosted, some handicapped.
-// Drivers keep their totals for life; constructors keep theirs (capped) and pass a slice on to their drivers each season.
+// ===================== Lottery Draw — the dice edition (gameplay mod) =====================
+// Before every Grand Prix weekend a six-sided die is rolled for every driver and every constructor on the grid.
+//  Drivers (this round only): 1 Weekend Yips −3 all · 2 Off-Pace −3 lowest · 3–4 Baseline · 5 Dialed-In +3 highest · 6 Unstoppable Flow +3 all
+//  Constructors: 1 Design Flaw −1 all (rest of season) · 2 Bad Setup Window −4 weakest (round) · 3–4 Expected Spec ·
+//                5 Track Sweet Spot +4 strongest (round) · 6 Breakthrough Upgrade +1 all (rest of season)
+//  Grid triggers: Double 6 (driver 6 + own team 6) +5 Pace +5 Racecraft · cost cap after three permanent 6s (6 → +4 strongest
+//  for the round) · backmarker lifeline (team average under 60: a 1 becomes a 2)
+//  Limits: no rating above 99 (the excess spills into the lowest rating) · a team averaging 92+ gets +1 to one random area
+//  from a 6 · every constructor rating above 90 is cut to 90 before Round 1 of the next season.
 const LOT_DA = [['pace', 'Pace'], ['craft', 'Racecraft'], ['cons', 'Consistency'], ['wet', 'Wet weather'], ['tyre', 'Tyre management']];
 const LOT_TA = [['aero', 'Aero'], ['chassis', 'Chassis'], ['power', 'Power'], ['rel', 'Reliability']];
-function lotDefaults() {
-  const drv = {}, team = {};
-  LOT_DA.forEach(([k]) => drv[k] = { on: true, size: 0.6 });
-  LOT_TA.forEach(([k]) => team[k] = { on: true, size: 0.35 });
-  return { v2: 1, v3: 1, on: false, auto: false, mode: 'half', nB: 5, nH: 5, bias: 3, taper: true, span: 10, drv, team, dCeil: 85, dFloor: 65, tCeil: 85, tFloor: 55, cap: 8, sup: true, supN: 5, supX: 2, talent: 20 };
-}
-// numeric fields: [min, max, step]
-const LOT_NUM = { nB: [0, 15, 1], nH: [0, 15, 1], bias: [1, 6, 0.5], span: [2, 40, 1], dCeil: [60, 99, 1], dFloor: [20, 90, 1], tCeil: [60, 99, 1], tFloor: [20, 90, 1], cap: [0, 40, 0.5], supN: [2, 20, 1], supX: [1, 5, 0.5], talent: [0, 100, 5] };
+const LOT_DK = LOT_DA.map(x => x[0]), LOT_TK = LOT_TA.map(x => x[0]);
 const LOT_W = { pace: .45, craft: .2, cons: .15, wet: .1, tyre: .1 };
-const LOT_HARD = 99, LOT_HARD_LO = 20;   // no single rating ever goes past these
+const LOT_SHORT = { pace: 'Pace', craft: 'Racecraft', cons: 'Consistency', wet: 'Wet', tyre: 'Tyres', aero: 'Aero', chassis: 'Chassis', power: 'Power', rel: 'Reliability' };
+const LOT_R = { cap: 99, soft: 92, life: 60, reset: 90, costCap: 3 };
+const LOT_DRV = {
+  1: { name: 'Weekend Yips', cls: 'r', txt: '−3 to all five ratings', dur: 'This round' },
+  2: { name: 'Off-Pace', cls: 'r', txt: '−3 to the lowest rating', dur: 'This round' },
+  3: { name: 'Baseline Form', cls: 'n', txt: 'No change', dur: '' },
+  4: { name: 'Baseline Form', cls: 'n', txt: 'No change', dur: '' },
+  5: { name: 'Dialed-In', cls: 'g', txt: '+3 to the highest rating', dur: 'This round' },
+  6: { name: 'Unstoppable Flow', cls: 'g', txt: '+3 to all five ratings', dur: 'This round' }
+};
+const LOT_TEAM = {
+  1: { name: 'Design Flaw', cls: 'r', txt: '−1 to all four areas', dur: 'Rest of season' },
+  2: { name: 'Bad Setup Window', cls: 'r', txt: '−4 to the weakest area', dur: 'This round' },
+  3: { name: 'Expected Spec', cls: 'n', txt: 'No change', dur: '' },
+  4: { name: 'Expected Spec', cls: 'n', txt: 'No change', dur: '' },
+  5: { name: 'Track Sweet Spot', cls: 'g', txt: '+4 to the strongest area', dur: 'This round' },
+  6: { name: 'Breakthrough Upgrade', cls: 'g', txt: '+1 to all four areas', dur: 'Rest of season' }
+};
+const LOT_PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+function lotDefaults() { return { v4: 1, on: false, auto: false }; }
 const lotR2 = x => Math.round(x * 100) / 100;
 const lotClamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const lotSign = x => (x > 0 ? '+' : x < 0 ? '−' : '±') + Math.abs(x).toFixed(2).replace(/\.?0+$/, '');
-let LOTP = null;           // view state of the draw screen
-let LOT_TIMER = null;
+let LOTP = null, LOT_TIMER = null;
 
-// saves made before the update: half-and-half draws and the 85 overall ceiling
-function lotMig(G0) {
-  const o = G0.lot.opt; if (o.v2) return;
-  o.v2 = 1; o.mode = 'half'; o.dCeil = Math.min(o.dCeil, 85); o.tCeil = Math.min(o.tCeil, 85);
-  if (G0.lot.pending && G0.lot.applied !== lotKey(G0)) G0.lot.pending = null;
+// ---------- state ----------
+function lotSea(G0) {
+  const L = G0.lot;
+  if (!L.sea || L.sea.y !== G0.year) L.sea = { y: G0.year, perm: {}, p6: {}, n: {} };
+  return L.sea;
 }
-// v3: weighted balls, tapered effects, floors on overall rating
-function lotMig3(G0) {
-  const o = G0.lot.opt; if (o.v3) return;
-  o.v3 = 1; o.bias = 3; o.taper = true; o.span = 10;
-  o.dFloor = Math.max(o.dFloor, 65); o.tFloor = Math.max(o.tFloor, 55);
-  if (o.dFloor > o.dCeil) o.dFloor = o.dCeil - 10; if (o.tFloor > o.tCeil) o.tFloor = o.tCeil - 10;
-  if (G0.lot.pending && G0.lot.applied !== lotKey(G0)) G0.lot.pending = null;
+function lotFresh(G0, on) { return { on: !!on, opt: Object.assign(lotDefaults(), { on: !!on }), y0: G0.year, applied: null, pending: null, last: null, hist: [], pcap: {}, tmp: null, sea: null }; }
+// saves from the drum edition: take the old lottery totals back out of the ratings, then start the dice
+function lotMig4(G0) {
+  const L = G0.lot; if (L.opt && L.opt.v4) return;
+  try {
+    Object.entries(L.d || {}).forEach(([id, off]) => { const D = G0.drivers[id]; if (D) LOT_DK.forEach(k => { if (off[k]) D[k] = lotR2(D[k] - off[k]); }); });
+    Object.entries(L.t || {}).forEach(([tid, off]) => { const T = G0.teams[tid]; if (T) ['aero', 'chassis', 'rel'].forEach(k => { if (off[k]) T[k] = lotR2(T[k] - off[k]); }); delete T.lotF; });
+    if (L.applied === G0.year + '-' + G0.round && L.last && L.last.boost) news(G0, '🎲 The Lottery Draw is now the dice edition. This round\'s drum draw was taken back out; the dice roll from the next weekend.');
+  } catch (e) { }
+  const on = !!L.on, auto = !!(L.opt && L.opt.auto);
+  G0.lot = Object.assign(lotFresh(G0, on), { y0: L.y0 || G0.year });
+  G0.lot.opt.auto = auto;
+  // the old draw for this round stays counted as done, so nothing is rolled twice
+  if (L.applied === G0.year + '-' + G0.round) G0.lot.applied = L.applied;
 }
-const lotOn = (G0 = G) => { const on = !!(G0 && G0.lot && G0.lot.on); if (on) { lotMig(G0); lotMig3(G0); } return on; };
+const lotOn = (G0 = G) => { if (!(G0 && G0.lot)) return false; lotMig4(G0); return !!G0.lot.on; };
 const lotKey = (G0 = G) => G0.year + '-' + G0.round;
-const lotSeasonNo = (G0 = G) => G0.year - G0.lot.y0 + 1;
-const lotSuper = (G0 = G) => { const o = G0.lot.opt; return !!o.sup && o.supN > 0 && lotSeasonNo(G0) % o.supN === 0; };
 const lotNeed = (G0 = G) => lotOn(G0) && !G0.needTeam && G0.round < G0.cal.length && G0.lot.applied !== lotKey(G0);
-const lotTeamOff = (G0, tid) => (G0.lot.t[tid] = G0.lot.t[tid] || { aero: 0, chassis: 0, power: 0, rel: 0 });
-const lotDrvOff = (G0, id) => (G0.lot.d[id] = G0.lot.d[id] || { pace: 0, craft: 0, cons: 0, wet: 0, tyre: 0 });
 
-// ---------- power is per constructor, not on the shared engine ----------
+// ---------- power belongs to the constructor here, not to the shared engine ----------
 let LOT_POW0 = null;
 teamPower = (function (prev) {
   LOT_POW0 = prev;
   return function (G0, t) {
-    const p = prev.apply(this, arguments);
-    if (!G0 || !G0.lot || !t || !G0.lot.t[t.id] || !G0.lot.t[t.id].power) return p;
-    const off = G0.lot.t[t.id].power, f = t.lotF != null ? t.lotF : 1;
-    return lotClamp(p + off * f, Math.min(LOT_HARD_LO, p), Math.max(LOT_HARD, p));
+    const p = prev.apply(this, arguments), L = G0 && G0.lot;
+    if (!L || !t || !L.opt || !L.opt.v4) return p;
+    const off = (L.pcap && L.pcap[t.id] || 0) + (L.sea && L.sea.perm[t.id] && L.sea.perm[t.id].power || 0) + (L.tmp && L.tmp.t[t.id] && L.tmp.t[t.id].power || 0);
+    return off ? lotClamp(p + off, 1, Math.max(LOT_R.cap, p)) : p;
   };
 })(teamPower);
-const lotTeamOvr = (G0, T) => (T.aero + T.chassis + teamPower(G0, T) + T.rel) / 4;
+const lotTeamCur = (G0, T) => ({ aero: T.aero, chassis: T.chassis, power: teamPower(G0, T), rel: T.rel });
+const lotTeamAvg = (G0, T) => { const c = lotTeamCur(G0, T); return (c.aero + c.chassis + c.power + c.rel) / 4; };
 
-// A change in either direction stops at an overall limit: boosts at the ceiling, handicaps at the floor.
-// cur: current ratings, w: weight of each rating in the overall, ov: current overall.
-function lotChange(cur, w, ov, want, ceil, floor) {
-  const out = {}, pos = {}, neg = {};
-  Object.entries(want).forEach(([k, v]) => {
-    if (!v || cur[k] == null) return;
-    if (v < 0) { const dv = Math.min(0, Math.max(LOT_HARD_LO, cur[k] + v) - cur[k]); if (dv) neg[k] = dv; }
-    else { const dv = Math.max(0, Math.min(LOT_HARD, cur[k] + v) - cur[k]); if (dv) pos[k] = dv; }
-  });
-  const sum = o => Object.entries(o).reduce((s, [k, v]) => s + v * w[k], 0);
-  const l = -sum(neg), roomL = Math.max(0, ov - floor), fl = l > roomL ? roomL / l : 1;
-  Object.entries(neg).forEach(([k, v]) => { out[k] = v * fl; });
-  const ov2 = ov - l * fl, g = sum(pos), roomG = Math.max(0, ceil - ov2), fg = g > roomG ? roomG / g : 1;
-  Object.entries(pos).forEach(([k, v]) => { out[k] = v * fg; });
+// ---------- applying a change with the 99 cap and spill-over ----------
+// want: {rating: amount}. Returns the actual change per rating. Any boost that would pass 99 spills into the lowest rating.
+function lotChange(cur, keys, want) {
+  const v = Object.assign({}, cur), out = {};
+  const add = (k, d) => { const nv = lotClamp(v[k] + d, 1, LOT_R.cap); const dd = nv - v[k]; v[k] = nv; if (dd) out[k] = (out[k] || 0) + dd; return d - dd; };
+  keys.forEach(k => { const d = want[k]; if (!d) return; const ex = add(k, d); if (d > 0 && ex > 0.001) { const low = keys.slice().sort((a, b) => v[a] - v[b])[0]; add(low, ex); } });
   Object.keys(out).forEach(k => { out[k] = lotR2(out[k]); if (!out[k]) delete out[k]; });
   return out;
 }
-const LOT_TW = { aero: .25, chassis: .25, power: .25, rel: .25 };
-function lotDrvChange(D, want, o) { return lotChange(D, LOT_W, overall(D), want, o.dCeil, o.dFloor); }
-function lotTeamCur(G0, T, pow) { return { aero: T.aero, chassis: T.chassis, power: pow != null ? pow : teamPower(G0, T), rel: T.rel }; }
-function lotTeamChange(G0, T, want, o, cur) { cur = cur || lotTeamCur(G0, T); return lotChange(cur, LOT_TW, (cur.aero + cur.chassis + cur.power + cur.rel) / 4, want, o.tCeil, o.tFloor); }
-// taper: effects shrink as an overall nears the ceiling (boosts) or the floor (handicaps)
-function lotTaper(ov, s, o, ceil, floor) {
-  if (!o.taper) return 1;
-  const room = s > 0 ? ceil - ov : ov - floor;
-  return lotClamp(room / Math.max(1, o.span), 0, 1);
-}
+const lotHi = (cur, keys) => keys.reduce((b, k) => cur[k] > cur[b] ? k : b, keys[0]);
+const lotLo = (cur, keys) => keys.reduce((b, k) => cur[k] < cur[b] ? k : b, keys[0]);
+const lotD6 = () => 1 + Math.floor(Math.random() * 6);
 
-// ---------- the draw ----------
+// ---------- the roll ----------
 function lotEntries() { return weekendEntries(G).filter(e => e.d && e.t); }
-function lotPool() { return lotEntries().map(e => e.d); }
-function lotCounts(n, o) {
-  if (o.mode !== 'fixed') return [Math.floor(n / 2), Math.floor(n / 2)];
-  let nB = o.nB, nH = o.nH;
-  while (nB + nH > n && (nB || nH)) { if (nB >= nH && nB) nB--; else nH--; }
-  return [nB, nH];
+function lotRoll() {
+  const ent = lotEntries(), tm = {}, cd = {}, d = {}, t = {};
+  ent.forEach(e => { tm[e.d.id] = e.t.id; cd[e.d.id] = e.d.code || e.d.name.slice(0, 3).toUpperCase(); });
+  [...new Set(ent.map(e => e.t.id))].forEach(tid => t[tid] = lotD6());
+  ent.forEach(e => d[e.d.id] = lotD6());
+  const pick = {}; Object.keys(t).forEach(tid => pick[tid] = LOT_TK[Math.floor(Math.random() * 4)]);   // the area a soft-capped upgrade goes to
+  const P = { key: lotKey(), d, t, tm, cd, pick, order: ent.map(e => e.d.id), torder: Object.keys(t) };
+  P.eff = lotEffects(P);
+  G.lot.pending = P;
+  return P;
 }
-// boost weight per driver from their team's place: 1 for the leaders up to o.bias for the last team
-function lotTeamRanks() {
-  const ts = Object.values(G.teams).filter(T => teamDrivers(G, T.id).length);
-  const anyPts = G.round > 0 && ts.some(T => T.pts > 0);
-  const sc = T => anyPts ? T.pts + lotTeamOvr(G, T) / 1000 : lotTeamOvr(G, T);
-  return ts.sort((a, b) => sc(b) - sc(a)).map(T => T.id);
-}
-function lotWeights(tm) {
-  const o = G.lot.opt, b = Math.max(1, o.bias || 1), rk = lotTeamRanks(), n = Math.max(1, rk.length - 1), wt = {};
-  Object.entries(tm).forEach(([id, tid]) => { const i = rk.indexOf(tid); wt[id] = b === 1 || i < 0 ? 1 : Math.pow(b, i / n); });
-  return wt;
-}
-function lotDraw() {
-  const o = G.lot.opt, ent = lotEntries(), tm = {}, cd = {}; ent.forEach(e => { tm[e.d.id] = e.t.id; cd[e.d.id] = e.d.code || e.d.name.slice(0, 3).toUpperCase(); }); const pool = ent.map(e => e.d);
-  const [nB, nH] = lotCounts(pool.length, o), wt = lotWeights(tm);
-  // weighted draw without replacement: underdogs hold more green balls, leaders more red ones
-  const pick = (list, n, f) => { const out = [], rest = list.slice(); while (out.length < n && rest.length) { const tot = rest.reduce((s, d) => s + f(d), 0); let r = Math.random() * tot, i = 0; while (i < rest.length - 1 && (r -= f(rest[i])) > 0) i++; out.push(rest.splice(i, 1)[0]); } return [out, rest]; };
-  const [bl, rest] = pick(pool, nB, d => wt[d.id]), [hl] = pick(rest, nH, d => 1 / wt[d.id]);
-  const boost = bl.map(d => d.id), hand = hl.map(d => d.id);
-  const sup = lotSuper();
-  G.lot.pending = { key: lotKey(), boost, hand, sup, tm, cd, eff: lotEffects(boost, hand, sup, tm) };
-  return G.lot.pending;
-}
-function lotEffects(boost, hand, sup, tm = {}) {
-  const o = G.lot.opt, mult = sup ? o.supX : 1, d = {}, t = {}, sign = {}, nb = {}, nh = {};
-  const doDrv = (id, s) => {
-    const D = G.drivers[id]; if (!D) return; const want = {};
-    const tp = lotTaper(overall(D), s, o, o.dCeil, o.dFloor);
-    LOT_DA.forEach(([k]) => { const c = o.drv[k]; if (c.on && c.size) want[k] = s * c.size * mult * tp; });
-    d[id] = lotDrvChange(D, want, o);
-    const tid = tm[id] || D.team; if (tid) { sign[tid] = (sign[tid] || 0) + s; if (s > 0) nb[tid] = (nb[tid] || 0) + 1; else nh[tid] = (nh[tid] || 0) + 1; }
-  };
-  boost.forEach(id => doDrv(id, 1)); hand.forEach(id => doDrv(id, -1));
-  Object.entries(sign).forEach(([tid, s]) => {
+// what every roll does, read against the ratings as they are now
+function lotEffects(P) {
+  const S = lotSea(G), out = { d: {}, t: {}, tag: {}, ttag: {} };
+  Object.entries(P.t).forEach(([tid, r]) => {
     const T = G.teams[tid]; if (!T) return;
-    if (!s) { t[tid] = { _s: 0, _b: nb[tid] || 0, _h: nh[tid] || 0 }; return; }
-    const cum = G.lot.t[tid] || {}, want = {}, tp = lotTaper(lotTeamOvr(G, T), s, o, o.tCeil, o.tFloor);
-    LOT_TA.forEach(([k]) => {
-      const c = o.team[k]; if (!c.on || !c.size) return;
-      const before = cum[k] || 0; want[k] = lotClamp(before + s * c.size * mult * tp, -o.cap, o.cap) - before;   // lifetime cap
-    });
-    t[tid] = Object.assign(lotTeamChange(G, T, want, o), { _s: s, _b: nb[tid] || 0, _h: nh[tid] || 0 });
+    const cur = lotTeamCur(G, T), avg = (cur.aero + cur.chassis + cur.power + cur.rel) / 4, e = { tmp: {}, perm: {}, r, how: r };
+    if (r === 1 && avg < LOT_R.life) { e.how = 'life'; e.tmp = lotChange(cur, LOT_TK, { [lotLo(cur, LOT_TK)]: -4 }); }
+    else if (r === 1) e.perm = lotChange(cur, LOT_TK, { aero: -1, chassis: -1, power: -1, rel: -1 });
+    else if (r === 2) e.tmp = lotChange(cur, LOT_TK, { [lotLo(cur, LOT_TK)]: -4 });
+    else if (r === 5) e.tmp = lotChange(cur, LOT_TK, { [lotHi(cur, LOT_TK)]: 4 });
+    else if (r === 6 && (S.p6[tid] || 0) >= LOT_R.costCap) { e.how = 'cap'; e.tmp = lotChange(cur, LOT_TK, { [lotHi(cur, LOT_TK)]: 4 }); }
+    else if (r === 6 && avg >= LOT_R.soft) { e.how = 'soft'; const k = (P.pick && P.pick[tid]) || LOT_TK[Math.floor(Math.random() * 4)]; e.pick = k; e.perm = lotChange(cur, LOT_TK, { [k]: 1 }); }
+    else if (r === 6) e.perm = lotChange(cur, LOT_TK, { aero: 1, chassis: 1, power: 1, rel: 1 });
+    out.t[tid] = e;
   });
-  return { d, t };
+  Object.entries(P.d).forEach(([id, r]) => {
+    const D = G.drivers[id]; if (!D) return;
+    const cur = {}; LOT_DK.forEach(k => cur[k] = D[k]);
+    const want = {};
+    if (r === 1) LOT_DK.forEach(k => want[k] = -3);
+    else if (r === 2) want[lotLo(cur, LOT_DK)] = -3;
+    else if (r === 5) want[lotHi(cur, LOT_DK)] = 3;
+    else if (r === 6) LOT_DK.forEach(k => want[k] = 3);
+    const dbl = r === 6 && P.t[P.tm[id]] === 6;
+    if (dbl) { want.pace = (want.pace || 0) + 5; want.craft = (want.craft || 0) + 5; }
+    out.d[id] = { r, dbl, ch: lotChange(cur, LOT_DK, want) };
+  });
+  return out;
 }
+const lotOvrD = (e) => LOT_DK.reduce((s, k) => s + (e[k] || 0) * LOT_W[k], 0);
 function lotApply(silent) {
   const P = G.lot.pending; if (!P || P.key !== lotKey()) return;
-  P.eff = lotEffects(P.boost, P.hand, P.sup, P.tm);   // re-check limits against the current ratings
-  Object.entries(P.eff.d).forEach(([id, e]) => { const D = G.drivers[id], off = lotDrvOff(G, id); Object.entries(e).forEach(([k, v]) => { D[k] = lotR2(D[k] + v); off[k] = lotR2(off[k] + v); }); });
-  Object.entries(P.eff.t).forEach(([tid, e]) => { const T = G.teams[tid], off = lotTeamOff(G, tid); LOT_TA.forEach(([k]) => { const v = e[k]; if (!v) return; if (k !== 'power') T[k] = lotR2(T[k] + v); off[k] = lotR2(off[k] + v); }); });
+  lotRevertTmp(G);
+  P.eff = lotEffects(P);   // read again against the current ratings
+  const S = lotSea(G), tmp = { key: P.key, d: {}, t: {} };
+  Object.entries(P.eff.d).forEach(([id, e]) => { const D = G.drivers[id]; Object.entries(e.ch).forEach(([k, v]) => D[k] = lotR2(D[k] + v)); if (Object.keys(e.ch).length) tmp.d[id] = e.ch; });
+  Object.entries(P.eff.t).forEach(([tid, e]) => {
+    const T = G.teams[tid];
+    if (Object.keys(e.perm).length) { const pm = S.perm[tid] = S.perm[tid] || { aero: 0, chassis: 0, power: 0, rel: 0 }; Object.entries(e.perm).forEach(([k, v]) => { pm[k] = lotR2(pm[k] + v); if (k !== 'power') T[k] = lotR2(T[k] + v); }); }
+    if (Object.keys(e.tmp).length) { tmp.t[tid] = e.tmp; Object.entries(e.tmp).forEach(([k, v]) => { if (k !== 'power') T[k] = lotR2(T[k] + v); }); }
+    if (e.r === 6 && e.how !== 'cap') S.p6[tid] = (S.p6[tid] || 0) + 1;
+    if (e.r === 1 && e.how !== 'life') S.n[tid] = (S.n[tid] || 0) + 1;
+  });
+  G.lot.tmp = tmp;   // the power part of tmp is read live by teamPower
   G.lot.applied = P.key; G.lot.last = P; G.lot.pending = null;
-  G.lot.hist.unshift({ y: G.year, r: G.round + 1, b: P.boost, h: P.hand, s: P.sup ? 1 : 0, c: P.cd });
+  const dbl = Object.entries(P.eff.d).filter(([, e]) => e.dbl).map(([id]) => id);
+  const keep = {}; Object.keys(P.d).filter(id => P.d[id] === 6 || P.d[id] === 1).forEach(id => keep[id] = P.cd[id]);
+  G.lot.hist.unshift({ y: G.year, r: G.round + 1, c: keep, dbl, d6: Object.keys(P.d).filter(id => P.d[id] === 6), d1: Object.keys(P.d).filter(id => P.d[id] === 1), t6: Object.keys(P.t).filter(t => P.t[t] === 6), t1: Object.keys(P.t).filter(t => P.t[t] === 1) });
   if (G.lot.hist.length > 60) G.lot.hist.length = 60;
   const nm = id => G.drivers[id] ? G.drivers[id].name.split(' ').slice(-1)[0] : lotCode(id);
-  news(G, `🎱 ${P.sup ? 'SUPER DRAW' : 'Lottery draw'}: boosted ${P.boost.map(nm).join(', ') || '—'} · handicapped ${P.hand.map(nm).join(', ') || '—'}`);
+  const tn = tid => G.teams[tid] ? G.teams[tid].name : tid;
+  const up = Object.keys(P.t).filter(t => P.t[t] === 6 && P.eff.t[t].how !== 'cap'), dn = Object.keys(P.t).filter(t => P.t[t] === 1 && P.eff.t[t].how !== 'life');
+  news(G, `🎲 Dice R${G.round + 1}: ${dbl.length ? `DOUBLE 6 for ${dbl.map(nm).join(', ')}! ` : ''}${Object.keys(P.d).filter(id => P.d[id] === 6).length} drivers in Unstoppable Flow, ${Object.keys(P.d).filter(id => P.d[id] === 1).length} with the Yips${up.length ? ` · upgrade: ${up.map(tn).join(', ')}` : ''}${dn.length ? ` · design flaw: ${dn.map(tn).join(', ')}` : ''}`);
   if (!silent && typeof autosave === 'function') autosave();
 }
-// a driver's three-letter code, even when they are not on this season's grid
+// round-only changes come off again once the race is in the books
+function lotRevertTmp(G0) {
+  const L = G0.lot, X = L && L.tmp; if (!X) return;
+  Object.entries(X.d).forEach(([id, ch]) => { const D = G0.drivers[id]; if (D) Object.entries(ch).forEach(([k, v]) => D[k] = lotR2(D[k] - v)); });
+  Object.entries(X.t).forEach(([tid, ch]) => { const T = G0.teams[tid]; if (T) Object.entries(ch).forEach(([k, v]) => { if (k !== 'power') T[k] = lotR2(T[k] - v); }); });
+  L.tmp = null;
+}
+function lotUndo() {
+  const P = G.lot.last; if (!P || P.key !== lotKey() || G.lot.applied !== P.key || (WK && WK.round === G.round)) return false;
+  lotRevertTmp(G);
+  const S = lotSea(G);
+  Object.entries(P.eff.t).forEach(([tid, e]) => {
+    const T = G.teams[tid], pm = S.perm[tid];
+    if (pm) Object.entries(e.perm).forEach(([k, v]) => { pm[k] = lotR2(pm[k] - v); if (k !== 'power' && T) T[k] = lotR2(T[k] - v); });
+    if (e.r === 6 && e.how !== 'cap') S.p6[tid] = Math.max(0, (S.p6[tid] || 0) - 1);
+    if (e.r === 1 && e.how !== 'life') S.n[tid] = Math.max(0, (S.n[tid] || 0) - 1);
+  });
+  G.lot.applied = null; G.lot.last = null; G.lot.pending = P; G.lot.hist.shift();
+  G.news = (G.news || []).filter((n, i) => !(i === 0 && /^🎲/.test(n.s)));
+  if (typeof autosave === 'function') autosave();
+  return true;
+}
 let LOT_HC = null;
 function lotCode(id, h) {
   if (h && h.c && h.c[id]) return h.c[id];
@@ -17369,78 +17422,41 @@ function lotCode(id, h) {
   if (LOT_HC && LOT_HC.get(id)) return LOT_HC.get(id);
   return String(id).split('-').pop().slice(0, 3).toUpperCase();
 }
-function lotName(id) {
-  const D = G.drivers[id]; if (D) return D.name;
-  if (typeof HIST !== 'undefined' && HIST.drivers) { const x = HIST.drivers.find(x => x[0] === id); if (x) return x[1]; }
-  return id;
-}
-function lotUndo() {
-  const P = G.lot.last; if (!P || P.key !== lotKey() || G.lot.applied !== P.key || (WK && WK.round === G.round)) return false;
-  Object.entries(P.eff.d).forEach(([id, e]) => { const D = G.drivers[id], off = lotDrvOff(G, id); Object.entries(e).forEach(([k, v]) => { if (D) D[k] = lotR2(D[k] - v); off[k] = lotR2(off[k] - v); }); });
-  Object.entries(P.eff.t).forEach(([tid, e]) => { const T = G.teams[tid], off = lotTeamOff(G, tid); LOT_TA.forEach(([k]) => { const v = e[k]; if (!v) return; if (k !== 'power' && T) T[k] = lotR2(T[k] - v); off[k] = lotR2(off[k] - v); }); });
-  G.lot.applied = null; G.lot.last = null; G.lot.pending = P; G.lot.hist.shift();
-  G.news = (G.news || []).filter((n, i) => !(i === 0 && /^🎱/.test(n.s)));
-  if (typeof autosave === 'function') autosave();
-  return true;
-}
 
-// ---------- persistence through the seasons ----------
-// real-history saves rebuild drivers and cars every year: put each one's lottery total back on top
-// (handicaps in full; boosts only up to the overall ceiling)
-loadSeason = (function (prev) {
+// ---------- the race result takes the round-only changes off ----------
+applyRaceResult = (function (prev) {
   return function (G0) {
     const r = prev.apply(this, arguments);
-    if (G0 && G0.lot && G0.lot.on) {
-      lotMig(G0); lotMig3(G0);
-      const o = G0.lot.opt;
-      Object.values(G0.drivers).forEach(D => { const off = G0.lot.d[D.id]; if (!off) return; const ch = lotDrvChange(D, off, o); Object.entries(ch).forEach(([k, v]) => D[k] = lotR2(D[k] + v)); });
-      Object.values(G0.teams).forEach(T => {
-        const off = G0.lot.t[T.id]; delete T.lotF; if (!off) return;
-        const ch = lotTeamChange(G0, T, off, o, lotTeamCur(G0, T, LOT_POW0(G0, T)));
-        ['aero', 'chassis', 'rel'].forEach(k => { if (ch[k]) T[k] = lotR2(T[k] + ch[k]); });
-        if (off.power) { const f = (ch.power || 0) / off.power; if (Math.abs(f - 1) > 0.005) T.lotF = lotR2(f); }
-      });
-      G0.lot.pending = null;
-    }
+    if (G0 && G0.lot && G0.lot.tmp) lotRevertTmp(G0);
     return r;
   };
-})(loadSeason);
-// career saves pull every car towards the pack each winter: the lottery total is kept out of that
-endSeason = (function (prev) {
-  return function (G0) {
-    if (!G0 || !G0.lot || !G0.lot.on) return prev.apply(this, arguments);
-    const k3 = ['aero', 'chassis', 'rel'];
-    Object.values(G0.teams).forEach(T => { const off = G0.lot.t[T.id]; if (off) k3.forEach(k => { T[k] -= off[k] || 0; }); });
-    const r = prev.apply(this, arguments);
-    Object.values(G0.teams).forEach(T => { const off = G0.lot.t[T.id]; if (off) k3.forEach(k => { T[k] = lotR2(T[k] + (off[k] || 0)); }); });
-    G0.lot.pending = null;
-    return r;
-  };
-})(endSeason);
-// talent: a slice of each constructor's lottery total rubs off on whoever drives for it
-function lotTalent(G0) {
-  const o = G0.lot.opt, f = (o.talent || 0) / 100, out = [];
-  if (!f) return out;
+})(applyRaceResult);
+
+// ---------- season end: permanent changes reset, then the 90 cap before Round 1 ----------
+function lotSeasonClose(G0) {
+  const L = G0.lot; if (!L) return;
+  lotRevertTmp(G0);
+  const S = L.sea;
+  if (S) Object.entries(S.perm).forEach(([tid, pm]) => { const T = G0.teams[tid]; if (T) ['aero', 'chassis', 'rel'].forEach(k => { if (pm[k]) T[k] = lotR2(T[k] - pm[k]); }); });
+  L.sea = null; L.pcap = {}; L.pending = null;
+}
+function lotSeasonOpen(G0) {
+  const L = G0.lot; if (!L || !L.on) return;
+  const cut = [];
   Object.values(G0.teams).forEach(T => {
-    const off = G0.lot.t[T.id]; if (!off) return;
-    const ks = LOT_TA.filter(([k]) => o.team[k].on).map(([k]) => k); if (!ks.length) return;
-    const mean = ks.reduce((s, k) => s + (off[k] || 0), 0) / ks.length, g = lotR2(mean * f);
-    if (Math.abs(g) < 0.01) return;
-    Object.values(G0.drivers).filter(D => D.team === T.id && !D.retired).forEach(D => {
-      const doff = lotDrvOff(G0, D.id), want = {};
-      LOT_DA.forEach(([k]) => { if (o.drv[k].on) want[k] = g; });
-      Object.entries(lotDrvChange(D, want, o)).forEach(([k, v]) => { D[k] = lotR2(D[k] + v); doff[k] = lotR2(doff[k] + v); });
-    });
-    out.push({ id: T.id, g });
+    let any = 0;
+    ['aero', 'chassis', 'rel'].forEach(k => { if (T[k] > LOT_R.reset) { T[k] = LOT_R.reset; any = 1; } });
+    const p = LOT_POW0(G0, T); if (p > LOT_R.reset) { L.pcap[T.id] = lotR2(LOT_R.reset - p); any = 1; }
+    if (any) cut.push(T.name);
   });
-  G0.lot.talent = { y: G0.year, list: out };
-  if (out.length) news(G0, `🎱 Lottery talent ${G0.year}: ${out.sort((a, b) => b.g - a.g).map(x => `${G0.teams[x.id].name} ${lotSign(x.g)}`).join(' · ')}`);
-  return out;
+  lotSea(G0);
+  if (cut.length) news(G0, `🎲 Off-season reset: every constructor rating above ${LOT_R.reset} is cut to ${LOT_R.reset} — ${cut.join(', ')}.`);
 }
 A.endseason = (function (prev) {
   return function () {
-    const r = prev.apply(this, arguments);
-    if (lotOn()) { lotTalent(G); if (SEASON_SUM) SEASON_SUM.lotTalent = G.lot.talent; autosave(); render(); }
+    if (lotOn() && G.round >= G.cal.length) lotSeasonClose(G);
+    const y = G && G.year, r = prev.apply(this, arguments);
+    if (lotOn() && G.year !== y) { lotSeasonOpen(G); autosave(); render(); }
     return r;
   };
 })(A.endseason);
@@ -17453,108 +17469,118 @@ A.endseason = (function (prev) {
     return f.apply(this, arguments);
   };
 });
-// any other way into a weekend (automatic draws, resumed saves): draw and apply without the show
 startWeekend = (function (prev) {
   return function () {
-    if (lotNeed()) { if (!G.lot.pending || G.lot.pending.key !== lotKey()) lotDraw(); lotApply(true); }
+    if (lotNeed()) { if (!G.lot.pending || G.lot.pending.key !== lotKey()) lotRoll(); lotApply(true); }
     return prev.apply(this, arguments);
   };
 })(startWeekend);
-
 function lotOpen(next) {
-  if (!G.lot.pending || G.lot.pending.key !== lotKey()) lotDraw();
-  LOTP = { next: next || LOTP && LOTP.next || 'gowk', shown: G.lot.applied === lotKey() ? 99 : 0, phase: G.lot.applied === lotKey() ? 'done' : 'ready', mode: null, tab: 'draw' };
+  const done = G.lot.applied === lotKey();
+  if (!done && (!G.lot.pending || G.lot.pending.key !== lotKey())) lotRoll();
+  LOTP = { next: next || LOTP && LOTP.next || 'gowk', shown: done ? 1e9 : 0, phase: done ? 'done' : 'ready', mode: null, tab: 'roll' };
   VIEW = 'lottery'; render(); window.scrollTo && window.scrollTo(0, 0);
 }
 
 // ---------- view ----------
-function lotOrder(P) { const o = []; for (let i = 0; i < Math.max(P.boost.length, P.hand.length); i++) { if (P.boost[i]) o.push([P.boost[i], 1]); if (P.hand[i]) o.push([P.hand[i], -1]); } return o; }
-function lotBall(id, cls = '', tid) {
-  const D = G.drivers[id], T = G.teams[tid || (D && D.team)];
-  return `<span class="ld-ball ${cls}" style="--bc:${T ? T.color : '#888'}" data-bid="${esc(id)}" title="${esc(lotName(id))}"><b>${esc(lotCode(id))}</b></span>`;
+function lotDie(r, cls = '') {
+  const on = LOT_PIPS[r] || [];
+  return `<span class="ld-die ${cls}">${Array.from({ length: 9 }, (_, i) => `<i class="${on.includes(i) ? 'p' : ''}"></i>`).join('')}</span>`;
 }
-function lotDrum(P, shown) {
-  const out = new Set(lotOrder(P).slice(0, shown).map(x => x[0]));
-  const tms = {}; lotEntries().forEach(e => tms[e.d.id] = e.t.id); const ids = Object.keys(tms).filter(id => !out.has(id));
-  const balls = ids.map((id, i) => { const a = (i * 137.5) % 360, rr = 18 + (i * 29) % 58; return `<span class="ld-dball" style="--a:${a}deg;--r:${rr}px;--dl:${(i % 7) * -0.23}s">${lotBall(id, '', tms[id])}</span>`; }).join('');
-  return `<div class="ld-drum ${LOTP.phase === 'drawing' ? 'spin' : ''}" id="lotdrum"><div class="ld-cage">${balls}</div><div class="ld-chute"></div></div>`;
+const lotChStr = (ch, perm) => Object.entries(ch).map(([k, v]) => `<span class="${v > 0 ? 'ld-g' : 'ld-r'}">${LOT_SHORT[k]} ${lotSign(v)}${perm ? ' ◆' : ''}</span>`).join(' ');
+function lotSeq(P) { return [...P.torder.map(t => ['t', t]), ...P.order.map(id => ['d', id])]; }
+function lotTeamRow(P, tid, show) {
+  const T = G.teams[tid], e = P.eff.t[tid]; if (!T || !e) return '';
+  const R = LOT_TEAM[e.r], S = lotSea(G);
+  let name = R.name, txt = R.txt, dur = R.dur, cls = R.cls, badge = '';
+  if (e.how === 'life') { name = 'Backmarker Lifeline'; txt = 'Design Flaw softened: −4 to the weakest area'; dur = 'This round'; badge = '<span class="ld-trig life">LIFELINE</span>'; }
+  if (e.how === 'cap') { name = 'Cost Cap Reached'; txt = '+4 to the strongest area'; dur = 'This round'; badge = '<span class="ld-trig cap">COST CAP</span>'; }
+  if (e.how === 'soft') { txt = `+1 to ${LOT_SHORT[e.pick]} (average 92+)`; badge = '<span class="ld-trig soft">SOFT CAP</span>'; }
+  const ch = Object.keys(e.perm).length ? lotChStr(e.perm, true) : lotChStr(e.tmp);
+  return `<div class="ld-row ${show ? 'pop' : ''} ${cls}"${show ? '' : ' style="visibility:hidden"'}>${lotDie(e.r, cls)}<div class="sp"><b>${tbar(tid)}${esc(T.name)}</b> ${badge}<div class="small"><b class="ld-${cls}">${esc(name)}</b> <span class="mut">· ${txt}${dur ? ' · ' + dur : ''}</span></div><div class="ld-chips">${ch || ''}${S.p6[tid] ? `<span class="mut">upgrades ${S.p6[tid]}/${LOT_R.costCap}</span>` : ''}</div></div></div>`;
 }
-function lotColItem(id, s, P) {
-  const D = G.drivers[id]; if (!D) return '';
-  const e = P.eff.d[id] || {}, T = G.teams[(P.tm && P.tm[id]) || D.team];
-  const sum = Object.values(e).reduce((a, b) => a + b, 0);
-  const ovB = overall(D) - (G.lot.applied === P.key ? LOT_DA.reduce((a, [k]) => a + (e[k] || 0) * LOT_W[k], 0) : 0);
-  const ovA = ovB + LOT_DA.reduce((a, [k]) => a + (e[k] || 0) * LOT_W[k], 0);
-  return `<div class="ld-item ${s > 0 ? 'up' : 'dn'}">${lotBall(id, 'sm', T && T.id)}<div class="sp"><b>${esc(D.name)}</b><div class="small mut">${T ? esc(T.name) : 'Free agent'} · OVR ${ovB.toFixed(1)} → <b class="${s > 0 ? 'ld-g' : 'ld-r'}">${ovA.toFixed(1)}</b></div>
-    <div class="ld-chips">${LOT_DA.map(([k, n]) => e[k] ? `<span class="${e[k] > 0 ? 'ld-g' : 'ld-r'}">${n.split(' ')[0]} ${lotSign(e[k])}</span>` : '').join('')}${!sum ? '<span class="mut">at the limit — no change</span>' : ''}</div></div></div>`;
+function lotDrvRow(P, id, show) {
+  const D = G.drivers[id], e = P.eff.d[id]; if (!D || !e) return '';
+  const R = LOT_DRV[e.r], T = G.teams[P.tm[id]];
+  const done = G.lot.applied === P.key, gain = lotOvrD(e.ch), ov = overall(D) - (done ? gain : 0);
+  return `<div class="ld-row ${show ? 'pop' : ''} ${R.cls} ${e.dbl ? 'dbl' : ''}"${show ? '' : ' style="visibility:hidden"'}>${lotDie(e.r, R.cls)}<div class="sp"><b>${esc(D.name)}</b> <span class="small mut">${T ? esc(T.name) : ''}</span>${e.dbl ? ' <span class="ld-trig dbl">DOUBLE 6 MIRACLE</span>' : ''}<div class="small"><b class="ld-${R.cls}">${R.name}</b>${gain ? ` <span class="mut">· OVR ${ov.toFixed(1)} → </span><b class="${gain > 0 ? 'ld-g' : 'ld-r'}">${(ov + gain).toFixed(1)}</b>` : ''}</div><div class="ld-chips">${lotChStr(e.ch) || ''}</div></div></div>`;
 }
-function lotTeamTable(P) {
-  const rows = Object.entries(P.eff.t).sort((a, b) => b[1]._s - a[1]._s);
-  if (!rows.length) return '<div class="small mut">No constructor effects.</div>';
-  return `<div class="ld-scroll"><table class="ld-tt"><tr><th>Constructor</th><th>Balls</th>${LOT_TA.map(([, n]) => `<th>${n}</th>`).join('')}<th>Lifetime</th></tr>${rows.map(([tid, e]) => {
-    const T = G.teams[tid], cum = G.lot.t[tid] || {}, tot = LOT_TA.reduce((s, [k]) => s + (cum[k] || 0), 0) / 4 + (G.lot.applied === P.key ? 0 : LOT_TA.reduce((s, [k]) => s + (e[k] || 0), 0) / 4);
-    return `<tr><td>${tbar(tid)}${esc(T ? T.name : tid)}</td><td>${e._b != null ? '🟢'.repeat(e._b) + '🔴'.repeat(e._h) : e._s > 0 ? '🟢'.repeat(e._s) : '🔴'.repeat(-e._s)} <span class="small mut">${e._s ? (e._b && e._h ? `net ${e._s > 0 ? '+' : '−'}${Math.abs(e._s)}` : '') : 'cancel out'}</span></td>${LOT_TA.map(([k]) => `<td class="${e[k] > 0 ? 'ld-g' : e[k] < 0 ? 'ld-r' : 'mut'}">${e[k] ? lotSign(e[k]) : '·'}</td>`).join('')}<td class="${tot > 0 ? 'ld-g' : tot < 0 ? 'ld-r' : 'mut'}">${lotSign(lotR2(tot))}</td></tr>`;
-  }).join('')}</table></div><div class="small mut" style="margin-top:4px">Lifetime = average of the four ratings' running totals after this draw (cap ±${G.lot.opt.cap} each). Boosts stop at an overall of ${G.lot.opt.tCeil} (average of the four ratings).</div>`;
+function lotSeason() {
+  const S = lotSea(G);
+  const ts = Object.values(G.teams).filter(T => teamDrivers(G, T.id).length).map(T => ({ T, pm: S.perm[T.id] || {}, n6: S.p6[T.id] || 0, n1: S.n[T.id] || 0 })).sort((a, b) => LOT_TK.reduce((s, k) => s + (b.pm[k] || 0), 0) - LOT_TK.reduce((s, k) => s + (a.pm[k] || 0), 0));
+  const h = G.lot.hist.filter(x => x.y === G.year).slice(0, 24);
+  const nm = (id, x) => esc(lotCode(id, x)), tn = t => G.teams[t] ? esc(G.teams[t].name) : esc(t);
+  return `<div class="grid g2"><div class="card"><h3>Constructors — ${G.year} development</h3><div class="ld-scroll"><table class="ld-tt"><tr><th>Team</th>${LOT_TA.map(([, n]) => `<th>${n}</th>`).join('')}<th>Upgrades</th><th>Flaws</th><th>Avg</th></tr>
+    ${ts.map(x => `<tr><td>${tbar(x.T.id)}${esc(x.T.name)}</td>${LOT_TK.map(k => `<td class="${x.pm[k] > 0 ? 'ld-g' : x.pm[k] < 0 ? 'ld-r' : 'mut'}">${x.pm[k] ? lotSign(x.pm[k]) : '·'}</td>`).join('')}<td>${x.n6 >= LOT_R.costCap ? `<span class="ld-trig cap">CAPPED</span>` : `${x.n6}/${LOT_R.costCap}`}</td><td>${x.n1 || '·'}</td><td>${lotTeamAvg(G, x.T).toFixed(1)}</td></tr>`).join('')}</table></div>
+    <div class="small mut" style="margin-top:6px">Permanent changes last the rest of the season. Three upgrades hit the cost cap: later 6s give +4 to the strongest area for that round only. Under a ${LOT_R.life} average, a 1 is softened to a one-round −4.</div></div>
+    <div class="card"><h3>Roll log ${G.year}</h3>${h.length ? h.map(x => `<div class="small ld-log"><b>R${x.r}</b>${x.dbl.length ? ` <span class="ld-trig dbl">DOUBLE 6</span> ${x.dbl.map(id => nm(id, x)).join(' ')}` : ''} <span class="ld-g">⚅ ${x.d6.map(id => nm(id, x)).join(' ') || '—'}</span> <span class="ld-r">⚀ ${x.d1.map(id => nm(id, x)).join(' ') || '—'}</span>${x.t6.length ? ` · <span class="ld-g">▲ ${x.t6.map(tn).join(', ')}</span>` : ''}${x.t1.length ? ` · <span class="ld-r">▼ ${x.t1.map(tn).join(', ')}</span>` : ''}</div>`).join('') : '<div class="small mut">No rolls yet this season.</div>'}</div></div>`;
 }
-function lotTotals() {
-  const o = G.lot.opt;
-  const ts = Object.values(G.teams).map(T => { const c = G.lot.t[T.id] || {}; return { T, c, m: LOT_TA.reduce((s, [k]) => s + (c[k] || 0), 0) / 4 }; }).sort((a, b) => b.m - a.m);
-  const ds = Object.values(G.drivers).filter(D => D.team && G.lot.d[D.id]).map(D => { const c = G.lot.d[D.id]; return { D, c, m: LOT_DA.reduce((s, [k]) => s + (c[k] || 0) * LOT_W[k], 0) }; }).filter(x => Math.abs(x.m) >= 0.005).sort((a, b) => b.m - a.m);
-  const h = G.lot.hist.slice(0, 12);
-  return `<div class="grid g2"><div class="card"><h3>Constructors — running totals</h3><table class="ld-tt"><tr><th>Team</th>${LOT_TA.map(([, n]) => `<th>${n}</th>`).join('')}</tr>${ts.map(x => `<tr><td>${tbar(x.T.id)}${esc(x.T.name)}</td>${LOT_TA.map(([k]) => `<td class="${x.c[k] > 0 ? 'ld-g' : x.c[k] < 0 ? 'ld-r' : 'mut'}">${x.c[k] ? lotSign(x.c[k]) : '·'}</td>`).join('')}</tr>`).join('')}</table>
-    <div class="small mut" style="margin-top:6px">Each rating can drift at most ±${o.cap} from where the team started. ${o.talent ? `Every winter ${o.talent}% of the average total rubs off on the team's drivers.` : 'Talent rub-off is off.'}</div></div>
-    <div class="card"><h3>Drivers — overall from the lottery</h3>${ds.length ? `<table class="ld-tt"><tr><th>Driver</th><th>Team</th><th>OVR</th></tr>${ds.slice(0, 12).map(x => `<tr><td>${esc(x.D.name)}</td><td>${tbar(x.D.team)}${esc(G.teams[x.D.team].name)}</td><td class="ld-g">${lotSign(lotR2(x.m))}</td></tr>`).join('')}${ds.length > 12 ? `<tr><td colspan="3" class="mut small">…</td></tr>` : ''}${ds.slice(Math.max(12, ds.length - 5)).map(x => `<tr><td>${esc(x.D.name)}</td><td>${tbar(x.D.team)}${esc(G.teams[x.D.team].name)}</td><td class="${x.m < 0 ? 'ld-r' : 'ld-g'}">${lotSign(lotR2(x.m))}</td></tr>`).join('')}</table>` : '<div class="small mut">No driver has been drawn yet.</div>'}
-    <h3 style="margin-top:14px">Recent draws</h3>${h.length ? h.map(x => `<div class="small" style="margin:3px 0">${x.s ? '⭐ ' : ''}<b>${x.y} R${x.r}</b> <span class="ld-g">▲ ${x.b.map(id => esc(lotCode(id, x))).join(' ')}</span> <span class="ld-r">▼ ${x.h.map(id => esc(lotCode(id, x))).join(' ')}</span></div>`).join('') : '<div class="small mut">None yet.</div>'}</div></div>`;
+function lotRules() {
+  const tr = (r, R) => `<tr><td style="white-space:nowrap">${lotDie(r, R.cls + ' sm')}${r === 3 ? ' ' + lotDie(4, R.cls + ' sm') : ''}</td><td><b class="ld-${R.cls}">${R.name}</b></td><td>${R.txt}</td><td class="mut">${R.dur || '—'}</td></tr>`;
+  const rows = T => [1, 2, 3, 5, 6].map(r => tr(r, T[r])).join('');
+  return `<div class="grid g2"><div class="card"><h3>Driver roll</h3><table class="ld-tt ld-rules">${rows(LOT_DRV)}</table></div><div class="card"><h3>Constructor roll</h3><table class="ld-tt ld-rules">${rows(LOT_TEAM)}</table></div></div>
+  <div class="card"><h3>Grid triggers & limits</h3><div class="small ld-rl">
+    <div><span class="ld-trig dbl">DOUBLE 6 MIRACLE</span> A driver rolls 6 and their constructor rolls 6: an extra +5 Pace and +5 Racecraft for that race.</div>
+    <div><span class="ld-trig cap">COST CAP</span> After ${LOT_R.costCap} permanent upgrades in a season, any further 6 is +4 to the strongest area for that round only.</div>
+    <div><span class="ld-trig life">LIFELINE</span> A constructor averaging under ${LOT_R.life} treats a 1 as a 2: −4 to the weakest area for one round only.</div>
+    <div><span class="ld-trig soft">SOFT CAP</span> A constructor averaging ${LOT_R.soft} or more gets +1 to one random area from a 6, not to all four.</div>
+    <div><b>Hard cap ${LOT_R.cap}:</b> no rating goes past ${LOT_R.cap}; the excess spills into the lowest rating.</div>
+    <div><b>Off-season reset:</b> permanent changes end with the season, and every constructor rating above ${LOT_R.reset} is cut to ${LOT_R.reset} before Round 1 of the next.</div>
+  </div></div>`;
 }
 function viewLottery() {
-  const P = G.lot.applied === lotKey() ? G.lot.last : G.lot.pending, o = G.lot.opt;
-  if (!P) return '<div class="card">No draw.</div>';
-  const t = roundTrack(G, G.round), applied = G.lot.applied === P.key, ord = lotOrder(P), shown = Math.min(LOTP.shown, ord.length), done = shown >= ord.length;
-  const col = s => ord.slice(0, shown).filter(x => x[1] === s).map(x => lotColItem(x[0], s, P)).join('');
-  const head = `<div class="ld-head ${P.sup ? 'sup' : ''}"><div><div class="wk-round">ROUND ${G.round + 1} OF ${G.cal.length} · ${G.year} · SEASON ${lotSeasonNo()} OF THIS SAVE</div><div class="ld-title">${P.sup ? '⭐ SUPER DRAW ⭐' : '🎱 LOTTERY DRAW'}</div>
-    <div class="mut">${flag(t.cc)} ${esc(t.short)} GP · ${lotPool().length} balls in the drum · ${P.boost.length} boosted, ${P.hand.length} handicapped${lotPool().length > P.boost.length + P.hand.length ? ` · ${lotPool().length - P.boost.length - P.hand.length} stay${lotPool().length - P.boost.length - P.hand.length === 1 ? 's' : ''} in the drum` : ''}${P.sup ? ` · every effect ×${o.supX}` : ''}${o.bias > 1 ? ` · underdogs ×${o.bias} likelier to be boosted` : ''}</div></div>
-    <div class="row"><button class="sm ${LOTP.tab === 'draw' ? 'on' : ''}" data-a="lottab" data-v="draw">Draw</button><button class="sm ${LOTP.tab === 'tot' ? 'on' : ''}" data-a="lottab" data-v="tot">Running totals</button><button class="sm" data-a="lotset">⚙ Settings</button></div></div>`;
-  if (LOTP.tab === 'tot') return head + lotTotals() + `<div class="row" style="margin:14px 0 40px"><button data-a="lotback">‹ HQ</button><span class="sp"></span><button class="pri" data-a="lottab" data-v="draw">Back to the draw</button></div>`;
-  let ctl = '';
-  if (LOTP.phase === 'ready') ctl = `<div class="ld-ctl"><div class="small mut">${applied ? '' : 'The draw is waiting. How do you want to watch it?'}</div><div class="row" style="justify-content:center"><button class="pri" data-a="lotgo" data-v="full">🎬 Watch the full draw</button><button data-a="lotgo" data-v="quick">⏩ Quick draw</button><button data-a="lotgo" data-v="result">Straight to the result</button></div></div>`;
-  else if (LOTP.phase === 'drawing') ctl = `<div class="ld-ctl"><div class="row" style="justify-content:center"><button class="sm" data-a="lotgo" data-v="result">Skip to the result ›</button></div></div>`;
-  else if (!applied) ctl = `<div class="ld-ctl"><div class="row" style="justify-content:center"><button class="pri" data-a="lotapply">✔ Apply the draw</button><button data-a="lotredraw">🔄 Draw again</button></div><div class="small mut" style="text-align:center;margin-top:6px">Nothing changes until you apply. You can draw again as often as you like… but the fun is accepting your fate.</div></div>`;
-  else ctl = `<div class="ld-ctl"><div class="banner" style="text-align:center">✔ Applied — the changes are in your save.</div><div class="row" style="justify-content:center;margin-top:8px"><button data-a="lotundo">↩ Undo the draw</button><button class="pri" data-a="lotcont">Continue to the weekend →</button></div></div>`;
-  return head + `<div class="ld-stage"><div class="ld-col up"><h3 class="ld-g">▲ Boosted</h3><div id="lotB">${col(1)}</div></div>${lotDrum(P, shown)}<div class="ld-col dn"><h3 class="ld-r">▼ Handicapped</h3><div id="lotH">${col(-1)}</div></div></div>${ctl}
-    ${done ? `<div class="card" style="margin-top:12px"><h3>Constructors</h3>${lotTeamTable(P)}</div>` : ''}
-    <div class="row" style="margin:14px 0 40px"><button data-a="lotback">‹ HQ</button><span class="sp"></span>${applied ? '' : '<span class="small mut">The draw stays waiting until you apply it.</span>'}</div>`;
+  const done = G.lot.applied === lotKey(), P = done ? G.lot.last : G.lot.pending;
+  if (!P) return '<div class="card">No roll.</div>';
+  const t = roundTrack(G, G.round), seq = lotSeq(P), shown = Math.min(LOTP.shown, seq.length), all = shown >= seq.length;
+  const vis = new Set(seq.slice(0, shown).map(x => x.join(':')));
+  const dbl = Object.values(P.eff.d).filter(e => e.dbl).length;
+  const head = `<div class="ld-head"><div><div class="wk-round">ROUND ${G.round + 1} OF ${G.cal.length} · ${G.year}</div><div class="ld-title">🎲 PRE-RACE ROLL</div>
+    <div class="mut">${flag(t.cc)} ${esc(t.short)} GP · ${P.order.length} drivers and ${P.torder.length} constructors roll a die${all && dbl ? ` · <b class="ld-y">${dbl} DOUBLE 6 MIRACLE${dbl > 1 ? 'S' : ''}</b>` : ''}</div></div>
+    <div class="row"><button class="sm ${LOTP.tab === 'roll' ? 'on' : ''}" data-a="lottab" data-v="roll">Roll</button><button class="sm ${LOTP.tab === 'sea' ? 'on' : ''}" data-a="lottab" data-v="sea">Season</button><button class="sm ${LOTP.tab === 'rules' ? 'on' : ''}" data-a="lottab" data-v="rules">Rules</button><button class="sm" data-a="lotset">⚙</button></div></div>`;
+  const back = `<div class="row" style="margin:14px 0 40px"><button data-a="lotback">‹ HQ</button><span class="sp"></span>${done ? '' : '<span class="small mut">The roll waits until you apply it.</span>'}</div>`;
+  if (LOTP.tab === 'sea') return head + lotSeason() + back;
+  if (LOTP.tab === 'rules') return head + lotRules() + back;
+  let ctl;
+  if (LOTP.phase === 'ready') ctl = `<div class="ld-ctl"><div class="small mut" style="text-align:center">The dice are waiting. How do you want to watch?</div><div class="row" style="justify-content:center"><button class="pri" data-a="lotgo" data-v="full">🎬 Watch every roll</button><button data-a="lotgo" data-v="quick">⏩ Quick roll</button><button data-a="lotgo" data-v="result">Straight to the result</button></div></div>`;
+  else if (LOTP.phase === 'rolling') ctl = `<div class="ld-ctl"><div class="row" style="justify-content:center"><button class="sm" data-a="lotgo" data-v="result">Skip to the result ›</button></div></div>`;
+  else if (!done) ctl = `<div class="ld-ctl"><div class="row" style="justify-content:center"><button class="pri" data-a="lotapply">✔ Apply the roll</button><button data-a="lotredraw">🎲 Roll again</button></div><div class="small mut" style="text-align:center;margin-top:6px">Nothing changes until you apply. You can roll again… but the fun is accepting your fate.</div></div>`;
+  else ctl = `<div class="ld-ctl"><div class="banner" style="text-align:center">✔ Applied — round-only changes come off after the race; ◆ changes last the rest of the season.</div><div class="row" style="justify-content:center;margin-top:8px"><button data-a="lotundo">↩ Undo the roll</button><button class="pri" data-a="lotcont">Continue to the weekend →</button></div></div>`;
+  const top = LOTP.phase === 'ready' ? '' : `<div class="grid g2 ld-grid2"><div class="card"><h3>Constructors <span class="small mut" style="text-transform:none;letter-spacing:0">◆ = rest of the season</span></h3><div id="ldT">${P.torder.map(tid => lotTeamRow(P, tid, vis.has('t:' + tid))).join('')}</div></div>
+    <div class="card"><h3>Drivers</h3><div id="ldD">${P.order.map(id => lotDrvRow(P, id, vis.has('d:' + id))).join('')}</div></div></div>`;
+  const stage = LOTP.phase === 'ready' ? `<div class="ld-cup">${[1, 2, 3, 4, 5, 6].map(r => lotDie(r, 'big n')).join('')}</div>` : '';
+  return head + stage + ctl + top + back;
 }
 function lotRedraw() { const y = window.scrollY; render(); window.scrollTo && window.scrollTo(0, y); }
 function lotStep() {
   clearTimeout(LOT_TIMER);
-  if (VIEW !== 'lottery' || !LOTP || LOTP.phase !== 'drawing') return;
-  const P = G.lot.pending || G.lot.last, n = lotOrder(P).length;
+  if (VIEW !== 'lottery' || !LOTP || LOTP.phase !== 'rolling') return;
+  const P = G.lot.pending || G.lot.last, seq = lotSeq(P);
+  const [kind, id] = seq[LOTP.shown] || [];
   LOTP.shown++;
-  if (LOTP.shown >= n) { LOTP.phase = 'done'; LOTP.shown = n; lotRedraw(); return; }
-  const ord = lotOrder(P), [id, s] = ord[LOTP.shown - 1];
-  const box = document.getElementById(s > 0 ? 'lotB' : 'lotH'), drum = document.getElementById('lotdrum');
-  if (!box || !drum) { lotRedraw(); return; }
-  box.insertAdjacentHTML('beforeend', lotColItem(id, s, P)); box.lastElementChild.classList.add('pop');
-  const b = [...drum.querySelectorAll('.ld-ball')].find(x => x.dataset.bid === id); if (b) b.parentElement.remove();
-  const ch = drum.querySelector('.ld-chute'); if (ch) { ch.innerHTML = lotBall(id, 'out ' + (s > 0 ? 'g' : 'r'), P.tm && P.tm[id]); }
-  LOT_TIMER = setTimeout(lotStep, LOTP.mode === 'full' ? 1700 : 380);
+  const box = document.getElementById(kind === 't' ? 'ldT' : 'ldD');
+  if (kind && box) {
+    const rows = box.children, idx = kind === 't' ? P.torder.indexOf(id) : P.order.indexOf(id), el = rows[idx];
+    if (el) { el.outerHTML = kind === 't' ? lotTeamRow(P, id, true) : lotDrvRow(P, id, true); const n = box.children[idx]; if (n && LOTP.mode === 'full') { n.classList.add('roll'); n.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }
+  }
+  if (LOTP.shown >= seq.length) { LOTP.phase = 'done'; LOTP.shown = 1e9; lotRedraw(); return; }
+  LOT_TIMER = setTimeout(lotStep, LOTP.mode === 'full' ? 900 : 90);
 }
 Object.assign(A, {
   lottab(el) { LOTP.tab = el.dataset.v; lotRedraw(); },
   lotgo(el) {
-    const m = el.dataset.v, P = G.lot.pending || G.lot.last, n = lotOrder(P).length;
+    const m = el.dataset.v;
     clearTimeout(LOT_TIMER);
-    if (m === 'result') { LOTP.phase = 'done'; LOTP.shown = n; lotRedraw(); return; }
-    LOTP.mode = m; LOTP.phase = 'drawing'; LOTP.shown = 0; lotRedraw();
-    LOT_TIMER = setTimeout(lotStep, m === 'full' ? 1400 : 300);
+    if (m === 'result') { LOTP.phase = 'done'; LOTP.shown = 1e9; lotRedraw(); return; }
+    LOTP.mode = m; LOTP.phase = 'rolling'; LOTP.shown = 0; lotRedraw();
+    LOT_TIMER = setTimeout(lotStep, m === 'full' ? 700 : 150);
   },
-  lotapply() { lotApply(); LOTP.phase = 'done'; toast(G.lot.last && G.lot.last.sup ? '⭐ Super draw applied' : '🎱 Draw applied'); lotRedraw(); },
-  lotredraw() { clearTimeout(LOT_TIMER); lotDraw(); LOTP.phase = 'ready'; LOTP.shown = 0; lotRedraw(); },
-  lotundo() { if (lotUndo()) { toast('Draw undone'); LOTP.phase = 'done'; LOTP.shown = 99; } else toast('Too late to undo — the weekend has started'); lotRedraw(); },
+  lotapply() { lotApply(); LOTP.phase = 'done'; LOTP.shown = 1e9; toast('🎲 Roll applied'); lotRedraw(); },
+  lotredraw() { clearTimeout(LOT_TIMER); lotRoll(); LOTP.phase = 'ready'; LOTP.shown = 0; lotRedraw(); },
+  lotundo() { if (lotUndo()) { toast('Roll undone'); LOTP.phase = 'done'; LOTP.shown = 1e9; } else toast('Too late to undo — the weekend has started'); lotRedraw(); },
   lotcont() { clearTimeout(LOT_TIMER); const k = LOTP.next || 'gowk'; LOTP = null; VIEW = 'hq'; A[k](); },
   lotback() { clearTimeout(LOT_TIMER); LOTP = null; VIEW = 'hq'; TAB = 'home'; render(); window.scrollTo && window.scrollTo(0, 0); },
   lotopen() { lotOpen('gowk'); },
-  lotview() { if (!G.lot.pending && G.lot.applied !== lotKey()) lotDraw(); lotOpen(LOTP && LOTP.next || 'gowk'); LOTP.tab = 'tot'; lotRedraw(); }
+  lotview() { lotOpen(LOTP && LOTP.next || 'gowk'); LOTP.tab = 'sea'; lotRedraw(); }
 });
 render = (function (prev) {
   return function () {
@@ -17573,53 +17599,30 @@ hqHome = (function (prev) {
   return function () {
     const h = prev.apply(this, arguments);
     if (!lotOn() || G.needTeam || G.round >= G.cal.length) return h;
-    const sup = lotSuper(), o = G.lot.opt;
     let c;
-    if (G.lot.applied === lotKey()) {
-      const P = G.lot.last, nm = id => esc(lotCode(id, P && { c: P.cd }));
-      c = `<div class="card ld-hq done"><div class="row"><span class="ld-mini">🎱</span><div class="sp"><b>Round ${G.round + 1} draw applied</b>${P && P.sup ? ' <span class="chip">⭐ Super draw</span>' : ''}<div class="small"><span class="ld-g">▲ ${P ? P.boost.map(nm).join(' ') : ''}</span> &nbsp; <span class="ld-r">▼ ${P ? P.hand.map(nm).join(' ') : ''}</span></div></div><button class="sm" data-a="lotopen">View</button><button class="sm" data-a="lotview">Totals</button><button class="sm" data-a="lotset" title="Lottery Draw settings">⚙</button></div></div>`;
+    if (G.lot.applied === lotKey() && G.lot.last) {
+      const P = G.lot.last, dbl = Object.entries(P.eff.d).filter(([, e]) => e.dbl).map(([id]) => esc(lotCode(id, { c: P.cd })));
+      const c6 = Object.values(P.d).filter(r => r === 6).length, c1 = Object.values(P.d).filter(r => r === 1).length;
+      c = `<div class="card ld-hq done"><div class="row"><span class="ld-mini">🎲</span><div class="sp"><b>Round ${G.round + 1} roll applied</b>${dbl.length ? ` <span class="ld-trig dbl">DOUBLE 6 · ${dbl.join(' ')}</span>` : ''}<div class="small mut">${c6} in Unstoppable Flow · ${c1} with the Yips</div></div><button class="sm" data-a="lotopen">View</button><button class="sm" data-a="lotview">Season</button><button class="sm" data-a="lotset" title="Lottery Draw settings">⚙</button></div></div>`;
     } else {
-      c = `<div class="card ld-hq ${sup ? 'sup' : ''}"><div class="row"><span class="ld-mini">🎱</span><div class="sp"><b>${sup ? '⭐ Super draw waiting' : 'The lottery draw is waiting'}</b><div class="small mut">Round ${G.round + 1}: ${lotCounts(lotPool().length, o).join(' boosted, ')} handicapped${sup ? ` · effects ×${o.supX} this season` : ''}${o.auto ? ' · applies automatically when the weekend starts' : ''}</div></div><button class="pri sm" data-a="lotopen">Open the draw</button><button class="sm" data-a="lotview">Totals</button><button class="sm" data-a="lotset" title="Lottery Draw settings">⚙</button></div></div>`;
+      c = `<div class="card ld-hq"><div class="row"><span class="ld-mini">🎲</span><div class="sp"><b>The pre-race roll is waiting</b><div class="small mut">Round ${G.round + 1}: one die for every driver and every constructor${G.lot.opt.auto ? ' · rolls automatically when the weekend starts' : ''}</div></div><button class="pri sm" data-a="lotopen">Roll the dice</button><button class="sm" data-a="lotview">Season</button><button class="sm" data-a="lotset" title="Lottery Draw settings">⚙</button></div></div>`;
     }
     return c + h;
   };
 })(hqHome);
 
 // ---------- options: at new game, and any time during the save ----------
-A.newgame = (function (prev) { return function () { SETUP_LOT = lotDefaults(); return prev.apply(this, arguments); }; })(A.newgame);
 let SETUP_LOT = lotDefaults();
-const lotTarget = ctx => ctx === 'game' ? G.lot.opt : SETUP_LOT;
-function lotNumIn(path, v, ctx) { const [mn, mx, st] = LOT_NUM[path.split('.').pop()] || [0, 10, 0.05]; return `<input type="number" class="ld-num" data-lot="${path}" data-lctx="${ctx}" value="${v}" min="${mn}" max="${mx}" step="${st}">`; }
+A.newgame = (function (prev) { return function () { SETUP_LOT = lotDefaults(); return prev.apply(this, arguments); }; })(A.newgame);
 function lotOptions(o, ctx) {
-  const L = `data-lctx="${ctx}"`;
-  const eff = (grp, list) => list.map(([k, n]) => `<label class="ld-opt"><input type="checkbox" data-lot="${grp}.${k}.on" ${L} ${o[grp][k].on ? 'checked' : ''}> <span class="sp">${n}</span> ± <input type="number" class="ld-num" data-lot="${grp}.${k}.size" ${L} value="${o[grp][k].size}" min="0" max="5" step="0.05"></label>`).join('');
-  return `<div class="ld-grid">
-    <div><div class="ld-sh">The draw</div>
-      <label class="ld-opt"><span class="sp">Drivers drawn each race</span><select data-lot="mode" ${L}><option value="half" ${o.mode !== 'fixed' ? 'selected' : ''}>Everyone — half boosted, half handicapped</option><option value="fixed" ${o.mode === 'fixed' ? 'selected' : ''}>Set numbers</option></select></label>
-      ${o.mode === 'fixed' ? `<label class="ld-opt"><span class="sp">Boosted drivers per race</span>${lotNumIn('nB', o.nB, ctx)}</label>
-      <label class="ld-opt"><span class="sp">Handicapped drivers per race</span>${lotNumIn('nH', o.nH, ctx)}</label>` : `<div class="small mut">With an odd number of cars, one ball stays in the drum.</div>`}
-      <label class="ld-opt"><span class="sp">Underdog weighting — the last team's drivers are this many times likelier to be boosted than the leaders' (1 = equal)</span>×${lotNumIn('bias', o.bias, ctx)}</label>
-      <label class="ld-opt"><input type="checkbox" data-lot="taper" ${L} ${o.taper ? 'checked' : ''}> <span class="sp">Taper effects near the ceiling and floor, over the last</span>${lotNumIn('span', o.span, ctx)}<span>points</span></label>
-      <label class="ld-opt"><input type="checkbox" data-lot="auto" ${L} ${o.auto ? 'checked' : ''}> <span class="sp">Apply draws automatically (no draw screen)</span></label>
-      <div class="ld-sh">Super draw</div>
-      <label class="ld-opt"><input type="checkbox" data-lot="sup" ${L} ${o.sup ? 'checked' : ''}> <span class="sp">Super draw every</span>${lotNumIn('supN', o.supN, ctx)}<span>seasons</span></label>
-      <label class="ld-opt"><span class="sp">Effects multiplied by</span>×${lotNumIn('supX', o.supX, ctx)}</label></div>
-    <div><div class="ld-sh">Effects on drivers (per draw)</div>${eff('drv', LOT_DA)}
-      <label class="ld-opt"><span class="sp">Ceiling — no boost above this overall</span>${lotNumIn('dCeil', o.dCeil, ctx)}</label>
-      <label class="ld-opt"><span class="sp">Floor — no handicap below this overall</span>${lotNumIn('dFloor', o.dFloor, ctx)}</label></div>
-    <div><div class="ld-sh">Effects on constructors (per drawn driver)</div>${eff('team', LOT_TA)}
-      <label class="ld-opt"><span class="sp">Ceiling — no boost above this overall</span>${lotNumIn('tCeil', o.tCeil, ctx)}</label>
-      <label class="ld-opt"><span class="sp">Floor — no handicap below this overall</span>${lotNumIn('tFloor', o.tFloor, ctx)}</label>
-      <label class="ld-opt"><span class="sp">Lifetime cap per team (±, each rating)</span>${lotNumIn('cap', o.cap, ctx)}</label>
-      <label class="ld-opt"><span class="sp">Talent: share of the team's total passed to its drivers each season</span>${lotNumIn('talent', o.talent, ctx)}<span>%</span></label></div>
-  </div>
-  <div class="row" style="margin-top:8px"><span class="small mut sp">A constructor's overall is the average of aero, chassis, power and reliability. With tapering, a boost shrinks as the overall nears the ceiling and a handicap shrinks as it nears the floor, so the stars lose the most and the strugglers gain the most. Two boosted drivers in one team make a double boost; a boost and a handicap cancel out. Drivers keep their totals when they change teams.</span><button class="sm" data-a="lotreset" data-v="${ctx}">Reset to defaults</button></div>`;
+  return `<div class="ld-opts"><label class="ld-opt"><input type="checkbox" data-lot="auto" data-lctx="${ctx}" ${o.auto ? 'checked' : ''}> <span class="sp">Roll automatically when the weekend starts (no dice screen)</span></label></div>
+    <details class="ld-det"><summary>The rules</summary>${lotRules()}</details>`;
 }
 function lotSetupCard() {
   const o = SETUP_LOT;
   return `<div class="card ld-setup" style="margin-top:12px"><h3>Gameplay mods</h3>
-  <label class="row ld-tog"><input type="checkbox" data-lot="on" data-lctx="setup" ${o.on ? 'checked' : ''}><span class="sp"><b>🎱 Lottery Draw</b><div class="small mut">Before every race a drum boosts some drivers and handicaps others — and their constructors with them. Year after year it adds up, so no team rules forever.</div></span></label>
-  ${o.on ? lotOptions(o, 'setup') + '<div class="small mut" style="margin-top:4px">You can change these later from the Menu tab or the draw screen.</div>' : ''}</div>`;
+  <label class="row ld-tog"><input type="checkbox" data-lot="on" data-lctx="setup" ${o.on ? 'checked' : ''}><span class="sp"><b>🎲 Lottery Draw</b><div class="small mut">Before every Grand Prix a die is rolled for every driver and every constructor: weekend form, setup windows, upgrades and design flaws — and the odd Double 6 miracle.</div></span></label>
+  ${o.on ? lotOptions(o, 'setup') : ''}</div>`;
 }
 viewSetup = (function (prev) {
   return function () {
@@ -17628,36 +17631,21 @@ viewSetup = (function (prev) {
   };
 })(viewSetup);
 function lotKeepY(fn) { const y = window.scrollY; fn(); window.scrollTo && window.scrollTo(0, y); }
-A.lotreset = el => {
-  const ctx = el && el.dataset.v === 'game' ? 'game' : 'setup', d = lotDefaults();
-  if (ctx === 'game') { d.on = true; G.lot.opt = d; LOTS.dirty = 1; } else { d.on = SETUP_LOT.on; SETUP_LOT = d; }
-  lotKeepY(render);
-};
 document.addEventListener('change', e => {
   const el = e.target; if (!el || !el.dataset || !el.dataset.lot) return;
   const ctx = el.dataset.lctx === 'game' ? 'game' : 'setup';
   if (ctx === 'game' && !(G && G.lot)) return;
-  const path = el.dataset.lot.split('.'); let o = lotTarget(ctx); for (let i = 0; i < path.length - 1; i++) o = o[path[i]];
-  const k = path[path.length - 1];
+  const o = ctx === 'game' ? G.lot.opt : SETUP_LOT, k = el.dataset.lot;
   if (ctx === 'game') LOTS.dirty = 1;
-  if (el.type === 'checkbox') {
-    o[k] = el.checked;
-    if (path.length === 1 && k === 'on') { if (ctx === 'game') G.lot.on = el.checked; lotKeepY(render); }
-    return;
-  }
-  if (el.tagName === 'SELECT') { o[k] = el.value; lotKeepY(render); return; }
-  const [mn, mx] = LOT_NUM[k] || [0, 5]; let v = parseFloat(el.value); if (!isFinite(v)) v = o[k]; v = lotClamp(v, mn, mx); o[k] = v; el.value = v;
+  o[k] = el.checked;
+  if (k === 'on') { if (ctx === 'game') G.lot.on = el.checked; lotKeepY(render); }
 });
-function lotNewState(o, on) { return { on: !!on, opt: o, y0: G.year, d: {}, t: {}, hist: [], applied: null, pending: null, last: null }; }
 A.startgame = (function (prev) {
   return function () {
     const r = prev.apply(this, arguments);
     if (G && !(G.results || []).length && !G.lot) {
-      const o = JSON.parse(JSON.stringify(SETUP_LOT));
-      if (o.dFloor > o.dCeil) [o.dFloor, o.dCeil] = [o.dCeil, o.dFloor];
-      if (o.tFloor > o.tCeil) [o.tFloor, o.tCeil] = [o.tCeil, o.tFloor];
-      G.lot = lotNewState(o, o.on);
-      if (G.lot.on) { news(G, `🎱 Lottery Draw is on: ${o.mode === 'fixed' ? `${o.nB} boosted and ${o.nH} handicapped` : 'half the grid boosted and half handicapped'} before every race${o.sup ? `, super draw every ${o.supN} seasons` : ''}.`); autosave(); if (VIEW === 'hq') render(); }
+      G.lot = lotFresh(G, SETUP_LOT.on); G.lot.opt.auto = !!SETUP_LOT.auto;
+      if (G.lot.on) { lotSea(G); news(G, '🎲 Lottery Draw is on: one die for every driver and every constructor before each Grand Prix.'); autosave(); if (VIEW === 'hq') render(); }
     }
     return r;
   };
@@ -17666,26 +17654,23 @@ A.startgame = (function (prev) {
 // mid-save settings page
 const LOTS = { back: 'hq', dirty: 0 };
 function viewLotSet() {
-  const o = G.lot.opt;
-  return `<div class="ld-head"><div><div class="wk-round">${G.year} · ROUND ${Math.min(G.round + 1, G.cal.length)} OF ${G.cal.length}${G.lot.on ? ` · SEASON ${lotSeasonNo()} OF THE LOTTERY` : ''}</div><div class="ld-title">⚙ LOTTERY DRAW SETTINGS</div>
-    <div class="mut">Changes count from the next draw. A draw that is waiting but not applied is drawn again with the new settings. Totals already won or lost stay.</div></div></div>
-  <div class="card ld-setup"><label class="row ld-tog"><input type="checkbox" data-lot="on" data-lctx="game" ${G.lot.on ? 'checked' : ''}><span class="sp"><b>🎱 Lottery Draw ${G.lot.on ? 'on' : 'off'}</b><div class="small mut">Turning it off pauses the draws. Everything already applied stays in the save.</div></span></label>
-  ${G.lot.on ? lotOptions(o, 'game') : ''}</div>
+  return `<div class="ld-head"><div><div class="wk-round">${G.year} · ROUND ${Math.min(G.round + 1, G.cal.length)} OF ${G.cal.length}</div><div class="ld-title">⚙ LOTTERY DRAW SETTINGS</div>
+    <div class="mut">Turning it off stops the rolls. This season's permanent changes stay until the season ends.</div></div></div>
+  <div class="card ld-setup"><label class="row ld-tog"><input type="checkbox" data-lot="on" data-lctx="game" ${G.lot.on ? 'checked' : ''}><span class="sp"><b>🎲 Lottery Draw ${G.lot.on ? 'on' : 'off'}</b></span></label>
+  ${G.lot.on ? lotOptions(G.lot.opt, 'game') : ''}</div>
   <div class="row" style="margin:14px 0 40px"><span class="sp"></span><button class="pri" data-a="lotsetdone">Done</button></div>`;
 }
 Object.assign(A, {
   lotset() {
-    if (!G.lot) G.lot = lotNewState(Object.assign(lotDefaults(), { on: true }), false);
+    if (!G.lot) G.lot = lotFresh(G, false); else lotMig4(G);
     clearTimeout(LOT_TIMER);
     LOTS.back = VIEW === 'lottery' ? 'lottery' : 'hq'; LOTS.next = LOTP && LOTP.next; LOTS.dirty = 0;
     VIEW = 'lotset'; render(); window.scrollTo && window.scrollTo(0, 0);
   },
   lotsetdone() {
-    const o = G.lot.opt; o.on = G.lot.on;
-    if (o.dFloor > o.dCeil) [o.dFloor, o.dCeil] = [o.dCeil, o.dFloor];
-    if (o.tFloor > o.tCeil) [o.tFloor, o.tCeil] = [o.tCeil, o.tFloor];
-    if (G.lot.on && G.lot.applied !== lotKey() && G.lot.pending && LOTS.dirty) G.lot.pending = null;
-    if (LOTS.dirty) news(G, `🎱 Lottery Draw settings changed${G.lot.on ? '' : ' — draws paused'}.`);
+    G.lot.opt.on = G.lot.on;
+    if (G.lot.on) lotSea(G);
+    if (LOTS.dirty) news(G, `🎲 Lottery Draw settings changed${G.lot.on ? '' : ' — rolls paused'}.`);
     autosave();
     if (LOTS.back === 'lottery' && lotOn() && G.round < G.cal.length) { lotOpen(LOTS.next || 'gowk'); return; }
     VIEW = 'hq'; render(); window.scrollTo && window.scrollTo(0, 0);
@@ -17703,8 +17688,8 @@ render = (function (prev) {
 })(render);
 hqMenu = (function (prev) {
   return function () {
-    const h = prev.apply(this, arguments), L = G.lot, on = L && L.on;
-    const card = `<div class="card"><h3>Gameplay mods</h3><div class="row"><span class="sp"><b>🎱 Lottery Draw</b> <span class="chip">${on ? 'On' : 'Off'}</span><div class="small mut">${on ? `${L.opt.mode === 'fixed' ? `${L.opt.nB} boosted · ${L.opt.nH} handicapped` : 'Half boosted · half handicapped'} · boosts stop at ${L.opt.dCeil} overall` : 'Shake up the grid with a draw before every race.'}</div></span><button data-a="lotset">⚙ Settings</button></div></div>`;
+    const h = prev.apply(this, arguments), on = G.lot && G.lot.on;
+    const card = `<div class="card"><h3>Gameplay mods</h3><div class="row"><span class="sp"><b>🎲 Lottery Draw</b> <span class="chip">${on ? 'On' : 'Off'}</span><div class="small mut">${on ? 'Pre-race dice for every driver and constructor' : 'Roll a die for every driver and constructor before each Grand Prix.'}</div></span><button data-a="lotset">⚙ Settings</button></div></div>`;
     const k = h.lastIndexOf('</div>');
     return k >= 0 ? h.slice(0, k) + card + h.slice(k) : h + card;
   };
