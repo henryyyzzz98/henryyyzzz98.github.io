@@ -62,18 +62,35 @@
               <div class="lcd-main"><div class="lcd-line"><span class="line-chip big" id="mainCode">EW 33</span><div><div class="station-title" id="mainStation">Tuas Link</div><div class="translations" id="mainTranslations">大士连路　 துவாஸ் லிங்க்</div></div></div></div>
             </div>
             <div class="lcd-underlight"></div>
-            <div class="display-controls">
-              <label>Current station<select id="currentStation"></select></label>
-              <label>Door opening side<select id="doorSide"><option value="left">This side / left</option><option value="right">Opposite side / right</option></select></label>
+            <div class="display-controls editor-only-controls">
+              <label>Set current station<select id="currentStation"></select></label>
+              <label>Default door side<select id="doorSide"><option value="left">This side / left</option><option value="right">Opposite side / right</option></select></label>
               <label>Direction<select id="direction"><option value="forward">Towards destination →</option><option value="reverse">Reverse direction ←</option></select></label>
             </div>
-            <div class="direction-note"><span>↗</span><div><b>Destination display</b><small>The next terminal station is shown automatically based on the selected direction.</small></div></div>
+            <div class="sim-panel">
+              <div class="sim-head"><div><span class="sim-kicker">05 / TRAIN OPERATION</span><b>Train simulation</b><small>Run the route and watch the passenger display update automatically.</small></div><span class="sim-state" id="simState"><i></i> AT STATION</span></div>
+              <div class="sim-controls">
+                <button class="sim-button start" id="simStart"><span>▶</span> Start</button>
+                <button class="sim-button" id="simPause" disabled><span>Ⅱ</span> Pause</button>
+                <button class="sim-button" id="simPrevious" title="Previous station">|◀</button>
+                <button class="sim-button" id="simNext" title="Next station">▶|</button>
+                <button class="sim-button reverse-button" id="simReverse"><span>⇄</span> Reverse</button>
+              </div>
+              <div class="sim-settings">
+                <label>Travel time<select id="travelTime"><option value="4">4 sec · Fast</option><option value="8" selected>8 sec · Normal</option><option value="15">15 sec · Relaxed</option><option value="30">30 sec · Real-time feel</option></select></label>
+                <label>Station stop<select id="dwellTime"><option value="2">2 sec</option><option value="5" selected>5 sec</option><option value="10">10 sec</option><option value="20">20 sec</option></select></label>
+                <label>Simulation speed<select id="simSpeed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+              </div>
+              <div class="sim-progress"><div class="sim-progress-label"><span id="simPhaseText">Ready at starting station</span><b id="simCountdown">5.0s</b></div><div class="sim-track"><div id="simProgressBar"></div></div></div>
+              <div class="sim-next"><span>NEXT STATION</span><b id="simNextStation">Tampines <em>EW2</em></b><span id="simDirectionText">Towards Tuas Link →</span></div>
+            </div>
+            <div class="direction-note"><span>↗</span><div><b>Synchronized passenger information</b><small>The LCD, current-station marker and route progress follow the same simulated train position.</small></div></div>
           </div>
 
           <div class="section-heading map-heading"><div><span class="step">04</span><div><h2>Route map preview</h2><p>Train position and station sequence.</p></div></div><button class="text-btn" id="focusMap">Expand map ↗</button></div>
           <div class="map-card" id="mapCard">
             <div class="map-topline"><div><b id="mapLineName">EAST WEST LINE</b><small>ROUTE OVERVIEW</small></div><span id="mapRouteLabel">EW · 10 STATIONS</span></div>
-            <div class="map-scroll"><div class="route-map" id="routeMap"></div></div>
+            <div class="map-scroll"><div class="route-map" id="routeMap"><div class="train-marker" id="trainMarker"></div></div></div>
             <div class="map-legend"><span><i class="legend-current"></i> Current station</span><span><i class="legend-interchange"></i> Interchange station</span><span><i class="legend-line"></i> Route line</span></div>
           </div>
         </section>
@@ -91,7 +108,7 @@
         <div class="large-meta"><span id="largeTrainNumber">R151 · 825/826</span><span id="largeRouteDirection">BEDOK » TUAS LINK</span><b id="largeProgress">10 / 10</b></div>
       </div>
       <div class="section-heading"><div><span class="step">MAP</span><div><h2>Full line map</h2><p>Scroll horizontally to inspect every station.</p></div></div></div>
-      <div class="map-card full-map"><div class="map-topline"><div><b id="mapLineName2">EAST WEST LINE</b><small>FULL ROUTE DIAGRAM</small></div><span id="mapRouteLabel2">EW · 10 STATIONS</span></div><div class="map-scroll"><div class="route-map" id="routeMap2"></div></div><div class="map-legend"><span><i class="legend-current"></i> Current station</span><span><i class="legend-interchange"></i> Interchange station</span><span><i class="legend-line"></i> Route line</span></div></div>
+      <div class="map-card full-map"><div class="map-topline"><div><b id="mapLineName2">EAST WEST LINE</b><small>FULL ROUTE DIAGRAM</small></div><span id="mapRouteLabel2">EW · 10 STATIONS</span></div><div class="map-scroll"><div class="route-map" id="routeMap2"><div class="train-marker" id="trainMarker2"></div></div></div><div class="map-legend"><span><i class="legend-current"></i> Current station</span><span><i class="legend-interchange"></i> Interchange station</span><span><i class="legend-line"></i> Route line</span></div></div>
     </section>
     <footer><span>TRANSIT STUDIO <b>•</b> ROUTE SIGNAGE DESIGNER</span><span>Built for custom transit concepts</span></footer>
   </main>
