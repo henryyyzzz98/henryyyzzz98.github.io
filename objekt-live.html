@@ -3547,6 +3547,9 @@ const SPIN_LAUNCH = Date.parse("2025-02-28T00:00:00+09:00");   // COSMO spin sta
 const SPIN_SEASONS = ["Atom01", "Binary01", "Cream01", "Divine01", "Ever01", "Atom02", "Binary02", "Cream02", "Divine02"];
 const seasonIdx = s => { const i = SPIN_SEASONS.findIndex(x => x.toLowerCase() === String(s || "").toLowerCase()); return i < 0 ? Infinity : i; };   // later seasons sort last
 const between = (s, a, b) => seasonIdx(s) >= seasonIdx(a) && seasonIdx(s) <= seasonIdx(b);
+// this card can never be a spin prize (decided by the rules alone: no need to look anything up)
+const notSpinPrize = () => !!D && spinEligible(D.artist, D.season, D.cls, D.coll) === false;
+const notPrizeHtml = () => `No <span style="color:var(--dim);font-size:12px">${esc([D.season, D.cls, D.coll].filter(Boolean).join(" "))} isn't a spin prize</span>`;
 function spinEligible(artist, season, cls, coll) {   // → true / false, or null if the artist isn't known
   if (!/z$/i.test(String(coll || ""))) return false;   // physical cards are never spin prizes
   const n = parseInt(coll, 10), c = String(cls || "").toLowerCase(), a = String(artist || "").toLowerCase();
@@ -4182,7 +4185,7 @@ async function loadCopy(id, no) {
       <tr><td>Token ID</td><td><a href="https://basescan.org/nft/${CONTRACT}/${id}" target="_blank" rel="noopener">${id}</a></td></tr>
       ${serialRow(id, no)}
       <tr><td>Spun</td><td>${D.spun ? (D.spun.has(id.toString()) ? `<span class="sb adj" style="margin:0">🌀 Spun</span>` : "No") : "Checking…"}</td></tr>
-      <tr><td>Won from a spin</td><td id="dWon">Checking…</td></tr>
+      <tr><td>Won from a spin</td><td id="dWon">${notSpinPrize() ? notPrizeHtml() : "Checking…"}</td></tr>
       <tr><td>Transferable</td><td id="dTrans">${D.trans ? (D.trans.has(id.toString()) ? "✅ Yes" : "🚫 No") : "Checking…"}</td></tr>
       ${D.phys && isAdmin() ? editorRow(id) : ""}
     </table>
@@ -4231,9 +4234,9 @@ async function loadCopy(id, no) {
         <td><span class="dot ${current(i)(r) ? "" : "old"}"></span><a href="${explorer(r)}${r.to}" target="_blank" rel="noopener" title="${r.to}" data-addr="${r.to}">${isSpinWallet(r.to) ? "🌀 COSMO spin wallet" : r.to === ZERO.slice(0, 42) ? "burned / moved off Polygon" : short(r.to)}</a>${r.from.toLowerCase() === "0x" + "0".repeat(40) ? ` <span style="color:var(--dim);font-size:12px">${mintNote(r)}</span>` : ""}${tag(r)}</td>
         <td>${fmt(r.t)}</td></tr>`).join("")
       : `<tr><td colspan="2" style="color:var(--dim)">No transfers found for this copy.</td></tr>`;
-    wonFromSpin(id, logs, poly, baseLogs).then(r => {
+    if (!notSpinPrize()) wonFromSpin(id, logs, poly, baseLogs).then(r => {
       const el = $("dWon"); if (!el || run !== dRun) return;
-      el.innerHTML = !r ? `<span style="color:var(--dim)">—</span>` : r.notSpinClass ? `No <span style="color:var(--dim);font-size:12px">${esc([D.season, D.cls, D.coll].filter(Boolean).join(" "))} isn't a spin prize</span>` : r.won ? `🎰 Yes <span style="color:var(--dim);font-size:12px">spin prize on ${r.chain}</span>` : "No";
+      el.innerHTML = !r ? `<span style="color:var(--dim)">—</span>` : r.notSpinClass ? notPrizeHtml() : r.won ? `🎰 Yes <span style="color:var(--dim);font-size:12px">spin prize on ${r.chain}</span>` : "No";
     }).catch(e => { const el = $("dWon"); if (el && run === dRun) el.innerHTML = `<span style="color:var(--dim)" title="${esc(e.message)}">Couldn't check</span>`; });
     $("dHistNote").innerHTML = poly?.noKey ? `Showing Abstract (April 2025 – December 2026) and Base (since). Add an Etherscan key to include Polygon history.`
       : poly?.error ? `Couldn't load Polygon history: ${esc(poly.error)}. Showing Abstract and Base only.`
@@ -4241,7 +4244,7 @@ async function loadCopy(id, no) {
   } catch (e) {
     if (run !== dRun) return;
     $("dOwner").textContent = "—";
-    $("dWon") && ($("dWon").textContent = "—");
+    if (!notSpinPrize()) $("dWon") && ($("dWon").textContent = "—");
     $("dHist").innerHTML = `<tr><td colspan="2" style="color:var(--dim)">Couldn't load history (${esc(e.message)}).</td></tr>`;
   }
 }
