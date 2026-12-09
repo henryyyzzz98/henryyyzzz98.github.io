@@ -1982,3 +1982,27 @@ body.dt .dkt-head .logo,.dkt-head .logo{font-size:clamp(28px,6.4vw,72px);justify
 .h2t tr.h2ml + tr:not(.h2cont) td{border-top:2px solid var(--line, #2a3142)}
 .h2t td{white-space:nowrap}
 .h2t td,.h2t th{padding-left:4px!important;padding-right:4px!important}
+/* ---- Lottery Draw: dice edition ---- */
+.ld-y{color:var(--warn)}.ld-n{color:var(--mut)}
+.ld-die{--dc:#e9edf5;--pc:#111;display:inline-grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:2px;padding:5px;width:36px;height:36px;border-radius:8px;background:var(--dc);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),0 2px 6px rgba(0,0,0,.45);flex:none;box-sizing:border-box;vertical-align:middle}
+.ld-die i{border-radius:50%;width:100%;height:100%;display:block}.ld-die i.p{background:var(--pc)}
+.ld-die.g{--dc:#2fbf71;--pc:#fff}.ld-die.r{--dc:#e5484d;--pc:#fff}
+.ld-die.sm{width:24px;height:24px;padding:3px;gap:1px;border-radius:5px}
+.ld-die.big{width:58px;height:58px;padding:8px;gap:4px;border-radius:12px}
+.ld-cup{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:18px 0 6px}
+.ld-cup .ld-die{animation:ldwob 1.6s ease-in-out infinite}.ld-cup .ld-die:nth-child(2n){animation-delay:-.5s}.ld-cup .ld-die:nth-child(3n){animation-delay:-1s}
+@keyframes ldwob{0%,100%{transform:rotate(-8deg) translateY(0)}50%{transform:rotate(8deg) translateY(-6px)}}
+.ld-row{display:flex;gap:10px;align-items:flex-start;padding:8px 4px;border-bottom:1px solid var(--line)}
+.ld-row:last-child{border-bottom:none}
+.ld-row.pop{animation:ldpop .45s ease-out}
+.ld-row.roll .ld-die{animation:ldroll .55s ease-out}
+@keyframes ldroll{0%{transform:rotate(-200deg) scale(.4)}70%{transform:rotate(15deg) scale(1.1)}100%{transform:none}}
+.ld-row.dbl{background:linear-gradient(90deg,rgba(245,197,24,.18),transparent);border-radius:8px}
+.ld-trig{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.5px;padding:1px 6px;border-radius:4px;vertical-align:middle}
+.ld-trig.dbl{background:#f5c518;color:#111}.ld-trig.cap{background:#3b82f6;color:#fff}.ld-trig.life{background:#a855f7;color:#fff}.ld-trig.soft{background:#64748b;color:#fff}
+.ld-grid2{margin-top:12px;align-items:start}
+.ld-rules td{vertical-align:middle}
+.ld-rl div{margin:6px 0}
+.ld-log{margin:4px 0}
+.ld-det{margin-top:10px}.ld-det summary{cursor:pointer;color:var(--acc)}
+.ld-opts{margin-top:8px}
