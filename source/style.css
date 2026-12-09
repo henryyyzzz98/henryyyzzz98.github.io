@@ -1976,3 +1976,9 @@ body.dt .dkt-head .logo,.dkt-head .logo{font-size:clamp(28px,6.4vw,72px);justify
 .tlinkc{cursor:pointer}.tlinkc:hover{filter:brightness(1.15);text-decoration:underline}
 .ld-opt select{max-width:62%;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:3px 6px;font:inherit;font-size:12px}
 .spp-lap{color:var(--warn)!important}
+.h2tw{overflow-x:auto}.h2t.h2wide th,.h2t.h2wide td{padding-left:3px;padding-right:3px;font-size:11px}.h2t.h2wide td:first-child{white-space:nowrap}
+.h2t .h2ln{opacity:.65;font-size:10px;margin-right:4px}
+.h2t tr.h2ml td{border-bottom:none}.h2t tr.h2cont td{border-top:none}
+.h2t tr.h2ml + tr:not(.h2cont) td{border-top:2px solid var(--line, #2a3142)}
+.h2t td{white-space:nowrap}
+.h2t td,.h2t th{padding-left:4px!important;padding-right:4px!important}

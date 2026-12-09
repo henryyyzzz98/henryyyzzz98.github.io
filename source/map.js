@@ -92,11 +92,14 @@ dkDrawMap = function (cv, kind, S, mini) {
     // static layer (ground, glow, track, kerbs, DRS, pit lane) cached in an offscreen canvas
     const yel0 = kind === 'race' && (RACE.sc || RACE.vsc), red0 = kind === 'race' && RACE.red;
     const key = [S.track.geoKey || S.track.id, w, h, dpr, yel0 ? 'y' : red0 ? 'r' : '', Math.round((S.wet || 0) * 10), mapDrsOn()].join('|');
+    // the backdrop is fully painted, so a see-through corner means the browser dropped it: draw it again
+    if (MAPF._bg && Date.now() - (MAPF._bg.chk || 0) > 2000) { MAPF._bg.chk = Date.now(); try { if (MAPF._bg.oc.getContext('2d').getImageData(1, 1, 1, 1).data[3] === 0) MAPF._bg = null; } catch (e) { MAPF._bg = null; } }
     if (!MAPF._bg || MAPF._bg.key !== key) {
       const oc = document.createElement('canvas'); oc.width = w * dpr; oc.height = h * dpr; const c2 = oc.getContext('2d'); c2.setTransform(dpr, 0, 0, dpr, 0, 0);
       m3Static(c2, w, h, g, F, M, X, Y, K, s, yel0, red0, S.wet || 0);
       MAPF._bg = { key, oc };
     }
+    ctx.clearRect(0, 0, w, h); ctx.fillStyle = '#0d0f14'; ctx.fillRect(0, 0, w, h);   // never draw over the previous frame
     ctx.drawImage(MAPF._bg.oc, 0, 0, w, h);
     let btn = document.getElementById('map3dbtn');
     if (!btn && cv.parentNode) { cv.parentNode.insertAdjacentHTML('beforeend', `<button id="map3dbtn" class="map3d-btn" data-a="map3d">2D map</button>`); }
@@ -386,3 +389,18 @@ Object.assign(A, {
   trmrenum() { if (TR.marks.corners) TR.marks.corners.forEach(c => { c[1] = null; }); refreshTracerSide(); }
 });
 const _trm_mode = A.trmode; A.trmode = function (el) { if (TR) TR.drsA = null; return _trm_mode.call(this, el); };
+
+// Mobile browsers can throw away canvas memory while the page is in the background, which leaves the cached
+// 3D backdrop blank (and frames piling up). Rebuild the backdrop and re-measure the map whenever the page comes back.
+(function () {
+  const redo = () => {
+    MAPF._bg = null;
+    ['cv', 'tgps'].forEach(id => { const c = document.getElementById(id); if (c && typeof dkSize === 'function') dkSize(c); });
+    if (typeof dkDraw === 'function') try { dkDraw(); } catch (e) { }
+  };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { redo(); setTimeout(redo, 350); } });
+  window.addEventListener('pageshow', redo);
+  window.addEventListener('focus', () => { MAPF._bg = null; });
+  window.addEventListener('resize', () => { MAPF._bg = null; });
+  document.addEventListener('contextrestored', () => { MAPF._bg = null; }, true);
+})();
