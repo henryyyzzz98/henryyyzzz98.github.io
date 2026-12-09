@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Transit Studio — Route Signage Creator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mrtdisplay.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark"><span></span><span></span><span></span></div><div><b>TRANSIT</b><small>STUDIO / ROUTE LAB</small></div></div>
+    <div class="side-label">WORKSPACE</div>
+    <button class="nav active" data-view="builder"><span class="nav-icon">▦</span> Route builder</button>
+    <button class="nav" data-view="preview"><span class="nav-icon">▣</span> Signage preview</button>
+    <div class="side-label project-label">CURRENT PROJECT</div>
+    <div class="project-card"><div class="project-dot"></div><div><b id="sideProjectName">East West Line</b><small id="sideProjectMeta">EW · 10 stations</small></div><span class="more">•••</span></div>
+    <div class="sidebar-bottom"><div class="status-dot"></div><span>Local project</span><span class="version">v1.0</span></div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div><div class="eyebrow">ROUTE DESIGN WORKSPACE</div><h1 id="pageTitle">Route builder</h1></div>
+      <div class="top-actions"><span class="autosave"><i></i> Changes saved locally</span><button class="btn ghost" id="importBtn">↑ Import</button><button class="btn primary" id="exportBtn">Export project <span>↓</span></button><input type="file" id="importFile" accept=".json" hidden></div>
+    </header>
+
+    <section id="builderView" class="view active-view">
+      <div class="workspace-grid">
+        <section class="editor-column">
+          <div class="section-heading"><div><span class="step">01</span><div><h2>Line configuration</h2><p>Set the identity and appearance of your route.</p></div></div><span class="pill">PROJECT SETTINGS</span></div>
+          <div class="panel config-panel">
+            <div class="field-grid">
+              <label>Route / line name<input id="lineName" value="East West Line"></label>
+              <label>Line code<input id="lineCode" value="EW" maxlength="4"></label>
+              <label>Destination<input id="destination" value="Tuas Link"></label>
+              <label>Train service number<input id="trainNumber" value="R151 · 825/826"></label>
+              <label>Line colour<div class="color-input"><input type="color" id="lineColor" value="#009b5a"><span id="colorHex">#009B5A</span></div></label>
+              <label>Station label style<select id="labelStyle"><option value="angled">Angled (MRT map)</option><option value="horizontal">Horizontal</option></select></label>
+            </div>
+          </div>
+
+          <div class="section-heading station-heading"><div><span class="step">02</span><div><h2>Stations & route order</h2><p>Add stations, edit names and arrange the journey.</p></div></div><span class="count-pill" id="stationCount">10 STATIONS</span></div>
+          <div class="panel station-panel">
+            <div class="station-list-head"><span>ORDER / STATION DETAILS</span><span>LINE CODE</span></div>
+            <div id="stationList" class="station-list"></div>
+            <div class="add-station">
+              <div class="add-title">＋ Add a station</div>
+              <div class="add-fields"><input id="newStation" placeholder="Station name (e.g. Jurong East)"><input id="newCode" placeholder="Code" value="EW00" maxlength="8"><button class="btn primary" id="addStation">Add station</button></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="preview-column">
+          <div class="section-heading"><div><span class="step">03</span><div><h2>Live train display</h2><p>Preview updates as you edit the route.</p></div></div><span class="live-pill"><i></i> LIVE PREVIEW</span></div>
+          <div class="preview-stage">
+            <div class="stage-caption"><span>TRAIN INTERIOR / LCD DESTINATION DISPLAY</span><span>FRONT VIEW</span></div>
+            <div class="lcd-frame">
+              <div class="lcd-top"><div class="doors"><span class="triangle" id="doorTriangle"></span><span id="doorText">Doors open on this side</span></div><div class="top-destination">to <b class="line-chip" id="topCode">EW 33</b> <strong id="topDestination">Tuas Link</strong></div></div>
+              <div class="lcd-main"><div class="lcd-line"><span class="line-chip big" id="mainCode">EW 33</span><div><div class="station-title" id="mainStation">Tuas Link</div><div class="translations" id="mainTranslations">大士连路　 துவாஸ் லிங்க்</div></div></div></div>
+            </div>
+            <div class="lcd-underlight"></div>
+            <div class="display-controls">
+              <label>Current station<select id="currentStation"></select></label>
+              <label>Door opening side<select id="doorSide"><option value="left">This side / left</option><option value="right">Opposite side / right</option></select></label>
+              <label>Direction<select id="direction"><option value="forward">Towards destination →</option><option value="reverse">Reverse direction ←</option></select></label>
+            </div>
+            <div class="direction-note"><span>↗</span><div><b>Destination display</b><small>The next terminal station is shown automatically based on the selected direction.</small></div></div>
+          </div>
+
+          <div class="section-heading map-heading"><div><span class="step">04</span><div><h2>Route map preview</h2><p>Train position and station sequence.</p></div></div><button class="text-btn" id="focusMap">Expand map ↗</button></div>
+          <div class="map-card" id="mapCard">
+            <div class="map-topline"><div><b id="mapLineName">EAST WEST LINE</b><small>ROUTE OVERVIEW</small></div><span id="mapRouteLabel">EW · 10 STATIONS</span></div>
+            <div class="map-scroll"><div class="route-map" id="routeMap"></div></div>
+            <div class="map-legend"><span><i class="legend-current"></i> Current station</span><span><i class="legend-interchange"></i> Interchange station</span><span><i class="legend-line"></i> Route line</span></div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section id="previewView" class="view">
+      <div class="preview-page-head"><div><span class="eyebrow">PASSENGER INFORMATION SYSTEM</span><h2>On-board signage preview</h2><p>See how your custom route appears inside a train carriage.</p></div><button class="btn ghost" id="backToBuilder">← Back to editor</button></div>
+      <div class="large-sign-stage">
+        <div class="lcd-frame large-lcd">
+          <div class="lcd-top"><div class="doors"><span class="triangle" id="doorTriangle2"></span><span id="doorText2">Doors open on this side</span></div><div class="top-destination">to <b class="line-chip" id="topCode2">EW 33</b> <strong id="topDestination2">Tuas Link</strong></div></div>
+          <div class="lcd-main"><div class="lcd-line"><span class="line-chip big" id="mainCode2">EW 33</span><div><div class="station-title" id="mainStation2">Tuas Link</div><div class="translations" id="mainTranslations2">大士连路　 துவாஸ் லிங்க்</div></div></div></div>
+        </div>
+        <div class="lcd-underlight"></div>
+        <div class="large-meta"><span id="largeTrainNumber">R151 · 825/826</span><span id="largeRouteDirection">BEDOK » TUAS LINK</span><b id="largeProgress">10 / 10</b></div>
+      </div>
+      <div class="section-heading"><div><span class="step">MAP</span><div><h2>Full line map</h2><p>Scroll horizontally to inspect every station.</p></div></div></div>
+      <div class="map-card full-map"><div class="map-topline"><div><b id="mapLineName2">EAST WEST LINE</b><small>FULL ROUTE DIAGRAM</small></div><span id="mapRouteLabel2">EW · 10 STATIONS</span></div><div class="map-scroll"><div class="route-map" id="routeMap2"></div></div><div class="map-legend"><span><i class="legend-current"></i> Current station</span><span><i class="legend-interchange"></i> Interchange station</span><span><i class="legend-line"></i> Route line</span></div></div>
+    </section>
+    <footer><span>TRANSIT STUDIO <b>•</b> ROUTE SIGNAGE DESIGNER</span><span>Built for custom transit concepts</span></footer>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="mrtdisplay.js"></script>
+</body>
+</html>
