@@ -839,7 +839,7 @@ const BASE_START = Date.parse("2026-12-08T13:00:00+09:00");
 // Alchemy (free plan): restricted to this site in the Alchemy dashboard, so it's fine for the key to be visible here
 const ALCHEMY_KEY = "alch_1tkEaoubtrzSHPSzFlsjI";
 const ALCHEMY_BASE = ALCHEMY_KEY ? `https://base-mainnet.g.alchemy.com/v2/${ALCHEMY_KEY}` : null;
-const HTTP_RPCS = [...(ALCHEMY_BASE ? [ALCHEMY_BASE] : []), "https://mainnet.base.org", "https://base.drpc.org", "https://base.llamarpc.com", "https://1rpc.io/base", "https://base-rpc.publicnode.com"];
+const HTTP_RPCS = [...(ALCHEMY_BASE ? [ALCHEMY_BASE] : []), "https://mainnet.base.org", "https://base.drpc.org", "https://1rpc.io/base", "https://base-rpc.publicnode.com"]   // (LlamaRPC blocks websites, so it isn't used here);
 const WS_RPCS   = ["wss://base-rpc.publicnode.com", "wss://base.drpc.org"];
 const ABS_RPCS  = ["https://api.mainnet.abs.xyz", "https://abstract.api.onfinality.io/public"];
 const EXPLORER = "https://basescan.org", ABS_EXPLORER = "https://abscan.org";
@@ -1116,8 +1116,12 @@ async function loadHistory() {
   try {
     const latest = parseInt(await rpc("eth_blockNumber", []), 16);
     lastBlock = latest;
-    const logs = await rpc("eth_getLogs", [{ address: CONTRACT, topics: [TRANSFER],
-      fromBlock: hex(Math.max(0, latest - HISTORY_BLOCKS)), toBlock: hex(latest) }]);
+    // free endpoints only allow small searches (e.g. 100 blocks): newest first, until there's enough to show
+    const logs = [];
+    for (let to = latest; to > latest - HISTORY_BLOCKS && logs.length < 60; to -= 90) {
+      try { logs.unshift(...await rpc("eth_getLogs", [{ address: CONTRACT, topics: [TRANSFER], fromBlock: hex(Math.max(0, to - 89)), toBlock: hex(to) }])); }
+      catch (e) { console.warn("History load failed:", e); break; }
+    }
     logs.slice(-60).forEach(l => addEvent(parseLog(l), { live: false })); // newest end up on top
   } catch (e) { console.warn("History load failed:", e); }
 }
@@ -1158,7 +1162,7 @@ function startPolling() {
       const latest = parseInt(await rpc("eth_blockNumber", []), 16);
       if (!lastBlock) lastBlock = latest - 1;
       if (latest > lastBlock) {
-        const from = Math.max(lastBlock + 1, latest - 500); // keep the range small for public RPCs
+        const from = Math.max(lastBlock + 1, latest - 90); // keep the range small for public RPCs (some allow only 100 blocks)
         const logs = await rpc("eth_getLogs", [{ address: CONTRACT, topics: [TRANSFER],
           fromBlock: hex(from), toBlock: hex(latest) }]);
         logs.forEach(l => addEvent(parseLog(l)));
@@ -1499,7 +1503,20 @@ async function mintLookupFast(ids, run, onProgress) {
   const onAbs = todo.filter(id => id <= absMax), onBase = todo.filter(id => id > absMax);
   const prog = () => onProgress(res.size, ids.length);
   if (onAbs.length) await mintScanOn("abstract", 0, onAbs, res, cache, run, prog);
-  if (onBase.length) await mintScanOn("base", await baseStartBlock(), onBase, res, cache, run, prog);
+  if (onBase.length && ALCHEMY_BASE) {   // walk each copy back from its owner to its mint (Transfers API), 4 at a time
+    const start = await baseStartBlock(), work = onBase.slice();
+    await Promise.all(Array.from({ length: 4 }, async () => {
+      while (work.length && run === ctRun) {
+        const id = work.shift();
+        try {
+          const owner = ownerParse(await rpc("eth_call", ownerCall(id).params));
+          const first = (await baseTokenHistoryAlchemy(id, owner, start))[0];
+          if (first && /^0x0{64}$/.test(first.topics[1])) { const w = "0x" + first.topics[2].slice(26); res.set(id, w); cache.set(id.toString(), w); }
+        } catch (e) { console.warn("mint lookup failed for", id.toString(), e.message); }
+        prog();
+      }
+    }));
+  } else if (onBase.length) await mintScanOn("base", await baseStartBlock(), onBase, res, cache, run, prog);
   saveMintCache(cache);
   return res;
 }
@@ -2586,7 +2603,9 @@ async function walletTokenIds(addr, onProgress) {
   if (!n) return [];
   if (n > 20000 && !confirm(`This wallet holds ${n.toLocaleString()} objekts. Reading them all takes a while. Continue?`)) throw new Error("Stopped.");
   onProgress?.(0, n, "history");
-  const logs = await baseLogsFrom([TRANSFER, null, "0x" + addrArg(addr)], await baseMoveBlock());
+  const logs = ALCHEMY_BASE
+    ? (await alchemyTransfers({ toAddress: addr, fromBlock: hex(await baseMoveBlock()) }, { maxPages: 200 })).map(asLog)
+    : await baseLogsFrom([TRANSFER, null, "0x" + addrArg(addr)], await baseMoveBlock());
   const cands = [...new Set(logs.map(l => BigInt(l.topics[3]).toString()))].map(BigInt);
   if (!cands.length) return [];
   const owners = await ownerLookupFast(cands, ctRun, (d, t) => onProgress?.(d, t, "owners"));
@@ -3546,6 +3565,56 @@ async function baseLogsFrom(topics, from) {
   }
   return out;
 }
+/* --- Alchemy's Transfers API: Base objekt transfers to/from a wallet over any range of blocks (log searches on
+   the free endpoints only cover 10–100 blocks at a time, far too little for history since the move) --- */
+const T32 = a => "0x" + a.slice(2).toLowerCase().padStart(64, "0");
+async function alchemyTransfers(filter, { maxPages = 50, onPage } = {}) {
+  if (!ALCHEMY_BASE) throw new Error("no Alchemy key");
+  const out = [];
+  let pageKey;
+  for (let page = 0; page < maxPages; page++) {
+    const params = { fromBlock: "0x0", toBlock: "latest", contractAddresses: [CONTRACT], category: ["erc721"],
+      withMetadata: true, excludeZeroValue: false, maxCount: "0x3e8", ...filter, ...(pageKey ? { pageKey } : {}) };
+    let r;
+    for (let attempt = 0; attempt < 6; attempt++) {
+      await rpcSlot(ALCHEMY_BASE);
+      r = await fetch(ALCHEMY_BASE, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: rpcId++, method: "alchemy_getAssetTransfers", params: [params] }), signal: AbortSignal.timeout(RPC_TIMEOUT_MS) }).finally(rpcDone);
+      if (r.status !== 429) break;
+      await new Promise(res => setTimeout(res, Math.min(10000, 1000 * 2 ** attempt)));
+    }
+    const j = await r.json();
+    if (j.error) throw new Error(j.error.message || "Alchemy transfers failed");
+    for (const t of j.result?.transfers || []) {
+      const idHex = t.tokenId || t.erc721TokenId; if (!idHex) continue;
+      const li = Number(String(t.uniqueId || "").split(":log:")[1]) || 0;
+      out.push({ id: BigInt(idHex), from: (t.from || "").toLowerCase(), to: (t.to || "").toLowerCase(), block: parseInt(t.blockNum, 16), li,
+        tx: t.hash, t: t.metadata?.blockTimestamp ? Date.parse(t.metadata.blockTimestamp) : null });
+    }
+    onPage?.(out.length);
+    pageKey = j.result?.pageKey;
+    if (!pageKey) break;
+  }
+  return out;
+}
+// a transfer from the Transfers API, shaped like an eth_getLogs entry (so the rest of the page can use either)
+const asLog = t => ({ blockNumber: hex(t.block), logIndex: hex(t.li), transactionHash: t.tx, _t: t.t,
+  topics: [TRANSFER, T32(t.from || ZERO.slice(0, 42)), T32(t.to), "0x" + t.id.toString(16).padStart(64, "0")] });
+// One copy's Base history: walk back from its owner — who sent it to them, who sent it to that wallet… — to COSMO's copy
+// (or its mint on Base). Each step reads one wallet's incoming objekts, newest first.
+async function baseTokenHistoryAlchemy(id, owner, fromBlock) {
+  const steps = [];
+  let who = owner?.toLowerCase(), before = "latest";
+  for (let guard = 0; who && guard < 40; guard++) {
+    const ins = await alchemyTransfers({ toAddress: who, fromBlock: hex(fromBlock), toBlock: before, order: "desc" }, { maxPages: 30 });
+    const t = ins.find(x => x.id === id);
+    if (!t) break;
+    steps.unshift(t);
+    if (/^0x0{40}$/.test(t.from)) break;   // made (or copied over) here
+    who = t.from; before = hex(t.block);
+  }
+  return steps.map(asLog);
+}
 // first Base block of COSMO's copying (a little before Abstract's last block, to be safe)
 const baseMoveBlock = (() => { let p; return () => p ||= lsCache("baseMoveBlock", () => blockAtTime(ABSTRACT_END - 3600_000, "base"))().then(Number); })();
 const SPIN_LAUNCH = Date.parse("2025-02-28T00:00:00+09:00");   // COSMO spin started 28 Feb 2025: nothing minted before can be a prize
@@ -3605,8 +3674,14 @@ async function wonFromSpin(id, absLogs, poly, baseLogs = []) {
     const m = baseLogs.find(l => /^0x0{64}$/.test(l.topics[1]) && parseInt(l.blockNumber, 16) >= start);
     if (!m) return null;
     const mint = { block: parseInt(m.blockNumber, 16), li: parseInt(m.logIndex, 16) || 0 }, wt = m.topics[2];
-    const span = 43200;   // about a day of Base blocks
-    const [outs, ins] = [await absLogsBack([TRANSFER, wt], mint.block, span, "base"), await absLogsBack([TRANSFER, null, wt], mint.block, span, "base")];
+    let outs, ins;
+    if (ALCHEMY_BASE) {   // the minter's last objekt moves up to the mint (Transfers API: no block-range limit)
+      const who = "0x" + wt.slice(26), win = { fromBlock: hex(start), toBlock: hex(mint.block), order: "desc" };
+      [outs, ins] = (await Promise.all([alchemyTransfers({ ...win, fromAddress: who }, { maxPages: 1 }), alchemyTransfers({ ...win, toAddress: who }, { maxPages: 1 })])).map(l => l.map(asLog));
+    } else {
+      const span = 43200;   // about a day of Base blocks
+      [outs, ins] = [await absLogsBack([TRANSFER, wt], mint.block, span, "base"), await absLogsBack([TRANSFER, null, wt], mint.block, span, "base")];
+    }
     const evs = [...outs, ...ins].map(l => ({ block: parseInt(l.blockNumber, 16), li: parseInt(l.logIndex, 16) || 0, to: "0x" + l.topics[2].slice(26) }))
       .filter(e => chainBefore(e, mint) && e.block >= start).sort((a, b) => chainBefore(a, b) ? -1 : 1);
     res = { won: !!evs.length && isSpinWallet(evs[evs.length - 1].to), chain: "Base" };
@@ -3666,6 +3741,11 @@ const SPIN_WALLET = "0xD3D5f29881ad87Bb10C1100e2c709c9596dE345F";
 const SPIN_TOPIC = "0x" + SPIN_WALLET.slice(2).toLowerCase().padStart(64, "0");
 const isSpinWallet = a => (a || "").toLowerCase() === SPIN_WALLET.toLowerCase();
 const spunCache = new Map(); // collection key → Set of spun token IDs (as strings)
+let baseSpunP = null;
+const baseSpunIds = () => baseSpunP ||= (async () => {
+  const list = await alchemyTransfers({ toAddress: SPIN_WALLET, fromBlock: hex(await baseStartBlock()), order: "asc" }, { maxPages: 500 });
+  return new Set(list.map(t => t.id.toString()));
+})().catch(e => { baseSpunP = null; throw e; });
 async function loadSpun(key, ids, onProgress) {
   if (spunCache.has(key)) return spunCache.get(key);
   const spun = new Set(), list = ids.map(id => "0x" + id.toString(16).padStart(64, "0"));
@@ -3675,7 +3755,7 @@ async function loadSpun(key, ids, onProgress) {
     try {
       // Abstract (Apr 2025 – Dec 2026), then Base from the end of COSMO's copying (its copies to the spin wallet aren't spins)
       const logs = await rpc("eth_getLogs", [{ address: ABS_CONTRACT, fromBlock: "0x0", toBlock: "latest", topics: [TRANSFER, null, SPIN_TOPIC, group] }], { chain: "abstract" });
-      logs.push(...await baseLogsFrom([TRANSFER, null, SPIN_TOPIC, group], await baseStartBlock()));
+      if (!ALCHEMY_BASE) logs.push(...await baseLogsFrom([TRANSFER, null, SPIN_TOPIC, group], await baseStartBlock()));
       for (const l of logs) spun.add(BigInt(l.topics[3]).toString());
       i += group.length;
       onProgress?.(i, list.length, spun.size);
@@ -3685,6 +3765,8 @@ async function loadSpun(key, ids, onProgress) {
       throw e;
     }
   }
+  // copies sent to the spin wallet on Base since the move (all of them, read once per visit via Alchemy)
+  if (ALCHEMY_BASE) for (const id of await baseSpunIds()) if (ids.some(x => x.toString() === id)) spun.add(id);
   // add copies spun back on Polygon (before April 2025), collected once by the polygon-spun job
   for (const id of await polygonSpun(ids)) spun.add(id);
   spunCache.set(key, spun);
@@ -4215,7 +4297,10 @@ async function loadCopy(id, no) {
     const [ownerRaw, logs, baseLogs, poly] = await Promise.all([
       ownerP,
       rpc("eth_getLogs", [{ address: ABS_CONTRACT, fromBlock: "0x0", toBlock: "latest", topics: [TRANSFER, null, null, topic] }], { chain: "abstract" }).catch(() => []),
-      baseMoveBlock().then(b => baseLogsFrom([TRANSFER, null, null, topic], b)),
+      // Base history: Alchemy's Transfers API (any range), or log searches if that's unavailable
+      Promise.all([baseMoveBlock(), ownerP]).then(([b, raw]) => ALCHEMY_BASE
+        ? baseTokenHistoryAlchemy(id, ownerParse(raw), b).catch(e => { console.warn("Alchemy history failed:", e.message); return baseLogsFrom([TRANSFER, null, null, topic], b); })
+        : baseLogsFrom([TRANSFER, null, null, topic], b)),
       ethKey() ? polygonHistory(id).catch(e => ({ error: e.message })) : Promise.resolve({ noKey: true }),
     ]);
     if (run !== dRun) return;
@@ -4224,6 +4309,7 @@ async function loadCopy(id, no) {
     $("dOwner").innerHTML = ownerHtml(owner);
     for (const [chain, list] of [["abstract", logs], ["base", baseLogs]]) for (const l of list) {
       const b = chain + l.blockNumber;
+      if (l._t) blockTimes.set(b, l._t);   // the Transfers API already said when
       if (!blockTimes.has(b)) {
         const blk = await rpc("eth_getBlockByNumber", [l.blockNumber, false], { chain }).catch(() => null);
         blockTimes.set(b, blk ? parseInt(blk.timestamp, 16) * 1000 : null);
