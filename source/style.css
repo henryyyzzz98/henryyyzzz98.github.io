@@ -2006,3 +2006,4 @@ body.dt .dkt-head .logo,.dkt-head .logo{font-size:clamp(28px,6.4vw,72px);justify
 .ld-log{margin:4px 0}
 .ld-det{margin-top:10px}.ld-det summary{cursor:pointer;color:var(--acc)}
 .ld-opts{margin-top:8px}
+.h2ll{display:inline-block;margin-left:4px;font-size:9px;font-weight:800;padding:0 4px;border-radius:3px;background:#a855f7;color:#fff;vertical-align:middle}
