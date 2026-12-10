@@ -3595,6 +3595,354 @@
     "tint": 0,
     "avg": "#e5e0de"
    }
+  },
+  "artms-ever01--301a": {
+   "style": {
+    "mode": "flat",
+    "text": "#131d4b"
+   }
+  },
+  "artms-ever01--302z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "artms-ever01--303a": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "artms-ever01--304a": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "artms-ever01--305a": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "artms-ever01--306a": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "artms-ever01--316z": {
+   "style": {
+    "mode": "flat",
+    "text": "#f0ca66"
+   }
+  },
+  "artms-ever01--317z": {
+   "style": {
+    "mode": "flat",
+    "text": "#f0ca66"
+   }
+  },
+  "artms-ever01--318z": {
+   "style": {
+    "mode": "flat",
+    "text": "#f0ca66"
+   }
+  },
+  "artms-ever01--319z": {
+   "style": {
+    "mode": "flat",
+    "text": "#f0ca66"
+   }
+  },
+  "artms-ever01-choerry-323z": {
+   "style": {
+    "mode": "flat",
+    "text": "#e192b4"
+   }
+  },
+  "artms-ever01-heejin-323z": {
+   "style": {
+    "mode": "flat",
+    "text": "#e192b4"
+   }
+  },
+  "artms-ever01-haseul-323z": {
+   "style": {
+    "mode": "flat",
+    "text": "#e192b4"
+   }
+  },
+  "artms-ever01-kimlip-323z": {
+   "style": {
+    "mode": "flat",
+    "text": "#e192b4"
+   }
+  },
+  "artms-ever01-jinsoul-323z": {
+   "style": {
+    "mode": "flat",
+    "text": "#e192b4"
+   }
+  },
+  "artms-ever01-heejin-324z": {
+   "style": {
+    "mode": "flat",
+    "text": "#e192b4"
+   }
+  },
+  "artms-ever01-haseul-324z": {
+   "style": {
+    "mode": "flat",
+    "text": "#e192b4"
+   }
+  },
+  "artms-ever01-kimlip-324z": {
+   "style": {
+    "mode": "flat",
+    "text": "#e192b4"
+   }
+  },
+  "artms-ever01-jinsoul-324z": {
+   "style": {
+    "mode": "flat",
+    "text": "#e192b4"
+   }
+  },
+  "artms-ever01-choerry-324z": {
+   "style": {
+    "mode": "flat",
+    "text": "#e192b4"
+   }
+  },
+  "artms-ever01-haseul-325z": {
+   "style": {
+    "mode": "flat",
+    "text": "#e192b4"
+   }
+  },
+  "artms-ever01-kimlip-325z": {
+   "style": {
+    "mode": "flat",
+    "text": "#e192b4"
+   }
+  },
+  "artms-ever01-jinsoul-325z": {
+   "style": {
+    "mode": "flat",
+    "text": "#e192b4"
+   }
+  },
+  "artms-ever01-choerry-325z": {
+   "style": {
+    "mode": "flat",
+    "text": "#e192b4"
+   }
+  },
+  "artms-ever01-heejin-325z": {
+   "style": {
+    "mode": "flat",
+    "text": "#e192b4"
+   }
+  },
+  "artms-ever01-heejin-326z": {
+   "style": {
+    "mode": "flat",
+    "text": "#e192b4"
+   }
+  },
+  "artms-ever01-choerry-326z": {
+   "style": {
+    "mode": "flat",
+    "text": "#e192b4"
+   }
+  },
+  "artms-ever01-haseul-326z": {
+   "style": {
+    "mode": "flat",
+    "text": "#e192b4"
+   }
+  },
+  "artms-ever01-jinsoul-326z": {
+   "style": {
+    "mode": "flat",
+    "text": "#e192b4"
+   }
+  },
+  "artms-ever01-kimlip-326z": {
+   "style": {
+    "mode": "flat",
+    "text": "#e192b4"
+   }
+  },
+  "artms-ever01-choerry-327z": {
+   "style": {
+    "mode": "flat",
+    "text": "#767675"
+   }
+  },
+  "artms-ever01-heejin-327z": {
+   "style": {
+    "mode": "flat",
+    "text": "#767675"
+   }
+  },
+  "artms-ever01-haseul-327z": {
+   "style": {
+    "mode": "flat",
+    "text": "#767675"
+   }
+  },
+  "artms-ever01-kimlip-327z": {
+   "style": {
+    "mode": "flat",
+    "text": "#767675"
+   }
+  },
+  "artms-ever01-jinsoul-327z": {
+   "style": {
+    "mode": "flat",
+    "text": "#767675"
+   }
+  },
+  "artms-ever01-heejin-328z": {
+   "style": {
+    "mode": "flat",
+    "text": "#767675"
+   }
+  },
+  "artms-ever01-haseul-328z": {
+   "style": {
+    "mode": "flat",
+    "text": "#767675"
+   }
+  },
+  "artms-ever01-kimlip-328z": {
+   "style": {
+    "mode": "flat",
+    "text": "#767675"
+   }
+  },
+  "artms-ever01-jinsoul-328z": {
+   "style": {
+    "mode": "flat",
+    "text": "#767675"
+   }
+  },
+  "artms-ever01-choerry-328z": {
+   "style": {
+    "mode": "flat",
+    "text": "#767675"
+   }
+  },
+  "artms-ever01-heejin-329z": {
+   "style": {
+    "mode": "flat",
+    "text": "#767675"
+   }
+  },
+  "artms-ever01-haseul-329z": {
+   "style": {
+    "mode": "flat",
+    "text": "#767675"
+   }
+  },
+  "artms-ever01-kimlip-329z": {
+   "style": {
+    "mode": "flat",
+    "text": "#767675"
+   }
+  },
+  "artms-ever01-jinsoul-329z": {
+   "style": {
+    "mode": "flat",
+    "text": "#767675"
+   }
+  },
+  "artms-ever01-choerry-329z": {
+   "style": {
+    "mode": "flat",
+    "text": "#767675"
+   }
+  },
+  "artms-ever01-choerry-330z": {
+   "style": {
+    "mode": "flat",
+    "text": "#fbfad7"
+   }
+  },
+  "artms-ever01-haseul-330z": {
+   "style": {
+    "mode": "flat",
+    "text": "#fbfad7"
+   }
+  },
+  "artms-ever01-heejin-330z": {
+   "style": {
+    "mode": "flat",
+    "text": "#fbfad7"
+   }
+  },
+  "artms-ever01-jinsoul-330z": {
+   "style": {
+    "mode": "flat",
+    "text": "#fbfad7"
+   }
+  },
+  "artms-ever01-kimlip-330z": {
+   "style": {
+    "mode": "flat",
+    "text": "#fbfad7"
+   }
+  },
+  "artms-ever01-kimlip-331z": {
+   "style": {
+    "mode": "flat",
+    "text": "#fbfad7"
+   }
+  },
+  "artms-ever01-jinsoul-331z": {
+   "style": {
+    "mode": "flat",
+    "text": "#fbfad7"
+   }
+  },
+  "artms-ever01-choerry-331z": {
+   "style": {
+    "mode": "flat",
+    "text": "#fbfad7"
+   }
+  },
+  "artms-ever01-heejin-331z": {
+   "style": {
+    "mode": "flat",
+    "text": "#fbfad7"
+   }
+  },
+  "artms-ever01-haseul-331z": {
+   "style": {
+    "mode": "flat",
+    "text": "#fbfad7"
+   }
+  },
+  "artms-ever01--332z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "artms-ever01--333z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "artms-ever01--337z": {
+   "style": {
+    "mode": "flat",
+    "text": "black"
+   }
   }
  },
  "names": {
