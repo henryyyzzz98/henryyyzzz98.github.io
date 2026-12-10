@@ -278,13 +278,23 @@ function h2Chip(id, extra) {
   const e = h2Ent(id); if (!e) return '<span class="h2c q">Fastest R1 loser</span>';
   return `<span class="h2c ${isMine(e) || (G.follow === id) ? 'me' : ''} ${extra || ''}" style="--tc:${e.t.color};--ti:${dkInk(e.t.color)}" data-prof="${id}"><i></i><b>${e.d.num || ''}</b>${esc(e.d.name)}</span>`;
 }
+// live lap counter for a driver in the matchup on track: one dot per timed lap (done, deleted, running, to come)
+function h2LapCtr(cur, m, id) {
+  const sd = h2Side(m, id), c = cur.a && cur.a.d.id === id ? cur.a : cur.b && cur.b.d.id === id ? cur.b : null;
+  if (!sd || !c) return '';
+  const n = sd.laps.length, done = sd.laps.filter((x, i) => x != null || sd.del[i]).length;
+  const run = c.phase === 'flying' ? done : -1;
+  const dots = sd.laps.map((x, i) => `<i class="${sd.del[i] ? 'x' : x != null ? 'd' : i === run ? 'c' : ''}"></i>`).join('');
+  const txt = sd.crash || c.phase === 'crashed' ? 'CRASH' : c.phase === 'out' ? 'OUT LAP' : c.phase === 'flying' ? `LAP ${done + 1}/${n}` : c.phase === 'in' || done >= n ? `IN · ${done}/${n}` : `${done}/${n}`;
+  return `<span class="h2lc ${sd.crash ? 'r' : ''}" title="${done} of ${n} timed laps done"><b>${txt}</b><span class="h2dots">${dots}</span></span>`;
+}
 function h2BracketHTML(H, live) {
   if (!H.rounds.length) return '';
   const cur = live && live.cur ? live.cur.m : null;
   const side = (m, id) => {
     if (!id) return m.po ? `<div class="h2p"><span class="h2c q">Fastest R1 loser</span></div>` : `<div class="h2p bye"><span class="h2c bye">BYE</span></div>`;
     const s = m.done && !m.bye ? h2Stat(h2Side(m, id)) : cur === m ? h2Stat(h2Side(m, id)) : null;
-    return `<div class="h2p ${m.done && m.w === id && !m.bye ? 'w' : ''} ${m.done && m.l === id ? 'l' : ''}">${h2Chip(id)}${m.ll === id ? '<span class="h2ll" title="Brought back as the fastest loser">↩ LL</span>' : ''}<em>${s ? (s.crash ? 'CRASH' : s.avg != null ? fmtTime(s.avg) + (s.valid < s.n && m.done ? '*' : '') : '—') : m.bye ? 'BYE' : ''}</em></div>`;
+    return `<div class="h2p ${m.done && m.w === id && !m.bye ? 'w' : ''} ${m.done && m.l === id ? 'l' : ''}">${h2Chip(id)}${m.ll === id ? '<span class="h2ll" title="Brought back as the fastest loser">↩ LL</span>' : ''}${cur === m ? h2LapCtr(live.cur, m, id) : ''}<em>${s ? (s.crash ? 'CRASH' : s.avg != null ? fmtTime(s.avg) + (s.valid < s.n && m.done ? '*' : '') : '—') : m.bye ? 'BYE' : ''}</em></div>`;
   };
   return `<div class="h2b">${H.rounds.map(R => `<div class="h2col ${R.final ? 'fin' : R.p3 ? 'p3' : ''}"><div class="h2rt">${esc(R.name)}<small>${h2Day(R.day || 2)}</small></div><div class="h2ms">${R.matches.map(m => `<div class="h2m ${cur === m ? 'live' : ''} ${m.bye ? 'isbye' : ''}">${side(m, m.a)}${m.bye ? '' : side(m, m.b)}</div>`).join('')}</div></div>`).join('')}</div>
   <div class="dk-mut h2note">* fewer valid laps than the match had (deleted or crashed). More valid laps beats fewer; then the better average. ↩ LL = brought back as the fastest loser.</div>`;
