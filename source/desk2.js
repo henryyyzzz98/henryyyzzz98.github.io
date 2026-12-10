@@ -321,10 +321,4 @@ Object.assign(A, {
     dkCsv(`${el.dataset.v === 's' ? 'sprint' : 'race'}-${WK.track.id}-${G.year}.csv`, [['Pos', 'Grid', 'Driver', 'Team', 'Engine', 'Stops', 'Laps', 'Time', 'Status', 'Points']].concat(rows.map(r => [r.out ? 'DNF' : r.pos, r.grid, r.name, G.teams[r.team] ? G.teams[r.team].name : '', G.teams[r.team] ? dkEngine(G.teams[r.team]) : '', r.stops, r.laps, r.time ? fmtTime(r.time) : '', r.out || 'Finished', r.pts || 0])));
   },
 });
-// menu switch for the broadcast layout (so it can be turned back on from the classic look)
-const _dk2_hqMenu = hqMenu;
-hqMenu = function () {
-  let on = true; try { on = localStorage.getItem('pitwall_desk') !== 'off'; } catch (e) { }
-  return _dk2_hqMenu() + `<div class="card" style="margin-top:12px"><h3>Layout</h3><label class="row"><input type="checkbox" data-a="dklayout" ${on ? 'checked' : ''}> Broadcast layout (results, standings, live timing &amp; telemetry screens)</label><div class="small mut" style="margin-top:6px">Turn off to use the classic layout on this device.</div></div>`;
-};
-A.dklayout = el => { try { localStorage.setItem('pitwall_desk', el.checked ? 'on' : 'off'); } catch (e) { } render(); };
+// (the Layout switch was removed when the classic layout was retired)

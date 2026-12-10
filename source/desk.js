@@ -2,10 +2,9 @@
 // On wide screens, practice, live qualifying and the race get a full-screen "pit wall" layout,
 // plus a telemetry page you can flip to (button or T key) without stopping the session.
 const DK = { view: 'live', tab: 'order', gap: 'leader', evf: 'all', ev: [], seen: new WeakSet(), prev: null, key: '', pace: 'median', rsig: '', vmax: {} };
-function deskOn() {
-  let off = false; try { off = localStorage.getItem('pitwall_desk') === 'off'; } catch (e) { }
-  return !off;
-}
+// The classic layout has been retired: the broadcast layout is always on.
+function deskOn() { return true; }
+try { localStorage.removeItem('pitwall_desk'); } catch (e) { }
 function dkStage() {
   if (!WK || VIEW !== 'weekend') return null;
   if ((WK.stage === 'race' || WK.stage === 'sprint') && RACE) return 'race';
@@ -511,8 +510,7 @@ Object.assign(A, {
   dkmodal(el) {
     const v = el.dataset.v, kind = dkStage(), S = kind === 'race' ? RACE : kind === 'quali' ? curQS().live : null;
     if (v === 'settings') {
-      modal(`<h3>Display settings</h3><label class="row" style="margin:8px 0"><input type="checkbox" data-a="dkclassic"> Use the classic layout on this device</label>
-      <label class="row" style="margin:8px 0"><input type="checkbox" data-a="dkautop" ${G.autoPause ? 'checked' : ''}> Auto-pause for safety cars and my car's problems</label>
+      modal(`<h3>Display settings</h3><label class="row" style="margin:8px 0"><input type="checkbox" data-a="dkautop" ${G.autoPause ? 'checked' : ''}> Auto-pause for safety cars and my car's problems</label>
       <div class="small mut">Keyboard: <b>T</b> telemetry / broadcast · <b>Space</b> pause · <b>1–5</b> speed</div>
       ${kind === 'race' || kind === 'quali' ? `<div class="dk-homebox"><b>Leave this session?</b><div class="small mut">The ${kind === 'race' ? (RACE && RACE.sprint ? 'sprint' : 'race') : 'session'} is saved exactly where it is. Press <b>Continue</b> on the main menu to pick it up again.</div><button data-a="dkhome">🏠 Back to main menu</button></div>` : ''}
       <div class="row" style="margin-top:12px"><span class="sp"></span><button data-a="close">Close</button></div>`); return;
@@ -542,7 +540,6 @@ Object.assign(A, {
       modal(`<h3>Sector delta to the best</h3><div class="small mut">Each driver's best sector vs the session best</div>${ord.filter(c => c._bs).map(c => `<div class="row small" style="gap:10px"><b style="width:40px">${esc(c.d.code)}</b>${[0, 1, 2].map(i => c._bs[i] != null && SB[i] != null ? `<span style="width:80px" class="${c._bs[i] - SB[i] < 1e-6 ? 'pu' : ''}">S${i + 1} +${(c._bs[i] - SB[i]).toFixed(3)}</span>` : '<span style="width:80px" class="mut">S' + (i + 1) + ' --</span>').join('')}</div>`).join('') || '<div class="mut">No sectors yet.</div>'}<div class="row" style="margin-top:12px"><span class="sp"></span><button data-a="close">Close</button></div>`);
     }
   },
-  dkclassic(el) { try { localStorage.setItem('pitwall_desk', el.checked ? 'off' : 'on'); } catch (e) { } closeModal(); render(); },
   dkautop(el) { G.autoPause = el.checked; autosave(); },
 });
 
