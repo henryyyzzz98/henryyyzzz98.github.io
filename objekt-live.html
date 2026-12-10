@@ -890,7 +890,19 @@ const $ = id => document.getElementById(id);
    retries, and switches to a backup endpoint when one keeps failing. */
 let rpcId = 1, rpcIdx = 0, absIdx = 0, lastCall = 0;
 const MIN_GAP_MS = 300; // ~3 requests/sec max
-let rpcChain = Promise.resolve();
+// Requests are spaced out (faster on Alchemy, which allows more) and a few can be in flight at once, so one
+// slow search (e.g. Spun over a big collection) doesn't hold up everything else on the page.
+let nextSlot = 0, inFlight = 0;
+const slotWaiters = [];
+async function rpcSlot(url) {
+  while (inFlight >= 5) await new Promise(r => slotWaiters.push(r));
+  inFlight++;
+  const gap = /alchemy\.com/.test(url) ? 60 : MIN_GAP_MS, at = Math.max(Date.now(), nextSlot);
+  nextSlot = at + gap;
+  if (at > Date.now()) await new Promise(r => setTimeout(r, at - Date.now()));
+}
+function rpcDone() { inFlight--; slotWaiters.shift()?.(); }
+const RPC_TIMEOUT_MS = 25_000;   // a request that hangs longer counts as failed (and the next endpoint is tried)
 
 // Free endpoints cap how many blocks one log search may cover (some only 50). Each endpoint's cap is learned
 // from its error, and a search goes to an endpoint that allows its size; only when none does is the caller
@@ -923,13 +935,11 @@ function rpc(method, params, opts = {}) {
       // nothing that's answering takes a search this big, but smaller ones would work: the caller searches smaller ranges
       if (span && !urls.some(u => fits(u) && up(u)) && urls.some(u => up(u) && logCap.get(u) > 0)) throw Object.assign(new Error("log search too big for the endpoints answering now"), { fatal: true, tooBig: true });
       if (span && !urls.some(fits)) throw Object.assign(new Error(`log search too big for every endpoint (max ${Math.max(...urls.map(u => logCap.get(u) || 0))} blocks)`), { fatal: true, tooBig: true });
-      const wait = lastCall + MIN_GAP_MS - Date.now();
-      if (wait > 0) await new Promise(r => setTimeout(r, wait));
-      lastCall = Date.now();
       const url = urls[abs ? absIdx : rpcIdx];
+      await rpcSlot(url);
       try {
         const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ jsonrpc: "2.0", id: rpcId++, method, params }) });
+          body: JSON.stringify({ jsonrpc: "2.0", id: rpcId++, method, params }), signal: AbortSignal.timeout(RPC_TIMEOUT_MS) }).finally(rpcDone);
         if (r.status === 429) throw new Error("rate limited");
         const j = await r.json();
         if (j.error) {
@@ -953,17 +963,17 @@ function rpc(method, params, opts = {}) {
         if (e.fatal) throw e;
         console.warn(`RPC ${method} via ${url} failed (${e.message}), retrying…`);
         if (/rate limited/i.test(e.message)) downUntil.set(url, Date.now() + 15_000);                     // busy: rest it for 15 seconds
-        else if (/fetch|network|load failed/i.test(e.message)) downUntil.set(url, Date.now() + 60_000);    // not answering: rest it for a minute
+        else if (/fetch|network|load failed|abort|timed? ?out/i.test(e.message)) downUntil.set(url, Date.now() + 60_000);    // not answering: rest it for a minute
         if (abs) absIdx = (absIdx + 1) % urls.length; else rpcIdx = (rpcIdx + 1) % urls.length;   // try the backup endpoint next
+        // every endpoint has just failed to answer: give up now rather than waiting on each again
+        if (urls.every(u => downUntil.get(u) > Date.now())) break;
         // another endpoint to try: go straight away; otherwise back off 0.8s, 1.6s, 3.2s, 4s…
         if (!urls.some(u => u !== url && fits(u) && !(downUntil.get(u) > Date.now()))) await new Promise(r => setTimeout(r, Math.min(4000, 800 * 2 ** attempt)));
       }
     }
     throw new Error(`${method} failed on all endpoints`);
   };
-  const p = rpcChain.then(run, run);
-  rpcChain = p.catch(() => {});
-  return p;
+  return run();
 }
 const hex = n => "0x" + n.toString(16);
 const short = a => a.slice(0, 6) + "…" + a.slice(-4);
@@ -1273,11 +1283,10 @@ async function rpcBatch(calls, chain) { // one HTTP request carrying many JSON-R
   const abs = chain === "abstract", urls = abs ? ABS_RPCS : HTTP_RPCS;
   const body = calls.map((c, i) => ({ jsonrpc: "2.0", id: i, method: c.method, params: c.params }));
   for (let attempt = 0; attempt < 3; attempt++) {
-    const wait = lastCall + MIN_GAP_MS - Date.now();
-    if (wait > 0) await new Promise(r => setTimeout(r, wait));
-    lastCall = Date.now();
+    const url = urls[abs ? absIdx : rpcIdx];
+    await rpcSlot(url);
     try {
-      const r = await fetch(urls[abs ? absIdx : rpcIdx], { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(RPC_TIMEOUT_MS) }).finally(rpcDone);
       if (r.status === 429) throw new Error("rate limited");
       const j = await r.json();
       if (!Array.isArray(j)) throw Object.assign(new Error("batch not supported"), { noBatch: true });
@@ -3671,7 +3680,8 @@ async function loadSpun(key, ids, onProgress) {
       i += group.length;
       onProgress?.(i, list.length, spun.size);
     } catch (e) {
-      if (size > 10) { size = Math.floor(size / 2); continue; }
+      // a search too big for the node: try fewer copies at a time; anything else (e.g. no answer at all) stops here
+      if (size > 10 && (e.tooBig || /limit|range|exceed|too many|too large|results/i.test(e.message))) { size = Math.floor(size / 2); continue; }
       throw e;
     }
   }
@@ -4198,8 +4208,12 @@ async function loadCopy(id, no) {
   if (D.phys && isAdmin()) wireEditor(id, no);
   const topic = "0x" + id.toString(16).padStart(64, "0");
   try {
+    const ownerHtml = o => o ? `<a href="https://basescan.org/address/${o}" target="_blank" rel="noopener" title="${o}" data-addr="${o}">${isSpinWallet(o) ? "🌀 COSMO spin wallet" : short(o)}</a>` : "—";
+    // the owner shows as soon as it's known, without waiting for the history
+    const ownerP = rpc("eth_call", ownerCall(id).params).catch(() => null);
+    ownerP.then(raw => { const o = ownerParse(raw); if (o && run === dRun && $("dOwner")) $("dOwner").innerHTML = ownerHtml(o); });
     const [ownerRaw, logs, baseLogs, poly] = await Promise.all([
-      rpc("eth_call", ownerCall(id).params).catch(() => null),
+      ownerP,
       rpc("eth_getLogs", [{ address: ABS_CONTRACT, fromBlock: "0x0", toBlock: "latest", topics: [TRANSFER, null, null, topic] }], { chain: "abstract" }).catch(() => []),
       baseMoveBlock().then(b => baseLogsFrom([TRANSFER, null, null, topic], b)),
       ethKey() ? polygonHistory(id).catch(e => ({ error: e.message })) : Promise.resolve({ noKey: true }),
@@ -4207,7 +4221,7 @@ async function loadCopy(id, no) {
     if (run !== dRun) return;
     const owner = ownerParse(ownerRaw) || (baseLogs.length ? "0x" + baseLogs[baseLogs.length - 1].topics[2].slice(26) : null);
     const startB = await baseStartBlock().catch(() => 0);
-    $("dOwner").innerHTML = owner ? `<a href="https://basescan.org/address/${owner}" target="_blank" rel="noopener" title="${owner}" data-addr="${owner}">${isSpinWallet(owner) ? "🌀 COSMO spin wallet" : short(owner)}</a>` : "—";
+    $("dOwner").innerHTML = ownerHtml(owner);
     for (const [chain, list] of [["abstract", logs], ["base", baseLogs]]) for (const l of list) {
       const b = chain + l.blockNumber;
       if (!blockTimes.has(b)) {
