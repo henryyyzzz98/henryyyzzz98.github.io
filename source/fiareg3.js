@@ -175,6 +175,8 @@ const FIA_LOCK = {
   drs: ['B7.1', 'off'], ers: ['B7.2 / C5', null], pts: ['A2.2.1', 'p10'], best: ['A2.1.4', 'all'], pole: ['A2.2.1', 'off'], fl: ['A2.2.1', 'off'],
   tank: ['B1.5.9', null], weight: ['C4.1', null], aids: ['C9.8.1', 'modern'], test: ['B11.2.7', 'gen'], comp: ['B8.2', null], wtyre: ['B6.2', null]
 };
+// options the rulebook sets but the player may still change: the player's own choice wins, otherwise the rulebook's value
+const FIA_OPEN = { entMax: 1, entReq: 1 };
 const fiaPicked = r => !!r && (r.fia === 'on' || r.fia === 'all');
 // what the rest of the game reads: the rulebook's values (2026 on, or every season), or the real rules of older seasons
 function fiaCrOf(G0) {
@@ -182,14 +184,14 @@ function fiaCrOf(G0) {
   if (!fiaPicked(r)) return r;
   const live = fiaOn(G0), key = (live ? 1 : 0) + ':' + G0.year;
   if (G0._fiaCr && G0._fiaCr.src === r && G0._fiaCr.key === key) return G0._fiaCr.v;
-  const lk = k => Object.prototype.hasOwnProperty.call(FIA_LOCK, k);
+  const lk = k => Object.prototype.hasOwnProperty.call(FIA_LOCK, k) && !(FIA_OPEN[k] && r[k] != null);
   const lv = k => live ? FIA_LOCK[k][1] : null;
   const v = new Proxy(r, {
     get: (t, k) => typeof k === 'string' && lk(k) ? (lv(k) != null ? lv(k) : undefined) : t[k],
     has: (t, k) => typeof k === 'string' && lk(k) ? lv(k) != null : k in t,
     set: (t, k, x) => { if (!(typeof k === 'string' && lk(k))) t[k] = x; return true; },
     deleteProperty: (t, k) => { delete t[k]; return true; },
-    ownKeys: t => { const s = new Set(Reflect.ownKeys(t).filter(k => !lk(k))); Object.keys(FIA_LOCK).forEach(k => { if (lv(k) != null) s.add(k); }); return [...s]; },
+    ownKeys: t => { const s = new Set(Reflect.ownKeys(t).filter(k => !lk(k))); Object.keys(FIA_LOCK).forEach(k => { if (lk(k) && lv(k) != null) s.add(k); }); return [...s]; },
     getOwnPropertyDescriptor: (t, k) => { if (typeof k === 'string' && lk(k)) return lv(k) != null ? { value: lv(k), writable: true, enumerable: true, configurable: true } : undefined; return Reflect.getOwnPropertyDescriptor(t, k); }
   });
   Object.defineProperty(G0, '_fiaCr', { value: { src: r, key, v }, writable: true, configurable: true, enumerable: false });
@@ -198,7 +200,7 @@ function fiaCrOf(G0) {
 // picking the rulebook unticks the options it covers straight away
 crChanged = (function (prev) { return function (ctx) {
   const r = crTarget(ctx);
-  if (fiaPicked(r)) Object.keys(FIA_LOCK).forEach(k => { delete r[k]; if (k === 'pts') delete r.ptsC; });
+  if (fiaPicked(r)) Object.keys(FIA_LOCK).forEach(k => { if (FIA_OPEN[k]) return; delete r[k]; if (k === 'pts') delete r.ptsC; });
   if (G && G._fiaCr) G._fiaCr = null;
   return prev.apply(this, arguments);
 }; })(crChanged);
@@ -209,6 +211,7 @@ crCells = (function (prev) { return function (r, ctx, defs) {
   return html.split('<div class="cr-cell').map((part, i) => {
     if (!i) return part;
     const m = part.match(/data-crt="([^"]+)"/), k = m && m[1];
+    if (k && FIA_OPEN[k] && FIA_LOCK[k]) { const fv = FIA_LOCK[k][1], D = CR_DEF.find(x => x.k === k), o = D && D.opts.find(x => x[0] === fv); const note = `<div class="small cr-note">📘 FIA rulebook (Art. ${FIA_LOCK[k][0]})${r.fia === 'on' ? ' from 2026' : ''}: ${o ? esc(o[1]) : esc(fv)}${r[k] != null ? ' — your choice replaces it' : ' unless you tick this'}.</div>`; const t = part.indexOf('</label>'); return '<div class="cr-cell' + (t >= 0 ? part.slice(0, t + 8) + note + part.slice(t + 8) : part); }
     if (!k || !FIA_LOCK[k]) return '<div class="cr-cell' + part;
     const D = CR_DEF.find(x => x.k === k), tail = part.lastIndexOf('</div></div>'), rest = tail >= 0 ? part.slice(tail + 12) : '';
     return `<div class="cr-cell cr-lock"><label class="cr-h"><input type="checkbox" disabled aria-disabled="true"><b>${esc(D.name)}</b></label><div class="small cr-note">🔒 Set by the FIA rulebook (Art. ${FIA_LOCK[k][0]})${r.fia === 'on' ? ' from 2026; earlier seasons follow their real rules' : ''}.</div></div>` + rest;
