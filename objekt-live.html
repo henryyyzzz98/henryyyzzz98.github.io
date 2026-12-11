@@ -754,6 +754,8 @@
   <div id="ctAdmin" class="note" style="margin-top:12px" hidden>
     <label style="display:inline-flex;gap:6px;align-items:center;margin-right:8px">Standings
       <select id="ctView"><option value="member">Top buyer per member</option><option value="overall">Overall top buyers (all members together)</option></select></label>
+    <label style="display:inline-flex;gap:6px;align-items:center;margin-right:8px">Starts (optional)
+      <input type="datetime-local" id="ctStart" title="Before this time the page shows a countdown instead of standings"></label>
     <button class="chip" id="ctMakeHourly">📌 Make this the contest</button>
     <button class="chip" id="ctEnd">⏹ End the contest</button>
     <div id="ctAdminMsg" style="margin-top:8px"></div>
@@ -1701,11 +1703,12 @@ $("ctMakeHourly").onclick = async () => {
   try {
     const branch = ls.get("ghBranch") || "main", path = "contest-config.json";
     const cur = await gh(`/contents/${path}?ref=${encodeURIComponent(branch)}`);
-    const body = { season, collections: colls, view: $("ctView").value, updated: new Date().toISOString() };
+    const startV = $("ctStart").value;
+    const body = { season, collections: colls, view: $("ctView").value, ...(startV ? { start: new Date(startV).toISOString() } : {}), updated: new Date().toISOString() };
     const put = await gh(`/contents/${path}`, { method: "PUT", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ branch, message: `Contest: ${season} ${colls.join(", ")}`, content: b64enc(JSON.stringify(body, null, 1) + "\n"), ...(cur.ok ? { sha: cur.j.sha } : {}) }) });
     if (!put.ok) throw new Error(`GitHub ${put.status}: ${put.j.message || "save failed"}`);
-    ctOff = false; showContestOff();
+    ctOff = false; showContestOff(); ctStartAt = body.start ? Date.parse(body.start) : NaN;
     // start the job now instead of waiting for the next hour (needs the token's Actions permission)
     const run = await gh(`/actions/workflows/contest.yml/dispatches`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ref: branch }) });
     msg(run.ok || run.status === 204
@@ -1737,7 +1740,9 @@ $("ctRun").onclick = async () => {
       copies.push(...got);
       ctSetStatus(`Step 1/2 · ${season} ${coll}: ${(copies.length - before).toLocaleString()} copies`, (ci + 1) / colls.length);
     }
-    if (!copies.length) throw new Error(`No copies found for ${season} ${colls.join(", ")}. Check the spelling (e.g. Cream02, 372Z).`);
+    if (!copies.length) throw new Error(Date.now() < ctStartAt
+      ? `The contest hasn't started yet: it starts ${whenText(ctStartAt)}. There are no copies to count until then.`
+      : `No copies of ${season} ${colls.join(", ")} yet. If they were just released, they can take a little while to show up; otherwise check the spelling (e.g. Cream02, 372Z).`);
 
     // 2) who each copy was minted to / is held by
     const ids = copies.map(c => c.id);
@@ -1854,6 +1859,20 @@ function showSaved() {
   renderContest(ctView === "overall" ? OVERALL : null);
 }
 
+// contest start time (contest-config.json "start"): before it, a countdown instead of standings
+let ctStartAt = NaN, ctTick = null;
+const whenText = ms => `${new Date(ms).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} (your time) · ${
+  new Date(ms).toLocaleString(undefined, { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Seoul" })} KST`;
+const untilText = ms => { const m = Math.max(1, Math.ceil((ms - Date.now()) / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m % 60}m` : `${m}m`; };
+function showCountdown(season, colls) {
+  const draw = () => {
+    if (Date.now() >= ctStartAt) { clearInterval(ctTick); $("ctResults").innerHTML = `<p class="note">⏳ The contest has started. First standings appear here after the next run (about 30 minutes).</p>`; return; }
+    $("ctResults").innerHTML = `<div class="ctOffMsg" style="padding:40px 20px"><div class="ctOffIcon">⏳</div>
+      <p>${esc(season)} ${esc(colls.join(" + "))} starts in ${untilText(ctStartAt)}</p><small>${esc(whenText(ctStartAt))}</small></div>`;
+  };
+  clearInterval(ctTick); draw(); ctTick = setInterval(() => { if (document.body.dataset.view === "contest") draw(); }, 30_000);
+}
 async function loadSaved() {
   try {
     const r = await fetch(CONTEST_JSON + "?t=" + Date.now(), { cache: "no-store" });
@@ -1864,12 +1883,23 @@ async function loadSaved() {
     let next = null;
     try { const c = await fetch("contest-config.json?t=" + Date.now(), { cache: "no-store" }); if (c.ok) next = await c.json(); } catch {}
     const norm = a => (a || []).map(x => String(x).trim().toUpperCase()).join(",");
+    ctStartAt = Date.parse(next?.start || "");
+    if ($("ctStart")) $("ctStart").value = Number.isFinite(ctStartAt) ? toLocalInput(ctStartAt) : "";
+    if (next?.view && $("ctView")) $("ctView").value = next.view;
+    // the chosen contest hasn't started yet: countdown instead of (old or empty) standings
+    if (next?.season && Date.now() < ctStartAt) {
+      $("ctSeason").value = next.season; $("ctColls").value = (next.collections || []).join(", ");
+      $("ctSaved").innerHTML = `📅 Next contest: <b>${esc(next.season)} ${esc((next.collections || []).join(" + "))}</b>, starting ${esc(whenText(ctStartAt))}.`;
+      $("ctStatus").innerHTML = ""; showCountdown(next.season, next.collections || []);
+      return;
+    }
     const pendingNote = next?.season && next.collections?.length &&
       (next.season.toLowerCase() !== String(saved.season).toLowerCase() || norm(next.collections) !== norm(saved.collections))
       ? `<br>⏳ Switching to <b>${esc(next.season)} ${esc(next.collections.join(", "))}</b> (chosen ${ago(next.updated)}). Its first standings appear after the next contest run, at most about an hour. The standings below are still for the old contest.` : "";
     $("ctMode").querySelector('option[value="owner"]').disabled = !saved.modes.owner;
     $("ctSaved").innerHTML = `📌 Standings updated <b>${ago(saved.updated)}</b> (${new Date(saved.updated).toLocaleString()}) · refreshed about every 30 minutes. ` +
       `Change the fields and press <b>Run live</b> for a different contest.` +
+      (!saved.copies ? `<br>⏳ No copies of ${esc(saved.collections.join(", "))} found yet. If they were just released, they'll show up after the next few runs.` : "") +
       (saved.progress && !saved.progress.complete
         ? `<br>⏳ Still catching up: ${saved.progress.mintsChecked.toLocaleString()} of ${saved.progress.total.toLocaleString()} copies checked so far. Buyer totals will grow over the next few runs.`
         : "") + pendingNote;
