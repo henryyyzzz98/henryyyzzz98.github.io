@@ -752,6 +752,8 @@
     <button class="chip" id="ctCsv" disabled>⬇ CSV</button>
   </div>
   <div id="ctAdmin" class="note" style="margin-top:12px" hidden>
+    <label style="display:inline-flex;gap:6px;align-items:center;margin-right:8px">Standings
+      <select id="ctView"><option value="member">Top buyer per member</option><option value="overall">Overall top buyers (all members together)</option></select></label>
     <button class="chip" id="ctMakeHourly">📌 Make this the contest</button>
     <button class="chip" id="ctEnd">⏹ End the contest</button>
     <div id="ctAdminMsg" style="margin-top:8px"></div>
@@ -1699,7 +1701,7 @@ $("ctMakeHourly").onclick = async () => {
   try {
     const branch = ls.get("ghBranch") || "main", path = "contest-config.json";
     const cur = await gh(`/contents/${path}?ref=${encodeURIComponent(branch)}`);
-    const body = { season, collections: colls, updated: new Date().toISOString() };
+    const body = { season, collections: colls, view: $("ctView").value, updated: new Date().toISOString() };
     const put = await gh(`/contents/${path}`, { method: "PUT", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ branch, message: `Contest: ${season} ${colls.join(", ")}`, content: b64enc(JSON.stringify(body, null, 1) + "\n"), ...(cur.ok ? { sha: cur.j.sha } : {}) }) });
     if (!put.ok) throw new Error(`GitHub ${put.status}: ${put.j.message || "save failed"}`);
@@ -1757,27 +1759,44 @@ $("ctRun").onclick = async () => {
       if (!m.has(w)) m.set(w, { total: 0, per: Object.fromEntries(colls.map(x => [x, 0])) });
       const e = m.get(w); e.total++; e.per[c.coll]++;
     }
-    ctData = { season, colls, mode, tally, copies: copies.length, missing, at: new Date() };
+    ctData = { season, colls, mode, tally, overall: overallOf(tally, colls), copies: copies.length, missing, at: new Date() };
     ctSetStatus(`Done · ${copies.length.toLocaleString()} copies across ${tally.size} members · ${mode === "mint" ? "counting who each copy was minted to" : "counting current holders"}` +
       (missing ? ` · ${missing} cop${missing === 1 ? "y" : "ies"} couldn't be checked` : "") + ` · ${ctData.at.toLocaleTimeString()}`);
     $("ctCsv").disabled = false;
-    renderContest(null);
+    renderContest(ctView === "overall" ? OVERALL : null);
   } catch (e) {
     if (e.message !== "cancelled") { console.warn(e); ctSetStatus(e.message, null, true); }
   }
 };
 
 function ranked(m) { return [...m.entries()].sort((a, b) => b[1].total - a[1].total); }
+// overall standings: every member's copies added up per wallet
+const OVERALL = "__overall__";   // (not a member name)
+let ctView = "member";   // which view opens first (the admin's choice for the contest)
+function overallOf(tally, colls) {
+  const all = new Map();
+  for (const m of tally.values()) for (const [w, e] of m) {
+    const o = all.get(w) || all.set(w, { total: 0, per: Object.fromEntries(colls.map(c => [c, 0])) }).get(w);
+    o.total += e.total; for (const c of colls) o.per[c] += e.per[c] || 0;
+  }
+  return all;
+}
 
 function renderContest(member) {
   const { colls, tally } = ctData;
   const members = [...tally.keys()].sort((a, b) => a.localeCompare(b));
-  const chips = `<div class="members"><button class="chip" data-m="" aria-pressed="${!member}">All members</button>${members
+  const chips = `<div class="members"><button class="chip" data-m="" aria-pressed="${!member}">Per member</button><button class="chip" data-m="${OVERALL}" aria-pressed="${member === OVERALL}">🏆 Overall</button>${members
     .map(m => `<button class="chip" data-m="${m}" aria-pressed="${m === member}">${m}</button>`).join("")}</div>`;
   const collHead = colls.map(c => `<th>${c}</th>`).join("");
   const addr = w => `<a href="https://basescan.org/address/${w}" target="_blank" rel="noopener" title="${w}" data-addr="${w}">${short(w)}</a>`;
   let table;
-  if (!member) { // overview: #1 wallet for every member
+  if (member === OVERALL) { // all members together: top 50 wallets
+    const r = ranked(ctData.overall || new Map());
+    const n = ctData.overallWallets ?? r.length;
+    table = `<table><tr><th>#</th><th>Wallet</th>${collHead}<th>Total</th></tr>${r.slice(0, 50).map(([w, e], i) =>
+      `<tr><td>${i + 1}</td><td class="addr">${addr(w)}</td>${colls.map(c => `<td class="n">${e.per[c]}</td>`).join("")}<td class="tot">${e.total}</td></tr>`).join("")}</table>
+      <div class="note" style="margin-top:8px">${n.toLocaleString()} wallets have copies of ${colls.join(" + ")} (all members together).${ctData.overallApprox ? " Approximate: made from each member's top buyers until the next standings update." : ""}</div>`;
+  } else if (!member) { // overview: #1 wallet for every member
     table = `<table><tr><th>Member</th><th>Top buyer</th>${collHead}<th>Total</th><th>Runner-up</th></tr>${members.map(m => {
       const r = ranked(tally.get(m)); const [w, e] = r[0]; const second = r[1];
       const tie = second && second[1].total === e.total ? `<span class="tie">tie</span>` : "";
@@ -1800,6 +1819,7 @@ $("ctCsv").onclick = () => {
   const rows = [["member", "rank", "wallet", ...colls, "total"]];
   [...tally.keys()].sort().forEach(m => ranked(tally.get(m)).forEach(([w, e], i) =>
     rows.push([m, i + 1, w, ...colls.map(c => e.per[c]), e.total])));
+  if (ctData.overall) ranked(ctData.overall).forEach(([w, e], i) => rows.push(["(overall)", i + 1, w, ...colls.map(c => e.per[c]), e.total]));
   const blob = new Blob([rows.map(r => r.join(",")).join("\n")], { type: "text/csv" });
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob),
     download: `${season}-${colls.join("-")}-${mode === "mint" ? "buyers" : "holders"}.csv` });
@@ -1821,12 +1841,17 @@ function showSaved() {
     tally.set(member, new Map(top.map(row => [row[0], { total: row[row.length - 1],
       per: Object.fromEntries(colls.map((c, i) => [c, row[1 + i]])) }])));
   }
-  ctData = { season: saved.season, colls, mode, tally, walletCounts, copies: saved.copies, missing: 0, at: new Date(saved.updated) };
+  // overall standings from the job (older standings files don't have them: add up each member's top buyers instead)
+  const overall = md.overall ? new Map(md.overall.top.map(row => [row[0], { total: row[row.length - 1], per: Object.fromEntries(colls.map((c, i) => [c, row[1 + i]])) }])) : overallOf(tally, colls);
+  ctData = { season: saved.season, colls, mode, tally, walletCounts, overall, overallWallets: md.overall?.wallets, overallApprox: !md.overall,
+    copies: saved.copies, missing: 0, at: new Date(saved.updated) };
+  ctView = saved.view === "overall" ? "overall" : "member";
+  if ($("ctView")) $("ctView").value = ctView;
   const asOf = md.updated && Math.abs(new Date(md.updated) - new Date(saved.updated)) > 5 * 60000
     ? ` · these standings are from ${ago(md.updated)}` : "";
   ctSetStatus(`${saved.season} ${colls.join(" + ")} · ${saved.copies.toLocaleString()} copies · ${md.label}${asOf}`);
   $("ctCsv").disabled = false;
-  renderContest(null);
+  renderContest(ctView === "overall" ? OVERALL : null);
 }
 
 async function loadSaved() {
