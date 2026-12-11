@@ -138,6 +138,9 @@
   body:not([data-view="collections"]) #browse { display: none !important; }
   body[data-view="contest"] #contest { display: block; }
   #contest.ended > :not(#ctOff) { display: none !important; }
+  /* visitors only get the standings: the contest set-up fields are for the admin (and the rest waits for the start) */
+  #contest:not(.isAdmin) .ctAdminOnly { display: none !important; }
+  #contest.upcoming:not(.isAdmin) .form { display: none !important; }
   .ctOffMsg { text-align: center; padding: 70px 20px 60px; }
   .ctOffMsg .ctOffIcon { font-size: 44px; opacity: .5; }
   .ctOffMsg p { font-family: var(--disp); font-weight: 700; font-size: 20px; margin: 12px 0 6px; }
@@ -737,18 +740,18 @@
     <small id="ctOffAdmin" hidden>Visitors only see this message. To start a new contest, fill in the season and collections below and press <b>Make this the contest</b>.</small>
   </div>
   <div class="head">
-    <h2>🏆 Top buyer per member</h2>
+    <h2 id="ctTitle">🏆 Top buyer per member</h2>
   </div>
   <div class="form">
-    <label>Season <input type="text" id="ctSeason" value="Cream02" size="9"></label>
-    <label>Collections (comma-separated) <input type="text" id="ctColls" value="372Z, 373Z, 374Z" size="20"></label>
+    <label class="ctAdminOnly">Season <input type="text" id="ctSeason" value="Cream02" size="9"></label>
+    <label class="ctAdminOnly">Collections (comma-separated) <input type="text" id="ctColls" value="372Z, 373Z, 374Z" size="20"></label>
     <label>Count each copy for
       <select id="ctMode">
         <option value="mint">Who it was minted to (buyer)</option>
         <option value="owner">Who holds it now</option>
       </select></label>
-    <label>OpenSea API key <input type="password" id="ctKey" placeholder="saved in this browser only" size="22"></label>
-    <button class="chip run" id="ctRun">Run live</button>
+    <label class="ctAdminOnly">OpenSea API key <input type="password" id="ctKey" placeholder="saved in this browser only" size="22"></label>
+    <button class="chip run ctAdminOnly" id="ctRun">Run live</button>
     <button class="chip" id="ctCsv" disabled>⬇ CSV</button>
   </div>
   <div id="ctAdmin" class="note" style="margin-top:12px" hidden>
@@ -1656,7 +1659,9 @@ async function ownerLookupFast(ids, run, onProgress) {
 }
 
 // Admin: save the season + collections typed above as the contest the GitHub job tracks
-function ctShowAdmin() { $("ctAdmin").hidden = !isAdmin(); showContestOff(); }
+function ctShowAdmin() { $("ctAdmin").hidden = !isAdmin(); $("contest").classList.toggle("isAdmin", isAdmin()); showContestOff(); }
+// heading follows the kind of standings chosen for the contest
+const ctSetTitle = view => { $("ctTitle").textContent = view === "overall" ? "🏆 Top buyers" : "🏆 Top buyer per member"; };
 
 /* ----- Ending a contest: contest-config.json → active: false shows everyone a "no contest" message
    and makes the contest job do nothing. "Make this the contest" starts a new one. ----- */
@@ -1851,6 +1856,7 @@ function showSaved() {
   ctData = { season: saved.season, colls, mode, tally, walletCounts, overall, overallWallets: md.overall?.wallets, overallApprox: !md.overall,
     copies: saved.copies, missing: 0, at: new Date(saved.updated) };
   ctView = saved.view === "overall" ? "overall" : "member";
+  ctSetTitle(ctView);
   if ($("ctView")) $("ctView").value = ctView;
   const asOf = md.updated && Math.abs(new Date(md.updated) - new Date(saved.updated)) > 5 * 60000
     ? ` · these standings are from ${ago(md.updated)}` : "";
@@ -1884,13 +1890,14 @@ async function loadSaved() {
     try { const c = await fetch("contest-config.json?t=" + Date.now(), { cache: "no-store" }); if (c.ok) next = await c.json(); } catch {}
     const norm = a => (a || []).map(x => String(x).trim().toUpperCase()).join(",");
     ctStartAt = Date.parse(next?.start || "");
+    $("contest").classList.remove("upcoming");
     if ($("ctStart")) $("ctStart").value = Number.isFinite(ctStartAt) ? toLocalInput(ctStartAt) : "";
     if (next?.view && $("ctView")) $("ctView").value = next.view;
     // the chosen contest hasn't started yet: countdown instead of (old or empty) standings
     if (next?.season && Date.now() < ctStartAt) {
       $("ctSeason").value = next.season; $("ctColls").value = (next.collections || []).join(", ");
       $("ctSaved").innerHTML = `📅 Next contest: <b>${esc(next.season)} ${esc((next.collections || []).join(" + "))}</b>, starting ${esc(whenText(ctStartAt))}.`;
-      $("ctStatus").innerHTML = ""; showCountdown(next.season, next.collections || []);
+      $("ctStatus").innerHTML = ""; $("contest").classList.add("upcoming"); ctSetTitle(next.view); showCountdown(next.season, next.collections || []);
       return;
     }
     const pendingNote = next?.season && next.collections?.length &&
@@ -1898,7 +1905,7 @@ async function loadSaved() {
       ? `<br>⏳ Switching to <b>${esc(next.season)} ${esc(next.collections.join(", "))}</b> (chosen ${ago(next.updated)}). Its first standings appear after the next contest run, at most about an hour. The standings below are still for the old contest.` : "";
     $("ctMode").querySelector('option[value="owner"]').disabled = !saved.modes.owner;
     $("ctSaved").innerHTML = `📌 Standings updated <b>${ago(saved.updated)}</b> (${new Date(saved.updated).toLocaleString()}) · refreshed about every 30 minutes. ` +
-      `Change the fields and press <b>Run live</b> for a different contest.` +
+      `<span class="ctAdminOnly">Change the fields and press <b>Run live</b> for a different contest.</span>` +
       (!saved.copies ? `<br>⏳ No copies of ${esc(saved.collections.join(", "))} found yet. If they were just released, they'll show up after the next few runs.` : "") +
       (saved.progress && !saved.progress.complete
         ? `<br>⏳ Still catching up: ${saved.progress.mintsChecked.toLocaleString()} of ${saved.progress.total.toLocaleString()} copies checked so far. Buyer totals will grow over the next few runs.`
