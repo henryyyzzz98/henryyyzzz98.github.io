@@ -229,6 +229,12 @@ export async function main() {
   const cfgFile = await readJSON(process.env.CONTEST_CONFIG || "contest-config.json", null);
   if (cfgFile?.active === false) { log("The contest has been ended on the website (contest-config.json: active false). Nothing to count."); return; }
   const { season, collections: colls, topPerMember, checkHolders } = await contestConfig();
+  // a contest set up ahead of time: nothing to count until it starts (the website shows a countdown)
+  const startAt = Date.parse(cfgFile?.start || "");
+  if (Number.isFinite(startAt) && Date.now() < startAt) {
+    log(`Contest ${season} ${colls.join(" + ")} starts ${new Date(startAt).toISOString()} — nothing to count yet.`);
+    return;
+  }
   const t0 = Date.now();
   log(`Contest: ${season} ${colls.join(" + ")} · time budget ${BUDGET_MS / 60000} min`);
   await mkdir(OUT_FILE.replace(/\/[^/]+$/, "") || ".", { recursive: true });
@@ -271,7 +277,7 @@ export async function main() {
       state.copies[coll] = list;
       log(`${season} ${coll}: ${list.length} copies`);
     } catch (e) {
-      if (!state.copies[coll]) throw e;
+      if (!state.copies[coll]) { log(`${season} ${coll}: no copies found yet (${e.message}) — just released? Counting it as 0 for now.`); state.copies[coll] = []; continue; }
       log(`${coll}: OpenSea failed (${e.message}); reusing last run's list of ${state.copies[coll].length}`);
     }
   }
