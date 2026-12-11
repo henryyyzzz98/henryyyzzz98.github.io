@@ -196,7 +196,19 @@ export function rank(copiesByColl, walletOf, colls, top) {
     const list = Object.entries(wallets).sort((a, b) => b[1].total - a[1].total);
     out[member] = { wallets: list.length, top: list.slice(0, top).map(([w, e]) => [w, ...colls.map(c => e.per[c]), e.total]) };
   }
-  return { counted, members: out };
+  return { counted, members: out, overall: rankOverall(copiesByColl, walletOf, colls, 100) };
+}
+// all members together: the wallets with the most copies of the contest collections overall
+export function rankOverall(copiesByColl, walletOf, colls, top) {
+  const tally = {};
+  for (const coll of colls) for (const c of copiesByColl[coll] || []) {
+    const w = walletOf[c.id];
+    if (!w) continue;
+    const e = (tally[w] ||= { total: 0, per: Object.fromEntries(colls.map(x => [x, 0])) });
+    e.total++; e.per[coll]++;
+  }
+  const list = Object.entries(tally).sort((a, b) => b[1].total - a[1].total);
+  return { wallets: list.length, top: list.slice(0, top).map(([w, e]) => [w, ...colls.map(c => e.per[c]), e.total]) };
 }
 
 /* ===== Main ===== */
@@ -287,6 +299,7 @@ export async function main() {
   const result = {
     updated: new Date().toISOString(),
     season, collections: colls,
+    view: cfgFile?.view === "overall" ? "overall" : "member",
     copies: ids.length,
     perCollection: Object.fromEntries(colls.map(c => [c, (state.copies[c] || []).length])),
     progress: { mintsChecked: mintsDone, total: ids.length, complete: mintsDone >= ids.length },
