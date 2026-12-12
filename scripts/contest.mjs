@@ -7,8 +7,8 @@
 
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { loadAll } from "./crawl-meta.mjs";
-import { CHAINS, rpcOn, logsWindowed, abstractMaxTokenId, baseStartBlockNo } from "./chains.mjs";
+import { loadAll, fetchMeta } from "./crawl-meta.mjs";
+import { CHAINS, rpcOn, logsWindowed, abstractMaxTokenId, baseStartBlockNo, blockAtOn } from "./chains.mjs";
 
 /* ===== Default contest — normally set from the website instead (Contest tab → "Make this the hourly contest", saved to contest-config.json) ===== */
 export const CONFIG = {
@@ -211,6 +211,52 @@ export function rankOverall(copiesByColl, walletOf, colls, top) {
   return { wallets: list.length, top: list.slice(0, top).map(([w, e]) => [w, ...colls.map(c => e.per[c]), e.total]) };
 }
 
+/* ===== New copies the crawl hasn't reached yet: read every mint since the contest started ===== */
+// The crawl can be hours or days behind the newest token, and a new season's copies are the newest tokens. So while
+// it's behind, this reads Base mints from the contest start onwards, asks COSMO what each one is, and keeps the
+// contest's collections. Each copy's buyer comes along for free (who it was minted to). Progress is kept between runs.
+const COSMO_RPS = Number(process.env.CONTEST_COSMO_RPS || 15);
+let cosmoSlot = 0;
+async function metaOf(id) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const at = Math.max(Date.now(), cosmoSlot); cosmoSlot = at + 1000 / COSMO_RPS;
+    if (at > Date.now()) await sleep(at - Date.now());
+    try { return await fetchMeta(id); } catch (e) { await sleep((e.status === 429 ? 8000 : 1500) * (attempt + 1)); }
+  }
+  return undefined;   // couldn't ask this time
+}
+async function scanSinceStart(state, season, colls, fromMs, saveState) {
+  const key = `${season}|${colls.join(",")}|${fromMs}`;
+  if (state.scan?.key !== key) state.scan = { key, cursor: null, found: {}, retry: [] };
+  const sc = state.scan, want = new Set(colls.map(c => c.toUpperCase()));
+  const head = Number(await rpcOn.base("eth_blockNumber", []));
+  sc.cursor ??= await blockAtOn("base", fromMs, head);
+  let seen = 0, kept = 0;
+  const check = async list => {   // [[id, buyer]]
+    let i = 0;
+    await Promise.all(Array.from({ length: 6 }, async () => {
+      while (i < list.length) {
+        const [id, to] = list[i++], m = await metaOf(id);
+        if (m === undefined) { sc.retry.push([id, to]); continue; }
+        if (m && m.season.toLowerCase() === season.toLowerCase() && want.has(String(m.coll).toUpperCase())) {
+          sc.found[id] = { coll: String(m.coll).toUpperCase(), member: m.member, to }; kept++;
+        }
+      }
+    }));
+    seen += list.length;
+  };
+  if (sc.retry.length) { const again = sc.retry; sc.retry = []; await check(again); }
+  while (sc.cursor <= head && !outOfTime(12 * 60_000)) {
+    const to = Math.min(head, sc.cursor + 1999);
+    const logs = await logsWindowed("base", [TRANSFER, ZERO32], sc.cursor, to, { start: 2000 });
+    await check(logs.map(l => [BigInt(l.topics[3]).toString(), "0x" + l.topics[2].slice(26)]).filter(([id]) => !sc.found[id]));
+    sc.cursor = to + 1;
+    await saveState();
+  }
+  log(`New mints since the start: checked ${seen.toLocaleString()} this run, kept ${kept} · ${sc.cursor > head ? "up to date" : `still ${(head - sc.cursor + 1).toLocaleString()} blocks to go`}`);
+  return sc.found;
+}
+
 /* ===== Main ===== */
 async function readJSON(file, fallback) { try { return JSON.parse(await readFile(file, "utf8")); } catch { return fallback; } }
 
@@ -250,7 +296,8 @@ export async function main() {
   // Prefer the crawled COSMO metadata (no OpenSea needed). Use it once the crawl has covered this season.
   let local = null;
   try {
-    const all = await loadAll();
+    let all;
+    try { all = await loadAll(); } catch { all = { collections: [], ids: [], state: { next: 0, latest: 1 } }; log("No crawled data yet"); }
     const want = new Set(colls.map(c => c.toLowerCase()));
     const found = {};
     all.collections.forEach((c, i) => {
@@ -259,9 +306,22 @@ export async function main() {
     });
     const latest = all.state.latest || 0;
     const caughtUp = !latest || all.state.next > latest;
-    if (Object.keys(found).length && (caughtUp || !process.env.OPENSEA_KEY)) {
+    // still behind: add the copies minted since the contest started (the crawl hasn't reached those yet)
+    if (!caughtUp) {
+      const fromMs = Date.parse(cfgFile?.start || "") || Date.parse(cfgFile?.updated || "") || Date.now() - 24 * 3600_000;
+      try {
+        const fresh = await scanSinceStart(state, season, colls, fromMs, saveState);
+        for (const [id, c] of Object.entries(fresh)) {
+          const key = Object.keys(found).find(k => k.toUpperCase() === c.coll) || c.coll;
+          const list = (found[key] ||= []);
+          if (!list.some(x => x.id === id)) list.push({ id, member: c.member });
+          state.mints[id] ||= c.to;   // who it was minted to: known from the mint itself
+        }
+      } catch (e) { log(`Couldn't read new mints: ${e.message}`); }
+    }
+    if (Object.keys(found).length) {
       local = found;
-      if (!caughtUp) log(`Crawl hasn't caught up yet (#${all.state.next} of #${latest}) and there's no OpenSea key — using what's crawled so far`);
+      if (!caughtUp) log(`Crawl hasn't caught up yet (#${all.state.next} of #${latest}) — using what's crawled plus the mints read since the contest start`);
     } else if (Object.keys(found).length) log(`Crawl hasn't caught up yet (#${all.state.next} of #${latest}) — using OpenSea for the full list`);
   } catch {}
 
