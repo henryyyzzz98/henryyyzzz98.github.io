@@ -21,7 +21,8 @@ crCells = (function (prev) {
     const cell = `<div class="cr-cell on"><label class="cr-h"><b>🗓️ Weekend formats</b></label>
       <div class="small cr-note">Set in the Season Planner before each season. Rounds still to run can be changed here.</div>
       <div class="small" style="margin-top:6px"><b>⚡ Sprint weekends</b></div>${sprPicker(r, 'g')}
-      <div class="small" style="margin-top:8px"><b>⚔️ Head To Head Grand Prix</b></div>${typeof h2gpPicker === 'function' ? h2gpPicker(r) : ''}</div>`;
+      <div class="small" style="margin-top:8px"><b>⚔️ Head To Head Grand Prix</b></div>${typeof h2gpPicker === 'function' ? h2gpPicker(r) : ''}
+      <div class="small" style="margin-top:8px"><b>🏆 World Cup weekends</b></div>${typeof wcPicker === 'function' ? wcPicker(r) : ''}</div>`;
     const k = html.lastIndexOf('</div>');
     return k >= 0 ? html.slice(0, k) + cell + html.slice(k) : html + cell;
   };

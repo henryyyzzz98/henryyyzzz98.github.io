@@ -58,12 +58,14 @@ function sprPlanSet() {
     SPRP.set = new Set(v === 'none' ? [] : G.cal.map((c, i) => v === 'all' || (G.calInfo && G.calInfo[i] && G.calInfo[i].sprint) ? i + 1 : 0).filter(Boolean));
     SPRP.h2 = new Set(crOf(G).h2gp === 'all' ? G.cal.map((c, i) => i + 1) : []);
     SPRP.h2.forEach(n => SPRP.set.delete(n));
+    SPRP.wc = new Set();
   }
   return SPRP.set;
 }
 const sprH2Set = () => { sprPlanSet(); return SPRP.h2; };
+const sprWCSet = () => { sprPlanSet(); return SPRP.wc || (SPRP.wc = new Set()); };
 // which weekend types the planner can switch between, from the regulations
-const sprKinds = () => ['std'].concat(crOf(G).sprint === 'pick' ? ['sp'] : []).concat(crOf(G).h2gp === 'pick' ? ['h2'] : []);
+const sprKinds = () => ['std'].concat(crOf(G).sprint === 'pick' ? ['sp'] : []).concat(crOf(G).h2gp === 'pick' ? ['h2'] : []).concat(typeof wcPossible === 'function' && wcPossible() ? ['wc'] : []);
 // expected dry race lap for the whole field at round i: the lap model with average fuel, wear and setup
 let SPP_LAP = null;
 function sppAvgLap(i) {
@@ -89,34 +91,37 @@ function viewSprintPlanner() {
     const t = roundTrack(G, i), ci = (G.calInfo && G.calInfo[i]) || {}, d = ci.date ? new Date(ci.date + 'T12:00:00Z') : null;
     const mk = d ? d.toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' }) : 'Rounds';
     let M = months[months.length - 1]; if (!M || M.k !== mk) months.push(M = { k: mk, cards: [] });
-    const h2 = sprH2Set().has(i + 1), sp = !h2 && set.has(i + 1), real = !!ci.sprint;
+    const wc = sprWCSet().has(i + 1), h2 = !wc && sprH2Set().has(i + 1), sp = !wc && !h2 && set.has(i + 1), real = !!ci.sprint;
     const day = d ? `${String(new Date(d - 2 * 864e5).getUTCDate()).padStart(2, '0')}–${String(d.getUTCDate()).padStart(2, '0')}` : '';
-    M.cards.push(`<button class="spp-card ${sp ? 'on' : ''} ${h2 ? 'h2on' : ''}" data-a="sprtog" data-v="${i + 1}">
+    M.cards.push(`<button class="spp-card ${sp ? 'on' : ''} ${h2 ? 'h2on' : ''} ${wc ? 'wcon' : ''}" data-a="sprtog" data-v="${i + 1}">
       <div class="spp-top"><span class="spp-rd">R${i + 1}</span><span class="spp-day">${day}</span>${real ? '<span class="spp-real" title="A sprint in the real season">REAL</span>' : ''}</div>
       <div class="spp-mid">${trackSVG(t, 46)}<div><b>${flag(t.cc)} ${esc(ci.gp ? ci.gp + ' GP' : t.short)}</b><small>${esc(t.name)}</small><small>${t.laps} laps · ${(t.laps * t.km).toFixed(1)} km</small>${(() => { const L = sppAvgLap(i); return L ? `<small class="spp-lap" title="Expected average dry race lap for the field, and the race length at that pace">⏱ avg lap ~${fmtLap(L).replace(/\d$/, '')}</small><small class="spp-lap">⏳ race ≈ ${sppDur(L * t.laps)}</small>` : ''; })()}</div></div>
-      <div class="spp-fmt">${h2 ? '⚔️ HEAD TO HEAD · Fri FP1 · FP2 · Sat Round 1 · Sun Round 2 → P1 Match' : sp ? '⚡ SPRINT · FP1 · Sprint Quali · Sprint · Quali · Race' : 'STANDARD · FP1 · FP2 · FP3 · Quali · Race'}</div></button>`);
+      <div class="spp-fmt">${wc ? '🏆 WORLD CUP · Thu FP1 · Seeding · Draw · Fri FP2 · Heat 1 · Sat Heats 2–3 · Sun Knockouts' : h2 ? '⚔️ HEAD TO HEAD · Fri FP1 · FP2 · Sat Round 1 · Sun Round 2 → P1 Match' : sp ? '⚡ SPRINT · FP1 · Sprint Quali · Sprint · Quali · Race' : 'STANDARD · FP1 · FP2 · FP3 · Quali · Race'}</div></button>`);
   });
-  const K = sprKinds(), h2s = sprH2Set(), n = [...set].filter(x => !h2s.has(x)).length, nh = h2s.size;
-  const what = K.includes('sp') && K.includes('h2') ? 'a standard weekend, a sprint weekend or a Head To Head Grand Prix' : K.includes('h2') ? 'a Head To Head Grand Prix or a normal one' : 'a sprint weekend or a standard one';
+  const K = sprKinds(), h2s = sprH2Set(), wcs = sprWCSet(), n = [...set].filter(x => !h2s.has(x) && !wcs.has(x)).length, nh = [...h2s].filter(x => !wcs.has(x)).length, nw = wcs.size;
+  const what = K.includes('wc') ? 'a standard weekend, a sprint weekend, a Head To Head Grand Prix or a World Cup weekend' : K.includes('sp') && K.includes('h2') ? 'a standard weekend, a sprint weekend or a Head To Head Grand Prix' : K.includes('h2') ? 'a Head To Head Grand Prix or a normal one' : 'a sprint weekend or a standard one';
   return `<div class="spp">
     <div class="spp-head"><div><div class="spp-kick">BETWEEN SEASONS</div><h2>${G.year} Season Planner</h2><div class="mut">${G.cal.length} rounds. Tap a weekend to make it ${what}.</div></div>
-      <div class="spp-sums">${K.includes('h2') ? `<div class="spp-sum h2"><b>${nh}</b><span>head to head</span><small>Grand Prix</small></div>` : ''}<div class="spp-sum"><b>${n}</b><span>sprint${n === 1 ? '' : 's'}</span><small>${G.cal.length - n - nh} standard</small></div></div></div>
-    <div class="row spp-tools">${K.includes('sp') ? `<button class="sm" data-a="sprall" data-v="real">Real ${G.year} sprints</button><button class="sm" data-a="sprall" data-v="all">All sprints</button><button class="sm" data-a="sprall" data-v="none">No sprints</button>` : ''}${K.includes('h2') ? `<button class="sm" data-a="sprall" data-v="h2all">All Head To Head</button><button class="sm" data-a="sprall" data-v="h2none">No Head To Head</button>` : ''}<span class="sp"></span><button class="pri" data-a="sprdone">Confirm calendar & start ${G.year} →</button></div>
+      <div class="spp-sums">${K.includes('wc') ? `<div class="spp-sum wc"><b>${nw}</b><span>world cup</span><small>weekend${nw === 1 ? '' : 's'}</small></div>` : ''}${K.includes('h2') ? `<div class="spp-sum h2"><b>${nh}</b><span>head to head</span><small>Grand Prix</small></div>` : ''}<div class="spp-sum"><b>${n}</b><span>sprint${n === 1 ? '' : 's'}</span><small>${G.cal.length - n - nh - nw} standard</small></div></div></div>
+    <div class="row spp-tools">${K.includes('sp') ? `<button class="sm" data-a="sprall" data-v="real">Real ${G.year} sprints</button><button class="sm" data-a="sprall" data-v="all">All sprints</button><button class="sm" data-a="sprall" data-v="none">No sprints</button>` : ''}${K.includes('h2') ? `<button class="sm" data-a="sprall" data-v="h2all">All Head To Head</button><button class="sm" data-a="sprall" data-v="h2none">No Head To Head</button>` : ''}${K.includes('wc') ? `<button class="sm" data-a="sprall" data-v="wcall">All World Cup</button><button class="sm" data-a="sprall" data-v="wcnone">No World Cup</button>` : ''}<span class="sp"></span><button class="pri" data-a="sprdone">Confirm calendar & start ${G.year} →</button></div>
     ${months.map(M => `<div class="spp-month"><div class="spp-mh">${esc(M.k)}</div><div class="spp-grid">${M.cards.join('')}</div></div>`).join('')}
     <div class="row" style="margin-top:14px"><span class="sp"></span><button class="pri" data-a="sprdone">Confirm calendar & start ${G.year} →</button></div></div>`;
 }
 A.sprtog = el => {
-  const s = sprPlanSet(), h = sprH2Set(), n = +el.dataset.v, K = sprKinds(), cur = h.has(n) ? 'h2' : s.has(n) ? 'sp' : 'std';
+  const s = sprPlanSet(), h = sprH2Set(), w = sprWCSet(), n = +el.dataset.v, K = sprKinds(), cur = w.has(n) ? 'wc' : h.has(n) ? 'h2' : s.has(n) ? 'sp' : 'std';
   let nx = K[(K.indexOf(cur) + 1) % K.length]; if (!K.includes(cur)) nx = 'std';
-  s.delete(n); h.delete(n); if (nx === 'sp') s.add(n); if (nx === 'h2') h.add(n); render();
+  s.delete(n); h.delete(n); w.delete(n); if (nx === 'sp') s.add(n); if (nx === 'h2') h.add(n); if (nx === 'wc') w.add(n); render();
 };
 A.sprall = el => {
   const v = el.dataset.v, h = sprH2Set();
-  if (v === 'h2all') { G.cal.forEach((_, i) => h.add(i + 1)); sprPlanSet().clear(); return render(); }
+  const w = sprWCSet();
+  if (v === 'wcall') { G.cal.forEach((_, i) => w.add(i + 1)); h.clear(); sprPlanSet().clear(); return render(); }
+  if (v === 'wcnone') { w.clear(); return render(); }
+  if (v === 'h2all') { G.cal.forEach((_, i) => h.add(i + 1)); sprPlanSet().clear(); w.clear(); return render(); }
   if (v === 'h2none') { h.clear(); return render(); }
-  const keep = new Set(h); SPRP.set = null; const s = sprPlanSet(); SPRP.h2 = keep; if (v === 'all') G.cal.forEach((_, i) => { if (!keep.has(i + 1)) s.add(i + 1); }); if (v === 'none') s.clear(); keep.forEach(x => s.delete(x)); render();
+  const keep = new Set([...h, ...w]), kh = new Set(h), kw = new Set(w); SPRP.set = null; const s = sprPlanSet(); SPRP.h2 = kh; SPRP.wc = kw; if (v === 'all') G.cal.forEach((_, i) => { if (!keep.has(i + 1)) s.add(i + 1); }); if (v === 'none') s.clear(); keep.forEach(x => s.delete(x)); render();
 };
-A.sprdone = () => { G.cr = G.cr || {}; const h2 = [...sprH2Set()].sort((a, b) => a - b); G.cr.h2R = h2; G.cr.sprintR = [...sprPlanSet()].filter(x => !h2.includes(x)).sort((a, b) => a - b); G.sprPlanY = G.year; SPRP.set = null; VIEW = 'hq'; TAB = 'home'; if (typeof autosave === 'function') autosave(); render(); };
+A.sprdone = () => { G.cr = G.cr || {}; const wc = [...sprWCSet()].sort((a, b) => a - b), h2 = [...sprH2Set()].filter(x => !wc.includes(x)).sort((a, b) => a - b); G.cr.wcR = wc; G.cr.h2R = h2; G.cr.sprintR = [...sprPlanSet()].filter(x => !h2.includes(x) && !wc.includes(x)).sort((a, b) => a - b); G.sprPlanY = G.year; SPRP.set = null; VIEW = 'hq'; TAB = 'home'; if (typeof autosave === 'function') autosave(); render(); };
 const _spp_render = render;
 render = function () {
   if (VIEW === 'hq' && sprNeedPlan()) VIEW = 'sprplan';
