@@ -2098,6 +2098,14 @@ span.wc-jk{cursor:default}
 .wc-vt{font-size:11px;margin-top:3px}.wc-vt.v{color:#d8b4fe}
 .wc-airb{display:inline-flex;gap:4px;align-items:center;font-size:11px;color:#9aa}.wc-airb.dirty{color:#ff9f43;font-weight:700}
 .fd-neu{color:#888;font-style:italic}.fd-str{color:#b91c1c;text-decoration:line-through}
+.wc-ch .sp{flex:1}.wc-ch button{font-size:12px;padding:5px 10px}
+.wc-archbox{padding-bottom:30px}.wc-art{margin:6px 0 10px}.wc-art em{font-style:normal;font-size:11px}
+.wc-arch2{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:10px 16px}.wc-ah{margin:8px 0 2px;font-size:13px}
+.wc-drawlog{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px}
+.wc-podium{display:flex;justify-content:center;gap:12px;margin:10px 0 14px;align-items:flex-end}
+.wc-podc{display:flex;flex-direction:column;align-items:center;gap:4px;border:2px solid rgba(255,255,255,.2);border-radius:10px;padding:10px 18px;min-width:150px}
+.wc-podc>b{font-size:22px}.wc-podc.p1{border-color:#f5c518;padding-bottom:22px}.wc-podc.p1>b{color:#f5c518}.wc-podc.p2{border-color:#c0c0c0}.wc-podc.p3{border-color:#cd7f32}.wc-podc small{color:#9aa}
+.wc-arch2>div{min-width:0}.wc-arch2 .wc-art{width:100%;font-size:12px}.wc-arch2 .wc-art th,.wc-arch2 .wc-art td{padding:3px 6px}.wc-arch2 .wc-art .hm{display:none}
 </style></head><body><div id="app"></div><script>
 // ===== DATA: teams, drivers, tracks =====
 const ENGINES = {
@@ -18809,13 +18817,14 @@ function wcAiPick(wid) {   // mostly dodge the fastest rival, sometimes call the
 }
 function wcPickRun() { let p, g = 0; while ((p = wcPickNow()) && g++ < 8) { if (wcPickMine(p)) return false; wcAiPick(p); } return true; }
 function wcPickFinish() { const W = WK.wc, it = W.seq[W.k]; if (!it || it.t !== 'pick' || !wcPickDone()) return; W.res[W.k] = { rows: [], laps: 0 }; W.k++; WK.stage = 'wbreak'; }
-A.wcpick = el => {
+A.wcpick = el => wcKeepScroll(() => wcPickAct(el));
+function wcPickAct(el) {
   const W = WK.wc; wcPicksInit(); const p = wcPickNow(), id = el && el.dataset.d, v = el && el.dataset.v;
   if (p && id && wcPickMine(p) && wcAvail().includes(id)) wcDoPick(p, id, 'player');
   else if (v === 'all') wcPickRun();
   else if (p && !wcPickMine(p)) wcAiPick(p);
   wcPickFinish(); autosave(); render();
-};
+}
 const wcGTag = id => { const W = WK.wc; if (!W.groups) return ''; const g = W.groups.findIndex(x => x.includes(id)); if (g < 0) return ''; if (!wcGroupsDone()) return WC_G[g]; const i = wcTable(g).findIndex(r => r.id === id); return WC_G[g] + (i + 1); };
 // ---------- Saturday evening: the Last Chance Qualifier ----------
 // The four 3rd-place finishers race 5 laps. The winner steals the quarterfinal seed of the lowest-scoring group runner-up;
@@ -19321,6 +19330,92 @@ dkOrderTable = (function (prev) { return function (kind, S, ord) {
   return r;
 }; })(dkOrderTable);
 
+// ===================== The calendar archive: a World Cup round has its own results pages =====================
+// When the Grand Final is applied the whole weekend is kept with the round's result (seeding, draw, every heat, the LCQ,
+// the Winner's Choice, every duel and the commentary), and the calendar's past-results view shows it in World Cup tabs.
+applyRaceResult = (function (prev) { return function (G0, race, wk) {
+  const out = prev.apply(this, arguments);
+  try {
+    const s = G0.results[G0.results.length - 1], W = wk && wk.wc;
+    if (s && W && W.groups && W.cls) {
+      s.wc = JSON.parse(JSON.stringify({ v2: W.v2 || 0, seed: W.seed, groups: W.groups, pots: W.pots || null, drawLog: W.drawLog || null, drawn: W.drawLog ? W.drawLog.length : 0,
+        seq: W.seq, k: W.seq.length, res: W.res, ko: W.ko, kop: W.kop || null, lcq: W.lcq || null, picks: W.picks || null, cls: W.cls, elim: W.elim || {}, roll: W.roll || null, fdie: W.fdie || {}, gkb: null, comm: W.comm || [], fp2: 1 }));
+      s.wc.ent = Object.fromEntries(wk.entries.map(e => [e.d.id, e.t.id]));
+      s.wc.seedOrder = Object.keys(W.seed).sort((a, b) => W.seed[a] - W.seed[b]);
+    }
+  } catch (e) { }
+  return out;
+}; })(applyRaceResult);
+function wcArchWK(r, k) {   // a stand-in WK so the hub's panels can draw a finished weekend
+  const S = r.wc; ['ko', 'res', 'elim', 'seed', 'fdie'].forEach(x => { if (!S[x]) S[x] = {}; });
+  const ents = Object.entries(S.ent || {}).map(([id, tid]) => ({ d: G.drivers[id], t: G.teams[tid] })).filter(e => e.d && e.t);
+  const by = new Map(ents.map(e => [e.d.id, e]));
+  return { wc: S, entries: ents, track: TRACK_BY_ID[r.track] || roundTrack(G, k), round: k, grid: (S.seedOrder || []).map(id => by.get(id)).filter(Boolean), stage: 'results', docs: null };
+}
+function wcArchTable(it, R) {
+  const W = WK.wc, lead = R.rows[0], cn = x => x.cnt != null ? x.cnt : x.valid;
+  const steal = it.t === 'lcq' && W.lcq && W.lcq.w;
+  return `<table class="dkfp wc-art"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th class="ra">Average</th><th class="ra">Gap</th><th class="ra hm">Best lap</th><th class="ra">Valid</th>${it.t === 'ko' ? '<th class="ra hm">Joker</th>' : ''}<th class="ra">${it.t === 'heat' ? 'Pts' : 'Result'}</th></tr></thead><tbody>${R.rows.map((x, i) => {
+    const e = wcEnt(x.id); if (!e) return '';
+    const gap = i === 0 || x.avg == null || !lead || lead.avg == null ? '' : cn(x) < cn(lead) ? `${cn(lead) - cn(x)}L` : '+' + (x.avg - lead.avg).toFixed(3);
+    const res = it.t === 'heat' ? (x.out ? `DNF${x.flaw ? ' ⚙' : ''} · 0` : x.pts || 0) : it.t === 'lcq' ? (i === 0 && steal ? '→ QF' : 'P' + (8 + i + (steal ? 0 : 1))) : i === 0 ? 'WIN' : x.out ? 'DNF' : '';
+    return `<tr class="${isMine(e) ? 'me' : ''}" style="--tc:${e.t.color};--ti:${dkInk(e.t.color)}"><td class="pos">P${String(i + 1).padStart(2, '0')}</td><td class="l">${dkFlag(e.d.nat)} ${esc(e.d.name)} <em class="dk-mut">${it.t === 'heat' ? 'S' + (W.seed[x.id] || '') : wcTag(x.id)}</em>${wcGKBadge(x.id)}</td><td class="l hm">${esc(e.t.name)}</td><td class="ra"><b>${x.avg != null ? fmtTime(x.avg) : '—'}</b></td><td class="ra">${gap}</td><td class="ra hm">${x.best != null ? fmtTime(x.best) : ''}</td><td class="ra">${x.valid != null ? `${x.valid}/${(x.n || 0) - (x.exc || 0)}` : ''}</td>${it.t === 'ko' ? `<td class="ra hm">${x.jk ? 'T' + x.jk : ''}</td>` : ''}<td class="ra"><b>${res}</b></td></tr>`;
+  }).join('')}</tbody></table>${R.rf ? `<div class="dk-mut small">🚩 Red flag reset: ${esc(R.rf.why)} for ${esc((wcEnt(R.rf.id) || { d: { name: R.rf.id } }).d.name)} — that lap struck, the next lap neutralised.</div>` : ''}`;
+}
+function wcArchBody(r, k, tab) {
+  const S = r.wc, W = S, t = WK.track, A0 = r.arch || {};
+  const sess = (f) => W.seq.map((it, i) => ({ it, i, R: W.res[i] })).filter(x => x.R && x.R.rows && x.R.rows.length && f(x.it));
+  if (tab === 'wcseed') {
+    const Q = A0.q && A0.q.rounds && A0.q.rounds[0], qt = new Map(Q ? Q.res.map(x => [x[0], x[2]]) : []), p1 = qt.get(S.seedOrder[0]);
+    const gOf = id => W.groups.findIndex(g => g.includes(id));
+    return `<h3 class="grp-h">Thursday · one-lap seeding</h3><table class="dkfp wc-art"><thead><tr><th>Seed</th><th class="l">Driver</th><th class="l hm">Team</th><th class="ra">Lap</th><th class="ra">Gap</th><th class="ra">Pot</th><th class="ra">Group</th></tr></thead><tbody>${S.seedOrder.map((id, i) => { const e = wcEnt(id); if (!e) return ''; const lt = qt.get(id);
+      return `<tr class="${isMine(e) ? 'me' : ''}" style="--tc:${e.t.color};--ti:${dkInk(e.t.color)}"><td class="pos">S${i + 1}</td><td class="l">${dkFlag(e.d.nat)} ${esc(e.d.name)}</td><td class="l hm">${esc(e.t.name)}</td><td class="ra">${lt != null ? fmtTime(lt) : 'NO TIME'}</td><td class="ra">${i && lt != null && p1 != null ? '+' + (lt - p1).toFixed(3) : ''}</td><td class="ra">${W.v2 ? Math.floor(i / 4) + 1 : ''}</td><td class="ra"><b>${gOf(id) >= 0 ? WC_G[gOf(id)] : ''}</b></td></tr>`; }).join('')}</tbody></table>
+      ${W.drawLog ? `<h3 class="grp-h">The draw, ball by ball</h3><div class="wc-drawlog">${W.drawLog.map((x, i) => `<span>${i + 1}. ${esc((wcEnt(x.id) || { d: { code: x.id } }).d.code)} → <b>${WC_G[x.g]}</b></span>`).join('')}</div>` : ''}`;
+  }
+  if (tab === 'wcgrp') {
+    const hs = sess(it => it.t === 'heat'), lq = sess(it => it.t === 'lcq');
+    return `<div class="wc-groups">${[0, 1, 2, 3].map(wcGroupCard).join('')}</div>
+      ${[...new Set(hs.map(x => x.it.h))].map(h => `<h3 class="grp-h">Heat ${h} · ${WC_DAYN[hs.find(x => x.it.h === h).it.day]}</h3><div class="wc-arch2">${hs.filter(x => x.it.h === h).map(x => `<div><h4 class="wc-ah">Group ${WC_G[x.it.g]}</h4>${wcArchTable(x.it, x.R)}</div>`).join('')}</div>`).join('')}
+      ${wcLcqBox()}${lq.map(x => wcArchTable(x.it, x.R)).join('')}`;
+  }
+  if (tab === 'wcko') {
+    const ds = sess(it => it.t === 'ko' || it.t === 'sd');
+    return `${wcPickBox()}<h3 class="grp-h">Sunday knockouts</h3>${wcBracket()}
+      <div class="wc-arch2">${ds.map(x => `<div><h4 class="wc-ah">${wcLabel(x.it)}${x.it.t === 'ko' && W.roll && W.roll[x.it.key] ? ` <span class="dk-mut">· 🎲 d10 ${x.R.rows.map(rr => `${esc((wcEnt(rr.id) || { d: { code: '' } }).d.code)} ${W.roll[x.it.key][rr.id] ? W.roll[x.it.key][rr.id].jk : ''}`).join(' · ')}</span>` : ''}</h4>${wcArchTable(x.it, x.R)}</div>`).join('')}</div>`;
+  }
+  // the final classification
+  const pts = new Map((r.rows || []).map(x => [x.id, x.pts]));
+  const pod = W.cls.slice(0, 3).map((x, i) => { const e = wcEnt(x.id); return e ? `<div class="wc-podc p${i + 1}"><b>${i + 1}</b>${dkFlag(e.d.nat, 'lg')}<span>${esc(e.d.name)}</span><small>${esc(e.t.name)}</small></div>` : ''; });
+  return `<div class="wc-podium">${[pod[1], pod[0], pod[2]].join('')}</div>
+    <table class="dkfp wc-art"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th class="l">How</th><th class="ra">Pts</th></tr></thead><tbody>${W.cls.map((x, i) => { const e = wcEnt(x.id); if (!e) return '';
+      return `<tr class="${isMine(e) ? 'me' : ''}" style="--tc:${e.t.color};--ti:${dkInk(e.t.color)}"><td class="pos">P${String(i + 1).padStart(2, '0')}</td><td class="l">${dkFlag(e.d.nat)} ${esc(e.d.name)} <em class="dk-mut">S${W.seed[x.id] || ''}</em>${wcGKBadge(x.id)}</td><td class="l hm">${esc(e.t.name)}</td><td class="l">${esc(x.how || '')}</td><td class="ra"><b>${pts.get(x.id) || 0}</b></td></tr>`; }).join('')}</tbody></table>
+    ${(W.comm || []).length ? `<div class="wc-comm"><div class="wc-ch">🎙 The weekend in commentary</div>${W.comm.map(x => `<div class="wc-cl"><small>${(WC_DAYN[x.day] || '').slice(0, 3).toUpperCase()}</small>${esc(x.s)}</div>`).join('')}</div>` : ''}`;
+}
+dkArchive = (function (prev) { return function () {
+  const k = DK2.arch && DK2.arch.k, r = k != null && G.results[k];
+  let wasWC = false; try { wasWC = !!(r && (r.wc || isWC(G, k))); } catch (e) { }
+  if (!r || !wasWC) return prev.apply(this, arguments);
+  const A0 = r.arch || {}, fps = (A0.fp || []).map((_, i) => ['fp' + i, 'FP' + (i + 1)]);
+  const tabs = r.wc ? [...fps, ['wcseed', 'Seeding & Draw'], ['wcgrp', 'Group Stage'], ['wcko', 'Knockouts'], ['race', 'Final Classification']] : [...fps, ['race', 'Final Classification']];
+  const want = DK2.arch.tab, tab = tabs.some(x => x[0] === want) ? want : 'race';
+  DK2.arch.tab = tab.startsWith('fp') ? tab : 'race';
+  let html; try { html = prev.apply(this, arguments); } finally { DK2.arch.tab = tab; }
+  const tabsH = `<span class="dk-tabs2">${tabs.map(([v, l]) => `<button class="${tab === v ? 'on' : ''}" data-a="dkarchtab" data-v="${v}">${l}</button>`).join('')}</span>`;
+  html = html.replace(/<span class="dk-tabs2">[\s\S]*?<\/span><span class="sp"><\/span>/, tabsH + '<span class="sp"></span>');
+  if (tab.startsWith('fp')) return html;
+  const nav = (html.match(/<div class="dk-pagebar">[\s\S]*?<button class="dk-backbtn"[^>]*>Back<\/button><\/div>/) || [''])[0];
+  const t = TRACK_BY_ID[r.track] || roundTrack(G, k), head = `<div class="dk-reshead">${dkFlag(t.cc, 'lg')}<div><h1>🏆 World Cup Grand Prix - ${esc(t.short)}</h1><div class="dk-mut">${esc(t.name)} | Round ${k + 1} of ${G.cal.length} | ${G.year} | ${tabs.find(x => x[0] === tab)[1]}</div></div></div>`;
+  let body;
+  if (!r.wc) {   // a World Cup round run before the weekend was kept: the classification only
+    body = `<div class="dk-mut small">The full World Cup weekend (seeding, groups, LCQ and knockouts) is kept for rounds run from this update on. For this round, the FIA documents have the details.</div>
+      <table class="dkfp wc-art"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th class="ra">Pts</th></tr></thead><tbody>${(r.rows || []).map((x, i) => { const d = G.drivers[x.id], tm = G.teams[x.team] || { color: '#444', name: '' }; return `<tr style="--tc:${tm.color};--ti:${dkInk(tm.color)}"><td class="pos">P${String(i + 1).padStart(2, '0')}</td><td class="l">${d ? dkFlag(d.nat) + ' ' + esc(d.name) : esc(x.name || x.id)}</td><td class="l hm">${esc(tm.name)}</td><td class="ra"><b>${x.pts || 0}</b></td></tr>`; }).join('')}</tbody></table>`;
+  } else {
+    const keep = WK; WK = wcArchWK(r, k);
+    try { body = wcArchBody(r, k, tab); } finally { WK = keep; }
+  }
+  return `<div class="dk dk-fp dk-res dk-arch" id="dk">${nav}${head}<div class="dk-fpbox wc-archbox">${body}</div></div>`;
+}; })(dkArchive);
+
 // ---------- practice on Friday, quick-sims, skipping ----------
 function wcFP2() {
   const progs = {}; myEntries().forEach(e => progs[e.d.id] = WK.programs[e.d.id] || 'setup');
@@ -19333,7 +19428,14 @@ function wcSimOne() {
   finishRace();
 }
 A.wcfp2 = () => { wcDrawAll(); wcFP2(); autosave(); render(); };
-A.wcdraw = el => { const W = WK.wc; if (el && el.dataset.v === 'all') wcDrawAll(); else { W.drawn = Math.min(W.drawLog.length, W.drawn + 1); if (wcDrawDone()) wcDrawComm(); } autosave(); render(); };
+// re-render the hub without jumping back to the top
+function wcKeepScroll(fn) {
+  const box = document.querySelector('#dk .dk-fpbox'), top = box ? box.scrollTop : 0, wy = window.scrollY;
+  fn();
+  const go = () => { const b2 = document.querySelector('#dk .dk-fpbox'); if (b2) b2.scrollTop = top; window.scrollTo(0, wy); };
+  go(); requestAnimationFrame(go);
+}
+A.wcdraw = el => wcKeepScroll(() => { const W = WK.wc; if (el && el.dataset.v === 'all') wcDrawAll(); else { W.drawn = Math.min(W.drawLog.length, W.drawn + 1); if (wcDrawDone()) wcDrawComm(); } autosave(); render(); });
 A.wcsim = el => {
   wcMig(); const v = el && el.dataset ? el.dataset.v : 'all', W = WK.wc;
   WC_QUIET = true;
@@ -19365,7 +19467,7 @@ updateRaceUI = (function (prev) { return function () {
   try {
     if (!RACE || !RACE.wc || !WK.wc) return r;
     const it = RACE.wc, lead = RACE.order().find(x => !x.out), lap = lead ? Math.min(RACE.laps, lead.laps + (lead.finished ? 0 : 1)) : 0;
-    const h = `🏆 WORLD CUP · ${it.t === 'heat' ? `GROUP ${WC_G[it.g]} · HEAT ${it.h}/3` : it.t === 'lcq' ? 'LAST CHANCE QUALIFIER' : it.t === 'sd' ? '⚡ SUDDEN DEATH · ' + WC_KON[it.key].toUpperCase() : WC_KON[it.key].toUpperCase() + ' · ' + RACE.cars.map(c => `${esc(c.d.code)} (${wcTag(c.d.id)})`).join(' v ')} · LAP ${lap}/${RACE.laps}`;
+    const h = `🏆 WORLD CUP · ${it.t === 'heat' ? `GROUP ${WC_G[it.g]} · HEAT ${it.h}/${wcLastH()}` : it.t === 'lcq' ? 'LAST CHANCE QUALIFIER' : it.t === 'sd' ? '⚡ SUDDEN DEATH · ' + WC_KON[it.key].toUpperCase() : WC_KON[it.key].toUpperCase() + ' · ' + RACE.cars.map(c => `${esc(c.d.code)} (${wcTag(c.d.id)})`).join(' v ')} · LAP ${lap}/${RACE.laps}`;
     const ds = document.getElementById('dksess'); if (ds && (ds._x !== h || ds._xsrc !== ds._h)) { ds.innerHTML = h; ds._x = h; ds._xsrc = ds._h; ds.title = ds.textContent; }
     wcAvgBox();
   } catch (e) { }
@@ -19447,7 +19549,7 @@ function wcLcqBox() {
 }
 function wcDrawBox() {   // Thursday night: the live pot draw
   const W = WK.wc, shown = W.drawLog.slice(0, W.drawn), last = shown[shown.length - 1];
-  return `<div class="wc-ceremony"><div class="wc-ch">🎱 Group Draw — Thursday night <span class="dk-mut">${W.drawn}/${W.drawLog.length} balls</span></div>
+  return `<div class="wc-ceremony"><div class="wc-ch">🎱 Group Draw — Thursday night <span class="dk-mut">${W.drawn}/${W.drawLog.length} balls</span><span class="sp"></span><button data-a="wcdraw" data-v="all">Draw the rest</button><button class="pri" data-a="wcdraw">🎱 Draw the next ball</button></div>
     <div class="wc-pots">${W.pots.map((pot, p) => `<div class="wc-pot"><b>Pot ${p + 1}</b><small>seeds ${p * 4 + 1}–${p * 4 + pot.length}</small>${pot.map(id => { const d = shown.find(x => x.id === id); return `<div class="wc-ball ${d ? 'out' : ''}">${wcRowName(id, d ? ` <em>→ ${WC_G[d.g]}</em>` : ` <em>S${W.seed[id]}</em>`, true)}</div>`; }).join('')}</div>`).join('')}</div>
     ${last ? `<div class="wc-lastball">${esc(wcEnt(last.id).d.name)} is drawn into <b>Group ${WC_G[last.g]}</b></div>` : ''}</div>`;
 }
@@ -19673,7 +19775,7 @@ function wcPaper(doc) {
   if (B.kind === 'wcgroups') {
     const cell = h => h ? `${h[2] ? (h[3] ? 'DNF (FLAW)' : 'DNF') : 'P' + h[0]} · ${h[1]}` : '';
     return docCover(doc, D) + `<div class="fd-page fd-wide">${docSheetHead(doc, D, B.final ? 'Final Group Stage Standings - Top Two Qualify for the Quarterfinals, Third Places to the Last Chance Qualifier' : 'Group Standings after Heat 1')}
-      ${B.groups.map(g => `<h4 class="fd-h4">GROUP ${g.g}</h4><table class="fd-tab fd-time"><thead><tr><th></th><th>NO</th><th class="l">DRIVER</th><th>NAT</th><th class="l">ENTRANT</th><th>SEED</th>${Array.from({ length: B.nh || 3 }, (_, i) => `<th>HEAT ${i + 1}</th>`).join('')}<th>BEST HEAT</th><th>PTS</th></tr></thead><tbody>
+      ${B.groups.map(g => `<h4 class="fd-h4">GROUP ${g.g}</h4><table class="fd-tab fd-time"><thead><tr><th></th><th>NO</th><th class="l">DRIVER</th><th>NAT</th><th class="l">ENTRANT</th><th>SEED</th>${Array.from({ length: g.nh || B.nh || 3 }, (_, i) => `<th>HEAT ${i + 1}</th>`).join('')}<th>BEST HEAT</th><th>PTS</th></tr></thead><tbody>
       ${g.rows.map((r, i) => `<tr class="${B.final && i === 1 ? 'fd-cut' : ''}"><td>${i + 1}</td>${drv(E(r.id))}<td>${r.seed}</td>${r.hp.map(cell).map(c => `<td>${c}</td>`).join('')}<td>${docHMSms(r.best)}</td><td><b>${r.pts}</b>${r.elim ? ' *' : ''}</td></tr>`).join('')}</tbody></table>`).join('')}
       <div class="fd-pens"><h4>NOTES</h4><div>Ties are split by the best heat average, then the seed.${B.groups.some(g => g.rows.some(r => r.elim)) ? ' * Out of the remaining group heats after a mechanical failure (Design Flaw).' : ''}</div></div>${B.final ? docSigs() : ''}${foot}</div>`;
   }
