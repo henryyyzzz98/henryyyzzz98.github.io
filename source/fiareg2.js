@@ -145,7 +145,7 @@ Object.assign(FIA_APPLIED, {
   'B11.2.7': 'Testing of current cars only in the official opportunities: private running is limited to pre-season; no in-season private testing.'
 });
 function fiaClassify(race) {
-  const res = race.result; if (!res || !res.length || race.h2gp) return;
+  const res = race.result; if (!res || !res.length || race.h2gp || race.wcDone) return;
   const W = Math.max(...res.filter(r => !r.out).map(r => r.laps), 0), need = Math.floor(W * 0.9);
   res.forEach(r => {
     if (!r.out && r.laps < need) { r.out = 'Not classified (under 90% distance)'; r.nc = true; if (r.c) r.c.nc = true; }

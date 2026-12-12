@@ -52,7 +52,7 @@ applyRaceResult = (function (prev) { return function (G0, race, wk) {
   const out = prev.apply(this, arguments);
   try {
     if (!fiaOn(G0) || !G0.rules || race.sprint || (!fiaStdPts(G0.rules.points) && !fiaPast(G0))) return out;
-    const L = race.h2gp ? fiaSched(race) : fiaLeaderLaps(race), f = L / Math.max(1, fiaSched(race)), col = L < 2 ? -1 : f < 0.25 ? 0 : f < 0.5 ? 1 : f < 0.75 ? 2 : 3;
+    const L = (race.h2gp || race.wcDone) ? fiaSched(race) : fiaLeaderLaps(race), f = L / Math.max(1, fiaSched(race)), col = L < 2 ? -1 : f < 0.25 ? 0 : f < 0.5 ? 1 : f < 0.75 ? 2 : 3;
     const S = G0.results[G0.results.length - 1]; if (!S || !S.rows) return out;
     if (col === 3) { if (fiaPast(G0)) fiaRepoint(G0, S.rows, FIA_PTS[3]); return out; }
     fiaRepoint(G0, S.rows, col < 0 ? [] : FIA_PTS[col]);
