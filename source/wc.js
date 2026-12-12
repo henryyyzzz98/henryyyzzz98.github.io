@@ -1,15 +1,15 @@
 // ===================== World Cup Grand Prix (weekend format, chosen in the Season Planner) =====================
 // Thursday: FP1, a one-lap seeding session, then a snake draw into Groups A–D (A: 1, 8, 9, 16… B: 2, 7, 10, 15…).
-// Friday: FP2 and Group Heat 1. Saturday: Group Heats 2 and 3. Every heat is 8–10 laps inside the group; mini-points go
-// n+1, n−1, n−2… 1 for an n-car group (5-3-2-1 for four cars), 0 for a retirement. A mechanical retirement in Heat 1 or 2
-// costs nothing more — unless the Lottery Draw rolled that constructor a 1 (Design Flaw): then the car is out of the
-// remaining heats. The top two of each group go to Sunday's knockouts, 10-lap one-on-one duels:
-// QF1 A1–B2 · QF2 C1–D2 · QF3 B1–A2 · QF4 D1–C2 · SF1 QF1–QF2 · SF2 QF3–QF4 · Bronze duel (P3/P4) · Grand Final (P1/P2).
-// Saturday evening: the four 3rd-place finishers race a 5-lap Last Chance Qualifier; the winner steals the quarterfinal seed of
-// the lowest-scoring runner-up, the rest are P9–P11. Every duel also has one compulsory Joker Lap (+2.5 s).
-// Before the Grand Final the two finalists roll a fresh Lottery Draw form die (when the mod is on).
-// Classification: Final, Bronze, then the quarterfinal losers by how close they finished to their winner (P5–P8),
-// then everyone out in the groups by group points, best heat time, seed.
+// Friday: FP2 and Group Heat 1. Saturday: Group Heats 2 and 3 and the Last Chance Qualifier. Sunday: the knockouts.
+// Every session is decided by BEST AVERAGE LAP, like the Head To Head Grand Prix: one out lap, then timed laps with all
+// the session's cars on track together (Heats 1–2: 7, Heat 3: 9, LCQ: 5, duels: 10). Pit stops are banned except
+// emergencies. Mini-points go n+1, n−1, n−2… 1 for an n-car group, 0 for a retirement. A mechanical retirement in Heat 1
+// or 2 puts the car out of the group stage only if the Lottery Draw rolled its constructor a 1 (Design Flaw).
+// The top two of each group go to Sunday: QF1 A1–B2 · QF2 C1–D2 · QF3 B1–A2 · QF4 D1–C2 · SF1 QF1–QF2 · SF2 QF3–QF4 ·
+// Bronze duel (P3/P4) · Grand Final (P1/P2). The four 3rd-place finishers run the LCQ: the winner steals the quarterfinal
+// seed of the lowest-scoring runner-up, the rest are P9–P11. In every duel each driver takes one Joker Lap (+2.5 s) on
+// the timed lap a d10 rolls before the duel. Before the Grand Final the finalists roll a fresh form die (mod on).
+// Classification: Final, Bronze, quarterfinal losers by the margin of their average (P5–P8), LCQ, then group points.
 const WC_G = ['A', 'B', 'C', 'D'];
 const WC_KO = ['QF1', 'QF2', 'QF3', 'QF4', 'SF1', 'SF2', 'BR', 'F'];
 const WC_KON = { QF1: 'Quarterfinal 1', QF2: 'Quarterfinal 2', QF3: 'Quarterfinal 3', QF4: 'Quarterfinal 4', SF1: 'Semifinal 1', SF2: 'Semifinal 2', BR: 'Bronze Duel', F: 'Grand Final' };
@@ -27,8 +27,10 @@ isSprintRound = (function (prev) { return function (G0, i) { if (isWC(G0, i)) re
 const wcOn = () => !!(WK && WK.wc);
 const wcQ = () => wcOn() && WK.stage === 'quali';
 const wcEnt = id => WK.entries.find(e => e.d.id === id);
-const wcHeatLaps = t => t.km < 4 ? 10 : t.km < 5.5 ? 9 : 8;
-const wcDuelLaps = 10;
+// Every session is decided by best average lap: one out lap, then timed laps, all cars on track together.
+const WC_TL = { h12: 7, h3: 9, lcq: 5, ko: 10 };   // timed laps
+const wcHeatLaps = () => WC_TL.h12;
+const wcDuelLaps = WC_TL.ko;
 const wcPts = (n, pos) => pos < 1 ? 0 : pos === 1 ? n + 1 : Math.max(1, n - pos + 1);
 
 // ---------- the season's rules are put back after the seeding session ----------
@@ -145,9 +147,10 @@ function wcRaceIds(it) {
   if (it.t === 'heat') return W.groups[it.g].filter(id => !W.elim[id]).sort((a, b) => W.seed[a] - W.seed[b]);
   return wcPair(it.key).filter(Boolean);
 }
-const WC_LCQ_LAPS = 5;
+const WC_LCQ_LAPS = 5;   // timed laps
 const wcLabel = it => it.t === 'heat' ? `Group ${WC_G[it.g]} · Heat ${it.h}` : it.t === 'lcq' ? 'Last Chance Qualifier' : WC_KON[it.key];
-const wcLapsOf = it => it.t === 'heat' ? (it.h === 3 ? 12 : wcHeatLaps(WK.track)) : it.t === 'lcq' ? WC_LCQ_LAPS : wcDuelLaps;
+const wcTimedOf = it => it.t === 'heat' ? (it.h === 3 ? WC_TL.h3 : WC_TL.h12) : it.t === 'lcq' ? WC_TL.lcq : WC_TL.ko;
+const wcLapsOf = it => wcTimedOf(it) + 1;   // race laps: the out lap plus the timed laps
 // the Lottery Draw rolled this constructor a 1 (Design Flaw, not softened by the lifeline)
 function wcFlaw(tid) {
   if (typeof lotOn !== 'function' || !lotOn(G) || G.lot.applied !== lotKey(G) || !G.lot.last || !G.lot.last.eff) return false;
@@ -155,20 +158,19 @@ function wcFlaw(tid) {
 }
 const wcDice = () => typeof lotOn === 'function' && lotOn(G) && G.lot.applied === lotKey(G) && !!G.lot.last;
 
-// ---------- the pre-duel d10 rolls: Joker Lap and the lap of the mandatory stop ----------
+// ---------- the pre-duel d10 roll: which timed lap is the Joker Lap ----------
 const wcD10 = () => 1 + Math.floor(Math.random() * 10);
-const wcStopOf = (r, laps) => Math.min(r, laps - 1);   // a 10 stops at the end of lap 9: there is no stopping after the flag
 function wcRollKO(key) {
   const W = WK.wc; W.roll = W.roll || {};
   if (W.roll[key]) return W.roll[key];
   const ids = wcPair(key); if (!ids[0] || !ids[1]) return null;
-  W.roll[key] = Object.fromEntries(ids.map(id => [id, { jk: wcD10(), st: wcD10() }]));
+  W.roll[key] = Object.fromEntries(ids.map(id => [id, { jk: wcD10() }]));
   return W.roll[key];
 }
 const wcD10Html = (n, t) => `<span class="wc-d10" title="${t}">${n}</span>`;
 function wcRollTxt(key, id, short) {
   const r = WK.wc.roll && WK.wc.roll[key] && WK.wc.roll[key][id]; if (!r) return '';
-  return short ? `<span class="wc-rl">🃏${wcD10Html(r.jk, 'Joker Lap roll (d10)')} 🔧${wcD10Html(r.st, 'Mandatory stop roll (d10)' + (r.st >= wcDuelLaps ? ' — stops at the end of lap ' + (wcDuelLaps - 1) : ''))}</span>` : `Joker lap ${r.jk}, stop lap ${wcStopOf(r.st, wcDuelLaps)}`;
+  return short ? `<span class="wc-rl">🃏${wcD10Html(r.jk, 'Joker Lap roll (d10): timed lap ' + r.jk)}</span>` : `Joker on timed lap ${r.jk}`;
 }
 // ---------- the Grand Final form die ----------
 function wcFinalDie() {
@@ -208,18 +210,14 @@ hxChain('raceInit', race => {
     race.cars.forEach(c => { if (race.wet > 0.6) c.tyre = 'W'; else if (race.wet > 0.22) c.tyre = 'I'; c.used = new Set([c.tyre]); });
   } else W.plan0 = race.plan.slice();
   race.log = [];
-  race.msg(it.t === 'heat' ? `🏆 World Cup · ${WC_DAYN[it.day]} · Group ${WC_G[it.g]}, Heat ${it.h} of 3: ${race.laps} laps, ${race.cars.length} cars. Mini-points ${race.cars.length ? Array.from({ length: W.groups[it.g].length }, (_, i) => wcPts(W.groups[it.g].length, i + 1)).join('-') : ''}. ${it.h < 3 ? 'Pit stops banned except emergency repairs and weather changes.' : 'The 12-lap decider: no mandatory stop, but the Tyre Cliff hits anyone who has not pitted — tyre management 70–84 from lap 10 (−22 Pace), 55–69 from lap 8 (−45), under 55 from lap 7 (−60); 85+ survives.'}`
-    : it.t === 'lcq' ? `🏆 World Cup · Saturday evening · Last Chance Qualifier: ${race.cars.map(c => `${c.d.code} (${wcGTag(c.d.id)})`).join(', ')} — ${race.laps} laps, winner takes all. The winner steals a quarterfinal seed; the rest are classified P9–P${8 + race.cars.length}. Pit stops banned except emergencies.`
-    : `🏆 World Cup · ${WC_KON[it.key]}: ${race.cars.map(c => `${c.d.name} (${wcTag(c.d.id)})`).join(' v ')} — ${race.laps} laps, one on one, one mandatory pit stop and one Joker Lap (+${WC_JOKER} s) each, both on the laps their d10s rolled. The pit crew rolls a die at every stop.`, true);
-  if (it.t === 'ko') {   // the pre-duel d10 rolls fix the Joker Lap and the lap of the mandatory stop
+  const tl = race.laps - 1, pts = it.t === 'heat' ? Array.from({ length: W.groups[it.g].length }, (_, i) => wcPts(W.groups[it.g].length, i + 1)).join('-') : '';
+  race.msg(it.t === 'heat' ? `🏆 World Cup · ${WC_DAYN[it.day]} · Group ${WC_G[it.g]}, Heat ${it.h} of 3: ${race.cars.length} cars, 1 out lap + ${tl} timed laps — best average lap wins. Mini-points ${pts}. Pit stops banned except emergencies.${it.h === 3 ? ' Tyre Cliff: tyre management 70–84 from lap 10, 55–69 from lap 8, under 55 from lap 7 (the out lap is lap 1); 85+ survives.' : ''}`
+    : it.t === 'lcq' ? `🏆 World Cup · Saturday evening · Last Chance Qualifier: ${race.cars.map(c => `${c.d.code} (${wcGTag(c.d.id)})`).join(', ')} — 1 out lap + ${tl} timed laps, best average wins. The winner steals a quarterfinal seed; the rest are classified P9–P${8 + race.cars.length}.`
+    : `🏆 World Cup · ${WC_KON[it.key]}: ${race.cars.map(c => `${c.d.name} (${wcTag(c.d.id)})`).join(' v ')} — 1 out lap + ${tl} timed laps on track together, best average wins. One Joker Lap (+${WC_JOKER} s) each, on the timed lap the d10 rolled.`, true);
+  if (it.t === 'ko') {   // the pre-duel d10 roll fixes the Joker Lap (a timed lap: race lap = roll + 1)
     const roll = wcRollKO(it.key) || {};
-    race.cars.forEach(c => {
-      const r = roll[c.d.id] || { jk: wcD10(), st: wcD10() };
-      c.wcJoker = r.jk === 1 ? 1 : null; c.wcJokPlan = Math.min(r.jk, race.laps); c.wcJokReq = false;
-      c.wcStopLap = wcStopOf(r.st, race.laps);
-      if (c.wcStopLap === 1 && !c.auto) c.pitReq = race.idealTyre() || 'S';
-    });
-    race.msg(`🎲 Pre-duel d10 rolls — ${race.cars.map(c => `${c.d.code}: Joker lap ${c.wcJokPlan}, stop lap ${c.wcStopLap}`).join(' · ')}`, true);
+    race.cars.forEach(c => { const r = roll[c.d.id] || { jk: wcD10() }; c.wcJoker = null; c.wcJokPlan = Math.min(r.jk, tl) + 1; });
+    race.msg(`🎲 Pre-duel d10 — ${race.cars.map(c => `${c.d.code}: Joker on timed lap ${c.wcJokPlan - 1}`).join(' · ')}`, true);
   }
 });
 const _wc_retire = Race.prototype.retire;
@@ -228,17 +226,31 @@ Race.prototype.retire = function (c, why) {
   return _wc_retire.apply(this, arguments);
 };
 const _wc_onLap = Race.prototype.onLap;
-Race.prototype.onLap = function (c) { // heats and duels: every car runs the full distance
+Race.prototype.onLap = function (c) { // every car runs all its timed laps
   if (!this.wc) return _wc_onLap.apply(this, arguments);
   const ch = this.chequered;
   if (ch && c.laps < this.laps) this.chequered = false;
   try { return _wc_onLap.apply(this, arguments); } finally { if (ch) this.chequered = true; }
 };
-// ---------- pit stop rules ----------
-// Heats 1–2: stops banned except emergencies (damage, a puncture, the wrong tyres for the weather).
-// Heat 3: free to stop; the Tyre Cliff costs drivers under 70 tyre management 3 Pace on laps 10–12 on tyres 9+ laps old.
-// Knockout duels: one mandatory stop, and the pit crew rolls a die: 1 botched (+4 s), 2–5 clean, 6 lightning (−2 s).
-const wcKOr = r => r.wc && r.wc.t === 'ko', wcBan = r => r.wc && ((r.wc.t === 'heat' && r.wc.h < 3) || r.wc.t === 'lcq');
+// ---------- best average lap ----------
+// Lap 1 is the out lap. Timed laps deleted for track limits do not count; more valid timed laps beats fewer (so a
+// retirement loses to anyone who completes the run), then the lower average, then the best single timed lap.
+function wcTimed(R, c) {
+  const out = [];
+  for (let i = 2; i <= R.laps; i++) { if (c.cross[i] == null || c.cross[i - 1] == null) break; out.push({ t: c.cross[i] - c.cross[i - 1], del: !!(c.p3del && c.p3del.has(i)), jk: c.wcJoker === i }); }
+  return out;
+}
+function wcStat(R, c) {
+  const L = wcTimed(R, c), v = L.filter(x => !x.del).map(x => x.t);
+  return { n: R.laps - 1, done: L.length, valid: v.length, avg: v.length ? v.reduce((s, x) => s + x, 0) / v.length : null, best: v.length ? Math.min(...v) : null, laps: L };
+}
+const wcKey = s => [-s.valid, s.avg != null ? s.avg : 1e9, s.best != null ? s.best : 1e9];
+function wcRank(R) {
+  const S = new Map(R.cars.map(c => [c, wcStat(R, c)]));
+  return R.cars.slice().sort((a, b) => { const x = wcKey(S.get(a)), y = wcKey(S.get(b)); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return R.order().indexOf(a) - R.order().indexOf(b); }).map(c => ({ c, s: S.get(c) }));
+}
+// ---------- pit stops: banned in every session except emergencies ----------
+const wcKOr = r => r.wc && r.wc.t === 'ko', wcBan = r => !!r.wc;
 const WC_JOKER = 2.5;
 function wcEmergency(race, c) {
   const ideal = race.idealTyre(), wetT = c.tyre === 'I' || c.tyre === 'W';
@@ -247,42 +259,14 @@ function wcEmergency(race, c) {
 const _wc_aiPit = Race.prototype.aiPit;
 Race.prototype.aiPit = function (c) {
   if (!this.wc) return _wc_aiPit.apply(this, arguments);
-  const em = wcEmergency(this, c);
-  if (wcKOr(this)) {
-    if (c.stops > 0) return em ? _wc_aiPit.apply(this, arguments) : null;
-    if (c.wcStopLap == null) c.wcStopLap = wcStopOf(wcD10(), this.laps);
-    if (em || c.laps >= c.wcStopLap) return this.idealTyre() || 'S';
-    return null;
-  }
-  if (this.wc.h === 3 && c.stops === 0 && !em) {   // Heat 3: stop for fresh tyres just before the cliff when it pays
-    const k = wcCliff(c.d.tyre);
-    if (k && c.laps === k.lap - 1) {
-      if (c.wcGamble == null) {
-        const o = this.order(), i = o.indexOf(c), b = o.slice(i + 1).find(x => !x.out), gapB = b ? (c.dist - b.dist) / (this.L / c.curLT) : 99;
-        c.wcGamble = k.p >= 60 ? true : k.p >= 45 ? (gapB > 20 || Math.random() < 0.5) : false;
-      }
-      if (c.wcGamble) { this.msg(`🔧 ${c.d.code} dives in for fresh tyres before the cliff`, true); return this.idealTyre() || 'S'; }
-    }
-    return null;
-  }
-  return em ? _wc_aiPit.apply(this, arguments) : null;
+  return wcEmergency(this, c) ? _wc_aiPit.apply(this, arguments) : null;
 };
 const _wc_doPit = Race.prototype.doPit;
 Race.prototype.doPit = function (c, comp) {
-  if (wcBan(this) && !wcEmergency(this, c)) { c.pitReq = null; if (c.player || c.fav) this.msg(`🚫 ${c.d.code}: pit stops are banned in ${this.wc.t === 'lcq' ? 'the Last Chance Qualifier' : 'Heat ' + this.wc.h} except for emergencies`, true); return; }
-  if (wcKOr(this) && c.stops === 0 && c.wcStopLap != null && c.laps < c.wcStopLap && !wcEmergency(this, c)) {
-    c.pitReq = null; if (c.player || c.fav) this.msg(`🚫 ${c.d.code}: the dice set the mandatory stop for lap ${c.wcStopLap}`, true); return;
-  }
-  const r = _wc_doPit.apply(this, arguments);
-  if (wcKOr(this)) {
-    const d = 1 + Math.floor(Math.random() * 6); c.wcPit = d;
-    if (d === 1) { c.pitT += 4; this.msg(`🎲 ${c.d.code} pit crew rolls 1 — botched wheel nut! +4 s`, true); }
-    else if (d === 6) { c.pitT = Math.max(1, c.pitT - 2); this.msg(`🎲 ${c.d.code} pit crew rolls 6 — lightning stop! −2 s`, true); }
-    else this.msg(`🎲 ${c.d.code} pit crew rolls ${d} — clean stop`, c.player || c.fav);
-  }
-  return r;
+  if (wcBan(this) && !wcEmergency(this, c)) { c.pitReq = null; if (c.player || c.fav) this.msg(`🚫 ${c.d.code}: pit stops are banned in the World Cup except for emergencies`, true); return; }
+  return _wc_doPit.apply(this, arguments);
 };
-// Heat 3 Tyre Cliff, for cars still on their starting tyres: [from lap, Pace penalty, seconds a lap on a 90-second lap]
+// Heat 3 Tyre Cliff, for cars still on their starting tyres: [from lap (the out lap is lap 1), Pace penalty, seconds a lap on a 90-second lap]
 function wcCliff(tm) { return tm >= 85 ? null : tm >= 70 ? { lap: 10, p: 22, s: 1.35, nm: 'Average' } : tm >= 55 ? { lap: 8, p: 45, s: 3.25, nm: 'Tyre Shredder' } : { lap: 7, p: 60, s: 4.2, nm: 'Severe Degradation' }; }
 const _wc_lapTime = Race.prototype.lapTime;
 Race.prototype.lapTime = function (c, lap) {
@@ -300,21 +284,26 @@ Race.prototype.lapTime = function (c, lap) {
   }
   return lt;
 };
-// ---------- Sunday duels: the Joker Lap ----------
-// Each driver must take one Joker Lap (+2.5 s). The AI underdog often takes it on lap 1 for clean air; anyone who has not
-// taken it is sent through it on the final lap. Running within a second of the other car costs 0.25 s a lap in dirty air
-// and brings the risk of a Consistency error (more when pushing) and, rarely, an overheating failure.
+// ---------- Sunday duels: the Joker Lap and dirty air ----------
+// Each driver takes one Joker Lap (+2.5 s, counted in the average) on the timed lap a d10 rolled before the duel.
+// Running within a second of the other car costs 0.25 s a lap in dirty air and brings the risk of a Consistency error
+// (more when pushing) and, rarely, an overheating failure — so the car in front has the cleaner run at the average.
 function wcDirty(race, c) {
   const o = race.cars.find(x => x !== c); if (!o || o.out || o.finished || c.out || o.pitT > 0) return false;
   const d = o.dist - c.dist; if (d <= 0 || d > race.L / 2) return false;
   return d / (race.L / (c.curLT || race.track.base)) < 1.0;
 }
 hxChain('onLap', (race, c, n) => {
-  if (!wcKOr(race) || c.out || c.finished) return;
+  if (!race.wc || c.out) return;
+  // timing: every timed lap of a duel is called out with the running average
+  if (n >= 2) {
+    const s = wcStat(race, c), x = s.laps[s.laps.length - 1];
+    if (wcKOr(race) && x) race.msg(`⏱ ${c.d.code} timed lap ${n - 1}: ${x.del ? 'DELETED' : fmtTime(x.t)}${x.jk ? ' (Joker)' : ''}${s.avg != null ? ` · average ${fmtTime(s.avg)}` : ''}`, c.player || c.fav);
+  }
+  if (!wcKOr(race) || c.finished) return;
   if (!c.wcJoker) {
-    const nx = n + 1; let go = nx >= (c.wcJokPlan || 99), forced = false;
-    if (!go && nx >= race.laps) { go = true; forced = true; }
-    if (go) { c.wcJoker = nx; c.wcJokReq = false; race.msg(`🃏 ${c.d.code} takes the Joker Lap${nx === 1 ? '' : ` on lap ${nx}`}${forced ? ' — the last chance, as required' : ''} (+${WC_JOKER} s)`, true); }
+    const nx = n + 1;
+    if (nx >= (c.wcJokPlan || 99)) { c.wcJoker = nx; race.msg(`🃏 ${c.d.code} takes the Joker Lap on timed lap ${nx - 1} (+${WC_JOKER} s)`, true); }
   }
   if (wcDirty(race, c)) {
     const p = 0.05 * Math.max(0.1, 1 - (c.d.cons || 75) / 110) * (c.mode === 'push' ? 1.6 : 1);
@@ -322,40 +311,31 @@ hxChain('onLap', (race, c, n) => {
     else if (Math.random() < 0.002 * (c.mode === 'push' ? 2 : 1)) race.retire(c, 'Overheating in dirty air');
   }
 });
-// the lap-1 Joker is announced at the start
-hxChain('onStep', race => {
-  if (!wcKOr(race) || race.wcJk1 || !race.started) return; race.wcJk1 = 1;
-  race.cars.filter(c => c.wcJoker === 1).forEach(c => race.msg(`🃏 ${c.d.code} rolled a 1: the Joker Lap comes straight away on lap 1 (+${WC_JOKER} s)`, true));
-});
+// the Pit Wall shows the driver's Joker Lap and their run
 function wcJokBtn(c) {
-  if (!RACE || !wcKOr(RACE) || c.out || c.finished) return '';
+  if (!RACE || !RACE.wc || c.out || c.finished) return '';
+  const s = wcStat(RACE, c), av = s.avg != null ? `<span class="wc-jk done">⏱ avg ${fmtTime(s.avg)} · ${s.valid}/${s.n}</span>` : `<span class="wc-jk done">${c.laps < 1 ? '⏱ Out lap' : '⏱ Timing…'}</span>`;
+  if (!wcKOr(RACE)) return av;
   const st = RACE.started, jDone = c.wcJoker && st && c.laps >= c.wcJoker, jNow = c.wcJoker && st && !jDone;
-  const j = jDone ? `<span class="wc-jk done">🃏 Joker taken · L${c.wcJoker}</span>` : `<span class="wc-jk ${jNow ? 'on' : ''}">🃏 Joker ${jNow ? 'lap now' : 'lap'} · L${c.wcJokPlan}</span>`;
-  const p = c.stops > 0 ? `<span class="wc-jk done">🔧 Stop made</span>` : `<span class="wc-jk ${c.laps + 1 >= c.wcStopLap ? 'on' : ''}">🔧 Stop · end of L${c.wcStopLap}</span>`;
-  return `<span class="dk-mut" title="Rolled on a d10 before the duel">🎲</span>${j}${p}`;
+  return `<span class="dk-mut" title="Rolled on a d10 before the duel">🎲</span>${jDone ? `<span class="wc-jk done">🃏 Joker taken · T${c.wcJoker - 1}</span>` : `<span class="wc-jk ${jNow ? 'on' : ''}">🃏 Joker ${jNow ? 'lap now' : 'on'} · T${(c.wcJokPlan || 1) - 1}</span>`}${av}`;
 }
 dkWall = (function (prev) { return function (kind) {
   const r = prev.apply(this, arguments);
-  if (kind !== 'race' || !RACE || !wcKOr(RACE)) return r;
+  if (kind !== 'race' || !RACE || !RACE.wc) return r;
   const b = RACE.cars.filter(c => c.player).map(c => { const x = wcJokBtn(c); return x ? `<div class="dk-cmd1 wc-jkr"><b style="--tc:${c.t.color}">${esc(c.d.code)}</b>${x}</div>` : ''; }).join('');
   return r + b;
 }; })(dkWall);
 if (typeof mgCards === 'function') mgCards = (function (prev) { return function (kind) {
   const r = prev.apply(this, arguments);
-  if (kind !== 'race' || !RACE || !wcKOr(RACE)) return r;
+  if (kind !== 'race' || !RACE || !RACE.wc) return r;
   const b = RACE.cars.filter(c => c.player).map(c => { const x = wcJokBtn(c); return x ? `<div class="wc-jkr mg">${esc(c.d.code)} ${x}</div>` : ''; }).join('');
   return r + b;
 }; })(mgCards);
-// a player's car that is not on auto still has to make its knockout stop
-hxChain('onLap', (race, c) => {
-  if (!wcKOr(race) || c.auto || c.stops > 0 || c.pitReq || c.out || c.finished) return;
-  if (c.laps + 1 >= (c.wcStopLap || race.laps - 1)) { c.pitReq = race.idealTyre() || 'S'; race.msg(`📣 ${c.d.code}: the dice say stop this lap — boxing at the end of lap ${c.laps + 1}`, true); }
-});
 finishRace = (function (prev) { return function () {
   const R = RACE, W = WK && WK.wc;
   if (!R || R.sprint || !R.wc || !W || W.cur == null) return prev.apply(this, arguments);
   cancelAnimationFrame(raf);
-  const it = R.wc, k = W.cur, rows = R.order().map((c, i) => ({ id: c.d.id, pos: i + 1, laps: c.laps, time: c.finished ? c.finishT : null, out: c.out || null, mech: !!c.wcMech, best: c.best, stops: c.stops, pit: c.wcPit || null, jk: c.wcJoker || null }));
+  const it = R.wc, k = W.cur, rows = wcRank(R).map(({ c, s }, i) => ({ id: c.d.id, pos: i + 1, laps: c.laps, time: s.avg, avg: s.avg, valid: s.valid, n: s.n, tl: s.laps.map(x => x.del ? -x.t : x.t), out: c.out || null, mech: !!c.wcMech, best: s.best, stops: c.stops, jk: c.wcJoker ? c.wcJoker - 1 : null }));
   if (it.t === 'heat') {
     const n = W.groups[it.g].length; let p = 0;
     rows.forEach(r => { if (r.out) { r.pts = 0; if (r.mech && it.h < 3) { const e = wcEnt(r.id); if (e && wcFlaw(e.t.id)) { W.elim[r.id] = it.h; r.flaw = true; } } } else r.pts = wcPts(n, ++p); });
@@ -364,7 +344,7 @@ finishRace = (function (prev) { return function () {
     W.lcq = { w: rows[0] && rows[0].id, order: rows.map(r => r.id), bump };
   } else {
     const a = rows[0], b = rows[1];
-    W.ko[it.key] = { roll: (W.roll && W.roll[it.key]) || null, jk: Object.fromEntries(R.cars.map(c => [c.d.id, c.wcJoker || null])), pit: Object.fromEntries(R.cars.map(c => [c.d.id, c.wcPit || null])), a: R.cars[0] && R.cars[0].d.id, b: R.cars[1] && R.cars[1].d.id, w: a && a.id, l: b && b.id, gap: a && b && a.time != null && b.time != null ? b.time - a.time : null, lout: b && b.out, llaps: b && b.laps };
+    W.ko[it.key] = { avg: Object.fromEntries(rows.map(r => [r.id, r.avg])), roll: (W.roll && W.roll[it.key]) || null, jk: Object.fromEntries(R.cars.map(c => [c.d.id, c.wcJoker ? c.wcJoker - 1 : null])), pit: {}, a: R.cars[0] && R.cars[0].d.id, b: R.cars[1] && R.cars[1].d.id, w: a && a.id, l: b && b.id, gap: a && b && a.avg != null && b.avg != null && a.valid === b.valid ? b.avg - a.avg : null, lout: b && b.out, llaps: b && b.valid };
   }
   W.res[k] = { rows, laps: R.laps, fl: R.fastest ? { id: R.fastest.c.d.id, t: R.fastest.t } : null };
   W.wet = R.wet; W.lapOff += R.laps; W.cur = null; W.k++;
@@ -394,7 +374,7 @@ function wcClassify() {
   add(ko.F && ko.F.w, 'Grand Final · won'); add(ko.F && ko.F.l, 'Grand Final · lost');
   add(ko.BR && ko.BR.w, 'Bronze Duel · won'); add(ko.BR && ko.BR.l, 'Bronze Duel · lost');
   ['QF1', 'QF2', 'QF3', 'QF4'].map(k => ko[k]).filter(Boolean).map(m => ({ id: m.l, gap: m.gap != null ? m.gap : 1e6 - (m.llaps || 0), m }))
-    .sort((a, b) => a.gap - b.gap).forEach(x => add(x.id, `Quarterfinal · lost ${x.m.gap != null ? '+' + x.m.gap.toFixed(3) : x.m.lout ? '(DNF)' : ''}`));
+    .sort((a, b) => a.gap - b.gap).forEach(x => add(x.id, `Quarterfinal · lost ${x.m.gap != null ? 'by ' + x.m.gap.toFixed(3) + ' s average' : x.m.lout ? '(DNF)' : '(fewer valid laps)'}`));
   const L = W.lcq;
   if (L && L.order) {
     L.order.slice(1).forEach((id, i) => add(id, `Last Chance Qualifier · ${['2nd', '3rd', '4th', '5th'][i] || (i + 2) + 'th'}`));
@@ -450,10 +430,24 @@ updateRaceUI = (function (prev) { return function () {
     const it = RACE.wc, lead = RACE.order().find(x => !x.out), lap = lead ? Math.min(RACE.laps, lead.laps + (lead.finished ? 0 : 1)) : 0;
     const h = `🏆 WORLD CUP · ${it.t === 'heat' ? `GROUP ${WC_G[it.g]} · HEAT ${it.h}/3` : it.t === 'lcq' ? 'LAST CHANCE QUALIFIER' : WC_KON[it.key].toUpperCase() + ' · ' + RACE.cars.map(c => `${esc(c.d.code)} (${wcTag(c.d.id)})`).join(' v ')} · LAP ${lap}/${RACE.laps}`;
     const ds = document.getElementById('dksess'); if (ds && (ds._x !== h || ds._xsrc !== ds._h)) { ds.innerHTML = h; ds._x = h; ds._xsrc = ds._h; ds.title = ds.textContent; }
+    wcAvgBox();
   } catch (e) { }
   return r;
 }; })(updateRaceUI);
 
+// live best-average standings over the track map
+function wcAvgBox() {
+  const host = document.querySelector('.dk-mapbox'); if (!host) return;
+  let el = document.getElementById('wcavg');
+  if (!el) { el = document.createElement('div'); el.id = 'wcavg'; el.className = 'wc-avg'; host.appendChild(el); }
+  const rk = wcRank(RACE), lead = rk[0] && rk[0].s, it = RACE.wc, nT = RACE.laps - 1;
+  const html = `<div class="wc-avh">BEST AVERAGE · ${nT} TIMED LAPS${it.t === 'heat' ? '' : it.t === 'lcq' ? ' · WINNER TO THE QF' : ''}</div>` + rk.map(({ c, s }, i) => {
+    const gap = i === 0 || s.avg == null || lead.avg == null ? '' : s.valid < lead.valid ? `${lead.valid - s.valid}L` : '+' + (s.avg - lead.avg).toFixed(3);
+    const st = c.out ? 'OUT' : c.laps < 1 ? 'OUT LAP' : c.finished ? '✓' : `T${Math.min(nT, Math.max(1, c.laps))}`;
+    return `<div class="wc-avr${c.player ? ' me' : ''}"><span>${i + 1}</span><i style="background:${c.t.color}"></i><b>${esc(c.d.code)}</b><em>${s.avg != null ? fmtTime(s.avg) : '—'}</em><small>${gap}</small><small class="st">${st}${c.wcJoker && c.laps >= c.wcJoker ? ' 🃏' : ''}</small></div>`;
+  }).join('');
+  if (el._h !== html) { el.innerHTML = html; el._h = html; }
+}
 // ---------- the hub between sessions ----------
 function wcRowName(id, extra = '', short) {
   const e = wcEnt(id); if (!e) return '<span class="dk-mut">—</span>';
@@ -470,7 +464,7 @@ function wcKOBox(key) {
   const W = WK.wc, m = W.ko[key], [a, b] = m ? [m.a, m.b] : wcPair(key), live = W.seq[W.k] && W.seq[W.k].key === key;
   const line = (id, s) => { if (!id) return `<div class="wc-kl tbd"><span class="dk-mut">${key.startsWith('QF') ? { QF1: ['A1', 'B2'], QF2: ['C1', 'D2'], QF3: ['B1', 'A2'], QF4: ['D1', 'C2'] }[key][s] : { SF1: ['Winner QF1', 'Winner QF2'], SF2: ['Winner QF3', 'Winner QF4'], BR: ['Loser SF1', 'Loser SF2'], F: ['Winner SF1', 'Winner SF2'] }[key][s]}</span></div>`;
     const win = m && m.w === id, fd = W.fdie[id];
-    return `<div class="wc-kl ${win ? 'w' : m ? 'l' : ''}">${wcRowName(id, ` <em>${wcTag(id)}</em>`)}${key === 'F' && fd ? `<span class="wc-die" title="${LOT_DRV[fd.r].name}">${typeof lotDie === 'function' ? lotDie(fd.r, LOT_DRV[fd.r].cls + ' sm') : fd.r}</span>` : ''}${m && m.pit && m.pit[id] ? `<span class="wc-pit" title="Pit crew roll">🔧${m.pit[id]}</span>` : ''}${m && m.jk && m.jk[id] ? `<span class="wc-pit" title="Joker Lap">🃏L${m.jk[id]}</span>` : ''}${!m ? wcRollTxt(key, id, true) : ''}${!m && key.startsWith('QF') && wcLcqPend() && id === wcBumpId() ? `<span class="wc-risk" title="Lowest-scoring runner-up: loses this seed if the Last Chance Qualifier is won">⚠ LCQ</span>` : ''}<span class="wc-r">${m ? (win ? 'WIN' : m.gap != null ? '+' + m.gap.toFixed(3) : m.lout ? 'DNF' : '') : ''}</span></div>`; };
+    return `<div class="wc-kl ${win ? 'w' : m ? 'l' : ''}">${wcRowName(id, ` <em>${wcTag(id)}</em>`)}${key === 'F' && fd ? `<span class="wc-die" title="${LOT_DRV[fd.r].name}">${typeof lotDie === 'function' ? lotDie(fd.r, LOT_DRV[fd.r].cls + ' sm') : fd.r}</span>` : ''}${m && m.jk && m.jk[id] ? `<span class="wc-pit" title="Joker Lap: timed lap ${m.jk[id]}">🃏T${m.jk[id]}</span>` : ''}${!m ? wcRollTxt(key, id, true) : ''}${!m && key.startsWith('QF') && wcLcqPend() && id === wcBumpId() ? `<span class="wc-risk" title="Lowest-scoring runner-up: loses this seed if the Last Chance Qualifier is won">⚠ LCQ</span>` : ''}<span class="wc-r">${m ? (m.avg && m.avg[id] != null ? `<small class="dk-mut">${fmtTime(m.avg[id])}</small> ` : '') + (win ? 'WIN' : m.gap != null ? '+' + m.gap.toFixed(3) : m.lout ? 'DNF' : '') : ''}</span></div>`; };
   return `<div class="wc-ko ${live ? 'live' : ''} ${key === 'F' ? 'fin' : ''}"><div class="wc-kh">${WC_KON[key]}</div>${line(a, 0)}${line(b, 1)}</div>`;
 }
 function wcBracket() {
@@ -491,7 +485,7 @@ function wcLcqBox() {
   const rows = ids.length ? ids.map((id, i) => { const r = R && R.rows.find(x => x.id === id);
     return `<div class="wc-kl ${done ? (i === 0 ? 'w' : 'l') : ''}">${wcRowName(id, ` <em>${wcGTag(id)}</em>`)}<span class="wc-r">${done ? (i === 0 ? '→ QF' : r && r.out ? 'DNF · P' + (9 + i - 1) : 'P' + (9 + i - 1)) : ''}</span></div>`; }).join('')
     : `<div class="wc-kl tbd"><span class="dk-mut">The four 3rd-place finishers (A3 · B3 · C3 · D3)</span></div>`;
-  return `<h3 class="grp-h">Saturday evening · Last Chance Qualifier</h3><div class="wc-ko wc-lcq ${live ? 'live' : ''}"><div class="wc-kh">${WC_LCQ_LAPS} laps · winner steals a quarterfinal seed · P9 2 pts · P10 1 pt · P11 0</div>${rows}
+  return `<h3 class="grp-h">Saturday evening · Last Chance Qualifier</h3><div class="wc-ko wc-lcq ${live ? 'live' : ''}"><div class="wc-kh">${WC_LCQ_LAPS} timed laps · best average · winner steals a quarterfinal seed · P9 2 pts · P10 1 pt · P11 0</div>${rows}
     ${bump ? `<div class="wc-lcqn">${done && W.lcq.w ? `🎟 ${esc(wcEnt(W.lcq.w).d.code)} takes the quarterfinal seed of <b>${esc(wcEnt(bump).d.code)}</b> (${wcGTag(bump)}), who is out of Sunday's knockouts.` : `⚠ At risk: <b>${esc(wcEnt(bump).d.code)}</b> (${wcGTag(bump)}), the lowest-scoring runner-up.`}</div>` : ''}</div>`;
 }
 function wcHub() {
@@ -504,7 +498,7 @@ function wcHub() {
     btn = `<button data-a="wcsim" data-v="all" title="Simulate every heat and duel">⏭ Sim the whole weekend</button><button class="pri" data-a="wcfp2" data-enter="1">Friday: run FP2 →</button>`;
   } else {
     const last = W.k > 0 && W.seq[W.k - 1].day !== it.day;
-    step = `${last ? `<b>${WC_DAYN[it.day]}</b> — ` : ''}Next: <b>${wcLabel(it)}</b> · ${wcLapsOf(it)} laps · ${it.t === 'heat' ? ids.length + ' cars' : it.t === 'lcq' ? ids.map(id => esc(wcEnt(id).d.code) + ' (' + wcGTag(id) + ')').join(', ') + ' — the winner steals ' + esc((wcEnt(wcBumpId()) || { d: { code: '?' } }).d.code) + '’s quarterfinal seed' : ids.map(id => esc(wcEnt(id).d.code) + ' (' + wcTag(id) + ')').join(' v ')}${it.t === 'ko' && WK.wc.roll && WK.wc.roll[it.key] ? ` · 🎲 d10: ${ids.map(id => `${esc(wcEnt(id).d.code)} ${wcRollTxt(it.key, id)}`).join(' · ')}` : ''}${it.key === 'F' ? ' · the finalists have rolled a fresh form die' : ''}`;
+    step = `${last ? `<b>${WC_DAYN[it.day]}</b> — ` : ''}Next: <b>${wcLabel(it)}</b> · 1 out lap + ${wcTimedOf(it)} timed laps · ${it.t === 'heat' ? ids.length + ' cars' : it.t === 'lcq' ? ids.map(id => esc(wcEnt(id).d.code) + ' (' + wcGTag(id) + ')').join(', ') + ' — the winner steals ' + esc((wcEnt(wcBumpId()) || { d: { code: '?' } }).d.code) + '’s quarterfinal seed' : ids.map(id => esc(wcEnt(id).d.code) + ' (' + wcTag(id) + ')').join(' v ')}${it.t === 'ko' && WK.wc.roll && WK.wc.roll[it.key] ? ` · 🎲 d10: ${ids.map(id => `${esc(wcEnt(id).d.code)} ${wcRollTxt(it.key, id)}`).join(' · ')}` : ''}${it.key === 'F' ? ' · the finalists have rolled a fresh form die' : ''}`;
     btn = `<button data-a="wcsim" data-v="one">Sim this ${it.t === 'heat' ? 'heat' : it.t === 'lcq' ? 'LCQ' : 'duel'}</button><button data-a="wcsim" data-v="day">Sim the rest of ${WC_DAYN[it.day]}</button><button data-a="wcsim" data-v="all">⏭ Sim the whole weekend</button><button class="pri" data-a="startrace" data-enter="1">Form up ${wcLabel(it)} →</button>`;
   }
   const fp2 = W.fp2 && WK.fp[WK.fp.length - 1];
@@ -516,7 +510,7 @@ function wcHub() {
   <div class="wc-days">${['Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span class="${d === day ? 'on' : ''}">${WC_DAYN[d]}<small>${{ Thu: 'FP1 · Seeding · Draw', Fri: 'FP2 · Heat 1', Sat: 'Heats 2 & 3 · LCQ', Sun: 'Knockouts' }[d]}</small></span>`).join('')}</div>
   <div class="wc-main"><div class="wc-groups">${[0, 1, 2, 3].map(wcGroupCard).join('')}</div>${side}</div>
   ${wcLcqBox()}<h3 class="grp-h">Sunday knockouts</h3>${wcBracket()}
-  <div class="dk-mut wc-rules">Heats 1–2 ${wcHeatLaps(t)} laps with pit stops banned except emergencies; Heat 3 is a 12-lap decider with the Tyre Cliff for cars that have not pitted (tyre management 85+ safe · 70–84 from lap 10, −22 Pace · 55–69 from lap 8, −45 · under 55 from lap 7, −60). Top two of each group go through (points, then best heat time); the four 3rd-place finishers race a ${WC_LCQ_LAPS}-lap Last Chance Qualifier on Saturday evening — the winner steals the quarterfinal seed of the lowest-scoring runner-up, the others are P9–P11. Duels ${wcDuelLaps} laps with one mandatory stop, a pit crew die (1: +4 s, 6: −2 s) and one compulsory Joker Lap (+${WC_JOKER} s); before each duel both drivers roll a d10 for the Joker Lap and another for the lap of their stop (a 10 stops at the end of lap ${wcDuelLaps - 1}). Quarterfinal losers are ranked P5–P8 by how close they finished; the rest by group points.</div></div>
+  <div class="dk-mut wc-rules">Every session is decided by <b>best average lap</b>: one out lap, then timed laps with every car on track together (more valid laps first, then the lower average, then the best lap; laps deleted for track limits do not count). Pit stops are banned except emergencies. Heats 1–2 ${WC_TL.h12} timed laps; Heat 3 ${WC_TL.h3} timed laps with the Tyre Cliff (tyre management 85+ safe · 70–84 from lap 10, −22 Pace · 55–69 from lap 8, −45 · under 55 from lap 7, −60; the out lap is lap 1). Top two of each group go through (points, then best heat average); the four 3rd-place finishers run a ${WC_LCQ_LAPS}-lap Last Chance Qualifier on Saturday evening — the winner steals the quarterfinal seed of the lowest-scoring runner-up, the others are P9–P11. Duels ${wcDuelLaps} timed laps, one on one, with one compulsory Joker Lap (+${WC_JOKER} s) on the timed lap a d10 rolls before the duel. Quarterfinal losers are ranked P5–P8 by how close their average was; the rest by group points.</div></div>
   <div class="dk-fpfoot"><span class="dk-mut kbhint">ENTER = ${!W.fp2 ? 'run FP2' : 'form up the next session'}.</span><span class="sp"></span>${btn}</div></div>`;
 }
 viewWeekend = (function (prev) { return function () {
@@ -585,7 +579,7 @@ function wcDocsSessions() {
     if (!have(key)) {
       docAdd(key, `${it.t === 'heat' ? `Group ${WC_G[it.g]} Heat ${it.h}` : wcLabel(it)} Classification`, 'Timing Sheet', day, end + rint(3, 7),
         { kind: 'wcrace', label: it.t === 'heat' ? `Group ${WC_G[it.g]} - Heat ${it.h}` : wcLabel(it), ko: it.t === 'ko', lcq: it.t === 'lcq' ? 1 : 0, heat: it.h || 0, n: it.t === 'heat' ? W.groups[it.g].length : 2, laps: R.laps, fl: R.fl,
-          rows: R.rows.map(r => ({ id: r.id, pos: r.pos, laps: r.laps, time: r.time, out: r.out, best: r.best, pts: r.pts, stops: r.stops, pit: r.pit, flaw: r.flaw ? 1 : 0, jk: r.jk || null, roll: it.t === 'ko' && W.roll && W.roll[it.key] ? W.roll[it.key][r.id] || null : null, tag: it.t === 'ko' ? wcTag(r.id) : it.t === 'lcq' ? wcGTag(r.id) : '' })) });
+          tln: R.laps - 1, rows: R.rows.map(r => ({ id: r.id, pos: r.pos, laps: r.laps, time: r.time, avg: r.avg, valid: r.valid, n: r.n, tl: r.tl, out: r.out, best: r.best, pts: r.pts, stops: r.stops, pit: r.pit, flaw: r.flaw ? 1 : 0, jk: r.jk || null, roll: it.t === 'ko' && W.roll && W.roll[it.key] ? W.roll[it.key][r.id] || null : null, tag: it.t === 'ko' ? wcTag(r.id) : it.t === 'lcq' ? wcGTag(r.id) : '' })) });
       R.rows.filter(r => r.flaw).forEach(r => { const e = wcEnt(r.id);
         docAdd('wce' + r.id, 'Decision - Exclusion from the Group Stage (Design Flaw)', 'Decision', day, end + rint(15, 25), { kind: 'wcnote', title: 'Exclusion from the Group Stage', lines: [`Car ${e && e.d.num != null ? e.d.num : ''} - ${e ? e.d.name : r.id} (${e ? e.t.name : ''})`, `Retired with a mechanical failure in Heat ${it.h} (${r.out}). The constructor rolled a 1 (Design Flaw) in the pre-weekend Lottery Draw, so the car cannot be repaired for the remaining group heats.`, 'The driver keeps the points already scored and is classified on group points.'] }); });
     }
@@ -607,7 +601,7 @@ function wcDocsSessions() {
 function wcDocFinal(s) {
   const S = docState(); if (S.list.some(d => d.key === 'rF') || !WK.wc.cls) return;
   const D = docRaceData(s), Sc = docSched(WK), end = wcDocEnd({ t: 'ko', key: 'F' }, wcDuelLaps), pts = new Map(s.rows.map(r => [r.id, r.pts]));
-  const wc = { rows: WK.wc.cls.map(x => ({ id: x.id, how: x.how, pts: pts.get(x.id) || 0 })), pairs: WC_KO.map(q => { const m = WK.wc.ko[q] || {}; return { key: q, name: WC_KON[q], a: m.a, b: m.b, w: m.w, gap: m.gap, ta: wcTag(m.a), tb: wcTag(m.b), pit: m.pit || {} }; }) };
+  const wc = { rows: WK.wc.cls.map(x => ({ id: x.id, how: x.how, pts: pts.get(x.id) || 0 })), pairs: WC_KO.map(q => { const m = WK.wc.ko[q] || {}; return { key: q, name: WC_KON[q], a: m.a, b: m.b, w: m.w, gap: m.gap, ta: wcTag(m.a), tb: wcTag(m.b), pit: m.pit || {}, jk: m.jk || {} }; }) };
   docAdd('rP', 'Provisional World Cup Classification', 'Timing Sheet', Sc.race[0], end + rint(4, 9), { kind: 'race', final: false, data: D, wc });
   docAdd('rF', 'Final World Cup Classification', 'Timing Sheet', Sc.race[0], end + rint(90, 120), { kind: 'race', final: true, ref: 'rP' });
   docAdd('champ', 'Championship Points', 'Championship Points', Sc.race[0], end + rint(95, 130), { kind: 'champ', upto: WK.round + 1 });
@@ -645,13 +639,17 @@ function wcPaper(doc) {
       <div class="fd-pens"><h4>DRAW</h4><div>Group A: seeds 1, 8, 9, 16, 17… · Group B: 2, 7, 10, 15, 18… · Group C: 3, 6, 11, 14, 19… · Group D: 4, 5, 12, 13, 20…</div></div>${docSigs()}${foot}</div>`;
   }
   if (B.kind === 'wcrace') {
-    const fin = B.rows.filter(r => !r.out && r.time != null), lead = fin[0];
-    const tr = r => { const x = E(r.id), gap = r.out ? (r.flaw ? 'DNF - DESIGN FLAW' : 'DNF') : r === lead ? docHMSms(r.time) : r.time != null && lead ? (r.laps < lead.laps ? `+${lead.laps - r.laps} LAP${lead.laps - r.laps > 1 ? 'S' : ''}` : '+' + (r.time - lead.time).toFixed(3)) : '';
-      return `<tr><td>${r.out ? 'NC' : r.pos}</td>${drv(x)}${B.ko || B.lcq ? `<td>${esc(r.tag || '')}</td>` : ''}<td>${r.laps}</td><td>${gap}</td><td>${docLap(r.best)}</td><td>${r.stops || 0}${B.ko && r.pit ? ` (crew ${r.pit}${r.pit === 1 ? ': +4 s' : r.pit === 6 ? ': −2 s' : ''})` : ''}</td>${B.ko ? `<td>${r.jk ? 'LAP ' + r.jk : ''}</td><td>${r.roll ? `J ${r.roll.jk} · S ${r.roll.st}` : ''}</td>` : ''}<td><b>${B.ko ? (r.pos === 1 && !r.out ? 'WIN' : '') : B.lcq ? (r.pos === 1 ? 'TO QF' : 'P' + (7 + r.pos)) : r.pts || 0}</b></td></tr>`; };
+    const nT = Math.max(B.tln || 0, ...B.rows.map(r => (r.tl || []).length)), lead = B.rows[0];
+    const old = !B.rows.some(r => r.avg !== undefined);   // sheets from before the average-lap format
+    const tr = r => { const x = E(r.id), tl = r.tl || [];
+      const gap = r === lead ? '' : r.avg == null || !lead || lead.avg == null ? '' : (r.valid || 0) < (lead.valid || 0) ? `${lead.valid - r.valid} LAP${lead.valid - r.valid > 1 ? 'S' : ''} FEWER` : '+' + (r.avg - lead.avg).toFixed(3);
+      const cells = old ? '' : Array.from({ length: nT }, (_, i) => { const t = tl[i]; return `<td class="${t != null && t < 0 ? 'fd-del' : ''}">${t == null ? '' : docLap(Math.abs(t))}${r.jk === i + 1 ? '<sup>J</sup>' : ''}</td>`; }).join('');
+      return `<tr><td>${r.pos}</td>${drv(x)}${B.ko || B.lcq ? `<td>${esc(r.tag || '')}</td>` : ''}${cells}<td>${old ? r.laps : `${r.valid || 0}/${r.n || nT}`}</td><td><b>${r.out ? (r.flaw ? 'DNF - DESIGN FLAW' : 'DNF') : ''}${r.avg != null ? (r.out ? ' · ' : '') + docLap(r.avg) : ''}</b></td><td>${gap}</td><td>${docLap(r.best)}</td>${B.ko ? `<td>${r.roll ? r.roll.jk : ''}</td>` : ''}<td><b>${B.ko ? (r.pos === 1 ? 'WIN' : '') : B.lcq ? (r.pos === 1 ? 'TO QF' : 'P' + (7 + r.pos)) : r.pts || 0}</b></td></tr>`; };
     const fl = B.fl ? E(B.fl.id) : null;
-    const rule = B.ko ? `One mandatory pit stop; pit crew die at every stop: 1 = +4 s, 2–5 clean, 6 = −2 s. One compulsory Joker Lap (+${WC_JOKER} s). Before the duel each driver rolled a d10 for the Joker Lap and a d10 for the lap of the mandatory stop (a 10 stops at the end of lap ${wcDuelLaps - 1}).` : B.lcq ? 'Last Chance Qualifier for the four 3rd-place group finishers. The winner takes the quarterfinal seed of the lowest-scoring group runner-up; the others are classified P9 onward in finishing order. Pit stops banned except for emergency repairs and weather changes.' : B.heat === 3 ? 'Twelve-lap decider. No mandatory stop. Tyre Cliff for cars that have not pitted: tyre management 70–84 from lap 10, 55–69 from lap 8, under 55 from lap 7.' : 'Pit stops banned except for emergency repairs and weather changes.';
-    return docCover(doc, D) + `<div class="fd-page fd-wide">${docSheetHead(doc, D, `World Cup ${B.label} Classification - ${B.laps} Laps - ${(B.laps * D.km).toFixed(3)} km`)}
-      <table class="fd-tab fd-time fd-rt"><thead><tr><th></th><th>NO</th><th class="l">DRIVER</th><th>NAT</th><th class="l">ENTRANT</th>${B.ko || B.lcq ? '<th>SEED</th>' : ''}<th>LAPS</th><th>TIME / GAP</th><th>FASTEST</th><th>STOPS</th>${B.ko ? '<th>JOKER</th><th>D10 ROLLS</th>' : ''}<th>${B.ko || B.lcq ? 'RESULT' : 'PTS'}</th></tr></thead><tbody>${B.rows.map(tr).join('')}</tbody></table>
+    const rule = 'Decided by best average lap: one out lap, then the timed laps with all cars on track together. More valid timed laps first, then the lower average, then the best timed lap. Laps deleted for track limits (struck through) do not count. Pit stops banned except for emergency repairs and weather changes.'
+      + (B.ko ? ` One compulsory Joker Lap (+${WC_JOKER} s, marked J), taken on the timed lap rolled on a d10 before the duel.` : B.lcq ? ' Last Chance Qualifier for the four 3rd-place group finishers: the winner takes the quarterfinal seed of the lowest-scoring group runner-up; the others are classified P9 onward in this order.' : B.heat === 3 ? ' Tyre Cliff for cars that have not pitted: tyre management 70–84 from lap 10, 55–69 from lap 8, under 55 from lap 7 (the out lap is lap 1).' : '');
+    return docCover(doc, D) + `<div class="fd-page fd-wide">${docSheetHead(doc, D, `World Cup ${B.label} Classification - Best Average Lap - 1 Out Lap + ${nT} Timed Laps`)}
+      <table class="fd-tab fd-time fd-rt fd-wcav"><thead><tr><th></th><th>NO</th><th class="l">DRIVER</th><th>NAT</th><th class="l">ENTRANT</th>${B.ko || B.lcq ? '<th>SEED</th>' : ''}${old ? '' : Array.from({ length: nT }, (_, i) => `<th>T${i + 1}</th>`).join('')}<th>${old ? 'LAPS' : 'VALID'}</th><th>AVERAGE</th><th>GAP</th><th>BEST</th>${B.ko ? '<th>D10</th>' : ''}<th>${B.ko || B.lcq ? 'RESULT' : 'PTS'}</th></tr></thead><tbody>${B.rows.map(tr).join('')}</tbody></table>
       ${fl ? `<h4 class="fd-h4">FASTEST LAP</h4><div class="fd-fl"><b>${fl.no}</b> <b>${esc(docName(fl.name))}</b> ${docFlag(fl.nat)} ${esc(fl.team)}<span>${docLap(B.fl.t)}</span><span>${docKmh(D.km, B.fl.t)} KM/H</span></div>` : ''}
       <div class="fd-pens"><h4>RULES</h4><div>${rule}${B.ko || B.lcq ? '' : ` Mini-points ${Array.from({ length: B.n }, (_, i) => wcPts(B.n, i + 1)).join('-')}; 0 for a retirement.`}</div></div>
       <div class="fd-sigs fd-sigs2"><b>Clerk of the Course</b></div>${foot}</div>`;
@@ -666,7 +664,7 @@ function wcPaper(doc) {
   if (B.kind === 'wcbracket') {
     return docCover(doc, D) + `<div class="fd-page">${docSheetHead(doc, D, B.title)}<table class="fd-tab fd-time"><thead><tr><th class="l">DUEL</th><th class="l">DRIVER</th><th></th><th class="l">DRIVER</th></tr></thead><tbody>
       ${B.pairs.map(p => `<tr><td class="l"><b>${esc(p.name)}</b></td><td class="l">${esc(docName(E(p.a).name))} (${esc(p.ta)})</td><td>v</td><td class="l">${esc(docName(E(p.b).name))} (${esc(p.tb)})</td></tr>`).join('')}</tbody></table>
-      <div class="fd-pens"><h4>FORMAT</h4><div>Ten-lap one-on-one duels with one mandatory pit stop and one compulsory Joker Lap. Semifinals: QF1 v QF2, QF3 v QF4. The semifinal losers race the Bronze Duel for P3; the winners the Grand Final.</div></div>${docSigs()}${foot}</div>`;
+      <div class="fd-pens"><h4>FORMAT</h4><div>One-on-one duels over one out lap and ten timed laps, decided by best average lap, with one compulsory Joker Lap on the timed lap rolled on a d10. Semifinals: QF1 v QF2, QF3 v QF4. The semifinal losers race the Bronze Duel for P3; the winners the Grand Final.</div></div>${docSigs()}${foot}</div>`;
   }
   if (B.kind === 'wcnote') {
     return `<div class="fd-page">${docBrand()}${docHeadTable(doc, D)}<table class="fd-tt"><tr><td><b>Title</b></td><td>${esc(B.title)}</td></tr></table><div class="fd-note">${B.lines.map(l => `<p>${esc(l)}</p>`).join('')}</div>${docSigs()}</div>`;
@@ -681,10 +679,10 @@ function wcPaperFinal(doc, B) {
   return docCover(doc, D) + `<div class="fd-page fd-wide">${docSheetHead(doc, D, `World Cup ${B.final ? 'Final' : 'Provisional'} Classification`)}
     <table class="fd-tab fd-time fd-rt"><thead><tr><th></th><th>NO</th><th class="l">DRIVER</th><th>NAT</th><th class="l">ENTRANT</th><th class="l">RESULT</th><th>PTS</th></tr></thead><tbody>
     ${W.rows.map((r, i) => { const x = E(r.id); return `<tr><td>${i + 1}</td><td><b>${x.no}</b></td><td class="l"><b>${esc(docName(x.name))}</b></td><td>${docFlag(x.nat)}</td><td class="l">${esc(x.team)}</td><td class="l">${esc(r.how)}</td><td><b>${r.pts || ''}</b></td></tr>`; }).join('')}</tbody></table>
-    <h4 class="fd-h4">SUNDAY KNOCKOUTS</h4><table class="fd-tab fd-time"><thead><tr><th class="l">DUEL</th><th class="l">WINNER</th><th class="l">BEATEN</th><th>MARGIN</th><th>PIT CREW</th></tr></thead><tbody>
-    ${W.pairs.filter(p => p.w).map(p => { const l = p.w === p.a ? p.b : p.a; return `<tr><td class="l"><b>${esc(p.name)}</b></td><td class="l">${esc(docName(E(p.w).name))} (${esc(p.w === p.a ? p.ta : p.tb)})</td><td class="l">${esc(docName(E(l).name))} (${esc(p.w === p.a ? p.tb : p.ta)})</td><td>${p.gap != null ? '+' + p.gap.toFixed(3) : 'DNF'}</td><td>${[p.w, l].map(id => p.pit && p.pit[id] ? p.pit[id] : '–').join(' / ')}</td></tr>`; }).join('')}</tbody></table>
+    <h4 class="fd-h4">SUNDAY KNOCKOUTS</h4><table class="fd-tab fd-time"><thead><tr><th class="l">DUEL</th><th class="l">WINNER</th><th class="l">BEATEN</th><th>MARGIN (AVG)</th><th>JOKER</th></tr></thead><tbody>
+    ${W.pairs.filter(p => p.w).map(p => { const l = p.w === p.a ? p.b : p.a; return `<tr><td class="l"><b>${esc(p.name)}</b></td><td class="l">${esc(docName(E(p.w).name))} (${esc(p.w === p.a ? p.ta : p.tb)})</td><td class="l">${esc(docName(E(l).name))} (${esc(p.w === p.a ? p.tb : p.ta)})</td><td>${p.gap != null ? '+' + p.gap.toFixed(3) : 'DNF'}</td><td>${[p.w, l].map(id => p.jk && p.jk[id] ? 'T' + p.jk[id] : '–').join(' / ')}</td></tr>`; }).join('')}</tbody></table>
     ${fl ? `<h4 class="fd-h4">FASTEST LAP OF THE WEEKEND</h4><div class="fd-fl"><b>${fl.no}</b> <b>${esc(docName(fl.name))}</b> ${docFlag(fl.nat)} ${esc(fl.team)}<span>${docLap(B.data.fl.t)}</span></div>` : ''}
-    <div class="fd-pens"><h4>CLASSIFICATION</h4><div>P1–P2 Grand Final · P3–P4 Bronze Duel · P5–P8 quarterfinal losers by losing margin · P9–P11 Last Chance Qualifier · then the runner-up who lost the seed · the rest by group points, then best heat time.</div></div>
+    <div class="fd-pens"><h4>CLASSIFICATION</h4><div>P1–P2 Grand Final · P3–P4 Bronze Duel · P5–P8 quarterfinal losers by the margin of their average · P9–P11 Last Chance Qualifier · then the runner-up who lost the seed · the rest by group points, then best heat time.</div></div>
     <div class="fd-sigs fd-sigs2"><b>${B.final ? 'The Stewards' : 'Clerk of the Course'}</b></div>${foot}</div>`;
 }
 docPaper = (function (prev) { return function (doc) {
