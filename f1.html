@@ -2074,7 +2074,8 @@ span.wc-jk{cursor:default}
 .wc-avr{display:grid;grid-template-columns:16px 4px 38px 74px 1fr auto;gap:6px;align-items:center;padding:2px 0}
 .wc-avr i{width:4px;height:13px;border-radius:2px}.wc-avr em{font-style:normal;font-variant-numeric:tabular-nums;font-weight:700}
 .wc-avr small{color:#9aa;font-variant-numeric:tabular-nums}.wc-avr small.st{font-size:10px}.wc-avr.me b{color:#f5c518}
-.fd-tab.fd-wcav td,.fd-tab.fd-wcav th{font-size:8.5px;padding:2px 1px;letter-spacing:-.02em}.fd-wcav sup{font-size:7px;line-height:0;vertical-align:super;color:#a855f7;font-weight:800}.fd-tab.fd-wcav{width:100%}.fd-del{text-decoration:line-through;opacity:.6}
+.fd-tab.fd-wcav td,.fd-tab.fd-wcav th{font-size:11px;padding:2px 4px}.fd-tab.fd-wcav th.fd-lapsh{text-align:center}.fd-wcav td.fd-lap{text-align:right}.fd-wcav td.fd-lap small{font-size:8px;color:#888;margin-right:3px}.fd-wcav tr.fd-l1 td{border-top:1px solid #ccc}.fd-wcav tr.fd-l2 td{padding-top:0}.fd-wcav tbody tr:first-child td{border-top:0}.fd-wcav sup{font-size:7px;line-height:0;vertical-align:super;color:#a855f7;font-weight:800}.fd-tab.fd-wcav{width:100%}.fd-del{text-decoration:line-through;opacity:.6}
+.fd-tab.fd-wcav tbody tr td{background:#fff!important}.fd-tab.fd-wcav tbody tr.fd-l1 td{border-top:1px solid #d6d6d6}.fd-tab.fd-wcav tbody tr:first-child td{border-top:0}
 </style></head><body><div id="app"></div><script>
 // ===== DATA: teams, drivers, tracks =====
 const ENGINES = {
@@ -19268,13 +19269,19 @@ function wcPaper(doc) {
     const old = !B.rows.some(r => r.avg !== undefined);   // sheets from before the average-lap format
     const tr = r => { const x = E(r.id), tl = r.tl || [];
       const gap = r === lead ? '' : r.avg == null || !lead || lead.avg == null ? '' : (r.valid || 0) < (lead.valid || 0) ? `${lead.valid - r.valid} LAP${lead.valid - r.valid > 1 ? 'S' : ''} FEWER` : '+' + (r.avg - lead.avg).toFixed(3);
-      const cells = old ? '' : Array.from({ length: nT }, (_, i) => { const t = tl[i]; return `<td class="${t != null && t < 0 ? 'fd-del' : ''}">${t == null ? '' : docLap(Math.abs(t))}${r.jk === i + 1 ? '<sup>J</sup>' : ''}</td>`; }).join('');
-      return `<tr><td>${r.pos}</td>${drv(x)}${B.ko || B.lcq ? `<td>${esc(r.tag || '')}</td>` : ''}${cells}<td>${old ? r.laps : `${r.valid || 0}/${r.n || nT}`}</td><td><b>${r.out ? (r.flaw ? 'DNF - DESIGN FLAW' : 'DNF') : ''}${r.avg != null ? (r.out ? ' · ' : '') + docLap(r.avg) : ''}</b></td><td>${gap}</td><td>${docLap(r.best)}</td>${B.ko ? `<td>${r.roll ? r.roll.jk : ''}</td>` : ''}<td><b>${B.ko ? (r.pos === 1 ? 'WIN' : '') : B.lcq ? (r.pos === 1 ? 'TO QF' : 'P' + (7 + r.pos)) : r.pts || 0}</b></td></tr>`; };
+      // the timed laps sit five to a line: a 7-, 9- or 10-lap run takes two lines, the other columns span both
+      const lc = i => { const t = tl[i]; return i >= nT ? '<td></td>' : `<td class="fd-lap${t != null && t < 0 ? ' fd-del' : ''}">${t == null ? '' : `<small>${i + 1}</small>${docLap(Math.abs(t))}`}${r.jk === i + 1 ? '<sup>J</sup>' : ''}</td>`; };
+      const sp = old || nT <= 5 ? '' : ' rowspan="2"', z = (k, cls) => `<td${sp}${cls ? ` class="${cls}"` : ''}>${k}</td>`;
+      const head = `<td${sp}>${r.pos}</td>` + drv(x).replace(/<td/g, '<td' + sp) + (B.ko || B.lcq ? z(esc(r.tag || '')) : '');
+      const tail = z(old ? r.laps : `${r.valid || 0}/${r.n || nT}`) + z(`<b>${r.out ? (r.flaw ? 'DNF - DESIGN FLAW' : 'DNF') : ''}${r.avg != null ? (r.out ? ' · ' : '') + docLap(r.avg) : ''}</b>`) + z(gap) + z(docLap(r.best)) + (B.ko ? z(r.roll ? r.roll.jk : '') : '') + z(`<b>${B.ko ? (r.pos === 1 ? 'WIN' : '') : B.lcq ? (r.pos === 1 ? 'TO QF' : 'P' + (7 + r.pos)) : r.pts || 0}</b>`);
+      if (old) return `<tr>${head}${tail}</tr>`;
+      if (nT <= 5) return `<tr class="fd-l1">${head}${Array.from({ length: 5 }, (_, i) => lc(i)).join('')}${tail}</tr>`;
+      return `<tr class="fd-l1">${head}${[0, 1, 2, 3, 4].map(lc).join('')}${tail}</tr><tr class="fd-l2">${[5, 6, 7, 8, 9].map(lc).join('')}</tr>`; };
     const fl = B.fl ? E(B.fl.id) : null;
     const rule = 'Decided by best average lap: one out lap, then the timed laps with all cars on track together. More valid timed laps first, then the lower average, then the best timed lap. Laps deleted for track limits (struck through) do not count. Pit stops banned except for emergency repairs and weather changes.'
       + (B.ko ? ` One compulsory Joker Lap (+${WC_JOKER} s, marked J), taken on the timed lap rolled on a d10 before the duel.` : B.lcq ? ' Last Chance Qualifier for the four 3rd-place group finishers: the winner takes the quarterfinal seed of the lowest-scoring group runner-up; the others are classified P9 onward in this order.' : B.heat === 3 ? ' Tyre Cliff for cars that have not pitted: tyre management 70–84 from lap 10, 55–69 from lap 8, under 55 from lap 7 (the out lap is lap 1).' : '');
     return docCover(doc, D) + `<div class="fd-page fd-wide">${docSheetHead(doc, D, `World Cup ${B.label} Classification - Best Average Lap - 1 Out Lap + ${nT} Timed Laps`)}
-      <table class="fd-tab fd-time fd-rt fd-wcav"><thead><tr><th></th><th>NO</th><th class="l">DRIVER</th><th>NAT</th><th class="l">ENTRANT</th>${B.ko || B.lcq ? '<th>SEED</th>' : ''}${old ? '' : Array.from({ length: nT }, (_, i) => `<th>T${i + 1}</th>`).join('')}<th>${old ? 'LAPS' : 'VALID'}</th><th>AVERAGE</th><th>GAP</th><th>BEST</th>${B.ko ? '<th>D10</th>' : ''}<th>${B.ko || B.lcq ? 'RESULT' : 'PTS'}</th></tr></thead><tbody>${B.rows.map(tr).join('')}</tbody></table>
+      <table class="fd-tab fd-time fd-rt fd-wcav"><thead><tr><th></th><th>NO</th><th class="l">DRIVER</th><th>NAT</th><th class="l">ENTRANT</th>${B.ko || B.lcq ? '<th>SEED</th>' : ''}${old ? '' : `<th colspan="5" class="fd-lapsh">TIMED LAPS${nT > 5 ? ` (1–5 · 6–${nT})` : ''}</th>`}<th>${old ? 'LAPS' : 'VALID'}</th><th>AVERAGE</th><th>GAP</th><th>BEST</th>${B.ko ? '<th>D10</th>' : ''}<th>${B.ko || B.lcq ? 'RESULT' : 'PTS'}</th></tr></thead><tbody>${B.rows.map(tr).join('')}</tbody></table>
       ${fl ? `<h4 class="fd-h4">FASTEST LAP</h4><div class="fd-fl"><b>${fl.no}</b> <b>${esc(docName(fl.name))}</b> ${docFlag(fl.nat)} ${esc(fl.team)}<span>${docLap(B.fl.t)}</span><span>${docKmh(D.km, B.fl.t)} KM/H</span></div>` : ''}
       <div class="fd-pens"><h4>RULES</h4><div>${rule}${B.ko || B.lcq ? '' : ` Mini-points ${Array.from({ length: B.n }, (_, i) => wcPts(B.n, i + 1)).join('-')}; 0 for a retirement.`}</div></div>
       <div class="fd-sigs fd-sigs2"><b>Clerk of the Course</b></div>${foot}</div>`;
