@@ -17845,7 +17845,7 @@ applyRaceResult = (function (prev) { return function (G0, race, wk) {
   const out = prev.apply(this, arguments);
   try {
     if (!fiaOn(G0) || !G0.rules || race.sprint || (!fiaStdPts(G0.rules.points) && !fiaPast(G0))) return out;
-    const L = race.h2gp ? fiaSched(race) : fiaLeaderLaps(race), f = L / Math.max(1, fiaSched(race)), col = L < 2 ? -1 : f < 0.25 ? 0 : f < 0.5 ? 1 : f < 0.75 ? 2 : 3;
+    const L = (race.h2gp || race.wcDone) ? fiaSched(race) : fiaLeaderLaps(race), f = L / Math.max(1, fiaSched(race)), col = L < 2 ? -1 : f < 0.25 ? 0 : f < 0.5 ? 1 : f < 0.75 ? 2 : 3;
     const S = G0.results[G0.results.length - 1]; if (!S || !S.rows) return out;
     if (col === 3) { if (fiaPast(G0)) fiaRepoint(G0, S.rows, FIA_PTS[3]); return out; }
     fiaRepoint(G0, S.rows, col < 0 ? [] : FIA_PTS[col]);
@@ -18124,7 +18124,7 @@ Object.assign(FIA_APPLIED, {
   'B11.2.7': 'Testing of current cars only in the official opportunities: private running is limited to pre-season; no in-season private testing.'
 });
 function fiaClassify(race) {
-  const res = race.result; if (!res || !res.length || race.h2gp) return;
+  const res = race.result; if (!res || !res.length || race.h2gp || race.wcDone) return;
   const W = Math.max(...res.filter(r => !r.out).map(r => r.laps), 0), need = Math.floor(W * 0.9);
   res.forEach(r => {
     if (!r.out && r.laps < need) { r.out = 'Not classified (under 90% distance)'; r.nc = true; if (r.c) r.c.nc = true; }
@@ -18300,7 +18300,7 @@ const FIA_DSQ = [
   { w: 0.35, fact: n => `Car ${n} weighed ${(rnd(0.3, 1.5)).toFixed(1)} kg below the Minimum Mass after the Race.`, inf: 'Breach of Articles C4.1 and B3.2.3 of the FIA F1 Regulations.', why: n => `Car ${n} was found underweight at the post-race weighing. No component was lost accidentally, so disqualification follows.`, msg: 'underweight' },
   { w: 0.20, fact: n => `It was not possible to extract a 0.70 litre fuel sample from Car ${n} after the Race.`, inf: 'Breach of Article C6.5.2 of the FIA F1 Regulations.', why: n => `The team could not provide the required fuel sample from Car ${n}.`, msg: 'no fuel sample' }];
 function fiaScrutineer(race) {
-  if (!race.result || race._fiaScr || race.h2gp) return; race._fiaScr = true;
+  if (!race.result || race._fiaScr || race.h2gp || race.wcDone) return; race._fiaScr = true;
   const cls = race.result.filter(r => !r.out);
   const hit = cls.filter(r => Math.random() < 0.003 + (r.c && r.c.dmg > 0 ? 0.01 : 0) + (r.c && r.c.mode === 'push' ? 0.002 : 0));
   if (!hit.length) return;
@@ -18655,6 +18655,7 @@ startWeekend = (function (prev) {
       // one flying lap each, on the plain single-session machinery
       G.wcR0 = { quali: G.rules ? G.rules.quali : undefined, qfmt: G.rules ? G.rules.qfmt : undefined };
       if (G.rules) { G.rules.quali = 'single'; G.rules.qfmt = 'wc'; }
+      WK.docs = null;   // the paperwork starts again on the World Cup timetable (Thursday first)
       render();
     }
     return r;
@@ -19030,6 +19031,166 @@ A.crwcr = el => {
   if (G._fiaCr) G._fiaCr = null;
   const y = window.scrollY; render(); window.scrollTo(0, y);
 };
+
+// ===================== FIA documents for the World Cup weekend =====================
+// Thursday FP1 + Seeding + Group Draw · Friday FP2 + Heat 1 + standings · Saturday Heats 2–3 + final group standings + the
+// quarterfinal line-up · Sunday every duel (with the pit crew rolls), the Grand Final form die, the classification, points.
+if (typeof DOC_ORDER !== 'undefined' && !DOC_ORDER.includes('wbreak')) DOC_ORDER.splice(DOC_ORDER.indexOf('race'), 0, 'wbreak');
+docSched = (function (prev) { return function (wk) {
+  if (wk && wk.wc) return { fp: [[-1, 750, 60], [0, 690, 60]], q: [-1, 960, 60], race: [2, 1080] };
+  return prev.apply(this, arguments);
+}; })(docSched);
+// [day (−1 Thu, 0 Fri, 1 Sat, 2 Sun), start minute] for each heat and duel
+function wcDocAt(it) {
+  if (it.t === 'heat') return it.h === 1 ? [0, 840 + it.g * 35] : it.h === 2 ? [1, 720 + it.g * 35] : [1, 900 + it.g * 40];
+  return [2, { QF1: 720, QF2: 755, QF3: 790, QF4: 825, SF1: 885, SF2: 920, BR: 980, F: 1040 }[it.key]];
+}
+const wcDocEnd = (it, laps) => wcDocAt(it)[1] + Math.round(laps * (WK.track.base || 90) / 60) + 4;
+function wcStandBody(final) {
+  const W = WK.wc;
+  return { kind: 'wcgroups', final, groups: W.groups.map((g, gi) => ({ g: WC_G[gi], n: g.length, rows: wcTable(gi).map(r => ({ id: r.id, pts: r.pts, seed: r.seed, best: r.best, elim: W.elim[r.id] || 0, hp: r.hp.map(x => x ? [x.pos, x.pts || 0, x.out ? 1 : 0] : null) })) })) };
+}
+function wcDocsSessions() {
+  const W = WK.wc; if (!W || !W.groups) return;
+  const S = docState(), have = k => S.list.some(d => d.key === k);
+  const heatsDone = h => W.seq.every((it, k) => it.t !== 'heat' || it.h !== h || W.res[k]);
+  // Thursday: the draw
+  if (!have('wcdraw')) {
+    const qt = new Map(); ((WK.Q && WK.Q.rounds) || []).forEach(r => r.res.forEach(x => { if (x.t != null && !x.crash) qt.set(x.e.d.id, x.t); }));
+    docAdd('wcdraw', 'World Cup Group Draw', 'Group Draw', -1, 960 + 60 + rint(40, 60), { kind: 'wcdraw', groups: W.groups.map((g, gi) => ({ g: WC_G[gi], rows: g.map(id => ({ id, seed: W.seed[id], t: qt.get(id) })) })) });
+  }
+  W.seq.forEach((it, k) => {
+    const R = W.res[k]; if (!R) return;
+    const key = it.t === 'heat' ? 'wch' + k : 'wck' + it.key, end = wcDocEnd(it, R.laps), day = wcDocAt(it)[0];
+    if (!have(key)) {
+      docAdd(key, `${it.t === 'heat' ? `Group ${WC_G[it.g]} Heat ${it.h}` : WC_KON[it.key]} Classification`, 'Timing Sheet', day, end + rint(3, 7),
+        { kind: 'wcrace', label: it.t === 'heat' ? `Group ${WC_G[it.g]} - Heat ${it.h}` : WC_KON[it.key], ko: it.t === 'ko', heat: it.h || 0, n: it.t === 'heat' ? W.groups[it.g].length : 2, laps: R.laps, fl: R.fl,
+          rows: R.rows.map(r => ({ id: r.id, pos: r.pos, laps: r.laps, time: r.time, out: r.out, best: r.best, pts: r.pts, stops: r.stops, pit: r.pit, flaw: r.flaw ? 1 : 0, tag: it.t === 'ko' ? wcTag(r.id) : '' })) });
+      R.rows.filter(r => r.flaw).forEach(r => { const e = wcEnt(r.id);
+        docAdd('wce' + r.id, 'Decision - Exclusion from the Group Stage (Design Flaw)', 'Decision', day, end + rint(15, 25), { kind: 'wcnote', title: 'Exclusion from the Group Stage', lines: [`Car ${e && e.d.num != null ? e.d.num : ''} - ${e ? e.d.name : r.id} (${e ? e.t.name : ''})`, `Retired with a mechanical failure in Heat ${it.h} (${r.out}). The constructor rolled a 1 (Design Flaw) in the pre-weekend Lottery Draw, so the car cannot be repaired for the remaining group heats.`, 'The driver keeps the points already scored and is classified on group points.'] }); });
+    }
+    if (it.t === 'heat' && it.h === 1 && it.g === 3 && heatsDone(1) && !have('wcs1')) docAdd('wcs1', 'Group Standings after Heat 1', 'Group Standings', 0, end + rint(25, 35), wcStandBody(false));
+    if (it.t === 'heat' && it.h === 3 && it.g === 3 && heatsDone(3) && !have('wcs3')) {
+      docAdd('wcs3', 'Final Group Stage Standings', 'Group Standings', 1, end + rint(25, 35), wcStandBody(true));
+      docAdd('wcko', 'Sunday Knockouts - Quarterfinal Line-Up', 'Knockout Draw', 1, end + rint(40, 55), { kind: 'wcbracket', title: 'Quarterfinal Line-Up', pairs: ['QF1', 'QF2', 'QF3', 'QF4'].map(q => { const [a, b] = wcPair(q); return { key: q, name: WC_KON[q], a, b, ta: wcTag(a), tb: wcTag(b) }; }) });
+    }
+    if (it.key === 'BR' && Object.keys(W.fdie).length && !have('wcfd')) docAdd('wcfd', 'Grand Final - Form Die', 'Lottery Draw', 2, end + rint(8, 14), { kind: 'wcnote', title: 'Grand Final Form Die', lines: Object.entries(W.fdie).map(([id, x]) => { const e = wcEnt(id); return `${e ? e.d.name : id}: rolled ${x.r} - ${LOT_DRV[x.r].name} (${LOT_DRV[x.r].txt}). Replaces the weekend form roll for the Grand Final.`; }) });
+  });
+}
+function wcDocFinal(s) {
+  const S = docState(); if (S.list.some(d => d.key === 'rF') || !WK.wc.cls) return;
+  const D = docRaceData(s), Sc = docSched(WK), end = wcDocEnd({ t: 'ko', key: 'F' }, wcDuelLaps), pts = new Map(s.rows.map(r => [r.id, r.pts]));
+  const wc = { rows: WK.wc.cls.map(x => ({ id: x.id, how: x.how, pts: pts.get(x.id) || 0 })), pairs: WC_KO.map(q => { const m = WK.wc.ko[q] || {}; return { key: q, name: WC_KON[q], a: m.a, b: m.b, w: m.w, gap: m.gap, ta: wcTag(m.a), tb: wcTag(m.b), pit: m.pit || {} }; }) };
+  docAdd('rP', 'Provisional World Cup Classification', 'Timing Sheet', Sc.race[0], end + rint(4, 9), { kind: 'race', final: false, data: D, wc });
+  docAdd('rF', 'Final World Cup Classification', 'Timing Sheet', Sc.race[0], end + rint(90, 120), { kind: 'race', final: true, ref: 'rP' });
+  docAdd('champ', 'Championship Points', 'Championship Points', Sc.race[0], end + rint(95, 130), { kind: 'champ', upto: WK.round + 1 });
+}
+docsSync = (function (prev) { return function () {
+  if (!G || !WK || !WK.wc || !WK.entries) return prev.apply(this, arguments);
+  const S = docState();
+  if (!S.wcDates) { const a = docDay(WK, -1), b = docDay(WK, 2); S.dates = (a.getUTCMonth() === b.getUTCMonth() ? String(a.getUTCDate()).padStart(2, '0') : docDateStr(a).replace(/ \d{4}$/, '')) + ' - ' + docDateStr(b); S.wcDates = 1; S.wc = 1; }
+  if (!S.list.some(d => d.key === 'entry')) docAdd('entry', 'Entry List', 'Entry List', -1, 630, { kind: 'entry' });   // Thursday, before FP1
+  const oQ = docQuali, oG = docGrid, oR = docRace; let fin = null;
+  docQuali = (sprint, final) => {
+    const QS = WK.Q; if (sprint || !QS || !QS.rounds.length) return;
+    const sc = docSched(WK).q, prov = docState().list.find(d => d.key === 'qP');
+    const body = prov ? { kind: 'quali', final, ref: 'qP', wcSeed: 1 } : Object.assign({ kind: 'quali', final, wcSeed: 1 }, docQRows(QS, false));
+    docAdd(final ? 'qF' : 'qP', `${final ? 'Final' : 'Provisional'} World Cup Seeding Classification`, 'Timing Sheet', sc[0], sc[1] + sc[2] + (final ? rint(30, 45) : rint(3, 9)), body);
+  };
+  docGrid = () => { };
+  docRace = s => { fin = s; };
+  try { prev.apply(this, arguments); } finally { docQuali = oQ; docGrid = oG; docRace = oR; }
+  wcDocsSessions();
+  if (fin) wcDocFinal(fin);
+  docTab();
+}; })(docsSync);
+
+// ---------- the papers ----------
+function wcPaper(doc) {
+  const D = DOCV.set || WK.docs, B = doc.body;
+  const E = id => docEntOf(id) || { no: '', name: id || '', nat: '', team: '', code: '' };
+  const foot = `<div class="fd-foot">Simulated in Chequered Decades — World Cup weekend.</div>`;
+  const drv = x => `<td><b>${x.no}</b></td><td class="l"><b>${esc(docName(x.name))}</b></td><td>${docFlag(x.nat)}</td><td class="l">${esc(x.team)}</td>`;
+  if (B.kind === 'wcdraw') {
+    return docCover(doc, D) + `<div class="fd-page fd-wide">${docSheetHead(doc, D, 'World Cup Group Draw - Snake Seeding from the One-Lap Session')}
+      ${B.groups.map(g => `<h4 class="fd-h4">GROUP ${g.g}</h4><table class="fd-tab fd-time"><thead><tr><th>SEED</th><th>NO</th><th class="l">DRIVER</th><th>NAT</th><th class="l">ENTRANT</th><th>SEEDING LAP</th></tr></thead><tbody>
+      ${g.rows.map(r => `<tr><td>${r.seed}</td>${drv(E(r.id))}<td>${docLap(r.t) || 'NO TIME'}</td></tr>`).join('')}</tbody></table>`).join('')}
+      <div class="fd-pens"><h4>DRAW</h4><div>Group A: seeds 1, 8, 9, 16, 17… · Group B: 2, 7, 10, 15, 18… · Group C: 3, 6, 11, 14, 19… · Group D: 4, 5, 12, 13, 20…</div></div>${docSigs()}${foot}</div>`;
+  }
+  if (B.kind === 'wcrace') {
+    const fin = B.rows.filter(r => !r.out && r.time != null), lead = fin[0];
+    const tr = r => { const x = E(r.id), gap = r.out ? (r.flaw ? 'DNF - DESIGN FLAW' : 'DNF') : r === lead ? docHMSms(r.time) : r.time != null && lead ? (r.laps < lead.laps ? `+${lead.laps - r.laps} LAP${lead.laps - r.laps > 1 ? 'S' : ''}` : '+' + (r.time - lead.time).toFixed(3)) : '';
+      return `<tr><td>${r.out ? 'NC' : r.pos}</td>${drv(x)}${B.ko ? `<td>${esc(r.tag || '')}</td>` : ''}<td>${r.laps}</td><td>${gap}</td><td>${docLap(r.best)}</td><td>${r.stops || 0}${B.ko && r.pit ? ` (crew ${r.pit}${r.pit === 1 ? ': +4 s' : r.pit === 6 ? ': −2 s' : ''})` : ''}</td><td><b>${B.ko ? (r.pos === 1 && !r.out ? 'WIN' : '') : r.pts || 0}</b></td></tr>`; };
+    const fl = B.fl ? E(B.fl.id) : null;
+    const rule = B.ko ? 'One mandatory pit stop; pit crew die at every stop: 1 = +4 s, 2–5 clean, 6 = −2 s.' : B.heat === 3 ? 'Twelve-lap decider. No mandatory stop. Tyre Cliff for cars that have not pitted: tyre management 70–84 from lap 10, 55–69 from lap 8, under 55 from lap 7.' : 'Pit stops banned except for emergency repairs and weather changes.';
+    return docCover(doc, D) + `<div class="fd-page fd-wide">${docSheetHead(doc, D, `World Cup ${B.label} Classification - ${B.laps} Laps - ${(B.laps * D.km).toFixed(3)} km`)}
+      <table class="fd-tab fd-time fd-rt"><thead><tr><th></th><th>NO</th><th class="l">DRIVER</th><th>NAT</th><th class="l">ENTRANT</th>${B.ko ? '<th>SEED</th>' : ''}<th>LAPS</th><th>TIME / GAP</th><th>FASTEST</th><th>STOPS</th><th>${B.ko ? 'RESULT' : 'PTS'}</th></tr></thead><tbody>${B.rows.map(tr).join('')}</tbody></table>
+      ${fl ? `<h4 class="fd-h4">FASTEST LAP</h4><div class="fd-fl"><b>${fl.no}</b> <b>${esc(docName(fl.name))}</b> ${docFlag(fl.nat)} ${esc(fl.team)}<span>${docLap(B.fl.t)}</span><span>${docKmh(D.km, B.fl.t)} KM/H</span></div>` : ''}
+      <div class="fd-pens"><h4>RULES</h4><div>${rule}${B.ko ? '' : ` Mini-points ${Array.from({ length: B.n }, (_, i) => wcPts(B.n, i + 1)).join('-')}; 0 for a retirement.`}</div></div>
+      <div class="fd-sigs fd-sigs2"><b>Clerk of the Course</b></div>${foot}</div>`;
+  }
+  if (B.kind === 'wcgroups') {
+    const cell = h => h ? `${h[2] ? 'DNF' : 'P' + h[0]} · ${h[1]}` : '';
+    return docCover(doc, D) + `<div class="fd-page fd-wide">${docSheetHead(doc, D, B.final ? 'Final Group Stage Standings - Top Two Qualify for the Quarterfinals' : 'Group Standings after Heat 1')}
+      ${B.groups.map(g => `<h4 class="fd-h4">GROUP ${g.g}</h4><table class="fd-tab fd-time"><thead><tr><th></th><th>NO</th><th class="l">DRIVER</th><th>NAT</th><th class="l">ENTRANT</th><th>SEED</th><th>HEAT 1</th><th>HEAT 2</th><th>HEAT 3</th><th>BEST HEAT</th><th>PTS</th></tr></thead><tbody>
+      ${g.rows.map((r, i) => `<tr class="${B.final && i === 1 ? 'fd-cut' : ''}"><td>${i + 1}</td>${drv(E(r.id))}<td>${r.seed}</td>${r.hp.map(cell).map(c => `<td>${c}</td>`).join('')}<td>${docHMSms(r.best)}</td><td><b>${r.pts}</b>${r.elim ? ' *' : ''}</td></tr>`).join('')}</tbody></table>`).join('')}
+      <div class="fd-pens"><h4>NOTES</h4><div>Ties are split by the best single heat time, then the seed.${B.groups.some(g => g.rows.some(r => r.elim)) ? ' * Out of the remaining group heats after a mechanical failure (Design Flaw).' : ''}</div></div>${B.final ? docSigs() : ''}${foot}</div>`;
+  }
+  if (B.kind === 'wcbracket') {
+    return docCover(doc, D) + `<div class="fd-page">${docSheetHead(doc, D, B.title)}<table class="fd-tab fd-time"><thead><tr><th class="l">DUEL</th><th class="l">DRIVER</th><th></th><th class="l">DRIVER</th></tr></thead><tbody>
+      ${B.pairs.map(p => `<tr><td class="l"><b>${esc(p.name)}</b></td><td class="l">${esc(docName(E(p.a).name))} (${esc(p.ta)})</td><td>v</td><td class="l">${esc(docName(E(p.b).name))} (${esc(p.tb)})</td></tr>`).join('')}</tbody></table>
+      <div class="fd-pens"><h4>FORMAT</h4><div>Ten-lap one-on-one duels with one mandatory pit stop. Semifinals: QF1 v QF2, QF3 v QF4. The semifinal losers race the Bronze Duel for P3; the winners the Grand Final.</div></div>${docSigs()}${foot}</div>`;
+  }
+  if (B.kind === 'wcnote') {
+    return `<div class="fd-page">${docBrand()}${docHeadTable(doc, D)}<table class="fd-tt"><tr><td><b>Title</b></td><td>${esc(B.title)}</td></tr></table><div class="fd-note">${B.lines.map(l => `<p>${esc(l)}</p>`).join('')}</div>${docSigs()}</div>`;
+  }
+  return '';
+}
+function wcPaperFinal(doc, B) {
+  const D = DOCV.set || WK.docs, W = B.wc;
+  const E = id => docEntOf(id) || { no: '', name: id || '', nat: '', team: '', code: '' };
+  const foot = `<div class="fd-foot">Simulated in Chequered Decades — World Cup weekend.</div>`;
+  const fl = B.data && B.data.fl ? E(B.data.fl.id) : null;
+  return docCover(doc, D) + `<div class="fd-page fd-wide">${docSheetHead(doc, D, `World Cup ${B.final ? 'Final' : 'Provisional'} Classification`)}
+    <table class="fd-tab fd-time fd-rt"><thead><tr><th></th><th>NO</th><th class="l">DRIVER</th><th>NAT</th><th class="l">ENTRANT</th><th class="l">RESULT</th><th>PTS</th></tr></thead><tbody>
+    ${W.rows.map((r, i) => { const x = E(r.id); return `<tr><td>${i + 1}</td><td><b>${x.no}</b></td><td class="l"><b>${esc(docName(x.name))}</b></td><td>${docFlag(x.nat)}</td><td class="l">${esc(x.team)}</td><td class="l">${esc(r.how)}</td><td><b>${r.pts || ''}</b></td></tr>`; }).join('')}</tbody></table>
+    <h4 class="fd-h4">SUNDAY KNOCKOUTS</h4><table class="fd-tab fd-time"><thead><tr><th class="l">DUEL</th><th class="l">WINNER</th><th class="l">BEATEN</th><th>MARGIN</th><th>PIT CREW</th></tr></thead><tbody>
+    ${W.pairs.filter(p => p.w).map(p => { const l = p.w === p.a ? p.b : p.a; return `<tr><td class="l"><b>${esc(p.name)}</b></td><td class="l">${esc(docName(E(p.w).name))} (${esc(p.w === p.a ? p.ta : p.tb)})</td><td class="l">${esc(docName(E(l).name))} (${esc(p.w === p.a ? p.tb : p.ta)})</td><td>${p.gap != null ? '+' + p.gap.toFixed(3) : 'DNF'}</td><td>${[p.w, l].map(id => p.pit && p.pit[id] ? p.pit[id] : '–').join(' / ')}</td></tr>`; }).join('')}</tbody></table>
+    ${fl ? `<h4 class="fd-h4">FASTEST LAP OF THE WEEKEND</h4><div class="fd-fl"><b>${fl.no}</b> <b>${esc(docName(fl.name))}</b> ${docFlag(fl.nat)} ${esc(fl.team)}<span>${docLap(B.data.fl.t)}</span></div>` : ''}
+    <div class="fd-pens"><h4>CLASSIFICATION</h4><div>P1–P2 Grand Final · P3–P4 Bronze Duel · P5–P8 quarterfinal losers by losing margin · P9 onward by group points, then best heat time.</div></div>
+    <div class="fd-sigs fd-sigs2"><b>${B.final ? 'The Stewards' : 'Clerk of the Course'}</b></div>${foot}</div>`;
+}
+docPaper = (function (prev) { return function (doc) {
+  const D = DOCV.set || (WK && WK.docs), raw = doc && doc.body;
+  if (!raw) return prev.apply(this, arguments);
+  if (/^wc/.test(raw.kind || '')) return wcPaper(doc);
+  const src = raw.ref && D ? (D.list.find(d => d.key === raw.ref) || {}).body : null;
+  if (raw.kind === 'race' && (raw.wc || (src && src.wc))) return wcPaperFinal(doc, Object.assign({}, src || {}, raw, { wc: raw.wc || src.wc, data: raw.data || (src && src.data) }));
+  let out = prev.apply(this, arguments);
+  if (raw.kind === 'quali' && (raw.wcSeed || (src && src.wcSeed))) out = out.replace(/Qualifying Session/g, 'World Cup Seeding Session').replace('POLE POSITION LAP', 'TOP SEED');
+  return out;
+}; })(docPaper);
+
+// ---------- repair: World Cup rounds scored before the FIA 90% rule was told to leave them alone ----------
+function wcRepair(G0) {
+  if (!G0 || !G0.results || G0._wcFixed === G0.results.length) return;
+  G0._wcFixed = G0.results.length;
+  const PT = (G0.rules && G0.rules.points) || POINTS; let n = 0;
+  G0.results.forEach(s => {
+    if (!s || s.wcFix || s.year !== G0.year || !isWC(G0, (s.round || 0) - 1)) return;
+    if (!s.rows.some(r => /under 90% distance/.test(String(r.out || '')))) return;
+    s.wcFix = 1;
+    s.rows.forEach((r, i) => {
+      if (!/under 90% distance/.test(String(r.out || ''))) return;
+      const pts = i < PT.length ? PT[i] : 0, d = G0.drivers[r.id], T = G0.teams[r.team];
+      r.out = null; r.pos = i + 1;
+      if (pts) { r.pts = (r.pts || 0) + pts; if (d) d.pts += pts; if (T) T.pts += pts; }
+      n++;
+    });
+  });
+  if (n && typeof news === 'function') { news(G0, `🏆 World Cup classification corrected: ${n} drivers had been wrongly marked not classified by the 90% distance rule. Points restored.`); if (typeof autosave === 'function') autosave(); }
+}
+render = (function (prev) { return function () { try { if (G && G.timeline) wcRepair(G); } catch (e) { } return prev.apply(this, arguments); }; })(render);
 // ===================== STORAGE: never fail silently, free space, repair archives =====================
 // Browser storage is shared by every page on the same website, so other games can fill it up. When a save fails,
 // The game first deletes its own expendable data (archives from deleted games, old detailed seasons) and tries again;
