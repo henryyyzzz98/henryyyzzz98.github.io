@@ -2054,3 +2054,15 @@ body.dt .dkt-head .logo,.dkt-head .logo{font-size:clamp(28px,6.4vw,72px);justify
 .wc-t tbody tr.wc-q td{background:rgba(47,191,113,.16)!important}.wc-t tbody tr.wc-qp td{background:rgba(245,197,24,.07)!important}
 .wc-groups{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
 .wc-pit{font-size:10px;margin-left:4px;opacity:.85}
+/* World Cup: Last Chance Qualifier and Joker Lap */
+.wc-t tbody tr.wc-lc td{background:rgba(20,184,166,.10)!important}
+.wc-t tbody tr.wc-bump td{background:rgba(255,107,107,.10)!important;text-decoration:line-through;text-decoration-color:rgba(255,107,107,.6)}
+.wc-lcq{max-width:520px}.wc-lcq .wc-kh{color:#14b8a6}
+.wc-lcqn{font-size:12px;padding:6px 8px;border-top:1px solid rgba(255,255,255,.08)}
+.wc-risk{font-size:10px;font-weight:800;color:#ff9f43;margin-left:6px;white-space:nowrap}
+.wc-jk{font-size:12px;font-weight:700;padding:4px 10px;border-radius:6px;border:1px solid #a855f7;background:rgba(168,85,247,.12);color:#e9d5ff;cursor:pointer;white-space:nowrap}
+.wc-jk.on{background:#a855f7;color:#fff}.wc-jk.done{border-color:rgba(255,255,255,.15);background:none;color:#9aa;cursor:default}
+span.wc-jk{cursor:default}
+.wc-jkr{display:flex;align-items:center;gap:8px}.wc-jkr.mg{padding:6px 8px;font-weight:700;font-size:12px}
+.wc-d10{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 3px;border-radius:4px;background:#14b8a6;color:#04201c;font-weight:900;font-size:11px;clip-path:polygon(50% 0,100% 38%,82% 100%,18% 100%,0 38%)}
+.wc-rl{margin-left:6px;font-size:11px;white-space:nowrap;display:inline-flex;gap:4px;align-items:center}
