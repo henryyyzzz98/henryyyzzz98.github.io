@@ -15212,7 +15212,7 @@ const p3By = (S, code) => S.cars.find(c => c.d.code === code);
 const P3_TURN = S => { const n = (typeof dkTurns === 'function' ? dkTurns(S.track) : 12) || 12; return 1 + Math.floor(Math.random() * n); };
 function p3OnMsg(S, s, race) {
   if (race) {
-    if (/^Lights out/.test(s.replace(/^\S+\s/, '')) || /Lights out/.test(s)) return p3RC(S, 'GRN', 'GREEN LIGHT — RACE START');
+    if (/^Lights out/.test(s.replace(/^\S+\s/, '')) || /Lights out/.test(s)) return S.started ? p3RC(S, 'GRN', 'GREEN LIGHT — RACE START') : undefined;   // the race object's own opening line comes before the lights
     if (/SAFETY CAR deployed/.test(s)) return p3RC(S, 'SC', 'SAFETY CAR DEPLOYED');
     if (/VIRTUAL SAFETY CAR/.test(s)) return p3RC(S, 'VSC', 'VIRTUAL SAFETY CAR DEPLOYED');
     if (/Safety car in/i.test(s)) { p3RC(S, 'SC', 'SAFETY CAR IN THIS LAP'); return p3RC(S, 'GRN', 'TRACK CLEAR — GREEN FLAG'); }
