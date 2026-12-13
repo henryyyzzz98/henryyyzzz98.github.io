@@ -97,6 +97,19 @@
   .editor.drag{outline:2px dashed var(--accent);outline-offset:6px;border-radius:8px}
   pre.fmt{background:#24272b;border-radius:8px;padding:10px 12px;margin:8px 0 0;font-size:12.5px;line-height:1.5;overflow:auto;color:#cfd3d8}
   .pills{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+  .auto{display:grid;gap:10px;margin-top:12px}
+  .auto input[type=text],.auto textarea{background:#24272b;border:1px solid #4a4f57;border-radius:8px;padding:9px 10px;color:var(--text);font:inherit}
+  .auto #svcIn{width:150px;min-height:42px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+  .auto textarea{min-height:120px;width:100%;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  .chk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer}
+  .chk input{width:18px;height:18px;accent-color:var(--accent)}
+  .svc-name{font-weight:600;margin:0}
+  .dirs{display:grid;gap:8px}
+  .dirs button{text-align:left;background:#2a2e33;border:1px solid #4a4f57;display:flex;justify-content:space-between;gap:12px;align-items:center}
+  .dirs button:hover{border-color:var(--accent);background:#30353b}
+  .dirs small{color:var(--muted);font-weight:400;white-space:nowrap}
+  details.sub{background:#2c3035}
+  .auto a{color:#c8dc1e}
   .pill{font:700 11px "Roboto",sans-serif;color:#fff;padding:2px 8px;border-radius:9px}
   kbd{background:#24272b;border:1px solid #555;border-radius:4px;padding:0 5px;font-size:11px}
 </style>
@@ -191,6 +204,29 @@
       <span class="status" id="status"></span>
     </div>
     <p class="hint">Each stop goes <b>Next</b> → <b>Arr</b> → following stop. Keys: <kbd>→</kbd>/<kbd>Space</kbd> advance, <kbd>←</kbd> back, <kbd>B</kbd> bell, <kbd>1</kbd>/<kbd>2</kbd> switch display.</p>
+
+    <details id="autoBox">
+      <summary>Auto-create route from a bus service</summary>
+      <div class="auto">
+        <div class="row">
+          <input type="text" id="svcIn" placeholder="e.g. 673" maxlength="5" aria-label="Bus service number" autocomplete="off">
+          <button id="btnFind" class="primary">Find service</button>
+          <label class="chk"><input type="checkbox" id="autoBadges" checked> Add MRT/LRT badges</label>
+        </div>
+        <p class="msg" id="autoMsg" role="status"></p>
+        <p class="svc-name" id="svcName"></p>
+        <div class="dirs" id="dirs"></div>
+        <details class="sub" id="pasteBox">
+          <summary>Or paste the stop list from SimplyGo</summary>
+          <div class="auto">
+            <p class="hint">Open the service on <a id="sgLink" href="https://travelguide.simplygo.com.sg/" target="_blank" rel="noopener">SimplyGo Travel Guide</a>, choose the direction, select the stop table from the first stop to the last, copy it and paste it here. Lines without a 5-digit stop code (road headings, timetable) are skipped. The service number comes from the box above.</p>
+            <textarea id="pasteIn" spellcheck="false" placeholder="65631  Aft Punggol Pt Stn  0.0&#10;65621  Samudera Stn Exit B  0.4&#10;…"></textarea>
+            <div class="row"><button id="btnPaste" class="primary">Import pasted stops</button></div>
+          </div>
+        </details>
+        <p class="hint">Stop lists come from the open <a href="https://busrouter.sg/" target="_blank" rel="noopener">BusRouter SG</a> dataset, built from LTA data. Badges are matched from stop names ending in <i>Stn</i> or <i>Int</i>, so check them after importing. The finished route lands in <b>Edit route</b> below, where you can change anything.</p>
+      </div>
+    </details>
 
     <details>
       <summary>Edit route (shared by both displays)</summary>
@@ -297,7 +333,26 @@ Yio Chu Kang Int</pre>
   function fit(t, max){
     t.removeAttribute("textLength"); t.removeAttribute("lengthAdjust");
     try{ if (t.getComputedTextLength() > max){ t.setAttribute("textLength", max); t.setAttribute("lengthAdjust", "spacingAndGlyphs"); } }catch(e){}
+  }  // Long stop names keep their full size and scroll sideways inside their row instead of being squeezed:
+  // pause, glide left until the end of the name shows, pause, jump back, repeat.
+  let clipSeq = 0;
+  function marquee(t, max){
+    t.removeAttribute("textLength"); t.removeAttribute("lengthAdjust");
+    let w = 0; try{ w = t.getComputedTextLength(); }catch(e){}
+    if (w <= max) return;
+    const x = +t.getAttribute("x"), y = +t.getAttribute("y"), fs = +t.getAttribute("font-size") || 20;
+    const id = "mq" + (++clipSeq);
+    const cp = el("clipPath", { id });
+    cp.append(el("rect", { x: x - 2, y: y - fs * 1.15, width: max + 2, height: fs * 1.55 }));
+    const g = el("g", { "clip-path": `url(#${id})` });
+    t.replaceWith(g); g.append(cp, t);
+    const dist = Math.ceil(w - max + 8), pause = 1.6, move = Math.max(1.2, dist / 75), dur = pause * 2 + move;
+    const a = el("animateTransform", { attributeName: "transform", type: "translate", begin: "indefinite", dur: dur + "s", repeatCount: "indefinite",
+      values: `0 0;0 0;${-dist} 0;${-dist} 0`, keyTimes: `0;${(pause / dur).toFixed(4)};${((pause + move) / dur).toFixed(4)};1`, calcMode: "linear" });
+    t.append(a);
+    try{ a.beginElement(); }catch(e){}
   }
+
   // draws right-aligned line badges ending at xRight; returns left edge x
   function pills(g, tags, xRight, cy, h, fs, pal = LINES, font = "Roboto, sans-serif"){
     let x = xRight;
@@ -327,7 +382,7 @@ Yio Chu Kang Int</pre>
       const s = stops[idx + k];
       const left = s.tags.length ? pills(g, s.tags, 850, ROW_BASE[k] - 7, [0, 22, 21, 19][k], [0, 13, 12.5, 11.5][k], LINES_A, "Open Sans, sans-serif") : 850;
       const t = el("text", { x: 80, y: ROW_BASE[k], "font-size": [0, 20, 19, 18][k], fill: "#d2d2d2" }, s.name.toUpperCase());
-      g.append(t); fit(t, left - 90);
+      g.append(t); marquee(t, left - 90);
     }
     const terminus = idx === stops.length - 1, cur = stops[idx];
     g.append(el("text", { x: 78, y: 182, "font-size": 15, "font-weight": 600, fill: phase === "arr" ? "#d8e41f" : "#f2f2f2" }, phase === "arr" ? "Arr" : "Next"));
@@ -337,7 +392,7 @@ Yio Chu Kang Int</pre>
       g.append(note); right = 600;
     } else if (cur.tags.length) right = pills(g, cur.tags, 850, 198, 26, 15, LINES_A, "Open Sans, sans-serif");
     const ct = el("text", { x: 80, y: 206, "font-size": 27, fill: "#fff" }, cur.name.toUpperCase());
-    g.append(ct); fit(ct, right - 92);
+    g.append(ct); marquee(ct, right - 92);
 
     // receding green band
     const topY = nAhead ? DOT_Y[nAhead] - 10 : Y_BOT - 8, L = [], R = [];
@@ -385,7 +440,7 @@ Yio Chu Kang Int</pre>
       g.append(el("circle", { cx: B_LINE_X, cy: cy(j), r: 13.5, fill: "#2a2f36", stroke: "#eef2f6", "stroke-width": 3.2 }));
       const left = s.tags.length ? pills(g, s.tags, 984, cy(j), 30, 17) : 984;
       const t = el("text", { x: 160, y: top(j) + 41, "font-size": j === 0 ? 41 : 39, "font-weight": j === 0 ? 700 : 400, fill: "#f2f5f8" }, s.name.toUpperCase());
-      g.append(t); fit(t, left - 175);
+      g.append(t); marquee(t, left - 175);
     }
     if (idx === stops.length - 1 && phase === "arr")
       g.append(el("text", { x: 552, y: top(2) + 40, "text-anchor": "middle", "font-size": 30, "font-weight": 500, fill: "#e3ef2f" }, "END OF TRIP · PLEASE ALIGHT"));
@@ -440,10 +495,10 @@ Yio Chu Kang Int</pre>
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   let scrollX = 0, lastLed = 0;
 
-  function scrolled(text, x0, w, base, top, h){
+  function scrolled(text, x0, w, base, top, h, condense = true){
     const tw = octx.measureText(text).width;
     octx.save(); octx.beginPath(); octx.rect(x0, top, w, h); octx.clip();
-    if (tw <= w * 1.3) octx.fillText(text, x0, base, w);   // fits, or nearly fits: condense instead of scrolling
+    if (tw <= (condense ? w * 1.3 : w)) octx.fillText(text, x0, base, w);   // fits, or nearly fits: condense instead of scrolling
     else octx.fillText(text, x0 + w - (scrollX % (tw + w + 12)), base);   // marquee: enters from the right edge, exits left
     octx.restore();
   }
@@ -467,7 +522,7 @@ Yio Chu Kang Int</pre>
         const m = ledMode(), lab = { arr: "Arr»", stop: "STOP»", next: "NEXT»" }[m];
         octx.fillStyle = m === "next" ? "#fff" : "#ffff00"; octx.fillText(lab, 1, 30);
         const lw = Math.ceil(octx.measureText(lab).width) + 3;
-        octx.fillStyle = "#fff"; scrolled(route.stops[idx].name.toUpperCase(), lw, 168 - lw, 30, 16, 16);
+        octx.fillStyle = "#fff"; scrolled(route.stops[idx].name.toUpperCase(), lw, 168 - lw, 30, 16, 16, false);
       },
       color(R, G, B){
         if (Math.max(R, G, B) <= 120) return "#1d1d1d";
@@ -485,7 +540,7 @@ Yio Chu Kang Int</pre>
         const lab = { arr: "ARR>>", stop: "STOP>>", next: "NEXT>>" }[ledMode()];
         octx.fillText(lab, 2, 30);
         const lw = Math.ceil(octx.measureText(lab).width) + 6;
-        scrolled(route.stops[idx].name.toUpperCase(), lw, 200 - lw, 30, 16, 16);
+        scrolled(route.stops[idx].name.toUpperCase(), lw, 200 - lw, 30, 16, 16, false);
       },
       color(R, G, B){ return Math.max(R, G, B) > 120 ? "#ff9d1c" : "#21130a"; },
       bg: "#060504" }
@@ -600,6 +655,117 @@ Yio Chu Kang Int</pre>
   };
   $("btnReset").onclick = () => applyRoute(fromSample("944"), true);
   $("sample").onchange = e => { if (e.target.value) applyRoute(fromSample(e.target.value), true); e.target.value = ""; };
+  // ---------------- auto-create from a bus service ----------------
+  // Rail stations and the lines serving them (open as of late 2026). Names are matched after expanding
+  // LTA bus-stop abbreviations (Bt → Bukit, Pk → Park, Stn exits removed, …).
+  const RAIL_TEXT = `
+Jurong East: NSL EWL|Bukit Batok: NSL|Bukit Gombak: NSL|Choa Chu Kang: NSL BPLRT|Yew Tee: NSL|Kranji: NSL|Marsiling: NSL|Woodlands: NSL TEL|Admiralty: NSL|Sembawang: NSL|Canberra: NSL|Yishun: NSL|Khatib: NSL|Yio Chu Kang: NSL|Ang Mo Kio: NSL|Bishan: NSL CCL|Braddell: NSL|Toa Payoh: NSL|Novena: NSL|Newton: NSL DTL|Orchard: NSL TEL|Somerset: NSL|Dhoby Ghaut: NSL NEL CCL|City Hall: NSL EWL|Raffles Place: NSL EWL|Marina Bay: NSL CCL TEL|Marina South Pier: NSL|
+Pasir Ris: EWL|Tampines: EWL DTL|Simei: EWL|Tanah Merah: EWL|Bedok: EWL|Kembangan: EWL|Eunos: EWL|Paya Lebar: EWL CCL|Aljunied: EWL|Kallang: EWL|Lavender: EWL|Bugis: EWL DTL|Tanjong Pagar: EWL|Outram Park: EWL NEL TEL|Tiong Bahru: EWL|Redhill: EWL|Queenstown: EWL|Commonwealth: EWL|Buona Vista: EWL CCL|Dover: EWL|Clementi: EWL|Chinese Garden: EWL|Lakeside: EWL|Boon Lay: EWL|Pioneer: EWL|Joo Koon: EWL|Gul Circle: EWL|Tuas Crescent: EWL|Tuas West Road: EWL|Tuas Link: EWL|Expo: CGL DTL|Changi Airport: CGL|
+HarbourFront: NEL CCL|Chinatown: NEL DTL|Clarke Quay: NEL|Little India: NEL DTL|Farrer Park: NEL|Boon Keng: NEL|Potong Pasir: NEL|Woodleigh: NEL|Serangoon: NEL CCL|Kovan: NEL|Hougang: NEL|Buangkok: NEL|Sengkang: NEL SKLRT|Punggol: NEL PGLRT|Punggol Coast: NEL|
+Bras Basah: CCL|Esplanade: CCL|Promenade: CCL DTL|Nicoll Highway: CCL|Stadium: CCL|Mountbatten: CCL|Dakota: CCL|MacPherson: CCL DTL|Tai Seng: CCL|Bartley: CCL|Lorong Chuan: CCL|Marymount: CCL|Caldecott: CCL TEL|Botanic Gardens: CCL DTL|Farrer Road: CCL|Holland Village: CCL|One-North: CCL|Kent Ridge: CCL|Haw Par Villa: CCL|Pasir Panjang: CCL|Labrador Park: CCL|Telok Blangah: CCL|Keppel: CCL|Cantonment: CCL|Prince Edward Road: CCL|Bayfront: CCL DTL|
+Bukit Panjang: DTL BPLRT|Cashew: DTL|Hillview: DTL|Hume: DTL|Beauty World: DTL|King Albert Park: DTL|Sixth Avenue: DTL|Tan Kah Kee: DTL|Stevens: DTL TEL|Rochor: DTL|Downtown: DTL|Telok Ayer: DTL|Fort Canning: DTL|Bencoolen: DTL|Jalan Besar: DTL|Bendemeer: DTL|Geylang Bahru: DTL|Mattar: DTL|Ubi: DTL|Kaki Bukit: DTL|Bedok North: DTL|Bedok Reservoir: DTL|Tampines West: DTL|Tampines East: DTL|Upper Changi: DTL|
+Woodlands North: TEL|Woodlands South: TEL|Springleaf: TEL|Lentor: TEL|Mayflower: TEL|Bright Hill: TEL|Upper Thomson: TEL|Napier: TEL|Orchard Boulevard: TEL|Great World: TEL|Havelock: TEL|Maxwell: TEL|Shenton Way: TEL|Gardens by the Bay: TEL|Tanjong Rhu: TEL|Katong Park: TEL|Tanjong Katong: TEL|Marine Parade: TEL|Marine Terrace: TEL|Siglap: TEL|Bayshore: TEL|
+South View: BPLRT|Keat Hong: BPLRT|Teck Whye: BPLRT|Phoenix: BPLRT|Petir: BPLRT|Pending: BPLRT|Bangkit: BPLRT|Fajar: BPLRT|Segar: BPLRT|Jelapang: BPLRT|Senja: BPLRT|
+Compassvale: SKLRT|Rumbia: SKLRT|Bakau: SKLRT|Kangkar: SKLRT|Ranggung: SKLRT|Cheng Lim: SKLRT|Farmway: SKLRT|Kupang: SKLRT|Thanggam: SKLRT|Fernvale: SKLRT|Layar: SKLRT|Tongkang: SKLRT|Renjong: SKLRT|
+Cove: PGLRT|Meridian: PGLRT|Coral Edge: PGLRT|Riviera: PGLRT|Kadaloor: PGLRT|Oasis: PGLRT|Damai: PGLRT|Sam Kee: PGLRT|Teck Lee: PGLRT|Punggol Point: PGLRT|Samudera: PGLRT|Nibong: PGLRT|Sumang: PGLRT|Soo Teck: PGLRT`;
+  const ABBR = { bt:"bukit", pk:"park", pt:"point", rd:"road", upp:"upper", ave:"avenue", sth:"south", nth:"north", gdns:"gardens", gdn:"garden",
+    tg:"tanjong", jln:"jalan", lor:"lorong", mt:"mount", ter:"terrace", terr:"terrace", blvd:"boulevard", cwealth:"commonwealth", sgoon:"serangoon",
+    kg:"kampong", pl:"place", hwy:"highway", cres:"crescent", resvr:"reservoir", res:"reservoir", ctr:"centre", v:"village" };
+  const normName = t => t.toLowerCase().replace(/[’'`]/g, "").replace(/[^a-z0-9]+/g, " ").trim().split(" ").map(w => ABBR[w] || w).join(" ");
+  const RAIL = {};
+  RAIL_TEXT.split("|").forEach(e => { const [n, l] = e.split(":"); if (l) RAIL[normName(n)] = l.trim().split(/\s+/); });
+  function badgesFor(stopName){
+    const n = normName(stopName).replace(/^(?:opp|aft|bef|nr|near)\s+/, "");
+    const m = n.match(/^(.+?)\s+stn\b/) || n.match(/^(.+?)\s+(?:temp\s+)?(?:bus\s+)?int\b/);
+    return (m && RAIL[m[1]]) ? [...RAIL[m[1]]] : [];
+  }
+
+  const DATA_BASE = "https://data.busrouter.sg/v1/";
+  let busData = null, busDataLoading = null;
+  const amsg = (text, ok) => { const m = $("autoMsg"); m.textContent = text; m.className = "msg " + (ok === undefined ? "" : ok ? "ok" : "err"); };
+  function loadBusData(){
+    if (busData) return Promise.resolve(busData);
+    if (!busDataLoading){
+      const get = f => fetch(DATA_BASE + f, { cache: "force-cache" }).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+      busDataLoading = Promise.all([get("services.min.json"), get("stops.min.json")])
+        .then(([services, stops]) => (busData = { services, stops }))
+        .catch(e => { busDataLoading = null; throw e; });
+    }
+    return busDataLoading;
+  }
+  const svcValue = () => $("svcIn").value.trim().toUpperCase().replace(/\s+/g, "");
+  $("svcIn").addEventListener("input", () => {
+    const v = svcValue();
+    $("sgLink").href = "https://travelguide.simplygo.com.sg/" + (v ? "Bus/Info/" + encodeURIComponent(v) : "");
+  });
+  $("svcIn").addEventListener("keydown", e => { if (e.key === "Enter") findService(); });
+
+  function makeRoute(svc, names, codes){
+    const withBadges = $("autoBadges").checked;
+    const stops = names.map(n => ({ name: n, tags: withBadges ? badgesFor(n) : [] }));
+    let dest = names[names.length - 1];
+    // Loop services end where they start: show the road at the far end of the loop instead, as real signs do
+    if (codes && codes.length > 2 && codes[0] === codes[codes.length - 1] && busData){
+      const far = busData.stops[codes[Math.floor(codes.length / 2)]];
+      if (far && far[3]) dest = far[3];
+    }
+    return { route: svc.slice(0, 5), dest: dest.slice(0, 32), plate: ed.plate.value.trim(), stops };
+  }
+  function useRoute(r, label){
+    applyRoute(r, false);
+    const nb = r.stops.filter(s => s.tags.length).length;
+    amsg(`Loaded service ${r.route} ${label}: ${r.stops.length} stops` + (nb ? `, badges added to ${nb}.` : "."), true);
+  }
+
+  async function findService(){
+    const svc = svcValue();
+    $("dirs").replaceChildren(); $("svcName").textContent = "";
+    if (!svc){ amsg("Type a bus service number first.", false); $("svcIn").focus(); return; }
+    amsg("Loading bus data…");
+    try{ await loadBusData(); }
+    catch(e){
+      amsg("Couldn't load the bus data from here. This preview page can't reach other websites, but the same page on your own website can. For now, paste the stop list from SimplyGo below.", false);
+      $("pasteBox").open = true; return;
+    }
+    const entry = busData.services[svc];
+    if (!entry || !Array.isArray(entry.routes) || !entry.routes.length){ amsg(`Service ${svc} isn't in the bus data. Check the number, or paste the stops from SimplyGo below.`, false); return; }
+    const nameOf = c => (busData.stops[c] && busData.stops[c][2]) || c;
+    $("svcName").textContent = `Service ${svc}` + (entry.name ? ` · ${entry.name}` : "");
+    amsg(entry.routes.length > 1 ? "Pick a direction:" : "Pick the route:", true);
+    entry.routes.forEach(codes => {
+      if (!codes || codes.length < 2) return;
+      const names = codes.map(nameOf), loop = codes[0] === codes[codes.length - 1];
+      const b = document.createElement("button");
+      const t = document.createElement("span");
+      t.textContent = loop ? `Loop from ${names[0]}` : `${names[0]} → ${names[names.length - 1]}`;
+      const sm = document.createElement("small"); sm.textContent = `${codes.length} stops`;
+      b.append(t, sm);
+      b.onclick = () => useRoute(makeRoute(svc, names, codes), loop ? "(loop)" : `towards ${names[names.length - 1]}`);
+      $("dirs").append(b);
+    });
+  }
+  $("btnFind").onclick = findService;
+
+  function parsePasted(text){
+    const out = [];
+    for (let line of text.replace(/\r/g, "").split("\n")){
+      const m = line.match(/(?:^|\D)(\d{5})(?=\D|$)/);
+      if (!m) continue;
+      let name = line.replace(m[1], " ")
+        .replace(/click icon for bus timing/ig, " ")
+        .replace(/\s+\d+(?:\.\d+)?\s*(?:km)?\s*$/i, " ")     // trailing distance
+        .replace(/[\t ]+/g, " ").trim();
+      if (name) out.push({ code: m[1], name });
+    }
+    return out;
+  }
+  $("btnPaste").onclick = () => {
+    const rows = parsePasted($("pasteIn").value);
+    if (rows.length < 2){ amsg("I couldn't find at least 2 stops with 5-digit stop codes in what you pasted.", false); return; }
+    const svc = svcValue() || ed.route.value.trim() || "000";
+    useRoute(makeRoute(svc, rows.map(r => r.name), rows.map(r => r.code)), `from pasted list towards ${rows[rows.length - 1].name}`);
+  };
+
   // ---------------- route files ----------------
   const msg = (text, ok) => { const m = $("fileMsg"); m.textContent = text; m.className = "msg " + (ok ? "ok" : "err"); };
   const HEADER = /^(route|service|svc|bus|dest|destination|to|plate|reg|registration)\s*[:=]\s*(.*)$/i;
