@@ -4039,6 +4039,36 @@
     "mode": "flat",
     "text": "white"
    }
+  },
+  "idntt-autumn26--401z": {
+   "style": {
+    "mode": "image",
+    "text": "black",
+    "image": "images/backs/idntt-summer25--401z.png?v=a8c1a90",
+    "fit": "cover",
+    "tint": 0,
+    "avg": "#e5e0de"
+   }
+  },
+  "idntt-summer26--401z": {
+   "style": {
+    "mode": "image",
+    "text": "black",
+    "image": "images/backs/idntt-summer25--401z.png?v=a8c1a90",
+    "fit": "cover",
+    "tint": 0,
+    "avg": "#e5e0de"
+   }
+  },
+  "idntt-summer26--402a": {
+   "style": {
+    "mode": "image",
+    "text": "white",
+    "image": "images/backs/triples-divine01--322a.png?v=f4d6495",
+    "fit": "cover",
+    "tint": 0,
+    "avg": "#090600"
+   }
   }
  },
  "names": {
