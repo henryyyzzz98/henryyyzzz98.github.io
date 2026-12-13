@@ -31,10 +31,11 @@ async function readJSON(file, fallback) { try { return JSON.parse(await readFile
 const hex = n => "0x" + n.toString(16);
 
 // Wallets in Objekt transfers between two blocks on one chain; shrinks the range if the RPC refuses
-async function walletsIn(chain, from, to, out) {
+async function walletsIn(chain, from, to, out, stopAt = Infinity) {   // → the last block read (stops early at stopAt)
   const rpc = rpcOn[chain], CONTRACT = CHAINS[chain].contract;
   let size = Math.max(1, to - from + 1);
   for (let b = from; b <= to; ) {
+    if (Date.now() > stopAt) return b - 1;
     const end = Math.min(to, b + size - 1);
     try {
       const logs = await rpc("eth_getLogs", [{ address: CONTRACT, topics: [TRANSFER], fromBlock: hex(b), toBlock: hex(end) }]);
@@ -46,6 +47,7 @@ async function walletsIn(chain, from, to, out) {
       size = Math.max(1, Math.floor(size / 4));
     }
   }
+  return to;
 }
 
 export async function fetchNick(addr) {
@@ -91,7 +93,7 @@ export async function run() {
   if (state.baseContract !== CHAINS.base.contract) { state.baseForward = null; state.baseContract = CHAINS.base.contract; }   // (re)start if the address changed
   if (state.baseForward == null) state.baseForward = await blockAtOn("base", ABSTRACT_END, head);
   const fresh = new Set();
-  try { await walletsIn("base", state.baseForward, head, fresh); state.baseForward = head + 1; }
+  try { state.baseForward = await walletsIn("base", state.baseForward, head, fresh, t0 + BUDGET_MS * 0.4) + 1; }
   catch (e) { log(`Couldn't read new transfers: ${e.message}`); }
   await enqueue(fresh);
   const newQueued = state.pending.length;
