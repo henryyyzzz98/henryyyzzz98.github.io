@@ -363,6 +363,8 @@ finishRace = (function (prev) { return function () {
   W.wet = R.wet; W.lapOff += R.laps; W.cur = null;
   if (it.t === 'leg' && it.n < 4) {
     W.legWin = W.legWin || {}; W.legWin[it.n] = rows[0] && rows[0].id;
+    const ran = new Set(rows.map(r => r.id)), dns = arRunners(it.n).filter(id => !ran.has(id));   // a grid limit: those who could not start go out first
+    dns.forEach(id => arEliminate(id, it.n, `Did not start Leg ${it.n} (grid limit)`));
     const need = Math.max(0, W.alive.length - W.plan[it.n]), nel = W.nel === it.n && need > 0;
     const order = rows.map(r => r.id);   // runners only (a Fast Forward driver is safe)
     let outIds = need ? order.slice(-need) : [];
@@ -414,7 +416,7 @@ function arClassify() {
     const legK = W.seq.findIndex(x => x.t === 'leg' && x.n === n), LR = W.res[legK], ord = LR && LR.rows ? LR.rows.map(r => r.id) : [];
     const ids = W.elim.filter(x => x.leg === n).map(x => x.id);
     const m = W.mat && W.mat[n]; if (m && ids.includes(m.l)) add(m.l, `Leg ${n} · lost the Pit Mat Head-to-Head`);
-    ids.filter(id => !used.has(id)).sort((a, b) => ord.indexOf(a) - ord.indexOf(b)).forEach(id => add(id, `Eliminated at the Leg ${n} Pit Mat`));
+    const oi = id => ord.includes(id) ? ord.indexOf(id) : 999; ids.filter(id => !used.has(id)).sort((a, b) => oi(a) - oi(b)).forEach(id => add(id, ord.includes(id) ? `Eliminated at the Leg ${n} Pit Mat` : W.elim.find(x => x.id === id).how));
   });
   W.alive.forEach(id => add(id, 'Finalist'));
   WK.entries.forEach(e => add(e.d.id, 'Did not take part'));
@@ -814,3 +816,15 @@ if (typeof mgCards === 'function') mgCards = (function (prev) { return function 
   if (kind !== 'race' || !RACE || !RACE.ar) return r;
   return r + RACE.cars.filter(c => c.player).map(c => { const x = arWallLine(c); return x ? `<div class="wc-jkr mg">${esc(c.d.code)} ${x}</div>` : ''; }).join('');
 }; })(mgCards);
+
+// the older pickers: switching a round on there now also takes it off the Constructor's Challenge / Amazing Race (and the rest)
+[['crspr', 'sprintR'], ['crh2r', 'h2R'], ['crwcr', 'wcR']].forEach(([act, key]) => {
+  const prev = A[act]; if (!prev) return;
+  A[act] = function (el) {
+    if (el.dataset.ctx && el.dataset.ctx !== 'g') return prev.apply(this, arguments);
+    const n = +el.dataset.v, y = window.scrollY;
+    prev.apply(this, arguments);
+    const r = crTarget('g');
+    if (Array.isArray(r[key]) && r[key].includes(n)) { fmtExclusive(r, key, n); if (G._fiaCr) G._fiaCr = null; crChanged('g'); window.scrollTo(0, y); }
+  };
+});

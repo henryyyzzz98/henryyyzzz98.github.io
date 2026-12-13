@@ -2137,3 +2137,24 @@ span.wc-jk{cursor:default}
 .ar-dec{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:5px 0;border-top:1px solid rgba(255,255,255,.06);font-size:12px}.ar-dec .sp{flex:1}
 .ar-tgts{display:flex;flex-wrap:wrap;gap:4px;width:100%}
 .ar-st td small{color:inherit;opacity:.8;font-size:10px}.ar-st tr.ar-gone td{opacity:.55}
+
+.spr-r.ccr.on{background:#f97316!important;color:#fff!important;border-color:#f97316!important}
+.spr-r.arr.on{background:#3b82f6!important;color:#fff!important;border-color:#3b82f6!important}
+
+/* weekend format tags in the schedule */
+.dkcl .rdf{font-size:.68em;font-weight:800;padding:.1em .45em;border-radius:3px;margin-left:.4em;white-space:nowrap;letter-spacing:.03em}
+.rdf.f-sp{background:#f5c518;color:#000}.rdf.f-h2{background:#a855f7;color:#fff}.rdf.f-wc{background:#14b8a6;color:#fff}.rdf.f-cc{background:#f97316;color:#fff}.rdf.f-ar{background:#3b82f6;color:#fff}
+.pill.rdf{margin-left:.5em}
+
+/* MasterChef (crimson #e11d48) */
+.spp-card.mcon{border-color:#e11d48!important;box-shadow:inset 0 0 0 1px #e11d48;background:#2a0a14!important}
+.spp-card.mcon .spp-rd{background:#e11d48;color:#fff}
+.spp-sum.mc{background:#e11d48;color:#fff}
+.spr-r.mcr.on{background:#e11d48!important;color:#fff!important;border-color:#e11d48!important}
+.rdf.f-mc{background:#e11d48;color:#fff}
+.mc-sb{border-color:rgba(225,29,72,.6)}.mc-sb .wc-avh,.mc-sb .ar-rb{color:#fb7185}
+.mc-bench{color:#fbbf24!important;border-top-color:#fbbf24!important}
+.mc-decs{border-color:rgba(225,29,72,.5)!important;background:rgba(225,29,72,.06)!important}
+.mc-box{margin:8px 0;padding:6px 10px;border:1px solid rgba(225,29,72,.45);border-radius:6px;background:rgba(225,29,72,.06);font-size:12px;line-height:1.9}
+.mc-con{display:inline-block;padding:0 .5em;border-radius:4px;background:#1e293b;color:#cbd5e1;font-weight:700;font-size:11px;margin:0 2px}.mc-con.on{background:#e11d48;color:#fff}
+.mc-comm{border-color:rgba(225,29,72,.45)!important}.mc-comm .wc-ch{color:#fb7185}

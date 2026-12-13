@@ -147,7 +147,9 @@ QualiLive.prototype.lapDone = function (c, lt) {
 const _p3qs = QualiLive.prototype.step;
 QualiLive.prototype.step = function () { const r = _p3qs.apply(this, arguments); try { if (WK && this.cars) { p3QCollect(this); p3Sample('quali', this); } } catch (e) { } return r; };
 function p3QCollect(S) {
-  if (!S.p3seen) S.p3seen = new WeakSet();
+  if (!(S.p3seen instanceof WeakSet)) {   // a session restored from a save comes back with a plain object here: treat its old log as already seen
+    const had = !!S.p3seen; S.p3seen = new WeakSet(); if (had) (S.log || []).forEach(l => { if (l && typeof l === 'object') S.p3seen.add(l); });
+  }
   for (let i = S.log.length - 1; i >= 0; i--) { const l = S.log[i]; if (S.p3seen.has(l)) continue; S.p3seen.add(l); const t0 = S.t; S.t = l.t; try { p3OnMsg(S, l.s, false); } finally { S.t = t0; } }
   if (S.p3susp && S.p3susp.until && S.t >= S.p3susp.until) { S.p3susp = null; p3RC(S, 'GRN', 'SESSION RESUMED — PIT EXIT OPEN'); }
 }
