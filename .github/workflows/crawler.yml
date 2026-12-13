@@ -31,7 +31,7 @@ env:
 jobs:
   crawl:
     runs-on: ubuntu-latest
-    timeout-minutes: 58
+    timeout-minutes: 75   # the steps below have their own limits; this is only a safety net
     steps:
       - uses: actions/checkout@v4      # main branch: only used for the scripts
 
@@ -59,6 +59,7 @@ jobs:
 
       - name: Crawl new Objekt metadata
         continue-on-error: true
+        timeout-minutes: 45
         env:
           TIME_BUDGET_MIN: "40"
           COSMO_RPS: "20"
@@ -66,6 +67,7 @@ jobs:
 
       - name: Save COSMO nicknames (from objekt.top)
         continue-on-error: true
+        timeout-minutes: 12
         env:
           TIME_BUDGET_MIN: "8"
           NICK_RPS: "3"
@@ -73,6 +75,7 @@ jobs:
 
       - name: Save to the data branch
         if: always()
+        timeout-minutes: 10
         run: |
           cd store
           git config user.name "objekt-bot"
