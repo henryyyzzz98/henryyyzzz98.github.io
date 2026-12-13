@@ -2149,18 +2149,35 @@ span.wc-jk{cursor:default}
 .rdf.f-sp{background:#f5c518;color:#000}.rdf.f-h2{background:#a855f7;color:#fff}.rdf.f-wc{background:#14b8a6;color:#fff}.rdf.f-cc{background:#f97316;color:#fff}.rdf.f-ar{background:#3b82f6;color:#fff}
 .pill.rdf{margin-left:.5em}
 
-/* MasterChef (crimson #e11d48) */
-.spp-card.mcon{border-color:#e11d48!important;box-shadow:inset 0 0 0 1px #e11d48;background:#2a0a14!important}
-.spp-card.mcon .spp-rd{background:#e11d48;color:#fff}
-.spp-sum.mc{background:#e11d48;color:#fff}
-.spr-r.mcr.on{background:#e11d48!important;color:#fff!important;border-color:#e11d48!important}
-.rdf.f-mc{background:#e11d48;color:#fff}
-.mc-sb{border-color:rgba(225,29,72,.6)}.mc-sb .wc-avh,.mc-sb .ar-rb{color:#fb7185}
-.mc-bench{color:#fbbf24!important;border-top-color:#fbbf24!important}
-.mc-decs{border-color:rgba(225,29,72,.5)!important;background:rgba(225,29,72,.06)!important}
-.mc-box{margin:8px 0;padding:6px 10px;border:1px solid rgba(225,29,72,.45);border-radius:6px;background:rgba(225,29,72,.06);font-size:12px;line-height:1.9}
-.mc-con{display:inline-block;padding:0 .5em;border-radius:4px;background:#1e293b;color:#cbd5e1;font-weight:700;font-size:11px;margin:0 2px}.mc-con.on{background:#e11d48;color:#fff}
-.mc-comm{border-color:rgba(225,29,72,.45)!important}.mc-comm .wc-ch{color:#fb7185}
+/* Class Wars (white/silver) */
+.spp-card.cwon{border-color:#e2e8f0!important;box-shadow:inset 0 0 0 1px #e2e8f0;background:#1a1d24!important}
+.spp-card.cwon .spp-rd{background:#e2e8f0;color:#0b0f17}
+.spp-sum.cw{background:#e2e8f0;color:#0b0f17}
+.spr-r.cwr.on{background:#e2e8f0!important;color:#0b0f17!important;border-color:#e2e8f0!important}
+.rdf.f-cw{background:#e2e8f0;color:#0b0f17}
+.cw-sb{border-color:rgba(226,232,240,.6)}.cw-sb .wc-avh,.cw-sb .ar-rb{color:#e2e8f0}
+.cw-pair{color:#94a3b8!important;border-top-color:#475569!important}
+.cw-decs{border-color:rgba(226,232,240,.45)!important;background:rgba(226,232,240,.05)!important}
+.cw-comm{border-color:rgba(226,232,240,.4)!important}.cw-comm .wc-ch{color:#e2e8f0}
+.cw-spoons{margin:8px 0;padding:6px 10px;border:1px solid rgba(226,232,240,.35);border-radius:6px;background:rgba(226,232,240,.04);font-size:12px;line-height:2}
+.cw-chip{display:inline-block;padding:0 .5em;margin:0 3px 0 0;border-radius:4px;background:#1e293b;color:#cbd5e1;font-weight:700;font-size:11px;line-height:1.7}
+.cw-chip.w{background:#e2e8f0;color:#0b0f17}.cw-chip.b{background:#0b0f17;color:#e2e8f0;border:1px solid #475569}.cw-chip.rv{box-shadow:0 0 0 1px #22c55e}
+.cw-chip.gone{opacity:.35;text-decoration:line-through}.cw-chip.me{outline:2px solid #facc15}.cw-chip small{font-weight:400;opacity:.75}
+/* weekend-format boards docked in the right-hand panel */
+.dk-order .dk-fmt{display:none}
+.dk-order.fmt .dk-fmt{display:block;overflow:auto;flex:1;min-height:0;padding:6px 10px}
+.dk-order.fmt #dktable{display:none}
+.dk-fmt .wc-avg,.dk-fmt .cc-sb,.dk-fmt .ar-sb{position:static;min-width:0;max-height:none;overflow:visible;background:none;border:0;border-radius:0;padding:0;font-size:13px;pointer-events:auto}
+.dk-fmt .wc-avh,.dk-fmt .cc-sbh{font-size:12px;margin-bottom:6px}.dk-fmt .ar-rb{font-size:12px;margin-bottom:6px}
+.dk-fmt .wc-avr,.dk-fmt .ar-sb .wc-avr{grid-template-columns:26px 5px minmax(90px,1.4fr) 90px 70px minmax(70px,1fr);gap:8px;padding:4px 6px;border-bottom:1px solid #141e33}
+.dk-fmt .wc-avr b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dk-fmt .wc-avr i{height:16px}
+.dk-fmt .wc-avr.me{background:rgba(250,204,21,.08)}
+.dk-fmt .ar-cut{font-size:10px;padding-top:2px;margin:6px 0 2px}
+.dk-fmt .cc-sbr{grid-template-columns:5px 60px 1fr auto;padding:3px 6px}
+/* telemetry: keep the bottom row (Track GPS, feeds) inside its fixed height so the circuit isn't cut off */
+.dk-tbot{grid-template-rows:minmax(0,1fr)}
+.dk-tbot>section{min-height:0;overflow:hidden}
+.dk-gpsbox{overflow:hidden}
 </style></head><body><div id="app"></div><script>
 // ===== DATA: teams, drivers, tracks =====
 const ENGINES = {
@@ -7373,7 +7390,7 @@ hqMenu = function () {
 // ---------- calendar: race weekend preview ----------
 // the weekend format of round i (Amazing Race, Constructor's Challenge, World Cup, Head To Head, Sprint or standard)
 function rdFmt(i) {
-  if (typeof isMC === 'function' && isMC(G, i)) return { k: 'mc', ic: '🍳', s: 'MC', l: 'MasterChef' };
+  if (typeof isCW === 'function' && isCW(G, i)) return { k: 'cw', ic: '🥄', s: 'CW', l: 'Class Wars' };
   if (typeof isAR === 'function' && isAR(G, i)) return { k: 'ar', ic: '🧭', s: 'AR', l: 'Amazing Race' };
   if (typeof isCC === 'function' && isCC(G, i)) return { k: 'cc', ic: '🎓', s: 'CC', l: "Constructor's Challenge" };
   if (typeof isWC === 'function' && isWC(G, i)) return { k: 'wc', ic: '🏆', s: 'WC', l: 'World Cup' };
@@ -15313,7 +15330,7 @@ function sprPlanSet() {
     SPRP.set = new Set(v === 'none' ? [] : G.cal.map((c, i) => v === 'all' || (G.calInfo && G.calInfo[i] && G.calInfo[i].sprint) ? i + 1 : 0).filter(Boolean));
     SPRP.h2 = new Set(crOf(G).h2gp === 'all' ? G.cal.map((c, i) => i + 1) : []);
     SPRP.h2.forEach(n => SPRP.set.delete(n));
-    SPRP.wc = new Set(); SPRP.cc = new Set(); SPRP.ar = new Set(); SPRP.mc = new Set();
+    SPRP.wc = new Set(); SPRP.cc = new Set(); SPRP.ar = new Set(); SPRP.cw = new Set();
   }
   return SPRP.set;
 }
@@ -15321,9 +15338,9 @@ const sprH2Set = () => { sprPlanSet(); return SPRP.h2; };
 const sprWCSet = () => { sprPlanSet(); return SPRP.wc || (SPRP.wc = new Set()); };
 const sprCCSet = () => { sprPlanSet(); return SPRP.cc || (SPRP.cc = new Set()); };
 const sprARSet = () => { sprPlanSet(); return SPRP.ar || (SPRP.ar = new Set()); };
-const sprMCSet = () => { sprPlanSet(); return SPRP.mc || (SPRP.mc = new Set()); };
+const sprCWSet = () => { sprPlanSet(); return SPRP.cw || (SPRP.cw = new Set()); };
 // which weekend types the planner can switch between, from the regulations
-const sprKinds = () => ['std'].concat(crOf(G).sprint === 'pick' ? ['sp'] : []).concat(crOf(G).h2gp === 'pick' ? ['h2'] : []).concat(typeof wcPossible === 'function' && wcPossible() ? ['wc'] : []).concat(typeof ccPossible === 'function' && ccPossible() ? ['cc'] : []).concat(typeof arPossible === 'function' && arPossible() ? ['ar'] : []).concat(typeof mcPossible === 'function' && mcPossible() ? ['mc'] : []);
+const sprKinds = () => ['std'].concat(crOf(G).sprint === 'pick' ? ['sp'] : []).concat(crOf(G).h2gp === 'pick' ? ['h2'] : []).concat(typeof wcPossible === 'function' && wcPossible() ? ['wc'] : []).concat(typeof ccPossible === 'function' && ccPossible() ? ['cc'] : []).concat(typeof arPossible === 'function' && arPossible() ? ['ar'] : []).concat(typeof cwPossible === 'function' && cwPossible() ? ['cw'] : []);
 // expected dry race lap for the whole field at round i: the lap model with average fuel, wear and setup
 let SPP_LAP = null;
 function sppAvgLap(i) {
@@ -15349,32 +15366,32 @@ function viewSprintPlanner() {
     const t = roundTrack(G, i), ci = (G.calInfo && G.calInfo[i]) || {}, d = ci.date ? new Date(ci.date + 'T12:00:00Z') : null;
     const mk = d ? d.toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' }) : 'Rounds';
     let M = months[months.length - 1]; if (!M || M.k !== mk) months.push(M = { k: mk, cards: [] });
-    const mc = sprMCSet().has(i + 1), ar = !mc && sprARSet().has(i + 1), cc = !mc && !ar && sprCCSet().has(i + 1), wc = !mc && !ar && !cc && sprWCSet().has(i + 1), h2 = !mc && !ar && !cc && !wc && sprH2Set().has(i + 1), sp = !mc && !ar && !cc && !wc && !h2 && set.has(i + 1), real = !!ci.sprint;
+    const mc = sprCWSet().has(i + 1), ar = !mc && sprARSet().has(i + 1), cc = !mc && !ar && sprCCSet().has(i + 1), wc = !mc && !ar && !cc && sprWCSet().has(i + 1), h2 = !mc && !ar && !cc && !wc && sprH2Set().has(i + 1), sp = !mc && !ar && !cc && !wc && !h2 && set.has(i + 1), real = !!ci.sprint;
     const day = d ? `${String(new Date(d - 2 * 864e5).getUTCDate()).padStart(2, '0')}–${String(d.getUTCDate()).padStart(2, '0')}` : '';
-    M.cards.push(`<button class="spp-card ${sp ? 'on' : ''} ${h2 ? 'h2on' : ''} ${wc ? 'wcon' : ''} ${cc ? 'ccon' : ''} ${ar ? 'aron' : ''} ${mc ? 'mcon' : ''}" data-a="sprtog" data-v="${i + 1}">
+    M.cards.push(`<button class="spp-card ${sp ? 'on' : ''} ${h2 ? 'h2on' : ''} ${wc ? 'wcon' : ''} ${cc ? 'ccon' : ''} ${ar ? 'aron' : ''} ${mc ? 'cwon' : ''}" data-a="sprtog" data-v="${i + 1}">
       <div class="spp-top"><span class="spp-rd">R${i + 1}</span><span class="spp-day">${day}</span>${real ? '<span class="spp-real" title="A sprint in the real season">REAL</span>' : ''}</div>
       <div class="spp-mid">${trackSVG(t, 46)}<div><b>${flag(t.cc)} ${esc(ci.gp ? ci.gp + ' GP' : t.short)}</b><small>${esc(t.name)}</small><small>${t.laps} laps · ${(t.laps * t.km).toFixed(1)} km</small>${(() => { const L = sppAvgLap(i); return L ? `<small class="spp-lap" title="Expected average dry race lap for the field, and the race length at that pace">⏱ avg lap ~${fmtLap(L).replace(/\d$/, '')}</small><small class="spp-lap">⏳ race ≈ ${sppDur(L * t.laps)}</small>` : ''; })()}</div></div>
-      <div class="spp-fmt">${mc ? '🍳 MASTERCHEF · Thu FP1 · Taste-Test Quali · Fri FP2 · Mystery Box · Sat Invention Test · Immunity Pin · Pressure Test · Sun Two-Course Finale' : ar ? '🧭 AMAZING RACE · Thu FP1 · Express Pass Quali · Fri FP2 · Leg 1 · Sat Legs 2–3 · Sun Final Leg' : cc ? '🎓 CONSTRUCTOR\'S CHALLENGE · Thu FP1 · Team Seeding · Fri FP2 · Ties · Sat Repechage · Sun Gong Knockouts' : wc ? '🏆 WORLD CUP · Thu FP1 · Seeding · Draw · Fri FP2 · Heat 1 · Sat Heats 2–3 · Sun Knockouts' : h2 ? '⚔️ HEAD TO HEAD · Fri FP1 · FP2 · Sat Round 1 · Sun Round 2 → P1 Match' : sp ? '⚡ SPRINT · FP1 · Sprint Quali · Sprint · Quali · Race' : 'STANDARD · FP1 · FP2 · FP3 · Quali · Race'}</div></button>`);
+      <div class="spp-fmt">${mc ? '🥄 CLASS WARS · Thu FP1 · Class Seeding · Fri FP2 · Black Spoon Gauntlet · Sat Blind Class Duels · Squad Battle · Sun Infinite Gauntlet · Grand Final' : ar ? '🧭 AMAZING RACE · Thu FP1 · Express Pass Quali · Fri FP2 · Leg 1 · Sat Legs 2–3 · Sun Final Leg' : cc ? '🎓 CONSTRUCTOR\'S CHALLENGE · Thu FP1 · Team Seeding · Fri FP2 · Ties · Sat Repechage · Sun Gong Knockouts' : wc ? '🏆 WORLD CUP · Thu FP1 · Seeding · Draw · Fri FP2 · Heat 1 · Sat Heats 2–3 · Sun Knockouts' : h2 ? '⚔️ HEAD TO HEAD · Fri FP1 · FP2 · Sat Round 1 · Sun Round 2 → P1 Match' : sp ? '⚡ SPRINT · FP1 · Sprint Quali · Sprint · Quali · Race' : 'STANDARD · FP1 · FP2 · FP3 · Quali · Race'}</div></button>`);
   });
-  const K = sprKinds(), mcs = sprMCSet(), h2s = sprH2Set(), wcs = sprWCSet(), ars = new Set([...sprARSet()].filter(x => !mcs.has(x))), ccs = new Set([...sprCCSet()].filter(x => !ars.has(x) && !mcs.has(x))), n = [...set].filter(x => !h2s.has(x) && !wcs.has(x) && !ccs.has(x) && !ars.has(x) && !mcs.has(x)).length, nh = [...h2s].filter(x => !wcs.has(x) && !ccs.has(x) && !ars.has(x) && !mcs.has(x)).length, nw = [...wcs].filter(x => !ccs.has(x) && !ars.has(x) && !mcs.has(x)).length, nc = ccs.size, na = ars.size, nm = mcs.size;
-  const what = K.includes('mc') ? 'any weekend format: standard, sprint, Head To Head, World Cup, Constructor\'s Challenge, Amazing Race or MasterChef' : K.includes('ar') ? 'any weekend format: standard, sprint, Head To Head, World Cup, Constructor\'s Challenge or Amazing Race' : K.includes('cc') ? 'a standard weekend, a sprint weekend, a Head To Head Grand Prix, a World Cup or a Constructor\'s Challenge' : K.includes('wc') ? 'a standard weekend, a sprint weekend, a Head To Head Grand Prix or a World Cup weekend' : K.includes('sp') && K.includes('h2') ? 'a standard weekend, a sprint weekend or a Head To Head Grand Prix' : K.includes('h2') ? 'a Head To Head Grand Prix or a normal one' : 'a sprint weekend or a standard one';
+  const K = sprKinds(), mcs = sprCWSet(), h2s = sprH2Set(), wcs = sprWCSet(), ars = new Set([...sprARSet()].filter(x => !mcs.has(x))), ccs = new Set([...sprCCSet()].filter(x => !ars.has(x) && !mcs.has(x))), n = [...set].filter(x => !h2s.has(x) && !wcs.has(x) && !ccs.has(x) && !ars.has(x) && !mcs.has(x)).length, nh = [...h2s].filter(x => !wcs.has(x) && !ccs.has(x) && !ars.has(x) && !mcs.has(x)).length, nw = [...wcs].filter(x => !ccs.has(x) && !ars.has(x) && !mcs.has(x)).length, nc = ccs.size, na = ars.size, nm = mcs.size;
+  const what = K.includes('cw') ? 'any weekend format: standard, sprint, Head To Head, World Cup, Constructor\'s Challenge, Amazing Race or Class Wars' : K.includes('ar') ? 'any weekend format: standard, sprint, Head To Head, World Cup, Constructor\'s Challenge or Amazing Race' : K.includes('cc') ? 'a standard weekend, a sprint weekend, a Head To Head Grand Prix, a World Cup or a Constructor\'s Challenge' : K.includes('wc') ? 'a standard weekend, a sprint weekend, a Head To Head Grand Prix or a World Cup weekend' : K.includes('sp') && K.includes('h2') ? 'a standard weekend, a sprint weekend or a Head To Head Grand Prix' : K.includes('h2') ? 'a Head To Head Grand Prix or a normal one' : 'a sprint weekend or a standard one';
   return `<div class="spp">
     <div class="spp-head"><div><div class="spp-kick">BETWEEN SEASONS</div><h2>${G.year} Season Planner</h2><div class="mut">${G.cal.length} rounds. Tap a weekend to make it ${what}.</div></div>
-      <div class="spp-sums">${K.includes('mc') ? `<div class="spp-sum mc"><b>${nm}</b><span>masterchef</span><small>weekend${nm === 1 ? '' : 's'}</small></div>` : ''}${K.includes('ar') ? `<div class="spp-sum ar"><b>${na}</b><span>amazing</span><small>race</small></div>` : ''}${K.includes('cc') ? `<div class="spp-sum cc"><b>${nc}</b><span>constructor's</span><small>challenge</small></div>` : ''}${K.includes('wc') ? `<div class="spp-sum wc"><b>${nw}</b><span>world cup</span><small>weekend${nw === 1 ? '' : 's'}</small></div>` : ''}${K.includes('h2') ? `<div class="spp-sum h2"><b>${nh}</b><span>head to head</span><small>Grand Prix</small></div>` : ''}<div class="spp-sum"><b>${n}</b><span>sprint${n === 1 ? '' : 's'}</span><small>${G.cal.length - n - nh - nw - nc - na - nm} standard</small></div></div></div>
-    <div class="row spp-tools">${K.includes('sp') ? `<button class="sm" data-a="sprall" data-v="real">Real ${G.year} sprints</button><button class="sm" data-a="sprall" data-v="all">All sprints</button><button class="sm" data-a="sprall" data-v="none">No sprints</button>` : ''}${K.includes('h2') ? `<button class="sm" data-a="sprall" data-v="h2all">All Head To Head</button><button class="sm" data-a="sprall" data-v="h2none">No Head To Head</button>` : ''}${K.includes('wc') ? `<button class="sm" data-a="sprall" data-v="wcall">All World Cup</button><button class="sm" data-a="sprall" data-v="wcnone">No World Cup</button>` : ''}${K.includes('cc') ? `<button class="sm" data-a="sprall" data-v="ccall">All Constructor's Challenge</button><button class="sm" data-a="sprall" data-v="ccnone">No Constructor's Challenge</button>` : ''}${K.includes('ar') ? `<button class="sm" data-a="sprall" data-v="arall">All Amazing Race</button><button class="sm" data-a="sprall" data-v="arnone">No Amazing Race</button>` : ''}${K.includes('mc') ? `<button class="sm" data-a="sprall" data-v="mcall">All MasterChef</button><button class="sm" data-a="sprall" data-v="mcnone">No MasterChef</button>` : ''}<span class="sp"></span><button class="pri" data-a="sprdone">Confirm calendar & start ${G.year} →</button></div>
+      <div class="spp-sums">${K.includes('cw') ? `<div class="spp-sum cw"><b>${nm}</b><span>class wars</span><small>weekend${nm === 1 ? '' : 's'}</small></div>` : ''}${K.includes('ar') ? `<div class="spp-sum ar"><b>${na}</b><span>amazing</span><small>race</small></div>` : ''}${K.includes('cc') ? `<div class="spp-sum cc"><b>${nc}</b><span>constructor's</span><small>challenge</small></div>` : ''}${K.includes('wc') ? `<div class="spp-sum wc"><b>${nw}</b><span>world cup</span><small>weekend${nw === 1 ? '' : 's'}</small></div>` : ''}${K.includes('h2') ? `<div class="spp-sum h2"><b>${nh}</b><span>head to head</span><small>Grand Prix</small></div>` : ''}<div class="spp-sum"><b>${n}</b><span>sprint${n === 1 ? '' : 's'}</span><small>${G.cal.length - n - nh - nw - nc - na - nm} standard</small></div></div></div>
+    <div class="row spp-tools">${K.includes('sp') ? `<button class="sm" data-a="sprall" data-v="real">Real ${G.year} sprints</button><button class="sm" data-a="sprall" data-v="all">All sprints</button><button class="sm" data-a="sprall" data-v="none">No sprints</button>` : ''}${K.includes('h2') ? `<button class="sm" data-a="sprall" data-v="h2all">All Head To Head</button><button class="sm" data-a="sprall" data-v="h2none">No Head To Head</button>` : ''}${K.includes('wc') ? `<button class="sm" data-a="sprall" data-v="wcall">All World Cup</button><button class="sm" data-a="sprall" data-v="wcnone">No World Cup</button>` : ''}${K.includes('cc') ? `<button class="sm" data-a="sprall" data-v="ccall">All Constructor's Challenge</button><button class="sm" data-a="sprall" data-v="ccnone">No Constructor's Challenge</button>` : ''}${K.includes('ar') ? `<button class="sm" data-a="sprall" data-v="arall">All Amazing Race</button><button class="sm" data-a="sprall" data-v="arnone">No Amazing Race</button>` : ''}${K.includes('cw') ? `<button class="sm" data-a="sprall" data-v="cwall">All Class Wars</button><button class="sm" data-a="sprall" data-v="cwnone">No Class Wars</button>` : ''}<span class="sp"></span><button class="pri" data-a="sprdone">Confirm calendar & start ${G.year} →</button></div>
     ${months.map(M => `<div class="spp-month"><div class="spp-mh">${esc(M.k)}</div><div class="spp-grid">${M.cards.join('')}</div></div>`).join('')}
     <div class="row" style="margin-top:14px"><span class="sp"></span><button class="pri" data-a="sprdone">Confirm calendar & start ${G.year} →</button></div></div>`;
 }
 A.sprtog = el => {
-  const s = sprPlanSet(), h = sprH2Set(), w = sprWCSet(), c = sprCCSet(), a = sprARSet(), m = sprMCSet(), n = +el.dataset.v, K = sprKinds(), cur = m.has(n) ? 'mc' : a.has(n) ? 'ar' : c.has(n) ? 'cc' : w.has(n) ? 'wc' : h.has(n) ? 'h2' : s.has(n) ? 'sp' : 'std';
+  const s = sprPlanSet(), h = sprH2Set(), w = sprWCSet(), c = sprCCSet(), a = sprARSet(), m = sprCWSet(), n = +el.dataset.v, K = sprKinds(), cur = m.has(n) ? 'cw' : a.has(n) ? 'ar' : c.has(n) ? 'cc' : w.has(n) ? 'wc' : h.has(n) ? 'h2' : s.has(n) ? 'sp' : 'std';
   let nx = K[(K.indexOf(cur) + 1) % K.length]; if (!K.includes(cur)) nx = 'std';
-  s.delete(n); h.delete(n); w.delete(n); c.delete(n); a.delete(n); m.delete(n); if (nx === 'mc') m.add(n); if (nx === 'ar') a.add(n); if (nx === 'sp') s.add(n); if (nx === 'h2') h.add(n); if (nx === 'wc') w.add(n); if (nx === 'cc') c.add(n); render();
+  s.delete(n); h.delete(n); w.delete(n); c.delete(n); a.delete(n); m.delete(n); if (nx === 'cw') m.add(n); if (nx === 'ar') a.add(n); if (nx === 'sp') s.add(n); if (nx === 'h2') h.add(n); if (nx === 'wc') w.add(n); if (nx === 'cc') c.add(n); render();
 };
 A.sprall = el => {
   const v = el.dataset.v, h = sprH2Set();
-  const w = sprWCSet(), c = sprCCSet(), a = sprARSet(), m = sprMCSet();
-  if (v === 'mcall') { G.cal.forEach((_, i) => m.add(i + 1)); a.clear(); c.clear(); h.clear(); w.clear(); sprPlanSet().clear(); return render(); }
-  if (v === 'mcnone') { m.clear(); return render(); }
+  const w = sprWCSet(), c = sprCCSet(), a = sprARSet(), m = sprCWSet();
+  if (v === 'cwall') { G.cal.forEach((_, i) => m.add(i + 1)); a.clear(); c.clear(); h.clear(); w.clear(); sprPlanSet().clear(); return render(); }
+  if (v === 'cwnone') { m.clear(); return render(); }
   if (v === 'arall') { G.cal.forEach((_, i) => a.add(i + 1)); m.clear(); c.clear(); h.clear(); w.clear(); sprPlanSet().clear(); return render(); }
   if (v === 'arnone') { a.clear(); return render(); }
   if (v === 'ccall') { G.cal.forEach((_, i) => c.add(i + 1)); m.clear(); a.clear(); h.clear(); w.clear(); sprPlanSet().clear(); return render(); }
@@ -15383,9 +15400,9 @@ A.sprall = el => {
   if (v === 'wcnone') { w.clear(); return render(); }
   if (v === 'h2all') { G.cal.forEach((_, i) => h.add(i + 1)); sprPlanSet().clear(); w.clear(); c.clear(); a.clear(); m.clear(); return render(); }
   if (v === 'h2none') { h.clear(); return render(); }
-  const keep = new Set([...h, ...w, ...c, ...a, ...m]), kh = new Set(h), kw = new Set(w), kc = new Set(c), ka = new Set(a), km = new Set(m); SPRP.set = null; const s = sprPlanSet(); SPRP.h2 = kh; SPRP.wc = kw; SPRP.cc = kc; SPRP.ar = ka; SPRP.mc = km; if (v === 'all') G.cal.forEach((_, i) => { if (!keep.has(i + 1)) s.add(i + 1); }); if (v === 'none') s.clear(); keep.forEach(x => s.delete(x)); render();
+  const keep = new Set([...h, ...w, ...c, ...a, ...m]), kh = new Set(h), kw = new Set(w), kc = new Set(c), ka = new Set(a), km = new Set(m); SPRP.set = null; const s = sprPlanSet(); SPRP.h2 = kh; SPRP.wc = kw; SPRP.cc = kc; SPRP.ar = ka; SPRP.cw = km; if (v === 'all') G.cal.forEach((_, i) => { if (!keep.has(i + 1)) s.add(i + 1); }); if (v === 'none') s.clear(); keep.forEach(x => s.delete(x)); render();
 };
-A.sprdone = () => { G.cr = G.cr || {}; const mcr = [...sprMCSet()].sort((a, b) => a - b), arr = [...sprARSet()].filter(x => !mcr.includes(x)).sort((a, b) => a - b), cc = [...sprCCSet()].filter(x => !arr.includes(x) && !mcr.includes(x)).sort((a, b) => a - b), wc = [...sprWCSet()].filter(x => !cc.includes(x) && !arr.includes(x) && !mcr.includes(x)).sort((a, b) => a - b), h2 = [...sprH2Set()].filter(x => !wc.includes(x) && !cc.includes(x) && !arr.includes(x) && !mcr.includes(x)).sort((a, b) => a - b); G.cr.mcR = mcr; G.cr.arR = arr; G.cr.ccR = cc; G.cr.wcR = wc; G.cr.h2R = h2; G.cr.sprintR = [...sprPlanSet()].filter(x => !h2.includes(x) && !wc.includes(x) && !cc.includes(x) && !arr.includes(x) && !mcr.includes(x)).sort((a, b) => a - b); G.sprPlanY = G.year; SPRP.set = null; VIEW = 'hq'; TAB = 'home'; if (typeof autosave === 'function') autosave(); render(); };
+A.sprdone = () => { G.cr = G.cr || {}; const mcr = [...sprCWSet()].sort((a, b) => a - b), arr = [...sprARSet()].filter(x => !mcr.includes(x)).sort((a, b) => a - b), cc = [...sprCCSet()].filter(x => !arr.includes(x) && !mcr.includes(x)).sort((a, b) => a - b), wc = [...sprWCSet()].filter(x => !cc.includes(x) && !arr.includes(x) && !mcr.includes(x)).sort((a, b) => a - b), h2 = [...sprH2Set()].filter(x => !wc.includes(x) && !cc.includes(x) && !arr.includes(x) && !mcr.includes(x)).sort((a, b) => a - b); G.cr.cwR = mcr; G.cr.arR = arr; G.cr.ccR = cc; G.cr.wcR = wc; G.cr.h2R = h2; G.cr.sprintR = [...sprPlanSet()].filter(x => !h2.includes(x) && !wc.includes(x) && !cc.includes(x) && !arr.includes(x) && !mcr.includes(x)).sort((a, b) => a - b); G.sprPlanY = G.year; SPRP.set = null; VIEW = 'hq'; TAB = 'home'; if (typeof autosave === 'function') autosave(); render(); };
 const _spp_render = render;
 render = function () {
   if (VIEW === 'hq' && sprNeedPlan()) VIEW = 'sprplan';
@@ -17707,14 +17724,14 @@ crCells = (function (prev) {
       <div class="small" style="margin-top:8px"><b>🏆 World Cup weekends</b></div>${typeof wcPicker === 'function' ? wcPicker(r) : ''}
       <div class="small" style="margin-top:8px"><b>🎓 Constructor's Challenge</b></div>${fmtPicker(r, 'ccR', 'ccr', "Constructor's Challenge weekend")}
       <div class="small" style="margin-top:8px"><b>🧭 Amazing Race</b></div>${fmtPicker(r, 'arR', 'arr', 'Amazing Race weekend')}
-      <div class="small" style="margin-top:8px"><b>🍳 MasterChef</b></div>${fmtPicker(r, 'mcR', 'mcr', 'MasterChef weekend')}</div>`;
+      <div class="small" style="margin-top:8px"><b>🥄 Class Wars</b></div>${fmtPicker(r, 'cwR', 'cwr', 'Class Wars weekend')}</div>`;
     const k = html.lastIndexOf('</div>');
     return k >= 0 ? html.slice(0, k) + cell + html.slice(k) : html + cell;
   };
 })(crCells);
 
 // ---------- HQ pickers for the Constructor's Challenge and the Amazing Race; every format is exclusive per round ----------
-const FMT_KEYS = ['sprintR', 'h2R', 'wcR', 'ccR', 'arR', 'mcR'];
+const FMT_KEYS = ['sprintR', 'h2R', 'wcR', 'ccR', 'arR', 'cwR'];
 function fmtPicker(r, key, cls, label) {
   const cal = sprCal('g'), on = new Set(Array.isArray(r[key]) && G.sprPlanY === G.year ? r[key] : []), done = G ? G.round : 0;
   return `<div class="spr-pick">${cal.map((x, i) => `<button type="button" class="spr-r ${cls} ${on.has(i + 1) ? 'on' : ''}" data-a="crfmt" data-k="${key}" data-v="${i + 1}" ${i < done ? 'disabled title="Already run"' : ''}><small>R${i + 1}</small>${esc(x.name)}</button>`).join('')}</div>
@@ -20556,110 +20573,79 @@ if (typeof mgCards === 'function') mgCards = (function (prev) { return function 
     if (Array.isArray(r[key]) && r[key].includes(n)) { fmtExclusive(r, key, n); if (G._fiaCr) G._fiaCr = null; crChanged('g'); window.scrollTo(0, y); }
   };
 });
-// ===================== MasterChef Grand Prix (weekend format, chosen in the Season Planner) =====================
-// Every challenge is decided by best average lap (one out lap, then timed laps, all active cars together); pit stops
-// are banned except emergencies and weather changes.
-// Thursday FP1 + Taste-Test Qualifying (one flying lap; pole earns the Mystery Box Veto) · Friday FP2 + the Mystery Box
-// (6 laps, all cars, three random setup constraints; the bottom are eliminated so that 16 remain, the top 3 skip to the
-// Immunity Pin and the winner picks Saturday's Core Ingredient) · Saturday AM the Invention Test (7 laps, +50% weight on
-// the Core Ingredient; top 9 safe, bottom 4 handed Black Aprons) · Saturday Mid the Immunity Pin Challenge (3 laps, the
-// Mystery Box top 3 against the Pro Benchmark) · Saturday PM the Black Apron Pressure Test (8 laps, Consistency and Tyre
-// Management, doubled mistakes, a Tyre Cliff on laps 6–8; 2 survive) · Sunday the Two-Course Grand Finale (14 finalists:
-// Course 1, 6 laps of sprint pace, then P11–P14 are cut unless the Immunity Pin is played; Course 2, 6 laps of
-// endurance, classified on the 12-lap aggregate average). Points 25–18–15–12–10–8–6–4–2–1.
-const MC_TL = { mb: 6, inv: 7, pin: 3, pt: 8, c1: 6, c2: 6 };
-const MC_NAME = { mb: 'The Mystery Box', inv: 'The Invention Test', pin: 'Immunity Pin Challenge', pt: 'Black Apron Pressure Test', c1: 'Grand Finale · Course 1', c2: 'Grand Finale · Course 2' };
-const MC_DAYN = { Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' };
-const MC_STATN = { pace: 'Pace', cons: 'Consistency', tyre: 'Tyre Management', wet: 'Wet Weather', craft: 'Racecraft', aero: 'Aero', chassis: 'Chassis', power: 'Power', rel: 'Reliability' };
-let MC_QUIET = false, MC_SAYING = false, MC_ARCH = false;
-const mcPossible = () => !!(G && G.timeline);
-function isMC(G0, i) {
+// ===================== Class Wars Grand Prix (weekend format, chosen in the Season Planner) =====================
+// Inspired by Culinary Class Wars. Every round is decided by best average lap (one out lap, then timed laps, all the
+// session's cars together); pit stops are banned except emergencies and weather changes.
+// Thursday FP1 + Class Seeding (one flying lap): the top 8 are White Spoons (a Friday bye), the rest Black Spoons, masked
+// under codenames · Friday FP2 + the Black Spoon Gauntlet (7 laps; the top 8 survive) · Saturday AM the 1v1 Blind Class
+// Duels (8 laps; car performance 50% equalized; a Black Spoon who wins sheds the codename and gains +3 Consistency; the
+// 8 losers are classified P9–P16 by duel average) · Saturday PM the 4v4 Squad Battle (9 laps, snake-drafted squads, a
+// Tyre Cliff on laps 7–9; the winning squad goes through) + the losing squad's 4-lap Survival Shootout (top 2 go
+// through) · Sunday the Infinite Gauntlet (6 finalists, back-to-back 3-lap waves on the same tyres, the slowest out
+// each wave) and the 10-lap Grand Final (fresh tyres, a fresh form roll, a d10 Joker Lap). Points 25–18–15–12–10–8–6–4–2–1.
+// Smaller grids: 14–15 cars → 7 White Spoons, 7 duels, the best survivor gets a Sunday bye, 3v3 squads; 12–13 cars →
+// 6 White Spoons, 6 duels, 3v3 squads, 5 finalists. Under 12 cars a standard weekend runs.
+const CW_TL = { bg: 7, duel: 8, sq: 9, sv: 4, w: 3, gf: 10 };
+const CW_NAME = { bg: 'Black Spoon Gauntlet', duel: 'Blind Class Duels', sq: 'Squad Battle', sv: 'Survival Shootout', w1: 'Infinite Gauntlet · Wave 1', w2: 'Infinite Gauntlet · Wave 2', w3: 'Infinite Gauntlet · Wave 3', w4: 'Infinite Gauntlet · Wave 4', gf: 'Grand Final' };
+const CW_DAYN = { Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' };
+const CW_CODES = ['The Underdog', 'Apex Bandit', 'Late Braker', 'Kerb Crusher', 'Night Owl', 'Slipstream Thief', 'Tyre Whisperer', 'Grid Ghost', 'Rookie Rocket', 'Pit Lane Poet', 'Throttle Monk', 'The Outsider', 'Gravel Gambler', 'Dark Horse', 'Spice Merchant', 'Red Mist', 'Silent Assassin', 'Hairpin Hero', 'Back Marker', 'The Apprentice', 'Midnight Runner', 'Chequered Shadow', 'Wildcard', 'The Sous Chef', 'Smoke Signal', 'Last Chance', 'Fresh Blood', 'The Challenger', 'Cold Tyres', 'Blind Spot', 'Iron Stomach', 'Second Helping'];
+let CW_QUIET = false, CW_SAYING = false, CW_ARCH = false;
+const cwPossible = () => !!(G && G.timeline);
+function isCW(G0, i) {
   if (!G0 || !G0.timeline) return false;
   if ((typeof dkAcad === 'function' && dkAcad(G0)) || (G0.regs && G0.regs.format === 'exempt')) return false;
   const r = G0.cr || {};
-  return Array.isArray(r.mcR) && G0.sprPlanY === G0.year && r.mcR.includes(i + 1);
+  return Array.isArray(r.cwR) && G0.sprPlanY === G0.year && r.cwR.includes(i + 1);
 }
-isAR = (function (prev) { return function (G0, i) { if (isMC(G0, i)) return false; return prev.apply(this, arguments); }; })(isAR);
-isCC = (function (prev) { return function (G0, i) { if (isMC(G0, i)) return false; return prev.apply(this, arguments); }; })(isCC);
-isWC = (function (prev) { return function (G0, i) { if (isMC(G0, i)) return false; return prev.apply(this, arguments); }; })(isWC);
-isH2GP = (function (prev) { return function (G0, i) { if (isMC(G0, i)) return false; return prev.apply(this, arguments); }; })(isH2GP);
-isSprintRound = (function (prev) { return function (G0, i) { if (isMC(G0, i)) return false; return prev.apply(this, arguments); }; })(isSprintRound);
-const mcOn = () => !!(WK && WK.mc);
-const mcQ = () => mcOn() && WK.stage === 'quali';
-const mcEnt = id => WK.entries.find(e => e.d.id === id);
-const mcCode = id => { const e = mcEnt(id); return e ? e.d.code : id; };
-const mcNm = id => { const e = mcEnt(id); return e ? bcName(e) : id; };
-const mcTeam = id => { const e = mcEnt(id); return e ? e.t.name : ''; };
-const mcMine = id => { const e = mcEnt(id); return !!(e && isMine(e)); };
-const mcDice = () => !MC_ARCH && typeof lotOn === 'function' && lotOn(G) && G.lot.applied === lotKey(G) && !!G.lot.last;
-const mcYips = id => mcDice() && G.lot.last.eff.d && G.lot.last.eff.d[id] && G.lot.last.eff.d[id].r === 1;
-const mcSix = id => { const e = mcEnt(id); return !!(e && mcDice() && G.lot.last.eff.t && G.lot.last.eff.t[e.t.id] && G.lot.last.eff.t[e.t.id].r === 6); };
-// a driver's or car's rating (works for a live car and for an entry)
-function mcSt(x, k) {
+isAR = (function (prev) { return function (G0, i) { if (isCW(G0, i)) return false; return prev.apply(this, arguments); }; })(isAR);
+isCC = (function (prev) { return function (G0, i) { if (isCW(G0, i)) return false; return prev.apply(this, arguments); }; })(isCC);
+isWC = (function (prev) { return function (G0, i) { if (isCW(G0, i)) return false; return prev.apply(this, arguments); }; })(isWC);
+isH2GP = (function (prev) { return function (G0, i) { if (isCW(G0, i)) return false; return prev.apply(this, arguments); }; })(isH2GP);
+isSprintRound = (function (prev) { return function (G0, i) { if (isCW(G0, i)) return false; return prev.apply(this, arguments); }; })(isSprintRound);
+const cwOn = () => !!(WK && WK.cw);
+const cwQ = () => cwOn() && WK.stage === 'quali';
+const cwEnt = id => WK.entries.find(e => e.d.id === id);
+const cwCode = id => { const e = cwEnt(id); return e ? e.d.code : id; };
+const cwNm = id => { const e = cwEnt(id); return e ? bcName(e) : id; };
+const cwTeam = id => { const e = cwEnt(id); return e ? e.t.name : ''; };
+const cwMine = id => { const e = cwEnt(id); return !!(e && isMine(e)); };
+const cwDice = () => !CW_ARCH && typeof lotOn === 'function' && lotOn(G) && G.lot.applied === lotKey(G) && !!G.lot.last;
+const cwRoll = id => cwDice() && G.lot.last.eff.d && G.lot.last.eff.d[id] ? G.lot.last.eff.d[id].r : null;
+// the Grand Final's fresh form roll replaces the weekend roll for the two finalists
+const cwForm = id => { const W = WK.cw; return W && W.gfRoll && W.gfRoll[id] != null && W.curT === 'gf' ? W.gfRoll[id] : cwRoll(id); };
+const cwYips = id => cwForm(id) === 1;
+// masked: a Black Spoon who is still in and has not beaten a White Spoon
+const cwMasked = id => { const W = WK.cw; return !!(W && W.black.includes(id) && !W.rev.includes(id) && W.alive.includes(id)); };
+const cwCodeName = id => (WK.cw.codes || {})[id] || '';
+const cwShow = id => cwMasked(id) ? `“${cwCodeName(id)}”` : cwCode(id);
+const cwShowL = id => cwMasked(id) ? `🥄 “${cwCodeName(id)}”` : cwEnt(id) ? cwEnt(id).d.name : id;
+function cwSt(x, k) {
   if (!x) return 75; const d = x.d, t = x.t;
   if (k === 'aero') return t.aero || 80; if (k === 'chassis') return t.chassis || 80; if (k === 'rel') return t.rel || 80;
   if (k === 'power') { try { return teamPower(G, t) || 80; } catch (e) { return 80; } }
-  return d[k] || 75;
+  const v = d[k] || 75;
+  return k === 'cons' && WK && WK.cw && WK.cw.rev.includes(d.id) ? v + 3 : v;   // the Class Reveal: +3 Consistency
 }
-const mcSt0 = (id, k) => mcSt(mcEnt(id), k);
+const cwSt0 = (id, k) => cwSt(cwEnt(id), k);
+const cwDrv = x => (cwSt(x, 'pace') + cwSt(x, 'craft') + cwSt(x, 'cons') + cwSt(x, 'tyre')) / 4;
+const cwCar = x => (cwSt(x, 'aero') + cwSt(x, 'power') + cwSt(x, 'chassis')) / 3;
 
-// ---------- the Mystery Box constraints (seconds on a 90 s lap; relative to the field's average rating) ----------
-const MC_CON = [
-  { id: 'hdf', g: 'aero', ic: '🪽', name: 'High Downforce', desc: 'rewards Aero, blunts Power on the straights', up: ['aero'], dn: ['power'], fx: (r, T, c) => 0.25 - r('aero') * 0.03 + r('power') * 0.015 },
-  { id: 'ldr', g: 'aero', ic: '💨', name: 'Low Drag · Aero Cap', desc: 'rewards Power; Aero above 85 is capped', up: ['power'], dn: ['aero'], fx: (r, T, c) => -0.1 - r('power') * 0.03 + Math.max(0, mcSt(c, 'aero') - 85) * 0.04 },
-  { id: 'hard', g: 'tyre', ic: '⚪', name: 'Hard Tyres', desc: 'slow and slippery: rewards Consistency', up: ['cons'], fx: (r, T, c) => 0.5 - r('cons') * 0.025 },
-  { id: 'soft', g: 'tyre', ic: '🔴', name: 'Soft Tyres', desc: 'fast, but they fade from lap 3 unless Tyre Management is high', up: ['tyre'], fx: (r, T, c) => -0.4 + (T >= 3 ? 0.1 * (T - 2) * clamp((95 - mcSt(c, 'tyre')) / 20, 0.2, 1.5) : 0) },
-  { id: 'lean', g: 'fuel', ic: '⛽', name: 'Lean Fuel', desc: 'half the Power advantage; rewards Chassis', up: ['chassis'], dn: ['power'], fx: (r, T, c) => 0.35 + r('power') * 0.015 - r('chassis') * 0.02 },
-  { id: 'rich', g: 'fuel', ic: '🔥', name: 'Rich Mixture', desc: 'more Power, more heat: overheating risk under 80 Reliability', up: ['power'], fx: (r, T, c) => -0.2 - r('power') * 0.02 },
-  { id: 'bal', g: 'bal', ic: '🧱', name: 'Heavy Ballast', desc: 'rewards Racecraft', up: ['craft'], fx: (r, T, c) => 0.6 - r('craft') * 0.025 },
-  { id: 'bias', g: 'brk', ic: '🛑', name: 'Rearward Brake Bias', desc: 'twice the lock-ups; rewards Consistency', up: ['cons'], fx: (r, T, c) => 0.15 - r('cons') * 0.015 },
-  { id: 'stiff', g: 'susp', ic: '🪨', name: 'Stiff Suspension', desc: 'rewards Chassis', up: ['chassis'], fx: (r, T, c) => 0.2 - r('chassis') * 0.03 }
-];
-const MC_CB = Object.fromEntries(MC_CON.map(x => [x.id, x]));
-const mcConName = id => MC_CB[id] ? MC_CB[id].name : id;
-function mcDrawCons(n, keep) {
-  const out = (keep || []).slice(), used = new Set(out.map(id => MC_CB[id].g));
-  const pool = MC_CON.filter(x => !used.has(x.g) && !out.includes(x.id));
-  while (out.length < n && pool.length) { const x = pool.splice(Math.floor(Math.random() * pool.length), 1)[0]; if (used.has(x.g)) continue; used.add(x.g); out.push(x.id); }
-  return out;
-}
-// the Pole's veto: a constraint that cuts its strongest rating (≥ 88) or leans on its weakest (< 70)
-function mcConflict(id, cid) {
-  const C = MC_CB[cid], hi = (C.dn || []).find(k => mcSt0(id, k) >= 88), lo = (C.up || []).find(k => mcSt0(id, k) < 70);
-  return hi ? { k: hi, v: mcSt0(id, hi), why: 'cuts' } : lo ? { k: lo, v: mcSt0(id, lo), why: 'leans on' } : null;
-}
-function mcAiVeto(id) {
-  const W = WK.mc, bad = W.cons.map(cid => ({ cid, x: mcConflict(id, cid) })).filter(o => o.x);
-  return bad.length ? bad.sort((a, b) => (b.x.why === 'cuts' ? b.x.v - 88 : 70 - b.x.v) - (a.x.why === 'cuts' ? a.x.v - 88 : 70 - a.x.v))[0].cid : 'keep';
-}
-// the Core Ingredient: play to peak strength; with two ratings within 3, a 25% chance of targeting the closest rival's weakness
-function mcAiCore(id) {
-  const ks = ['pace', 'cons', 'tyre'].map(k => ({ k, v: mcSt0(id, k) })).sort((a, b) => b.v - a.v);
-  const tied = ks.filter(x => ks[0].v - x.v <= 3);
-  if (tied.length > 1 && Math.random() < 0.25) {
-    const st = standingsDrivers(G).map(d => d.id), me = st.indexOf(id), riv = st.filter(x => x !== id && mcEnt(x)).sort((a, b) => Math.abs(st.indexOf(a) - me) - Math.abs(st.indexOf(b) - me))[0];
-    if (riv) return tied.slice().sort((a, b) => mcSt0(riv, a.k) - mcSt0(riv, b.k))[0].k;
-  }
-  return ks[0].k;
-}
-
-// ---------- Thursday: Taste-Test Qualifying (the season's qualifying rules are put back afterwards) ----------
-function mcRestore() {
-  const r0 = G && G.mcR0; if (!r0 || !G.rules) return;
+function cwRestore() {
+  const r0 = G && G.cwR0; if (!r0 || !G.rules) return;
   if (r0.quali === undefined) delete G.rules.quali; else G.rules.quali = r0.quali;
   if (r0.qfmt === undefined) delete G.rules.qfmt; else G.rules.qfmt = r0.qfmt;
-  delete G.mcR0;
+  delete G.cwR0;
 }
 startWeekend = (function (prev) {
   return function () {
-    mcRestore();
+    cwRestore();
     const r = prev.apply(this, arguments);
-    if (WK && isMC(G, G.round)) {
-      if (WK.entries.length < 12) { toast('Too few cars for a MasterChef weekend — a standard weekend runs instead'); return r; }
-      WK.mc = { k: 0, seq: [], res: {}, alive: [], out: {}, elim: [], cons: [], veto: null, pole: null, pin: null, pinUsed: null, pinPre: null, pinBonus: null, core: null, mbWin: null, top3: [], aprons: [], c2ids: [], cut: null, fp2: false, comm: [], dec: {}, cur: null, wet: null, plan0: null, lapOff: 0, fin: false };
+    if (WK && isCW(G, G.round)) {
+      if (WK.entries.length < 12) { toast('Too few cars for a Class Wars weekend — a standard weekend runs instead'); return r; }
+      WK.cw = { k: 0, seq: [], res: {}, alive: [], out: {}, elim: [], white: [], black: [], rev: [], codes: {}, pairs: null, fin: [], wear: {}, fp2: false, comm: [], dec: {}, cur: null, curT: null, wet: null, plan0: null, lapOff: 0 };
       WK.sessions = 1;
-      WK.stages = [['fp', 'FP1'], ['quali', 'Qualifying'], ['grid', 'Challenges'], ['race', 'Grand Finale'], ['results', 'Results']];
-      G.mcR0 = { quali: G.rules ? G.rules.quali : undefined, qfmt: G.rules ? G.rules.qfmt : undefined };
+      WK.stages = [['fp', 'FP1'], ['quali', 'Qualifying'], ['grid', 'Class Wars'], ['race', 'Grand Final'], ['results', 'Results']];
+      G.cwR0 = { quali: G.rules ? G.rules.quali : undefined, qfmt: G.rules ? G.rules.qfmt : undefined };
       if (G.rules) { G.rules.quali = 'single'; G.rules.qfmt = 'wc'; }
       WK.docs = null;
       render();
@@ -20667,125 +20653,136 @@ startWeekend = (function (prev) {
     return r;
   };
 })(startWeekend);
-render = (function (prev) { return function () { if (G && G.mcR0 && !mcQ() && !(mcOn() && WK.stage === 'fp')) mcRestore(); return prev.apply(this, arguments); }; })(render);
+render = (function (prev) { return function () { if (G && G.cwR0 && !cwQ() && !(cwOn() && WK.stage === 'fp')) cwRestore(); return prev.apply(this, arguments); }; })(render);
 qualiInfo = (function (prev) { return function (key) {
   const I = prev.apply(this, arguments);
-  if (key === 'Q' && mcQ()) { I.label = 'Taste-Test Qualifying'; I.runs = 1; I.dur = WK.entries.length * 100 + 300; I.cut = 0; }
+  if (key === 'Q' && cwQ()) { I.label = 'Class Seeding'; I.runs = 1; I.dur = WK.entries.length * 100 + 300; I.cut = 0; }
   return I;
 }; })(qualiInfo);
 QualiLive = (function (P) { return class extends P {
-  constructor(G0, wk, list, opts) { super(G0, wk, list, opts); if (mcQ()) this.mcSolo(); }
-  mcSolo() {
+  constructor(G0, wk, list, opts) { super(G0, wk, list, opts); if (cwQ()) this.cwSolo(); }
+  cwSolo() {
     const gap = 100, order = this.cars.slice().reverse();
     order.forEach((c, i) => { const r = c.runs[0] || { fly: this.base, crash: false, crashAt: 0.5 }; c.runs = [Object.assign({}, r, { start: 20 + i * gap, OL: this.base * 1.3, IL: this.base * 1.35, done: false, aborted: false, timed: false })]; });
     this.dur = 20 + order.length * gap + this.base * 2.8;
-    this.log = []; this.msg('🍳 Taste-Test Qualifying: one flying lap each. Pole earns the Mystery Box Veto; the order seeds the weekend.');
+    this.log = []; this.msg('🥄 Class Seeding: one flying lap each. The top ' + (WK.entries.length >= 16 ? 8 : WK.entries.length >= 14 ? 7 : 6) + ' become White Spoons; the rest go into Friday as masked Black Spoons.');
   }
 }; })(QualiLive);
 runQualiSession = (function (prev) { return function (G0, wk, list) {
-  if (!mcQ()) return prev.apply(this, arguments);
+  if (!cwQ()) return prev.apply(this, arguments);
   const I = qualiInfo('Q'), Q = new QualiLive(G0, wk, list, { dur: I.dur, label: I.label, cut: 0, runs: 1, risks: WK.risks || {} }); let n = 0;
   while (!Q.done && n++ < 80000) Q.step(0.5);
   return Q.result;
 }; })(runQualiSession);
 applyQualiStage = (function (prev) { return function (QS) {
   const r = prev.apply(this, arguments);
-  if (mcQ() && QS === WK.Q && QS.stage > 3 && !WK.mc.seq.length) { mcRestore(); mcBuild(); }
+  if (cwQ() && QS === WK.Q && QS.stage > 3 && !WK.cw.seq.length) { cwRestore(); cwBuild(); }
   return r;
 }; })(applyQualiStage);
-function mcQTimes() {
+function cwQTimes() {
   const qt = new Map(); ((WK.Q && WK.Q.rounds) || []).forEach(r => r.res.forEach(x => { if (x.t != null && !x.crash) qt.set(x.e.d.id, x.t); }));
   return qt;
 }
 // the weekend plan: Friday trims the field to 16 so that 14 reach Sunday (smaller grids: nobody goes on Friday)
-function mcBuild() {
-  const W = WK.mc, ids = WK.grid.map(e => e.d.id), qt = mcQTimes();
+// the class split and the weekend plan (scaled to the grid)
+function cwBuild() {
+  const W = WK.cw, ids = WK.grid.map(e => e.d.id), qt = cwQTimes(), N = ids.length;
   W.seed = {}; ids.forEach((id, i) => W.seed[id] = i + 1);
-  W.qorder = ids.slice(); W.alive = ids.slice(); W.poleT = qt.get(ids[0]) ?? null; W.pole = ids[0];
-  W.mbOut = Math.max(0, ids.length - 16);
-  W.nFin = Math.min(14, ids.length - 2);
-  W.seq = [{ t: 'pre', n: 'box', day: 'Fri' }, { t: 'mb', day: 'Fri' }, { t: 'pre', n: 'ing', day: 'Sat' }, { t: 'inv', day: 'Sat' }, { t: 'pin', day: 'Sat' }, { t: 'pt', day: 'Sat' }, { t: 'c1', day: 'Sun' }, { t: 'c2', day: 'Sun' }];
+  W.qorder = ids.slice(); W.alive = ids.slice(); W.poleT = qt.get(ids[0]) ?? null;
+  W.D = N >= 16 ? 8 : N >= 14 ? 7 : 6;                 // White Spoons = duels
+  W.white = ids.slice(0, W.D); W.black = ids.slice(W.D);
+  W.bye = W.D === 7;                                    // 14–15 cars: the best survivor goes straight to Sunday
+  W.nFin = W.D === 6 ? 5 : 6;
+  const pool = CW_CODES.slice().sort(() => Math.random() - 0.5); W.codes = {}; W.black.forEach((id, i) => W.codes[id] = pool[i % pool.length] + (i >= pool.length ? ' ' + (Math.floor(i / pool.length) + 1) : ''));
+  const waves = W.nFin - 2;
+  W.seq = [{ t: 'bg', day: 'Fri' }, { t: 'pre', n: 'call', day: 'Sat' }, { t: 'duel', day: 'Sat' }, { t: 'sq', day: 'Sat' }, { t: 'sv', day: 'Sat' }]
+    .concat(Array.from({ length: waves }, (_, i) => ({ t: 'w' + (i + 1), w: i + 1, day: 'Sun' }))).concat([{ t: 'gf', day: 'Sun' }]);
   W.k = 0;
-  mcSay('thursday_qualifying_and_veto', 'taste_test_pole', { DRIVER: mcNm(W.pole), TEAM: mcTeam(W.pole), LAP_TIME: W.poleT ? fmtTime(W.poleT) : null }, { feed: 1, day: 'Thu' });
+  cwSay('thursday_class_split', 'white_spoon_seeded', { DRIVER: cwNm(ids[0]), TEAM: cwTeam(ids[0]), LAP_TIME: W.poleT ? fmtTime(W.poleT) : null }, { feed: 1, day: 'Thu', i: 0 });
+  const bs = W.black.filter((id, i) => i === 0 || cwMine(id)).slice(0, 3);
+  bs.forEach(id => cwSay('thursday_class_split', 'black_spoon_assigned', { DRIVER: cwNm(id), POS: W.seed[id], CODENAME: W.codes[id] }, { feed: 1, day: 'Thu' }));
+  W.white.filter(cwMine).forEach(id => { if (id !== ids[0]) cwSay('thursday_class_split', 'white_spoon_seeded', { DRIVER: cwNm(id) }, { feed: 1, day: 'Thu', i: 1 }); });
 }
-const mcItemLabel = it => it.t === 'pre' ? (it.n === 'box' ? 'Mystery Box reveal' : 'Core Ingredient') : MC_NAME[it.t];
-// Friday FP2, then the Mystery Box is drawn
-function mcFP2() {
+const cwItemLabel = it => it.t === 'pre' ? 'The Call-Outs' : CW_NAME[it.t];
+function cwFP2() {
   const progs = {}; myEntries().forEach(e => progs[e.d.id] = WK.programs[e.d.id] || 'setup');
-  WK.fp.push(runPractice(G, WK, 2, progs)); const W = WK.mc; W.fp2 = true;
-  if (!W.cons.length) W.cons = mcDrawCons(3);
+  WK.fp.push(runPractice(G, WK, 2, progs)); WK.cw.fp2 = true;
 }
-// the reveal: the pole sitter vetoes (re-rolls) one constraint or banks the veto
-function mcResolveBox() {
-  const W = WK.mc, D = W.dec, p = W.pole;
-  if (W.boxDone) return true;
-  const v = mcMine(p) ? D.veto : mcAiVeto(p);
-  if (v === undefined) return false;
-  if (v && v !== 'keep' && W.cons.includes(v)) {
-    const keep = W.cons.filter(x => x !== v), ug = new Set(keep.map(x => MC_CB[x].g)), pool = MC_CON.filter(x => x.id !== v && !ug.has(x.g)), nu = pool.length ? pool[Math.floor(Math.random() * pool.length)].id : v, i = W.cons.indexOf(v);
-    W.cons[i] = nu; W.veto = { id: p, from: v, to: nu };
-    mcSay('thursday_qualifying_and_veto', 'mystery_box_veto_used', { TEAM: mcTeam(p), DRIVER: mcNm(p), VETOED_CONSTRAINT: mcConName(v) }, { feed: 1 });
-  } else {
-    W.veto = { id: p, keep: 1 };
-    mcSay('thursday_qualifying_and_veto', 'mystery_box_veto_saved', { TEAM: mcTeam(p), DRIVER: mcNm(p) }, { feed: 1 });
+// ---------- Saturday's call-outs: the Gauntlet's survivors pick, #1 first ----------
+function cwAiCall(id, avail, wet) {
+  const r6 = cwRoll(id) === 6, aggr = cwSt0(id, 'pace') >= 84 || r6;
+  const opts = [];
+  if (aggr) opts.push(['giant', 30]); opts.push(['hunt', 50]); if (wet) opts.push(['snipe', 20]);
+  let x = Math.random() * opts.reduce((s, o) => s + o[1], 0), kind = 'hunt';
+  for (const o of opts) { if ((x -= o[1]) < 0) { kind = o[0]; break; } }
+  const bySeed = avail.slice().sort((a, b) => WK.cw.seed[a] - WK.cw.seed[b]);
+  if (kind === 'giant') return { w: bySeed[Math.random() < 0.5 || bySeed.length < 2 ? 0 : 1], how: 'Giant-Killer call-out' };
+  if (kind === 'snipe') return { w: avail.slice().sort((a, b) => cwSt0(a, 'wet') - cwSt0(b, 'wet'))[0], how: 'Weather snipe' };
+  return { w: avail.slice().sort((a, b) => cwDrv(cwEnt(a)) - cwDrv(cwEnt(b)))[0], how: 'Stat-mismatch hunt' };
+}
+function cwResolveCall() {
+  const W = WK.cw, D = W.dec, order = W.bgSurv;
+  W.pairs = W.pairs || [];
+  const wet = W.wet != null && W.wet > 0.3;
+  for (const b of order) {
+    if (W.pairs.some(p => p.b === b)) continue;
+    const avail = W.white.filter(w => !W.pairs.some(p => p.w === w));
+    if (!avail.length) break;
+    let pick;
+    if (cwMine(b)) { if (!D.call || !avail.includes(D.call)) return false; pick = { w: D.call, how: 'Your call-out' }; D.call = null; }
+    else pick = cwAiCall(b, avail, wet);
+    W.pairs.push({ b, w: pick.w, how: pick.how });
+    if (W.pairs.length <= 3 || cwMine(b) || cwMine(pick.w)) cwSay('saturday_blind_class_duels', 'opponent_callout', { CODENAME: W.codes[b], WHITE_DRIVER: cwNm(pick.w) }, { feed: 1 });
   }
-  mcSay('friday_mystery_box', 'mystery_box_reveal', { CONSTRAINT_1: mcConName(W.cons[0]), CONSTRAINT_2: mcConName(W.cons[1]), CONSTRAINT_3: mcConName(W.cons[2]) }, { feed: 1 });
-  W.boxDone = 1; return true;
-}
-function mcResolveIng() {
-  const W = WK.mc, D = W.dec, w = W.mbWin;
-  if (W.core) return true;
-  const v = mcMine(w) ? D.core : mcAiCore(w);
-  if (!v) return false;
-  W.core = v; W.coreBy = w;
-  mcSay('saturday_invention_test', 'core_ingredient_selected', { WINNER: mcNm(w), CORE_STAT: MC_STATN[v] }, { feed: 1 });
+  W.byes = W.white.filter(w => !W.pairs.some(p => p.w === w));   // a White Spoon nobody called out walks through
   return true;
 }
 // ---------- the sessions ----------
-function mcNext() {
-  const W = WK.mc; let g = 0;
+function cwNext() {
+  const W = WK.cw; let g = 0;
   while (W.k < W.seq.length && g++ < 20) {
     const it = W.seq[W.k];
-    if (it.t === 'pt' && W.aprons.length < 2) { W.res[W.k] = { skip: 1 }; W.k++; continue; }
-    if (it.t === 'pin' && !W.top3.length) { W.res[W.k] = { skip: 1 }; W.k++; continue; }
+    if (it.t[0] === 'w' && W.fin.length <= 2) { W.res[W.k] = { skip: 1 }; W.k++; continue; }
     return it;
   }
   return null;
 }
-const mcKOf = t => WK.mc.seq.findIndex(x => x.t === t);
-const mcOrder = t => { const R = WK.mc.res[mcKOf(t)]; return R && R.rows ? R.rows.map(r => r.id) : []; };
-function mcIds(it) {
-  const W = WK.mc, mb = mcOrder('mb');
-  if (it.t === 'mb') return W.qorder.filter(id => W.alive.includes(id));
-  if (it.t === 'inv') return mb.filter(id => W.alive.includes(id) && !W.top3.includes(id));
-  if (it.t === 'pin') return W.top3.slice();
-  if (it.t === 'pt') return mcOrder('inv').filter(id => W.aprons.includes(id));
-  if (it.t === 'c1') return mb.filter(id => W.alive.includes(id));
-  if (it.t === 'c2') return W.c2ids.slice();
+const cwKOf = t => WK.cw.seq.findIndex(x => x.t === t);
+const cwOrder = t => { const R = WK.cw.res[cwKOf(t)]; return R && R.rows ? R.rows.map(r => r.id) : []; };
+function cwIds(it) {
+  const W = WK.cw;
+  if (it.t === 'bg') return W.black.filter(id => W.alive.includes(id));
+  if (it.t === 'duel') return W.qorder.filter(id => W.pairs.some(p => p.w === id || p.b === id));
+  if (it.t === 'sq') return W.sqA.concat(W.sqB).sort((a, b) => W.seed[a] - W.seed[b]);
+  if (it.t === 'sv') return W.sqLose.slice();
+  if (it.t[0] === 'w') return W.fin.slice();
+  if (it.t === 'gf') return W.fin.slice(0, 2);
   return [];
 }
-function mcWaiting() {
-  const W = WK.mc, it = mcNext(); if (!it || it.t !== 'pre') return false;
-  if (it.n === 'box') return !W.boxDone && mcMine(W.pole) && W.dec.veto === undefined;
-  return !W.core && mcMine(W.mbWin) && !W.dec.core;
+function cwWaiting() {
+  const W = WK.cw, it = cwNext(); if (!it || it.t !== 'pre') return false;
+  const avail = W.white.filter(w => !(W.pairs || []).some(p => p.w === w));
+  const next = (W.bgSurv || []).find(b => !(W.pairs || []).some(p => p.b === b));
+  return !!(next && avail.length && cwMine(next) && !(W.dec.call && avail.includes(W.dec.call)) && (W.bgSurv.slice(0, W.bgSurv.indexOf(next)).every(b => (W.pairs || []).some(p => p.b === b)) || true));
 }
 A.startrace = (function (prev) { return function (q) {
-  if (!mcOn() || !WK.mc.seq.length || (WK.stage !== 'grid' && WK.stage !== 'wbreak')) return prev.apply(this, arguments);
-  const W = WK.mc, it = mcNext(); if (!it) return;
+  if (!cwOn() || !WK.cw.seq.length || (WK.stage !== 'grid' && WK.stage !== 'wbreak')) return prev.apply(this, arguments);
+  const W = WK.cw, it = cwNext(); if (!it) return;
+  if (!W.fp2) cwFP2();
   if (it.t === 'pre') {
-    if (!W.fp2) mcFP2();
-    const ok = it.n === 'box' ? mcResolveBox() : mcResolveIng();
-    if (ok) { W.res[W.k] = { pre: 1 }; W.k++; WK.stage = 'wbreak'; } else if (!q) toast(it.n === 'box' ? 'Choose a constraint to veto, or keep the box' : 'Choose the Core Ingredient first');
+    const ok = cwResolveCall();
+    if (ok) { W.res[W.k] = { pre: 1 }; W.k++; WK.stage = 'wbreak'; } else if (!q) toast('Pick the White Spoon your Black Spoon calls out');
     if (!q) { autosave(); render(); } return;
   }
-  W.cur = W.k;
-  const keep = WK.grid; WK.grid = mcIds(it).map(mcEnt).filter(Boolean);
+  if (it.t === 'gf' && !W.gfRoll) { W.gfRoll = {}; W.fin.slice(0, 2).forEach(id => W.gfRoll[id] = 1 + Math.floor(Math.random() * 6)); W.joker = {}; W.fin.slice(0, 2).forEach(id => W.joker[id] = 1 + Math.floor(Math.random() * 10)); }
+  W.cur = W.k; W.curT = it.t;
+  const keep = WK.grid; WK.grid = cwIds(it).map(cwEnt).filter(Boolean);
   try { prev.call(this, q); } finally { WK.grid = keep; }
 }; })(A.startrace);
 hxChain('raceInit', race => {
-  if (race.sprint || race.wk !== WK || !WK || !WK.mc || WK.mc.cur == null) return;
-  const W = WK.mc, it = W.seq[W.cur];
-  race.mc = { t: it.t }; race.laps = 1 + MC_TL[it.t];
+  if (race.sprint || race.wk !== WK || !WK || !WK.cw || WK.cw.cur == null) return;
+  const W = WK.cw, it = W.seq[W.cur];
+  race.cw = { t: it.t, w: it.w || 0 }; race.laps = 1 + (it.t[0] === 'w' ? CW_TL.w : CW_TL[it.t]);
   race.rules = Object.assign({}, race.rules, { twoCompound: false });
   if (W.wet != null) {
     race.wet = race.wetTarget = W.wet;
@@ -20793,237 +20790,222 @@ hxChain('raceInit', race => {
     race.cars.forEach(c => { if (race.wet > 0.6) c.tyre = 'W'; else if (race.wet > 0.22) c.tyre = 'I'; c.used = new Set([c.tyre]); });
   } else W.plan0 = race.plan.slice();
   race.cars.forEach(c => { if (c.out) { c.out = null; c.dnfLap = null; } });
-  race.mcWet0 = arWet(race);
-  race.mcMean = {}; ['pace', 'cons', 'tyre', 'craft', 'wet', 'aero', 'chassis', 'power', 'rel'].forEach(k => { race.mcMean[k] = race.cars.reduce((s, c) => s + mcSt(c, k), 0) / race.cars.length; });
-  race.cars.forEach(c => {
-    const id = c.d.id;
-    c.mcVeto = it.t === 'mb' && W.veto && W.veto.keep && W.veto.id === id;
-    c.mcPinB = it.t === 'c2' && W.pinBonus === id;
-  });
+  race.cwWet0 = arWet(race);
+  race.cwMean = { car: race.cars.reduce((s, c) => s + cwCar(c), 0) / race.cars.length };
+  W.wear = W.wear || {};
+  if (it.t[0] === 'w') race.cars.forEach(c => { c.cwMode = cwPace(c.d.id); });
   race.log = [];
-  const tl = MC_TL[it.t], n = race.cars.length;
-  if (it.t === 'mb') {
-    race.msg(`🍳 MasterChef · The Mystery Box · ${n} cars, 1 out lap + ${tl} timed laps — best average lap. ${race.mcWet0 ? 'RAIN: the constraints are washed out — Wet Weather carries 70% of the lap.' : 'Constraints: ' + W.cons.map(mcConName).join(' + ') + '.'} ${W.mbOut ? `The slowest ${W.mbOut} are eliminated; ` : ''}the top 3 go straight to the Immunity Pin Challenge.`, true);
-  } else if (it.t === 'inv') {
-    race.msg(`🍳 The Invention Test · ${n} cars, ${tl} timed laps. Core Ingredient: ${MC_STATN[W.core] || '—'} (+50% weight)${race.mcWet0 ? ', with Wet Weather as a mandatory co-ingredient' : ''}. The top ${n - 4} are safe; the bottom 4 get Black Aprons.`, true);
-  } else if (it.t === 'pin') {
-    const ref = Math.min(...race.cars.map(c => { let s = 0; for (let i = 0; i < 4; i++) s += _mc_lapTime.call(race, c, 2); return s / 4; }));
-    race.mcRec = ref * 0.9925; race.mcD6 = 1 + Math.floor(Math.random() * 6); race.mcBench = race.mcRec + race.mcD6 * 0.06 * arS(race);
-    W.bench = { rec: race.mcRec, d6: race.mcD6, t: race.mcBench };
-    race.msg(`📌 Immunity Pin Challenge · ${race.cars.map(c => c.d.code).join(', ')} · 3 timed laps in clean air. Pro Benchmark ${fmtTime(race.mcBench)} (era track record ${fmtTime(race.mcRec)} + d6 roll of ${race.mcD6}). The fastest driver to beat it wins the Pin.`, true);
-  } else if (it.t === 'pt') {
-    race.msg(`🖤 Black Apron Pressure Test · ${race.cars.map(c => c.d.code).join(', ')} · 8 timed laps. Consistency and Tyre Management carry the lap; lock-ups and overheating cost double; ${race.mcWet0 ? 'rain: no Tyre Cliff, but Wet Weather under 72 means double aquaplaning losses on laps 6–8' : 'a severe Tyre Cliff on laps 6–8'}. The top 2 survive.`, true);
-  } else if (it.t === 'c1') {
-    race.msg(`🍽 The Grand Finale · Course 1 · ${n} finalists, 6 laps of sprint pace (Pace + Power/Aero). After lap 6, P11${n > 11 ? '–P' + n : ''} are cut — unless the Immunity Pin is played.`, true);
-  } else race.msg(`🍽 The Grand Finale · Course 2 · ${n} cars, 6 endurance laps (Consistency + Tyre Management, a late Tyre Cliff). Classified on the 12-lap aggregate average.`, true);
+  const tl = race.laps - 1, n = race.cars.length, L = id => cwShow(id);
+  if (it.t === 'bg') race.msg(`🥄 Class Wars · Black Spoon Gauntlet · ${n} masked Black Spoons, 1 out lap + ${tl} timed laps — best average lap. The top ${W.D} survive to call out a White Spoon${n > W.D ? `; ${n - W.D} go home` : ''}.`, true);
+  else if (it.t === 'duel') race.msg(`⚔️ Blind Class Duels · ${W.pairs.length} duels, ${tl} timed laps, car performance 50% equalized${race.cwWet0 ? ', Wet Weather 65% of the driver weighting' : ''}: ${W.pairs.map(p => `${L(p.b)} v ${cwCode(p.w)}`).join(' · ')}. A Black Spoon who wins sheds the codename and gains +3 Consistency.`, true);
+  else if (it.t === 'sq') race.msg(`👥 Squad Battle · Squad A ${W.sqA.map(L).join(', ')} v Squad B ${W.sqB.map(L).join(', ')} · ${tl} laps on the squad's average${race.cwWet0 ? ' · rain: no Tyre Cliff, double spray in dirty air' : ' · Tyre Cliff on laps 7–9'}. The winning squad goes through to Sunday.`, true);
+  else if (it.t === 'sv') race.msg(`🔥 Survival Shootout · ${W.sqLose.map(L).join(', ')} · ${tl} laps. The top 2 go through to Sunday.`, true);
+  else if (it.t[0] === 'w') race.msg(`♾ Infinite Gauntlet · Wave ${it.w} · ${n} drivers, ${tl} laps on the same tyres (laps ${(it.w - 1) * 3 + 1}–${it.w * 3} without service)${it.w === 3 ? ' · TYRE CLIFF: Tyre Management under 75 hits severe degradation' : it.w === 4 ? ' · Dead Rubber Showdown' : ''}. The slowest 3-lap average goes home.`, true);
+  else race.msg(`🏆 Grand Final · ${W.fin.slice(0, 2).map(cwCode).join(' v ')} · fresh tyres, a fresh form roll (${W.fin.slice(0, 2).map(id => `${cwCode(id)} ${W.gfRoll[id]}`).join(', ')}) and a compulsory +2.5 s Joker Lap (${W.fin.slice(0, 2).map(id => `${cwCode(id)} lap ${W.joker[id]}`).join(', ')}). ${tl} laps.`, true);
 });
-// every car runs all its laps
-const _mc_onLap = Race.prototype.onLap;
+const _cw_onLap = Race.prototype.onLap;
 Race.prototype.onLap = function (c) {
-  if (!this.mc) return _mc_onLap.apply(this, arguments);
+  if (!this.cw) return _cw_onLap.apply(this, arguments);
   const ch = this.chequered;
   if (ch && c.laps < this.laps) this.chequered = false;
-  try { return _mc_onLap.apply(this, arguments); } finally { if (ch) this.chequered = true; }
+  try { return _cw_onLap.apply(this, arguments); } finally { if (ch) this.chequered = true; }
 };
-const _mc_aiPit = Race.prototype.aiPit;
-Race.prototype.aiPit = function (c) { if (!this.mc) return _mc_aiPit.apply(this, arguments); return wcEmergency(this, c) ? _mc_aiPit.apply(this, arguments) : null; };
-const _mc_doPit = Race.prototype.doPit;
+const _cw_aiPit = Race.prototype.aiPit;
+Race.prototype.aiPit = function (c) { if (!this.cw) return _cw_aiPit.apply(this, arguments); return wcEmergency(this, c) ? _cw_aiPit.apply(this, arguments) : null; };
+const _cw_doPit = Race.prototype.doPit;
 Race.prototype.doPit = function (c, comp) {
-  if (this.mc && !wcEmergency(this, c)) { c.pitReq = null; if (c.player) this.msg(`🚫 ${c.d.code}: pit stops are banned in the MasterChef Grand Prix except emergencies and weather changes`, true); return; }
-  if (this.mc) { c.mcPit = c.mcPit || new Set(); c.mcPit.add(c.laps + 1); c.mcPit.add(c.laps + 2); }
-  return _mc_doPit.apply(this, arguments);
+  if (this.cw && !wcEmergency(this, c)) { c.pitReq = null; if (c.player) this.msg(`🚫 ${c.d.code}: pit stops are banned in Class Wars except emergencies and weather changes`, true); return; }
+  if (this.cw) { c.cwPit = c.cwPit || new Set(); c.cwPit.add(c.laps + 1); c.cwPit.add(c.laps + 2); }
+  return _cw_doPit.apply(this, arguments);
 };
 // ---------- the average ----------
-function mcLaps(R, c) {
+function cwLaps(R, c) {
   const L = [];
-  for (let i = 2; i <= R.laps; i++) { if (c.cross[i] == null || c.cross[i - 1] == null) break; L.push({ t: c.cross[i] - c.cross[i - 1], lap: i - 1, pit: !!(c.mcPit && c.mcPit.has(i)), del: !!(c.p3del && c.p3del.has(i)) }); }
+  for (let i = 2; i <= R.laps; i++) { if (c.cross[i] == null || c.cross[i - 1] == null) break; L.push({ t: c.cross[i] - c.cross[i - 1], lap: i - 1, pit: !!(c.cwPit && c.cwPit.has(i)), del: !!(c.p3del && c.p3del.has(i)) }); }
   return L;
 }
-// Course 2 is classified on the 12-lap aggregate: Course 1's laps count too
-function mcPrev(id) {
-  const R = WK.mc.res[mcKOf('c1')], r = R && R.rows && R.rows.find(x => x.id === id); if (!r) return [];
-  return (r.tl || []).map((t, i) => ({ t: Math.abs(t), lap: i + 1, pit: (r.tf || [])[i] === 'p', del: (r.tf || [])[i] === 'd', c1: 1 }));
+function cwStat(R, c) {
+  const laps = cwLaps(R, c), ok = laps.filter(x => !x.pit && !x.del), sum = ok.reduce((s, x) => s + x.t, 0), exc = laps.filter(x => x.pit).length;
+  return { n: R.laps - 1, done: laps.length, valid: ok.length, cnt: ok.length + exc, avg: ok.length ? sum / ok.length : null, best: ok.length ? Math.min(...ok.map(x => x.t)) : null, laps };
 }
-function mcStat(R, c) {
-  const own = mcLaps(R, c), pre = R.mc && R.mc.t === 'c2' ? mcPrev(c.d.id) : [];
-  const laps = pre.concat(own.map(x => Object.assign({}, x, { lap: x.lap + pre.length })));
-  const ok = laps.filter(x => !x.pit && !x.del), sum = ok.reduce((s, x) => s + x.t, 0), exc = laps.filter(x => x.pit).length;
-  const oo = own.filter(x => !x.pit && !x.del);
-  return { n: R.laps - 1 + (pre.length ? MC_TL.c1 : 0), done: laps.length, valid: ok.length, cnt: ok.length + exc, avg: ok.length ? sum / ok.length : null, best: oo.length ? Math.min(...oo.map(x => x.t)) : null, laps: own, agg: !!pre.length };
-}
-function mcRank(R) {
-  const S = new Map(R.cars.map(c => [c, mcStat(R, c)]));
+function cwRank(R) {
+  const S = new Map(R.cars.map(c => [c, cwStat(R, c)]));
   const key = s => [-(s.cnt), s.avg != null ? s.avg : 1e9, s.best != null ? s.best : 1e9];
   return R.cars.slice().sort((a, b) => { const x = key(S.get(a)), y = key(S.get(b)); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; }).map(c => ({ c, s: S.get(c) }));
 }
+// squads: the squad average is the mean of its drivers' averages (a car short of laps counts its average plus 3 s a missing lap)
+function cwSquads(R) {
+  const W = WK.cw, rk = cwRank(R), m = new Map(rk.map(x => [x.c.d.id, x.s])), full = rk[0] ? rk[0].s.n : 9;
+  const v = id => { const s = m.get(id); return !s || s.avg == null ? 999 : s.avg + Math.max(0, Math.min(full, s.done) - s.cnt) * 3 + (s.done < full && R.done ? (full - s.cnt) * 3 : 0); };
+  const ag = ids => ids.reduce((a, id) => a + v(id), 0) / ids.length;
+  return { A: ag(W.sqA), B: ag(W.sqB) };
+}
+// ---------- Infinite Gauntlet pacing ----------
+function cwPace(id) {
+  const W = WK.cw, D = W.dec, t = cwSt0(id, 'tyre');
+  if (cwMine(id) && D.pace && D.pace !== 'auto') return D.pace;
+  return t >= 82 ? 'conserve' : t < 72 ? 'push' : 'normal';
+}
 // ---------- the lap ----------
-const _mc_lapTime = Race.prototype.lapTime;
+const _cw_lapTime = Race.prototype.lapTime;
 Race.prototype.lapTime = function (c, lap) {
-  let lt = _mc_lapTime.apply(this, arguments);
-  if (!this.mc) return lt;
-  const s = arS(this), T = lap, it = this.mc, W = WK.mc, wet = arWet(this);
-  if (T < 1) return lt;   // the out lap
-  if (this.mcRef == null) { const xs = this.cars.map(x => _mc_lapTime.call(this, x, 1)); this.mcRef = xs.reduce((a, b) => a + b, 0) / xs.length; }
-  const ref = this.mcRef, term = (st, anchor) => ref + ((anchor || 75) - st) * 0.05 * s, rel = k => mcSt(c, k) - this.mcMean[k];
-  if (it.t === 'mb') {
-    if (this.mcWet0 || wet) lt = 0.3 * lt + 0.7 * term(mcSt(c, 'wet') + (c.mcVeto ? 3 : 0));
+  let lt = _cw_lapTime.apply(this, arguments);
+  if (!this.cw) return lt;
+  const s = arS(this), T = lap, it = this.cw, W = WK.cw, wet = arWet(this), id = c.d.id;
+  if (T < 1) return lt;
+  if (this.cwRef == null) { const xs = this.cars.map(x => _cw_lapTime.call(this, x, 1)); this.cwRef = xs.reduce((a, b) => a + b, 0) / xs.length; }
+  const term = (st, anchor) => this.cwRef + ((anchor || 75) - st) * 0.05 * s;
+  if (it.t === 'duel') {
+    lt += 0.5 * (cwCar(c) - this.cwMean.car) * 0.06 * s;   // half the car's advantage taken away
+    const drv = this.cwWet0 || wet ? 0.65 * cwSt(c, 'wet') + 0.35 * cwDrv(c) : cwDrv(c);
+    lt = 0.6 * lt + 0.4 * term(drv);
+  } else if (it.t === 'sq') {
+    if (!(this.cwWet0 || wet) && T >= 7) {
+      lt += 0.3 * s * (T - 6) * clamp((92 - cwSt(c, 'tyre')) / 15, 0.2, 1.5);
+      if (!this.cwCliffSaid) { this.cwCliffSaid = 1; this.msg('💥 Squad Battle: the Tyre Cliff arrives on lap 7', true); }
+    }
+  } else if (it.t[0] === 'w') {
+    let wr = W.wear[id] || 0; for (let t = 1; t < T; t++) wr += (c.cwR && c.cwR[t]) || 1;
+    const f = clamp((95 - cwSt(c, 'tyre')) / 20, 0.3, 1.5);
+    if (this.cwWet0 || wet) lt += 0.015 * s * Math.pow(wr, 1.5) * clamp((95 - cwSt(c, 'cons')) / 20, 0.3, 1.5);   // heat instead of wear
     else {
-      W.cons.forEach(cid => { const C = MC_CB[cid]; lt += C.fx(rel, T, c) * s; if (mcSix(c.d.id) && C.up.some(k => k === 'aero' || k === 'power')) lt -= 0.1 * s; });
-      if (c.mcVeto) lt -= 0.025 * s;   // the banked veto: +1 Consistency
+      lt += 0.02 * s * Math.pow(wr, 1.6) * f;
+      if (it.w === 3 && cwSt(c, 'tyre') < 75) {
+        lt += 0.5 * s * T;
+        if (!c.cwCliff) { c.cwCliff = 1; cwSay('sunday_infinite_gauntlet_and_final', 'infinite_wave_tyre_cliff', { WAVE_NUM: 3, CUMULATIVE_LAPS: (it.w - 1) * 3 + T - 1, DRIVER: bcName(c), LAP: (it.w - 1) * 3 + T }, { i: 0 }); }
+      }
     }
-  } else if (it.t === 'inv') {
-    const core = mcSt(c, W.core || 'pace');
-    lt = this.mcWet0 || wet ? 0.2 * lt + 0.4 * term(mcSt(c, 'wet')) + 0.4 * term(core) : 0.5 * lt + 0.5 * term(core);
-  } else if (it.t === 'pt') {
-    lt = 0.2 * lt + 0.4 * term(mcSt(c, 'cons')) + 0.4 * term(mcSt(c, 'tyre'));
-    if (!(this.mcWet0 || wet) && T >= 6) {
-      lt += 0.6 * s * (T - 5) * clamp((92 - mcSt(c, 'tyre')) / 12, 0.3, 1.6);
-      if (!c.mcCliff) { c.mcCliff = 1; if (c === this.cars[0] || Math.random() < 0.4) this.msg(`💥 Tyre Cliff: ${c.d.code}'s tyres start to go in the Pressure Test`, true); }
-    }
-  } else if (it.t === 'c1') {
-    lt = 0.5 * lt + 0.25 * term(mcSt(c, 'pace')) + 0.25 * term((mcSt(c, 'aero') + mcSt(c, 'power')) / 2, 85);
-  } else if (it.t === 'c2') {
-    lt = wet ? 0.5 * lt + 0.25 * term(mcSt(c, 'wet')) + 0.25 * term(mcSt(c, 'cons')) : 0.5 * lt + 0.25 * term(mcSt(c, 'cons')) + 0.25 * term(mcSt(c, 'tyre'));
-    if (!wet && T >= 4) {
-      lt += 0.25 * s * (T - 3) * clamp((92 - mcSt(c, 'tyre')) / 15, 0.2, 1.5);
-      if (T === 4 && !this.mcCliffSaid) { this.mcCliffSaid = 1; const w = this.cars.slice().sort((a, b) => mcSt(a, 'tyre') - mcSt(b, 'tyre'))[0]; if (w) mcSay('sunday_two_course_finale', 'course_2_tyre_cliff', { DRIVER: bcName(w), LAP: MC_TL.c1 + T }); }
-    }
-    if (c.mcPinB) lt -= 0.05 * s;   // the unused Pin: +2 Consistency
+    if (c.cwEase) lt += 0.25 * s; else if (c.cwMode === 'push') lt -= 0.1 * s;
+  } else if (it.t === 'gf') {
+    const r = cwForm(id);
+    if (r && r !== 1) lt += (3.5 - r) * 0.03 * s;
+    if (W.joker && W.joker[id] === T) lt += 2.5;
   }
-  if (mcYips(c.d.id)) lt += (it.t === 'pt' ? 0.7 : 0.4) * arNoise(c.d.id, T + 1);
-  if (it.t !== 'pin' && arDirty(this, c)) lt += 0.2 * s;
+  if (W.rev.includes(id) && it.t !== 'duel') lt -= 0.03 * s;   // +3 Consistency after the Class Reveal
+  if (cwYips(id)) lt += 0.4 * arNoise(id, T + 1 + (it.w || 0) * 20);
+  if (arDirty(this, c)) lt += (it.t === 'sq' && (this.cwWet0 || wet) ? 0.4 : 0.2) * s;
   return lt;
 };
-// mistakes: lock-ups in dirty air (doubled in the Pressure Test, and again for the Weekend Yips), heat, aquaplaning
 hxChain('onLap', (race, c, n) => {
-  if (!race.mc || c.out || c.finished) return;
-  const it = race.mc, wet = arWet(race), W = WK.mc, T = n;
+  if (!race.cw || c.out) return;
+  const it = race.cw, wet = arWet(race), W = WK.cw, T = n, id = c.d.id;
+  if (c.finished) return;
   if (n >= 1 && n < race.laps) {
-    const pt = it.t === 'pt', bias = it.t === 'mb' && !race.mcWet0 && W.cons.includes('bias');
-    const f = (pt ? 2 : 1) * (pt && mcYips(c.d.id) ? 2 : 1) * (bias ? 2 : 1), cons = mcSt(c, 'cons') + (c.mcPinB ? 2 : 0) + (c.mcVeto ? 1 : 0);
-    const dirty = it.t !== 'pin' && arDirty(race, c), p = (dirty ? 0.035 : pt ? 0.012 : 0.004) * f * Math.max(0.1, 1 - cons / 110);
-    if (Math.random() < p) {
-      c.spin = rnd(1.2, 2.6) * (pt ? 2 : 1); race.msg(`😬 ${c.d.code} ${wet ? 'aquaplanes' : 'locks up'}${pt ? ' — double the cost in the Pressure Test' : ''}`, true);
-      if (pt) mcSay('saturday_pressure_test', 'pressure_test_mistake', { LAP: T, DRIVER: bcName(c) }, { i: 0 });
-    } else if (pt && !wet && T >= 4 && Math.random() < 0.02 * f * Math.max(0.2, (90 - mcSt(c, 'tyre')) / 20)) {
-      c.spin = rnd(0.6, 1.2) * 2; race.msg(`🔥 ${c.d.code} overheats the tyres`, true); mcSay('saturday_pressure_test', 'pressure_test_mistake', { LAP: T, DRIVER: bcName(c) }, { i: 1 });
+    // conservation pacing in Waves 1–2: ease off unless at (or near) the bottom
+    if (it.t[0] === 'w') {
+      c.cwEase = false;
+      if (c.cwMode === 'conserve' && it.w <= 2) { const rk = cwRank(race), i = rk.findIndex(x => x.c === c), last = rk[rk.length - 1]; c.cwEase = n === 1 || (i < rk.length - 2 && last.s.avg != null && rk[i].s.avg != null && last.s.avg - rk[i].s.avg >= 0.4); }
+      c.cwR = c.cwR || {}; c.cwR[n] = c.cwEase ? 0.5 : c.cwMode === 'push' ? 1.25 : 1;   // the wear this timed lap will put on the tyres
     }
-    if (pt && wet && T >= 6 && mcSt(c, 'wet') < 72 && Math.random() < 0.12) { c.spin = rnd(0.8, 1.6) * 2; race.msg(`🌊 ${c.d.code} aquaplanes — double the loss (Wet Weather under 72)`, true); mcSay('weather_events', 'aquaplaning_pressure', { LAP: T, DRIVER: bcName(c) }); }
-    if (it.t === 'mb' && !race.mcWet0 && W.cons.includes('rich') && mcSt(c, 'rel') < 80 && Math.random() < 0.004 * (1 + (80 - mcSt(c, 'rel')) / 5)) race.retire(c, 'Overheating (Rich Mixture)');
-    if (it.t === 'c1' && n === 5) mcPinCheck(race);
+    const dirty = arDirty(race, c), p = (dirty ? 0.035 : 0.004) * Math.max(0.1, 1 - cwSt(c, 'cons') / 110) * (cwYips(id) ? 1.5 : 1);
+    if (Math.random() < p) { c.spin = rnd(1.2, 2.6); race.msg(`😬 ${cwShow(id)} ${wet ? 'aquaplanes' : 'locks up'}`, true); if (wet) cwSay('weather_events', 'aquaplaning_slide', { LAP: T, DRIVER: bcName(c), DELTA: c.spin.toFixed(1) }); }
+    if (it.t[0] === 'w' && wet && Math.random() < 0.01 * (W.wear[id] || 0) * clamp((90 - cwSt(c, 'wet')) / 15, 0.2, 1.5)) { c.spin = rnd(0.8, 1.8); race.msg(`🌊 ${c.d.code} aquaplanes on worn tyres`, true); cwSay('weather_events', 'aquaplaning_slide', { LAP: (it.w - 1) * 3 + T, DRIVER: bcName(c), DELTA: c.spin.toFixed(1) }); }
+    if (it.t === 'gf' && W.joker && W.joker[id] === T) race.msg(`🃏 ${c.d.code} takes the Joker Lap (+2.5 s)`, true);
   }
-  mcLapComm(race, c, n);
+  cwLapComm(race, c, n);
 });
-// Sunday, Lap 5: a Pin holder on the bubble may play it pre-emptively
-function mcPinCheck(race) {
-  const W = WK.mc, h = W.pin; if (!h || W.pinUsed || W.pinPre != null) return;
-  const rk = mcRank(race), i = rk.findIndex(x => x.c.d.id === h); if (i < 0) return;
-  const c = rk[i].c, p11 = rk[10]; if (!(i === 8 || i === 9) || !p11) { return; }
-  const gap = p11.s.avg != null && rk[i].s.avg != null ? p11.s.avg - rk[i].s.avg : 9;
-  if (gap >= 0.25) return;
-  const ok = mcMine(h) ? !!W.dec.pre : ((mcSt(c, 'tyre') < 80 || mcYips(h)) && Math.random() < 0.3);
-  W.pinPre = ok ? 1 : 0;
-  if (ok) race.msg(`📌 ${c.d.code} plays the Immunity Pin pre-emptively (P${i + 1}, ${gap.toFixed(3)} s clear of P11)`, true);
-}
-
 // ---------- a session is over ----------
-function mcRows(R) {
-  return mcRank(R).map(({ c, s }, i) => ({ id: c.d.id, pos: i + 1, avg: s.avg, best: s.best, valid: s.valid, cnt: s.cnt, n: s.n, out: c.out || null, agg: s.agg,
+function cwRows(R) {
+  return cwRank(R).map(({ c, s }, i) => ({ id: c.d.id, pos: i + 1, avg: s.avg, best: s.best, valid: s.valid, cnt: s.cnt, n: s.n, out: c.out || null,
     tl: s.laps.map(x => x.pit ? -x.t : x.t), tf: s.laps.map(x => x.pit ? 'p' : x.del ? 'd' : '') }));
 }
-function mcEliminate(id, st, how) {
-  const W = WK.mc; if (!W.alive.includes(id)) return;
+function cwEliminate(id, st, how) {
+  const W = WK.cw; if (!W.alive.includes(id)) return;
   W.alive = W.alive.filter(x => x !== id); W.out[id] = st; W.elim.push({ id, st, how });
 }
+const cwRowAvg = (R, id) => { const r = R.rows.find(x => x.id === id); return !r ? 1e9 : r.avg == null ? 1e8 : r.avg + (R.rows[0].cnt - r.cnt) * 50; };
 finishRace = (function (prev) { return function () {
-  const R = RACE, W = WK && WK.mc;
-  if (!R || R.sprint || !R.mc || !W || W.cur == null) return prev.apply(this, arguments);
+  const R = RACE, W = WK && WK.cw;
+  if (!R || R.sprint || !R.cw || !W || W.cur == null) return prev.apply(this, arguments);
   cancelAnimationFrame(raf);
-  const it = W.seq[W.cur], k = W.cur, rows = mcRows(R), ids = rows.map(r => r.id);
-  W.res[k] = { rows, laps: R.laps, wet: !!R.mcWet0 || arWet(R), fl: R.fastest ? { id: R.fastest.c.d.id, t: R.fastest.t } : null };
-  W.wet = R.wet; W.lapOff += R.laps; W.cur = null;
-  if (it.t === 'mb') {
-    W.top3 = ids.slice(0, 3); W.mbWin = ids[0];
-    const dns = W.alive.filter(id => !ids.includes(id)), need = Math.max(0, W.alive.length - 16);   // a grid limit: those who could not start go first
-    const kk = Math.max(0, need - dns.length), ranOut = kk ? ids.slice(-kk) : [], out = ranOut.concat(dns);
-    out.slice().reverse().forEach(id => mcEliminate(id, 'mb', ids.includes(id) ? 'Eliminated in the Mystery Box' : 'Did not start the Mystery Box (grid limit)'));
-    W.res[k].out = out; W.res[k].top3 = W.top3.slice();
-    if (R.mcWet0) { const best = R.cars.slice().sort((a, b) => mcSt(b, 'wet') - mcSt(a, 'wet'))[0]; mcSay('weather_events', 'wet_mystery_box_override', { DRIVER: best ? bcName(best) : null }, { feed: 1, i: 1 }); }
-    mcSay('friday_mystery_box', 'mystery_box_top3', { DRIVER: mcNm(ids[0]), DRIVER_2: mcNm(ids[1]), DRIVER_3: mcNm(ids[2]) }, { feed: 1, i: 0 });
-    ranOut.slice(-2).forEach(id => mcSay('friday_mystery_box', 'mystery_box_elimination', { DRIVER: mcNm(id), POS: ids.indexOf(id) + 1 }, { feed: 1 }));
-  } else if (it.t === 'inv') {
-    const na = Math.min(4, Math.max(2, ids.length - 2)); W.aprons = ids.slice(-na);
-    W.res[k].aprons = W.aprons.slice();
-    const r0 = rows[0]; if (r0) mcSay('saturday_invention_test', 'invention_test_safe', { DRIVER: mcNm(r0.id), CORE_STAT: MC_STATN[W.core], AVG_TIME: r0.avg != null ? fmtTime(r0.avg) : null }, { feed: 1 });
-    W.aprons.forEach((id, j) => { if (j < 2 || mcMine(id)) mcSay('saturday_invention_test', 'black_apron_assigned', { DRIVER: mcNm(id), CORE_STAT: MC_STATN[W.core] }, { feed: 1 }); });
-  } else if (it.t === 'pin') {
-    const bench = W.bench ? W.bench.t : null, win = rows.find(r => !r.out && r.avg != null && bench != null && r.avg < bench && r.cnt === MC_TL.pin);
-    W.pin = win ? win.id : null; W.res[k].pin = W.pin; W.res[k].bench = W.bench;
-    const best = rows[0];
-    if (win) mcSay('saturday_immunity_pin', 'immunity_pin_won', { DRIVER: mcNm(win.id), TEAM: mcTeam(win.id), AVG_TIME: fmtTime(win.avg), GAP: (bench - win.avg).toFixed(3) }, { feed: 1 });
-    else mcSay('saturday_immunity_pin', 'immunity_pin_unclaimed', { PRO_AVG: bench ? fmtTime(bench) : null, DRIVER: best ? mcNm(best.id) : null, GAP: best && best.avg != null && bench ? (best.avg - bench).toFixed(3) : null }, { feed: 1 });
-  } else if (it.t === 'pt') {
-    const nOut = Math.min(2, Math.max(0, ids.length - 2)), out = nOut ? ids.slice(-nOut) : [];
-    W.res[k].out = out;
-    const surv = ids.filter(id => !out.includes(id));
-    if (surv.length >= 2) mcSay('saturday_pressure_test', 'pressure_test_survival', { DRIVER_1: mcNm(surv[0]), DRIVER_2: mcNm(surv[1]) }, { feed: 1, i: 0 });
-    out.slice().reverse().forEach(id => { const pos = W.alive.length; mcEliminate(id, 'pt', 'Eliminated in the Pressure Test'); mcSay('saturday_pressure_test', 'pressure_test_eliminated', { DRIVER: mcNm(id), POS: pos }, { feed: 1 }); });
-  } else if (it.t === 'c1') {
-    const nAdv = Math.min(10, ids.length), h = W.pin && !W.pinUsed && ids.includes(W.pin) ? W.pin : null;
-    let adv = ids.slice(0, nAdv), cut = ids.slice(nAdv), bumped = null;
-    const hi = h ? ids.indexOf(h) : -1;
-    if (h && hi >= nAdv) {   // the Pin is played (automatically in the cut zone; pre-emptively it was already spent)
-      bumped = adv[adv.length - 1]; adv = adv.slice(0, -1).concat([h]); cut = [bumped].concat(cut.filter(x => x !== h));
-      W.pinUsed = W.pinPre ? 'Pre-emptive (Lap 5)' : 'Lap 6 cut';
-      mcSay('sunday_two_course_finale', 'immunity_pin_played', { ORIG_POS: hi + 1, DRIVER: mcNm(h), BUMPED_DRIVER: mcNm(bumped) }, { feed: 1 });
-    } else if (h && W.pinPre) W.pinUsed = 'Pre-emptive (Lap 5), not needed';
-    else if (h) { W.pinUsed = 'Expired (+2 Consistency for Course 2)'; W.pinBonus = h; }
-    W.c2ids = adv; W.cut = { bumped, ids: cut.slice() }; W.res[k].cut = cut.slice(); W.res[k].bumped = bumped;
-    if (cut.length) mcSay('sunday_two_course_finale', 'lap_6_cut_standard', { ELIMINATED_DRIVER: mcNm(cut[cut.length - 1]), POS: ids.length }, { feed: 1, i: cut.length === 4 && !bumped ? 0 : 1 });
-    cut.slice().reverse().forEach(id => mcEliminate(id, 'c1', id === bumped ? 'Bumped out by the Immunity Pin at the Lap 6 cut' : 'Cut after Course 1 (Lap 6)'));
-  } else if (it.t === 'c2') {
+  const it = W.seq[W.cur], k = W.cur, rows = cwRows(R), ids = rows.map(r => r.id);
+  const RR = W.res[k] = { rows, laps: R.laps, wet: !!R.cwWet0 || arWet(R), fl: R.fastest ? { id: R.fastest.c.d.id, t: R.fastest.t } : null };
+  W.wet = R.wet; W.lapOff += R.laps; W.cur = null; W.curT = null;
+  if (it.t === 'bg') {
+    const dns = W.alive.filter(x => W.black.includes(x) && !ids.includes(x));   // a grid limit: those who could not start go first
+    W.bgSurv = ids.slice(0, W.D); const out = ids.slice(W.D).concat(dns);
+    RR.out = out; RR.surv = W.bgSurv.slice();
+    W.bgSurv.forEach((id, i) => { if (i === 0 || cwMine(id)) cwSay('friday_black_spoon_gauntlet', 'black_spoon_survives', { CODENAME: W.codes[id], DRIVER: cwNm(id), AVG_TIME: rows[i].avg != null ? fmtTime(rows[i].avg) : null, POS: i + 1 }, { feed: 1 }); });
+    out.slice().reverse().forEach(id => cwEliminate(id, 'bg', ids.includes(id) ? 'Eliminated in the Black Spoon Gauntlet' : 'Did not start the Black Spoon Gauntlet (grid limit)'));
+    out.filter(id => ids.includes(id)).slice(-1).concat(out.filter(cwMine)).forEach(id => cwSay('friday_black_spoon_gauntlet', 'black_spoon_eliminated', { CODENAME: W.codes[id], DRIVER: cwNm(id), POS: ids.indexOf(id) + W.D + 1 }, { feed: 1 }));
+  } else if (it.t === 'duel') {
+    const losers = [];
+    W.pairs.forEach(p => {
+      const ab = cwRowAvg(RR, p.b), aw = cwRowAvg(RR, p.w), bw = ab < aw, gap = Math.abs(ab - aw);
+      p.win = bw ? p.b : p.w; p.gap = gap < 40 ? gap : null; losers.push(bw ? p.w : p.b);
+      if (bw) { W.rev.push(p.b); cwSay('saturday_blind_class_duels', 'black_spoon_upset_reveal', { CODENAME: W.codes[p.b], WHITE_DRIVER: cwNm(p.w), DRIVER: cwNm(p.b), GAP: p.gap != null ? p.gap.toFixed(3) : null }, { feed: 1 }); }
+      else if (cwMine(p.b) || cwMine(p.w) || Math.random() < 0.3) cwSay('saturday_blind_class_duels', 'white_spoon_defends', { WHITE_DRIVER: cwNm(p.w), CODENAME: W.codes[p.b], GAP: p.gap != null ? p.gap.toFixed(3) : null, POS: '9–' + (8 + W.pairs.length) }, { feed: 1, i: 0 });
+    });
+    RR.pairs = JSON.parse(JSON.stringify(W.pairs)); RR.losers = losers.slice();
+    losers.sort((a, b) => cwRowAvg(RR, b) - cwRowAvg(RR, a)).forEach(id => cwEliminate(id, 'duel', 'Lost a Blind Class Duel'));
+    // the squads: a snake draft by Thursday seed (14–15 cars: the best seed gets a Sunday bye)
+    let surv = W.white.concat(W.black).filter(id => W.alive.includes(id)).sort((a, b) => W.seed[a] - W.seed[b]);
+    W.byeId = W.bye ? surv[0] : null; if (W.byeId) surv = surv.slice(1);
+    const snake = surv.length === 8 ? [0, 1, 1, 0, 0, 1, 1, 0] : [0, 1, 1, 0, 0, 1];
+    W.sqA = surv.filter((_, i) => snake[i] === 0); W.sqB = surv.filter((_, i) => snake[i] === 1);
+  } else if (it.t === 'sq') {
+    const sq = cwSquads(R); RR.sq = sq; RR.sqA = W.sqA.slice(); RR.sqB = W.sqB.slice();
+    const aWin = sq.A <= sq.B; W.sqWin = aWin ? 'A' : 'B'; W.sqLose = (aWin ? W.sqB : W.sqA).slice(); W.fin = (aWin ? W.sqA : W.sqB).slice(); if (W.byeId) W.fin.unshift(W.byeId);
+    const wn = aWin ? W.sqA : W.sqB;
+    cwSay('saturday_squad_battle', 'squad_victory', { SQUAD_ID: W.sqWin, DRIVER_1: cwNm(wn[0]), DRIVER_2: cwNm(wn[1]), DRIVER_3: cwNm(wn[2]), DRIVER_4: wn[3] ? cwNm(wn[3]) : null }, { feed: 1 });
+  } else if (it.t === 'sv') {
+    const adv = ids.slice(0, 2), out = ids.slice(2).concat(W.sqLose.filter(id => !ids.includes(id)));
+    RR.out = out; W.fin = W.fin.concat(adv);
+    cwSay('saturday_squad_battle', 'losing_squad_survival', { SURVIVOR_1: cwNm(adv[0]), SURVIVOR_2: adv[1] ? cwNm(adv[1]) : null, ELIM_1: out[0] ? cwNm(out[0]) : null, ELIM_2: out[1] ? cwNm(out[1]) : null, DRIVER: cwNm(adv[1] || adv[0]) }, { feed: 1, i: out.length === 2 ? 0 : 1 });
+    out.slice().reverse().forEach(id => cwEliminate(id, 'sv', 'Eliminated in the Survival Shootout'));
+    // Sunday's order: by Saturday's squad average
+    const SQ = W.res[cwKOf('sq')]; W.fin.sort((a, b) => (a === W.byeId ? -1 : b === W.byeId ? 1 : cwRowAvg(SQ, a) - cwRowAvg(SQ, b)));
+  } else if (it.t[0] === 'w') {
+    const out = ids[ids.length - 1], pos = W.alive.length;
+    R.cars.forEach(c => { const done = cwStat(R, c).done; for (let t = 1; t <= done; t++) W.wear[c.d.id] = (W.wear[c.d.id] || 0) + ((c.cwR && c.cwR[t]) || 1); });
+    RR.out = [out]; RR.wear = Object.fromEntries(ids.map(id => [id, +(W.wear[id] || 0).toFixed(2)]));
+    W.fin = W.fin.filter(id => id !== out).sort((a, b) => ids.indexOf(a) - ids.indexOf(b));
+    cwEliminate(out, it.t, `Eliminated in Wave ${it.w} of the Infinite Gauntlet`);
+    cwSay('sunday_infinite_gauntlet_and_final', 'infinite_wave_eliminated', { WAVE_NUM: it.w, DRIVER: cwNm(out), POS: pos }, { feed: 1 });
+    if (ids[0]) cwSay('sunday_infinite_gauntlet_and_final', 'infinite_wave_survived', { WAVE_NUM: it.w, DRIVER: cwNm(ids.slice().reverse().find(x => x !== out) || ids[0]) }, { feed: 1, i: it.w >= 3 ? 0 : null });
+  } else if (it.t === 'gf') {
+    RR.gfRoll = Object.assign({}, W.gfRoll); RR.joker = Object.assign({}, W.joker);
     W.final = ids; W.k++;
-    return mcFinish(R, prev);
+    return cwFinish(R, prev);
   }
   W.k++;
-  if (!mcNext()) return mcFinish(R, prev);
+  if (!cwNext()) return cwFinish(R, prev);
   WK.stage = 'wbreak'; RACE = null; autosave(); render();
 }; })(finishRace);
-// the final classification: the Finale order, then the Lap 6 cut, the Pressure Test and the Mystery Box
-function mcClassify() {
-  const W = WK.mc, out = [], used = new Set(), add = (id, how) => { if (!id || used.has(id) || !mcEnt(id)) return; used.add(id); out.push({ id, how }); };
-  const FR = W.res[mcKOf('c2')];
-  (W.final || []).forEach((id, i) => { const r = FR && FR.rows.find(x => x.id === id); add(id, `Grand Finale · ${i === 0 ? 'winner' : 'P' + (i + 1)}${r && r.avg != null ? ' · 12-lap avg ' + fmtTime(r.avg) : ''}${r && r.out ? ' · DNF' : ''}`); });
-  const c1 = mcOrder('c1');
-  if (W.cut && W.cut.bumped) add(W.cut.bumped, 'Bumped out by the Immunity Pin at the Lap 6 cut');
-  W.elim.filter(x => x.st === 'c1').map(x => x.id).sort((a, b) => c1.indexOf(a) - c1.indexOf(b)).forEach(id => add(id, 'Cut after Course 1 (Lap 6)'));
-  const pt = mcOrder('pt'); W.elim.filter(x => x.st === 'pt').map(x => x.id).sort((a, b) => pt.indexOf(a) - pt.indexOf(b)).forEach(id => add(id, 'Eliminated in the Pressure Test'));
-  const mb = mcOrder('mb'), mi = id => mb.includes(id) ? mb.indexOf(id) : 999; W.elim.filter(x => x.st === 'mb').map(x => x.id).sort((a, b) => mi(a) - mi(b)).forEach(id => add(id, W.elim.find(x => x.id === id).how));
+// the final classification: the Grand Final, then the waves (last out first), the Survival Shootout, the duel losers
+// by duel average (P9 and P10 score), then the Gauntlet
+function cwClassify() {
+  const W = WK.cw, out = [], used = new Set(), add = (id, how) => { if (!id || used.has(id) || !cwEnt(id)) return; used.add(id); out.push({ id, how }); };
+  const GF = W.res[cwKOf('gf')];
+  (W.final || []).forEach((id, i) => { const r = GF && GF.rows.find(x => x.id === id); add(id, `Grand Final · ${i === 0 ? 'winner' : 'runner-up'}${r && r.avg != null ? ' · avg ' + fmtTime(r.avg) : ''}`); });
+  W.seq.filter(x => x.t[0] === 'w').reverse().forEach(x => W.elim.filter(e => e.st === x.t).forEach(e => add(e.id, e.how)));
+  const sv = cwOrder('sv'); W.elim.filter(e => e.st === 'sv').map(e => e.id).sort((a, b) => sv.indexOf(a) - sv.indexOf(b)).forEach(id => add(id, 'Eliminated in the Survival Shootout'));
+  const DU = W.res[cwKOf('duel')]; W.elim.filter(e => e.st === 'duel').map(e => e.id).sort((a, b) => cwRowAvg(DU, a) - cwRowAvg(DU, b)).forEach(id => { const p = (W.pairs || []).find(x => x.w === id || x.b === id); add(id, `Lost the Blind Class Duel to ${p ? cwCode(p.win) : '—'}`); });
+  const bg = cwOrder('bg'), bi = id => bg.includes(id) ? bg.indexOf(id) : 999; W.elim.filter(e => e.st === 'bg').map(e => e.id).sort((a, b) => bi(a) - bi(b)).forEach(id => add(id, W.elim.find(e => e.id === id).how));
   W.alive.forEach(id => add(id, 'Finalist'));
   WK.entries.forEach(e => add(e.d.id, 'Did not take part'));
   return out;
 }
-function mcFinish(R, prev) {
-  const W = WK.mc; if (W.cls) return;
-  const cls = mcClassify(); W.cls = cls;
+function cwFinish(R, prev) {
+  const W = WK.cw; if (W.cls) return;
+  const cls = cwClassify(); W.cls = cls;
   const laps = {}, best = {};
-  W.seq.forEach((x, i) => (W.res[i] && W.res[i].rows || []).forEach(r => { laps[r.id] = (laps[r.id] || 0) + (x.t === 'c2' ? MC_TL.c2 : r.n || 0) + 1; if (r.best != null && (best[r.id] == null || r.best < best[r.id])) best[r.id] = r.best; }));
+  W.seq.forEach((x, i) => (W.res[i] && W.res[i].rows || []).forEach(r => { laps[r.id] = (laps[r.id] || 0) + (r.n || 0) + 1; if (r.best != null && (best[r.id] == null || r.best < best[r.id])) best[r.id] = r.best; }));
   R.result = cls.map((x, i) => {
-    const e = mcEnt(x.id), live = R.cars.find(c => c.d.id === x.id);
-    return { pos: i + 1, c: live || { d: e.d, t: e.t, e }, id: x.id, team: e.t.id, out: null, laps: laps[x.id] || 0, time: null, grid: W.seed[x.id] || i + 1, best: best[x.id] ?? null, stops: 0, mcHow: x.how };
+    const e = cwEnt(x.id), live = R.cars.find(c => c.d.id === x.id);
+    return { pos: i + 1, c: live || { d: e.d, t: e.t, e }, id: x.id, team: e.t.id, out: null, laps: laps[x.id] || 0, time: null, grid: W.seed[x.id] || i + 1, best: best[x.id] ?? null, stops: 0, cwHow: x.how };
   });
   let fl = null; W.seq.forEach((x, i) => { const f = W.res[i] && W.res[i].fl; if (f && (!fl || f.t < fl.t)) fl = f; });
   if (fl) { const row = R.result.find(r => r.id === fl.id); if (row) R.fastest = { c: row.c, t: fl.t, lap: 0 }; }
   R.wcDone = true;
-  const FR = W.res[mcKOf('c2')], a = FR && FR.rows[0], b = FR && FR.rows[1];
-  if (cls[0]) mcSay('sunday_two_course_finale', 'finale_winner', { WINNER: mcNm(cls[0].id), RUNNER_UP: cls[1] ? mcNm(cls[1].id) : null, TEAM: mcTeam(cls[0].id), GAP: a && b && a.avg != null && b.avg != null ? (b.avg - a.avg).toFixed(3) : null }, { feed: 1, day: 'Sun' });
+  const GF = W.res[cwKOf('gf')], a = GF && GF.rows[0], b = GF && GF.rows[1];
+  if (cls[0]) cwSay('sunday_infinite_gauntlet_and_final', 'grand_final_winner', { WINNER: cwNm(cls[0].id), RUNNER_UP: cls[1] ? cwNm(cls[1].id) : null, TEAM: cwTeam(cls[0].id), GAP: a && b && a.avg != null && b.avg != null ? (b.avg - a.avg).toFixed(3) : null }, { feed: 1, day: 'Sun' });
   return (prev || finishRace).apply(this, []);
 }
-// no pole or fastest-lap bonus point; points on the universal 25–18–15–12–10–8–6–4–2–1 scale whatever the era
-if (typeof crBonus === 'function') crBonus = (function (prev) { return function (G0, race, wk) { if (wk && wk.mc) return; return prev.apply(this, arguments); }; })(crBonus);
+if (typeof crBonus === 'function') crBonus = (function (prev) { return function (G0, race, wk) { if (wk && wk.cw) return; return prev.apply(this, arguments); }; })(crBonus);
 applyRaceResult = (function (prev) { return function (G0, race, wk) {
   const out = prev.apply(this, arguments);
-  if (!(wk && wk.mc && race && race.wcDone)) return out;
+  if (!(wk && wk.cw && race && race.wcDone)) return out;
   try {
     const s = G0.results[G0.results.length - 1];
     s.rows.forEach(r => {
@@ -21031,36 +21013,36 @@ applyRaceResult = (function (prev) { return function (G0, race, wk) {
       r.pts = want; const D = G0.drivers[r.id]; if (D) { D.pts += d; if (D.res && D.res.length) D.res[D.res.length - 1] += d; }
       if (G0.teams[r.team]) G0.teams[r.team].pts += d;
     });
-  } catch (e) { console.error('mcPoints', e); }
+  } catch (e) { console.error('cwPoints', e); }
   return out;
 }; })(applyRaceResult);
 // ---------- quick-sims, skipping ----------
-function mcSimOne() {
-  const W = WK.mc, k0 = W.k; A.startrace(true);
-  if (!RACE || !RACE.mc) return W.k !== k0;
+function cwSimOne() {
+  const W = WK.cw, k0 = W.k; A.startrace(true);
+  if (!RACE || !RACE.cw) return W.k !== k0;
   cancelAnimationFrame(raf); RACE.started = true; LIGHTS = null; PAUSED = false; let n = 0;
   while (!RACE.done && n++ < 3000000) { RACE.step(0.25); RACE.events.length = 0; }
   finishRace(); return true;
 }
-A.mcfp2 = () => { mcFP2(); autosave(); render(); };
-A.mcsim = el => {
-  const v = el && el.dataset ? el.dataset.v : 'all', W = WK.mc;
-  MC_QUIET = true;
+A.cwfp2 = () => { cwFP2(); autosave(); render(); };
+A.cwsim = el => {
+  const v = el && el.dataset ? el.dataset.v : 'all', W = WK.cw;
+  CW_QUIET = true;
   try {
-    if (!W.fp2) mcFP2();
-    const it0 = mcNext(), day0 = it0 && it0.day; let g = 0;
-    do { if (!mcSimOne()) break; }
-    while (WK.mc && WK.stage === 'wbreak' && g++ < 40 && (v === 'all' || (v === 'day' && mcNext() && mcNext().day === day0)));
-  } finally { MC_QUIET = false; }
-  if (WK.mc && WK.stage === 'wbreak' && mcWaiting()) toast('Your call first — see the decision box');
+    if (!W.fp2) cwFP2();
+    const it0 = cwNext(), day0 = it0 && it0.day; let g = 0;
+    do { if (!cwSimOne()) break; }
+    while (WK.cw && WK.stage === 'wbreak' && g++ < 40 && (v === 'all' || (v === 'day' && cwNext() && cwNext().day === day0)));
+  } finally { CW_QUIET = false; }
+  if (WK.cw && WK.stage === 'wbreak' && cwWaiting()) toast('Your call first — see the decision box');
   wcKeepScroll(render);
 };
 A.skipgp = (function (prev) { return function () {
-  if (mcOn() && WK.mc.seq.length && (WK.stage === 'grid' || WK.stage === 'wbreak')) return A.mcsim({ dataset: { v: 'all' } });
+  if (cwOn() && WK.cw.seq.length && (WK.stage === 'grid' || WK.stage === 'wbreak')) return A.cwsim({ dataset: { v: 'all' } });
   return prev.apply(this, arguments);
 }; })(A.skipgp);
 A.autorace = (function (prev) { return function () {
-  if (!mcOn()) return prev.apply(this, arguments);
+  if (!cwOn()) return prev.apply(this, arguments);
   let guard = 0;
   while (!['grid', 'wbreak', 'race', 'results'].includes(WK.stage) && guard++ < 30) {
     if (WK.stage === 'fp') { if (WK.session <= WK.sessions) A.runfp(true); else A.toquali(true); }
@@ -21068,278 +21050,274 @@ A.autorace = (function (prev) { return function () {
   }
   render(); window.scrollTo(0, 0);
 }; })(A.autorace);
-// your decisions
-A.mcdec = el => {
-  const D = WK.mc.dec, ty = el.dataset.k, v = el.dataset.v;
-  if (ty === 'veto') D.veto = v;
-  else if (ty === 'core') D.core = v;
-  else if (ty === 'pre') D.pre = !D.pre;
+A.cwdec = el => {
+  const D = WK.cw.dec, ty = el.dataset.k, v = el.dataset.v;
+  if (ty === 'call') D.call = v;
+  else if (ty === 'pace') D.pace = v;
   wcKeepScroll(() => { autosave(); render(); });
 };
-
-// ---------- the live broadcast ----------
 updateRaceUI = (function (prev) { return function () {
   const r = prev.apply(this, arguments);
   try {
-    if (!RACE || !RACE.mc || !WK.mc) return r;
-    const h = `🍳 MASTERCHEF · ${esc(MC_NAME[RACE.mc.t].toUpperCase())} · ${RACE.cars.length} CARS`;
+    if (!RACE || !RACE.cw || !WK.cw) return r;
+    const h = `🥄 CLASS WARS · ${esc(CW_NAME[RACE.cw.t].toUpperCase())} · ${RACE.cars.length} CARS`;
     const ds = document.getElementById('dksess'); if (ds && ds._x !== h) { ds.innerHTML = h; ds._x = h; ds.title = ds.textContent; }
-    mcBoard();
+    cwBoard();
   } catch (e) { }
   return r;
 }; })(updateRaceUI);
-function mcCutAt(R) {
-  const W = WK.mc, t = R.mc.t, n = R.cars.length;
-  if (t === 'mb') return W.mbOut ? [n - W.mbOut, 'ELIMINATION'] : null;
-  if (t === 'inv') return [n - Math.min(4, Math.max(2, n - 2)), 'BLACK APRONS'];
-  if (t === 'pt') return [Math.max(0, n - 2), 'ELIMINATED'];
-  if (t === 'c1') return n > 10 ? [10, 'LAP 6 CUT'] : null;
+function cwCutAt(R) {
+  const W = WK.cw, t = R.cw.t, n = R.cars.length;
+  if (t === 'bg') return n > W.D ? [W.D, 'ELIMINATION'] : null;
+  if (t === 'sv') return [2, 'ELIMINATED'];
+  if (t[0] === 'w') return [n - 1, 'ELIMINATED'];
   return null;
 }
-function mcBoard() {
+function cwRowH(R, c, s, i, lead, cu, extra) {
+  const nT = R.laps - 1, id = c.d.id;
+  const gap = i === 0 || s.avg == null || !lead || lead.avg == null ? '' : s.cnt < lead.cnt ? `${lead.cnt - s.cnt}L` : '+' + (s.avg - lead.avg).toFixed(3);
+  const tags = [WK.cw.black.includes(id) && !cwMasked(id) && WK.cw.rev.includes(id) ? '🔓' : '', cwMasked(id) ? '🥄' : WK.cw.white.includes(id) ? '🤍' : '', c.cwEase ? '🐢' : c.cwMode === 'push' && R.cw.t[0] === 'w' ? '🔥' : ''].filter(Boolean).join('');
+  return `${cu && i === cu[0] ? `<div class="ar-cut">${cu[1]}</div>` : ''}<div class="wc-avr ${cu && i >= cu[0] ? 'ar-out' : ''}${c.player ? ' me' : ''}"><span>${extra != null ? extra : i + 1}</span><i style="background:${cwMasked(id) && !c.player ? '#64748b' : c.t.color}"></i><b>${esc(cwMasked(id) ? cwCodeName(id).slice(0, 14) : c.d.code)}</b><em>${s.avg != null ? fmtTime(s.avg) : '—'}</em><small>${gap}</small><small class="st">${c.out ? 'OUT' : c.laps < 1 ? 'OUT LAP' : c.finished ? '✓' : 'T' + Math.min(nT, c.laps)} ${tags}</small></div>`;
+}
+function cwBoard() {
   const host = document.querySelector('.dk-mapbox'); if (!host) return;
-  let el = document.getElementById('mcsb'); if (!el) { el = document.createElement('div'); el.id = 'mcsb'; el.className = 'ar-sb mc-sb'; host.appendChild(el); }
-  const R = RACE, W = WK.mc, it = R.mc, rk = mcRank(R), lead = rk[0] && rk[0].s, nT = R.laps - 1, cu = mcCutAt(R);
-  const rows = rk.map(({ c, s }, i) => {
-    const gap = i === 0 || s.avg == null || !lead || lead.avg == null ? '' : s.cnt < lead.cnt ? `${lead.cnt - s.cnt}L` : '+' + (s.avg - lead.avg).toFixed(3);
-    const tags = [W.pin === c.d.id && !W.pinUsed ? '📌' : '', c.mcVeto ? '🛡' : '', c.mcPinB ? '📌+2' : '', it.t === 'pt' ? '🖤' : ''].filter(Boolean).join(' ');
-    const bench = it.t === 'pin' && R.mcBench && (i === rk.length - 1 || (s.avg != null && s.avg < R.mcBench && !(rk[i + 1] && rk[i + 1].s.avg != null && rk[i + 1].s.avg < R.mcBench))) ? `<div class="ar-cut mc-bench">PRO BENCHMARK ${fmtTime(R.mcBench)}</div>` : '';
-    return `${cu && i === cu[0] ? `<div class="ar-cut">${cu[1]}</div>` : ''}<div class="wc-avr ${cu && i >= cu[0] ? 'ar-out' : ''}${c.player ? ' me' : ''}"><span>${i + 1}</span><i style="background:${c.t.color}"></i><b>${esc(c.d.code)}</b><em>${s.avg != null ? fmtTime(s.avg) : '—'}</em><small>${gap}</small><small class="st">${c.out ? 'OUT' : c.laps < 1 ? 'OUT LAP' : c.finished ? '✓' : 'T' + Math.min(nT, c.laps)} ${tags}</small></div>${bench}`;
-  }).join('');
-  const sub = it.t === 'mb' ? (R.mcWet0 ? '🌧 Wet override: Wet Weather 70%' : '📦 ' + W.cons.map(mcConName).join(' · ')) : it.t === 'inv' ? `🥕 Core Ingredient: ${MC_STATN[W.core] || '—'}${R.mcWet0 ? ' + Wet Weather' : ''}` : it.t === 'pt' ? (R.mcWet0 ? '🌧 Wet: aquaplaning ×2 on laps 6–8 under 72' : '💥 Tyre Cliff laps 6–8') : it.t === 'c1' ? '⚡ Course 1: Pace + Power/Aero' : it.t === 'c2' ? '🛞 Course 2: 12-lap aggregate · Tyre Cliff laps 10–12' : `🎲 Record ${R.mcRec ? fmtTime(R.mcRec) : ''} + d6 (${R.mcD6 || ''})`;
-  const html = `<div class="wc-avh">🍳 ${esc(MC_NAME[it.t].toUpperCase())} · ${nT} TIMED LAPS</div><div class="ar-rb">${esc(sub)}</div>${rows}`;
+  let el = document.getElementById('cwsb'); if (!el) { el = document.createElement('div'); el.id = 'cwsb'; el.className = 'ar-sb cw-sb'; host.appendChild(el); }
+  const R = RACE, W = WK.cw, it = R.cw, rk = cwRank(R), lead = rk[0] && rk[0].s, nT = R.laps - 1, cu = cwCutAt(R), by = new Map(rk.map(x => [x.c.d.id, x]));
+  let rows;
+  if (it.t === 'duel') rows = W.pairs.map((p, j) => { const b = by.get(p.b), w = by.get(p.w); if (!b || !w) return ''; const bl = b.s.avg != null && w.s.avg != null && b.s.cnt >= w.s.cnt && (b.s.cnt > w.s.cnt || b.s.avg < w.s.avg); return `<div class="ar-cut cw-pair">DUEL ${j + 1}${bl ? ' · UPSET ON' : ''}</div>` + cwRowH(R, b.c, b.s, bl ? 0 : 1, null, null, bl ? '▲' : '') + cwRowH(R, w.c, w.s, bl ? 1 : 0, null, null, bl ? '' : '▲'); }).join('');
+  else if (it.t === 'sq') { const sq = cwSquads(R), sec = (nm, ids, v) => `<div class="ar-cut cw-pair">SQUAD ${nm} · ${v < 900 ? fmtTime(v) : '—'}</div>` + rk.filter(x => ids.includes(x.c.d.id)).map((x, i) => cwRowH(R, x.c, x.s, i, lead, null, rk.indexOf(x) + 1)).join(''); rows = sq.A <= sq.B ? sec('A', W.sqA, sq.A) + sec('B', W.sqB, sq.B) : sec('B', W.sqB, sq.B) + sec('A', W.sqA, sq.A); }
+  else rows = rk.map(({ c, s }, i) => cwRowH(R, c, s, i, lead, cu)).join('');
+  const sub = it.t === 'bg' ? `🥄 Masked Black Spoons · top ${W.D} survive` : it.t === 'duel' ? `⚖️ Car performance 50% equalized${R.cwWet0 ? ' · 🌧 Wet Weather 65%' : ''}` : it.t === 'sq' ? (R.cwWet0 ? '🌧 Spray: dirty air ×2' : '💥 Tyre Cliff laps 7–9') : it.t === 'sv' ? '🔥 Top 2 to Sunday' : it.t[0] === 'w' ? `♾ Cumulative laps ${(it.w - 1) * 3 + 1}–${it.w * 3} · no service${it.w === 3 ? ' · TYRE CLIFF' : ''}` : `🃏 Joker: ${Object.entries(W.joker || {}).map(([id, l]) => `${cwCode(id)} L${l}`).join(' · ')} · 🎲 ${Object.entries(W.gfRoll || {}).map(([id, r]) => `${cwCode(id)} ${r}`).join(' · ')}`;
+  const html = `<div class="wc-avh">🥄 ${esc(CW_NAME[it.t].toUpperCase())} · ${nT} TIMED LAPS</div><div class="ar-rb">${esc(sub)}</div>${rows}`;
   if (el._h !== html) { el.innerHTML = html; el._h = html; }
 }
 // ---------- the hub between sessions ----------
-function mcConChip(cid, on) { const C = MC_CB[cid]; return `<span class="mc-con ${on ? 'on' : ''}" title="${esc(C.desc)}">${C.ic} ${esc(C.name)}</span>`; }
-function mcDecBox() {
-  const W = WK.mc, it = mcNext(), D = W.dec, parts = [];
-  if (!W.fp2) return '';
-  if (it && it.t === 'pre' && it.n === 'box' && !W.boxDone) {
-    const rec = mcAiVeto(W.pole);
-    if (mcMine(W.pole)) parts.push(`<div class="ar-dec"><b>🛡 Mystery Box Veto</b> (${esc(mcEnt(W.pole).d.name)}, pole): re-roll one constraint, or keep the box and bank +1 Consistency (+3 Wet Weather if it rains).<div class="ar-tgts">${W.cons.map(cid => { const x = mcConflict(W.pole, cid); return `<button class="wc-jk ${D.veto === cid ? 'on' : ''}" data-a="mcdec" data-k="veto" data-v="${cid}" title="${esc(MC_CB[cid].desc)}${x ? ` — ${x.why} your ${MC_STATN[x.k]} (${Math.round(x.v)})` : ''}">Veto ${MC_CB[cid].ic} ${esc(MC_CB[cid].name)}${x ? ' ⚠️' : ''}</button>`; }).join('')}<button class="wc-jk ${D.veto === 'keep' ? 'on' : ''}" data-a="mcdec" data-k="veto" data-v="keep">Keep the box (+1 Consistency)</button></div><span class="dk-mut">Suggested: ${rec === 'keep' ? 'keep the box' : 'veto ' + esc(mcConName(rec))}.</span></div>`);
+function cwDecBox() {
+  const W = WK.cw, it = cwNext(), D = W.dec, parts = [];
+  if (it && it.t === 'pre' && W.bgSurv) {
+    const next = W.bgSurv.find(b => !(W.pairs || []).some(p => p.b === b)), mine = W.bgSurv.filter(cwMine).filter(b => !(W.pairs || []).some(p => p.b === b));
+    if (mine.length) {
+      const b = mine[0], avail = W.white.filter(w => !(W.pairs || []).some(p => p.w === w));
+      parts.push(`<div class="ar-dec"><b>📣 Your call-out</b> — “${esc(W.codes[b])}” (${esc(cwEnt(b).d.name)}, P${W.bgSurv.indexOf(b) + 1} on Friday${next !== b ? `; ${W.bgSurv.indexOf(b)} pick${W.bgSurv.indexOf(b) === 1 ? 's' : ''} before you` : ''}) picks a White Spoon. Car performance is 50% equalized, so driver ratings decide.<div class="ar-tgts">${W.white.map(w => { const taken = !avail.includes(w) && next === b; return `<button class="wc-jk ${D.call === w ? 'on' : ''}" data-a="cwdec" data-k="call" data-v="${w}" ${taken ? 'disabled' : ''} title="Driver ${Math.round(cwDrv(cwEnt(w)))} · Wet ${Math.round(cwSt0(w, 'wet'))} · Car ${Math.round(cwCar(cwEnt(w)))}">#${W.seed[w]} ${esc(cwCode(w))} <small>drv ${Math.round(cwDrv(cwEnt(w)))} · wet ${Math.round(cwSt0(w, 'wet'))}</small></button>`; }).join('')}</div><span class="dk-mut">You: driver ${Math.round(cwDrv(cwEnt(b)))} · wet ${Math.round(cwSt0(b, 'wet'))}. Weakest driver among the White Spoons: ${esc(cwCode(W.white.slice().sort((a, c) => cwDrv(cwEnt(a)) - cwDrv(cwEnt(c)))[0]))}.${next !== b ? ' If your pick is taken first, pick again.' : ''}</span></div>`);
+    }
   }
-  if (it && it.t === 'pre' && it.n === 'ing' && !W.core && mcMine(W.mbWin)) {
-    const id = W.mbWin, rec = ['pace', 'cons', 'tyre'].map(k => ({ k, v: mcSt0(id, k) })).sort((a, b) => b.v - a.v)[0].k;
-    parts.push(`<div class="ar-dec"><b>🥕 Core Ingredient</b> — ${esc(mcEnt(id).d.name)} won the Mystery Box. The Invention Test puts +50% weight on:<div class="ar-tgts">${['pace', 'cons', 'tyre'].map(k => `<button class="wc-jk ${D.core === k ? 'on' : ''}" data-a="mcdec" data-k="core" data-v="${k}">${MC_STATN[k]} <small>(you ${Math.round(mcSt0(id, k))})</small></button>`).join('')}</div><span class="dk-mut">Your top-3 driver skips the Invention Test, so this is about whom it hurts. Your strongest: ${MC_STATN[rec]}.</span></div>`);
-  }
-  if (W.pin && !W.pinUsed && mcMine(W.pin) && W.alive.includes(W.pin) && it && (it.t === 'c1' || it.t === 'pt')) {
-    parts.push(`<div class="ar-dec"><b>📌 Immunity Pin</b> (${esc(mcEnt(W.pin).d.name)}): played automatically if you are P11–P14 at the Lap 6 cut. <button class="wc-jk ${D.pre ? 'on' : ''}" data-a="mcdec" data-k="pre">Play it pre-emptively if P9–P10 within 0.25 s on Lap 5</button><span class="dk-mut">Unused, it expires after Lap 6 and gives +2 Consistency for Course 2.</span></div>`);
+  const mineFin = (W.fin || []).filter(cwMine);
+  if (it && (it.t[0] === 'w' || it.t === 'sv' || it.t === 'sq') && it.t !== 'gf' && (mineFin.length || (it.t !== 'pre' && W.alive.some(cwMine)))) {
+    const id = mineFin[0] || W.alive.find(cwMine), auto = cwSt0(id, 'tyre') >= 82 ? 'conserve' : cwSt0(id, 'tyre') < 72 ? 'flat out' : 'normal';
+    parts.push(`<div class="ar-dec"><b>♾ Infinite Gauntlet pacing</b> (${esc(cwEnt(id).d.name)}, Tyre Management ${Math.round(cwSt0(id, 'tyre'))}): the same tyres for up to 12 laps.<div class="ar-tgts">${[['auto', `Auto (${auto})`], ['conserve', 'Conserve in Waves 1–2'], ['normal', 'Normal'], ['push', 'Flat out every wave']].map(([v, l]) => `<button class="wc-jk ${(D.pace || 'auto') === v ? 'on' : ''}" data-a="cwdec" data-k="pace" data-v="${v}">${l}</button>`).join('')}</div><span class="dk-mut">Conserving runs about 0.25 s a lap slower at half the wear (but pushes whenever it nears the bottom); flat out is 0.1 s faster at 125% wear.</span></div>`);
   }
   if (!parts.length) return '';
-  return `<div class="wc-ceremony ar-decs mc-decs"><div class="wc-ch">🍳 Your calls</div>${parts.join('')}</div>`;
+  return `<div class="wc-ceremony ar-decs cw-decs"><div class="wc-ch">🥄 Your calls</div>${parts.join('')}</div>`;
 }
-function mcStandBox() {
-  const W = WK.mc, cols = ['mb', 'inv', 'pin', 'pt', 'c1', 'c2'].map(t => ({ t, k: mcKOf(t) })).filter(x => W.res[x.k] && W.res[x.k].rows);
-  const rank = id => W.alive.includes(id) ? 0 : { c1: 1, pt: 2, mb: 3 }[W.out[id]] || 4;
-  const all = W.qorder.slice().sort((a, b) => rank(a) - rank(b) || W.seed[a] - W.seed[b]);
+function cwStandBox() {
+  const W = WK.cw, cols = W.seq.map((x, k) => ({ t: x.t, k })).filter(x => W.res[x.k] && W.res[x.k].rows);
+  const order = { gf: 0, w4: 1, w3: 2, w2: 3, w1: 4, sv: 5, duel: 6, bg: 7 };
+  const all = W.qorder.slice().sort((a, b) => (W.alive.includes(a) ? -1 : order[W.out[a]] ?? 9) - (W.alive.includes(b) ? -1 : order[W.out[b]] ?? 9) || W.seed[a] - W.seed[b]);
   const pos = {}; cols.forEach(L => W.res[L.k].rows.forEach(r => (pos[r.id] = pos[r.id] || {})[L.t] = r));
-  const short = { mb: 'Mystery Box', inv: 'Invention', pin: 'Immunity', pt: 'Pressure', c1: 'Course 1', c2: 'Course 2 (agg)' };
+  const short = { bg: 'Gauntlet', duel: 'Duels', sq: 'Squads', sv: 'Survival', w1: 'W1', w2: 'W2', w3: 'W3', w4: 'W4', gf: 'Final' };
   return `<table class="dkfp ar-st"><thead><tr><th>Q</th><th class="l">Driver</th><th class="l hm">Team</th>${cols.map(L => `<th class="ra">${short[L.t]}</th>`).join('')}<th class="l">Status</th></tr></thead><tbody>${all.map(id => {
-    const e = mcEnt(id); if (!e) return '';
-    const st = W.alive.includes(id) ? [W.pole === id && W.veto == null ? '🛡 Veto' : '', W.top3.includes(id) ? '⭐ Top 3' : '', W.pin === id ? (W.pinUsed ? `📌 Pin: ${W.pinUsed}` : '📌 Immunity Pin') : '', W.aprons.includes(id) && !W.res[mcKOf('pt')] ? '🖤 Black Apron' : '', W.c2ids.includes(id) ? '🍽 Course 2' : ''].filter(Boolean).join(' · ') || 'In the kitchen' : `Out · ${{ mb: 'Mystery Box', pt: 'Pressure Test', c1: 'Lap 6 cut' }[W.out[id]]}`;
-    return `<tr class="${isMine(e) ? 'me' : ''} ${W.alive.includes(id) ? '' : 'ar-gone'}" style="--tc:${e.t.color};--ti:${dkInk(e.t.color)}"><td class="pos">${W.seed[id]}</td><td class="l">${dkFlag(e.d.nat)} ${esc(e.d.name)}</td><td class="l hm">${esc(e.t.name)}</td>${cols.map(L => { const r = pos[id] && pos[id][L.t]; return `<td class="ra">${r ? `P${r.pos} <small>${r.avg != null ? fmtTime(r.avg) : 'DNF'}</small>` : ''}</td>`; }).join('')}<td class="l small">${st}</td></tr>`;
+    const e = cwEnt(id); if (!e) return '';
+    const p = (W.pairs || []).find(x => x.w === id || x.b === id);
+    const st = W.alive.includes(id) ? [W.white.includes(id) ? '🤍 White Spoon' : W.rev.includes(id) ? '🔓 Revealed (+3 Consistency)' : '🥄 Black Spoon', p && !p.win ? `v ${cwShow(p.w === id ? p.b : p.w)}` : '', W.byeId === id ? '⏭ Sunday bye' : '', W.sqA && W.sqA.includes(id) ? 'Squad A' : W.sqB && W.sqB.includes(id) ? 'Squad B' : '', (W.fin || []).includes(id) ? '🏁 Finalist' : ''].filter(Boolean).join(' · ') : `Out · ${{ bg: 'Gauntlet', duel: 'Class Duel', sv: 'Survival', w1: 'Wave 1', w2: 'Wave 2', w3: 'Wave 3', w4: 'Wave 4' }[W.out[id]] || ''}`;
+    const nm = cwMasked(id) && !isMine(e) ? `🥄 “${esc(cwCodeName(id))}”` : `${dkFlag(e.d.nat)} ${esc(e.d.name)}${W.black.includes(id) ? ` <small class="dk-mut">“${esc(cwCodeName(id))}”</small>` : ''}`;
+    const col = cwMasked(id) && !isMine(e) ? '#334155' : e.t.color;
+    return `<tr class="${isMine(e) ? 'me' : ''} ${W.alive.includes(id) ? '' : 'ar-gone'}" style="--tc:${col};--ti:${dkInk(col)}"><td class="pos">${W.seed[id]}</td><td class="l">${nm}</td><td class="l hm">${cwMasked(id) && !isMine(e) ? '—' : esc(e.t.name)}</td>${cols.map(L => { const r = pos[id] && pos[id][L.t]; return `<td class="ra">${r ? `P${r.pos} <small>${r.avg != null ? fmtTime(r.avg) : 'DNF'}</small>` : ''}</td>`; }).join('')}<td class="l small">${st}</td></tr>`;
   }).join('')}</tbody></table>`;
 }
-function mcCommBox() {
-  const c = (WK.mc.comm || []).slice(-7).reverse(); if (!c.length) return '';
-  return `<div class="wc-comm ar-comm mc-comm"><div class="wc-ch">🎙 Commentary</div>${c.map(x => `<div class="wc-cl"><small>${(MC_DAYN[x.day] || '').slice(0, 3).toUpperCase()}</small>${esc(x.s)}</div>`).join('')}</div>`;
+function cwCommBox() {
+  const c = (WK.cw.comm || []).slice(-7).reverse(); if (!c.length) return '';
+  return `<div class="wc-comm ar-comm cw-comm"><div class="wc-ch">🎙 Commentary</div>${c.map(x => `<div class="wc-cl"><small>${(CW_DAYN[x.day] || '').slice(0, 3).toUpperCase()}</small>${esc(x.s)}</div>`).join('')}</div>`;
 }
-function mcLotNote() {
-  if (!mcDice()) return '';
-  const y = WK.mc.qorder.filter(mcYips), f = [...new Set(WK.mc.qorder.filter(mcSix).map(id => mcEnt(id).t.name))];
-  if (!y.length && !f.length) return '';
-  return `<div class="wc-dice">🎲 ${f.length ? `<b>Constructor 6:</b> ${f.map(esc).join(', ')} — an extra 0.1 s a lap when a Mystery Box constraint favours Aero or Power. ` : ''}${y.length ? `<b>Weekend Yips:</b> ${y.map(id => esc(mcEnt(id).d.name)).join(', ')} — double the mistakes in the Pressure Test.` : ''}</div>`;
+function cwLotNote() {
+  if (!cwDice()) return '';
+  const W = WK.cw, six = W.black.filter(id => cwRoll(id) === 6 && W.alive.includes(id)), y = W.qorder.filter(id => cwRoll(id) === 1 && W.alive.includes(id));
+  if (!six.length && !y.length) return '';
+  return `<div class="wc-dice">🎲 ${six.length ? `<b>Black Spoons on a 6:</b> ${six.map(id => esc(cwShowL(id))).join(', ')} — with cars 50% equalized in the duels, a real threat to the White Spoons. ` : ''}${y.length ? `<b>Weekend Yips:</b> ${y.map(id => esc(cwShowL(id))).join(', ')}.` : ''}${W.gfRoll ? ` <b>Grand Final form roll:</b> ${Object.entries(W.gfRoll).map(([id, r]) => `${esc(cwCode(id))} ${r}`).join(', ')}.` : ''}</div>`;
 }
-function mcHub() {
-  const W = WK.mc, t = WK.track, it = mcNext(), day = !W.fp2 ? 'Thu' : it ? it.day : 'Sun';
+function cwSpoons() {
+  const W = WK.cw;
+  const chip = (id, cls) => { const e = cwEnt(id); const m = cwMasked(id) && !isMine(e); return `<span class="cw-chip ${cls} ${W.alive.includes(id) ? '' : 'gone'} ${isMine(e) ? 'me' : ''}" title="${m ? 'Masked Black Spoon' : esc(e.d.name)}">${m ? '🥄 ' + esc(cwCodeName(id)) : esc(e.d.code)}${W.black.includes(id) && !m ? ` <small>“${esc(cwCodeName(id))}”</small>` : ''}</span>`; };
+  return `<div class="cw-spoons"><div><b>🤍 White Spoons</b> ${W.white.map(id => chip(id, 'w')).join('')}</div><div><b>🖤 Black Spoons</b> ${W.black.map(id => chip(id, W.rev.includes(id) ? 'w rv' : 'b')).join('')}</div>${W.pairs && W.pairs.length ? `<div><b>⚔️ Duels</b> ${W.pairs.map(p => `<span class="cw-chip ${p.win ? '' : 'pair'}">${esc(cwShow(p.b))} v ${esc(cwCode(p.w))}${p.win ? ` → <b>${esc(cwCode(p.win))}</b>` : ''} <small>${esc(p.how)}</small></span>`).join('')}</div>` : ''}${W.sqA ? `<div><b>👥 Squads</b> <span class="cw-chip">A: ${W.sqA.map(cwShow).map(esc).join(', ')}</span><span class="cw-chip">B: ${W.sqB.map(cwShow).map(esc).join(', ')}</span>${W.sqWin ? ` → Squad ${W.sqWin} through` : ''}${W.byeId ? ` · ⏭ ${esc(cwCode(W.byeId))} has a Sunday bye` : ''}</div>` : ''}${W.fin && W.fin.length ? `<div><b>🏁 Sunday</b> ${W.fin.map(id => chip(id, 'w')).join('')}</div>` : ''}</div>`;
+}
+function cwHub() {
+  const W = WK.cw, t = WK.track, it = cwNext(), day = !W.fp2 ? 'Thu' : it ? it.day : 'Sun';
   let step, btn;
   if (!W.fp2) {
-    step = `<b>Thursday done:</b> ${esc(mcEnt(W.pole).d.name)} takes pole in Taste-Test Qualifying and the <b>🛡 Mystery Box Veto</b>. <b>Friday</b> opens with FP2, then the Mystery Box is lifted.`;
-    btn = `<button data-a="mcsim" data-v="all">⏭ Sim the whole weekend</button><button class="pri" data-a="mcfp2" data-enter="1">Friday: run FP2 →</button>`;
+    step = `<b>Thursday done:</b> the class split is set — ${W.D} White Spoons (a Friday bye) and ${W.black.length} masked Black Spoons. <b>Friday</b>: FP2, then the Black Spoon Gauntlet.`;
+    btn = `<button data-a="cwsim" data-v="all">⏭ Sim the whole weekend</button><button class="pri" data-a="cwfp2" data-enter="1">Friday: run FP2 →</button>`;
   } else if (it) {
-    const n = it.t === 'pre' ? 0 : mcIds(it).length;
-    step = `<b>${MC_DAYN[it.day]}</b> — Next: <b>${esc(mcItemLabel(it))}</b>${it.t === 'pre' ? (it.n === 'box' ? ' · the pole sitter may veto one constraint' : ` · ${esc(mcEnt(W.mbWin).d.name)} picks Pace, Consistency or Tyre Management`) : ` · 1 out lap + ${MC_TL[it.t]} timed laps · ${n} cars`}${it.t === 'mb' && W.mbOut ? ` · ${W.mbOut} to be eliminated` : ''}${it.t === 'pin' ? ` · ${W.top3.map(mcCode).join(', ')} v the Pro Benchmark` : ''}${it.t === 'pt' ? ` · ${W.aprons.map(mcCode).join(', ')} · 2 go home` : ''}${it.t === 'c1' && n > 10 ? ` · ${n - 10} cut after lap 6` : ''}`;
-    const wait = mcWaiting();
-    btn = `<button data-a="mcsim" data-v="one">${it.t === 'pre' ? 'Reveal' : 'Sim this session'}</button><button data-a="mcsim" data-v="day">Sim the rest of ${MC_DAYN[it.day]}</button><button data-a="mcsim" data-v="all">⏭ Sim the weekend</button><button class="pri" data-a="startrace" data-enter="1" ${wait ? 'title="Make your call first"' : ''}>${it.t === 'pre' ? (it.n === 'box' ? 'Lift the Mystery Box →' : 'Set the Invention Test →') : 'Form up →'}</button>`;
+    const n = it.t === 'pre' ? 0 : cwIds(it).length, lap = it.t[0] === 'w' ? CW_TL.w : CW_TL[it.t];
+    step = `<b>${CW_DAYN[it.day]}</b> — Next: <b>${esc(cwItemLabel(it))}</b>${it.t === 'pre' ? ` · the ${W.bgSurv.length} Gauntlet survivors pick their White Spoon, #1 first` : ` · 1 out lap + ${lap} timed laps · ${n} cars`}${it.t === 'bg' && n > W.D ? ` · ${n - W.D} go home` : ''}${it.t === 'sv' ? ' · top 2 to Sunday' : ''}${it.t[0] === 'w' ? ' · the slowest goes home' : ''}`;
+    const wait = cwWaiting();
+    btn = `<button data-a="cwsim" data-v="one">${it.t === 'pre' ? 'Make the call-outs' : 'Sim this session'}</button><button data-a="cwsim" data-v="day">Sim the rest of ${CW_DAYN[it.day]}</button><button data-a="cwsim" data-v="all">⏭ Sim the weekend</button><button class="pri" data-a="startrace" data-enter="1">${it.t === 'pre' ? 'Make the call-outs →' : 'Form up →'}</button>`;
     if (wait) step += ' · <b>make your call below first</b>';
-  } else { step = 'The Grand Finale is over.'; btn = ''; }
-  const plan = W.seq.length ? `${W.mbOut} out on Friday · 4 Black Aprons, 2 out on Saturday · ${W.nFin} finalists · ${Math.max(0, W.nFin - 10)} cut after Course 1` : '';
+  } else { step = 'The Grand Final is over.'; btn = ''; }
+  const plan = `${Math.max(0, W.black.length - W.D)} out on Friday · ${W.D} duels · ${W.bye ? 'a Sunday bye, 3v3 squads' : W.D === 8 ? '4v4 squads' : '3v3 squads'} · ${W.nFin} finalists, ${W.nFin - 2} waves`;
   document.body.classList.add('dk-on');
-  return `<div class="dk dk-fp" id="dk"><div class="dk-fptitle">🍳 MasterChef Grand Prix — ${esc(t.short)}<span class="dk-mut">ROUND ${WK.round + 1} · ${G.year} · ${MC_DAYN[day].toUpperCase()} · ${W.alive.length} STILL IN</span></div>
-  <div class="dk-fpbox"><div class="dk-mut heat-note">${step}</div>${mcLotNote()}
-  <div class="wc-days">${['Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span class="${d === day ? 'on' : ''}">${MC_DAYN[d]}<small>${{ Thu: 'FP1 · Taste-Test Qualifying', Fri: 'FP2 · The Mystery Box', Sat: 'Invention Test · Immunity Pin · Pressure Test', Sun: 'Two-Course Grand Finale' }[d]}</small></span>`).join('')}</div>
-  ${W.fp2 && W.cons.length ? `<div class="mc-box">📦 <b>Mystery Box${W.boxDone ? '' : ' (to be revealed)'}:</b> ${W.cons.map(c => mcConChip(c, W.boxDone)).join(' ')}${W.veto && W.veto.from ? ` <span class="dk-mut">· ${esc(mcCode(W.veto.id))} vetoed ${esc(mcConName(W.veto.from))}</span>` : W.veto && W.veto.keep ? ` <span class="dk-mut">· ${esc(mcCode(W.veto.id))} kept the box (+1 Consistency)</span>` : ''}${W.core ? ` · 🥕 <b>Core Ingredient:</b> ${MC_STATN[W.core]} <span class="dk-mut">(${esc(mcCode(W.coreBy))})</span>` : ''}${W.bench ? ` · 📌 <b>Pro Benchmark:</b> ${fmtTime(W.bench.t)} → ${W.pin ? esc(mcEnt(W.pin).d.name) + ' holds the Pin' : 'unclaimed'}` : ''}</div>` : ''}
-  ${mcDecBox()}${mcCommBox()}
-  <h3 class="grp-h">The kitchen so far <span class="dk-mut small">${plan}</span></h3>${mcStandBox()}
-  <div class="dk-mut wc-rules">Every challenge is decided by <b>best average lap</b> (one out lap, then timed laps, all cars together); pit stops only for emergencies and weather. <b>The Mystery Box</b> (Friday, ${MC_TL.mb} laps, all cars) runs under three random setup constraints — the pole sitter's <b>🛡 Veto</b> re-rolls one, or is banked for +1 Consistency (+3 Wet Weather if it rains; rain replaces the constraints with a Wet Weather test). The field is trimmed to 16; the <b>top 3</b> skip to the Immunity Pin and the winner picks Saturday's <b>Core Ingredient</b>. <b>The Invention Test</b> (${MC_TL.inv} laps): +50% weight on the Core Ingredient (in the rain 40% Wet Weather, 40% Core, 20% car); the bottom 4 get <b>Black Aprons</b>. <b>The Immunity Pin Challenge</b> (${MC_TL.pin} laps): the fastest of the top 3 to beat the Pro Benchmark (era track record + a d6 roll) wins the <b>📌 Pin</b>. <b>The Pressure Test</b> (${MC_TL.pt} laps): Consistency and Tyre Management carry the lap, mistakes cost double, a Tyre Cliff on laps 6–8; 2 survive. <b>The Grand Finale</b> (Sunday): Course 1 (${MC_TL.c1} laps, Pace + Power/Aero), then P11 onwards are cut — the Pin saves its holder and bumps P10; Course 2 (${MC_TL.c2} laps, Consistency + Tyre Management, a late Tyre Cliff), classified on the 12-lap aggregate average. Points 25–18–15–12–10–8–6–4–2–1.</div>
+  return `<div class="dk dk-fp" id="dk"><div class="dk-fptitle">🥄 Class Wars Grand Prix — ${esc(t.short)}<span class="dk-mut">ROUND ${WK.round + 1} · ${G.year} · ${CW_DAYN[day].toUpperCase()} · ${W.alive.length} STILL IN</span></div>
+  <div class="dk-fpbox"><div class="dk-mut heat-note">${step}</div>${cwLotNote()}
+  <div class="wc-days">${['Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span class="${d === day ? 'on' : ''}">${CW_DAYN[d]}<small>${{ Thu: 'FP1 · Class Seeding', Fri: 'FP2 · Black Spoon Gauntlet', Sat: 'Blind Class Duels · Squad Battle · Survival', Sun: 'Infinite Gauntlet · Grand Final' }[d]}</small></span>`).join('')}</div>
+  ${cwSpoons()}${cwDecBox()}${cwCommBox()}
+  <h3 class="grp-h">The kitchen so far <span class="dk-mut small">${plan}</span></h3>${cwStandBox()}
+  <div class="dk-mut wc-rules">Every round is decided by <b>best average lap</b> (one out lap, then timed laps, all the session's cars together); pit stops only for emergencies and weather. <b>Thursday</b>: one flying lap; the top ${W.D} are <b>🤍 White Spoons</b> (a Friday bye), the rest <b>🖤 Black Spoons</b> under codenames. <b>The Black Spoon Gauntlet</b> (Friday, ${CW_TL.bg} laps): the top ${W.D} survive. <b>The Blind Class Duels</b> (${CW_TL.duel} laps): the survivors call out a White Spoon, #1 first; car performance is <b>50% equalized</b> (in the rain Wet Weather carries 65% of the driver weighting); a Black Spoon who wins sheds the codename and gains <b>+3 Consistency</b>; the losers are classified P9 down by duel average. <b>The Squad Battle</b> (${CW_TL.sq} laps): snake-drafted squads on the squad's average, a Tyre Cliff on laps 7–9 (rain: no cliff, double spray); the winning squad goes through, the losers run a ${CW_TL.sv}-lap <b>Survival Shootout</b> (top 2 through). <b>The Infinite Gauntlet</b> (Sunday): back-to-back ${CW_TL.w}-lap waves on the same tyres, the slowest average out each wave; Wave 3's Tyre Cliff hits Tyre Management under 75. <b>The Grand Final</b>: ${CW_TL.gf} laps, fresh tyres, a fresh d6 form roll and a d10 Joker Lap (+2.5 s). Points 25–18–15–12–10–8–6–4–2–1.</div>
   <div class="dk-fpfoot"><span class="dk-mut kbhint">ENTER = ${!W.fp2 ? 'run FP2' : 'the next step'}.</span><span class="sp"></span>${btn}</div></div>`;
 }
 viewWeekend = (function (prev) { return function () {
-  if (mcOn() && WK.mc.seq.length && (WK.stage === 'grid' || WK.stage === 'wbreak')) return mcHub();
+  if (cwOn() && WK.cw.seq.length && (WK.stage === 'grid' || WK.stage === 'wbreak')) return cwHub();
   return prev.apply(this, arguments);
 }; })(viewWeekend);
 deskRaceRes = (function (prev) { return function (sprint) {
-  if (sprint || !mcOn() || !WK.mc.cls || !WK.applied) return prev.apply(this, arguments);
+  if (sprint || !cwOn() || !WK.cw.cls || !WK.applied) return prev.apply(this, arguments);
   const S = WK.applied.summary, last = G.round >= G.cal.length, pts = new Map(S.rows.map(r => [r.id, r.pts]));
-  const tbl = `<table class="dkfp"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th class="l">Result</th><th class="ra">Pts</th></tr></thead><tbody>${WK.mc.cls.map((x, i) => {
-    const e = mcEnt(x.id); return `<tr class="${isMine(e) ? 'me' : ''}" data-prof="${e.d.id}" style="--tc:${e.t.color};--ti:${dkInk(e.t.color)}"><td class="pos">P${String(i + 1).padStart(2, '0')}</td><td class="l">${dkFlag(e.d.nat)} ${dkNm(e.d.name)}</td><td class="l hm">${esc(e.t.name)}</td><td class="l">${esc(x.how)}</td><td class="ra"><b>${pts.get(x.id) || 0}</b></td></tr>`; }).join('')}</tbody></table>`;
-  return `<div class="dk dk-fp dk-res" id="dk"><div class="dk-fptitle">🍳 ${esc(WK.track.short)} Grand Prix — MasterChef<span class="dk-mut">ROUND ${WK.round + 1} · ${G.year} · CHAMPIONSHIP: ${standingsDrivers(G).slice(0, 3).map((d, i) => `${i + 1}. ${esc(d.code)} ${d.pts}`).join(' · ')}</span></div>
-    <div class="dk-fpbox">${tbl}<h3 class="grp-h">The weekend, challenge by challenge</h3>${mcStandBox()}${mcCommBox()}</div>
+  const tbl = `<table class="dkfp"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th class="l">Result</th><th class="ra">Pts</th></tr></thead><tbody>${WK.cw.cls.map((x, i) => {
+    const e = cwEnt(x.id); return `<tr class="${isMine(e) ? 'me' : ''}" data-prof="${e.d.id}" style="--tc:${e.t.color};--ti:${dkInk(e.t.color)}"><td class="pos">P${String(i + 1).padStart(2, '0')}</td><td class="l">${dkFlag(e.d.nat)} ${dkNm(e.d.name)}</td><td class="l hm">${esc(e.t.name)}</td><td class="l">${esc(x.how)}</td><td class="ra"><b>${pts.get(x.id) || 0}</b></td></tr>`; }).join('')}</tbody></table>`;
+  return `<div class="dk dk-fp dk-res" id="dk"><div class="dk-fptitle">🥄 ${esc(WK.track.short)} Grand Prix — Class Wars<span class="dk-mut">ROUND ${WK.round + 1} · ${G.year} · CHAMPIONSHIP: ${standingsDrivers(G).slice(0, 3).map((d, i) => `${i + 1}. ${esc(d.code)} ${d.pts}`).join(' · ')}</span></div>
+    <div class="dk-fpbox">${tbl}<h3 class="grp-h">The weekend, session by session</h3>${cwStandBox()}${cwCommBox()}</div>
     <div class="dk-fpfoot"><span class="dk-mut kbhint">ENTER or Continue to ${last ? 'see the season review' : 'return to HQ'}.</span><span class="sp"></span><button class="pri" data-a="${last ? 'endseason' : 'tohq'}" data-enter="1">Continue</button></div></div>`;
 }; })(deskRaceRes);
-
-// ===================== MasterChef commentary (masterchef_gp_commentary v1.1) =====================
-const MC_COMM = {"schema_version": "1.1", "format": "masterchef_grand_prix", "supported_eras": ["1950-1969", "1970-1989", "1990-2009", "2010-2026"], "modular_tokens": {"ERA_PHRASE": {"1950-1969": ["fighting heavy steering and bias-ply tyres", "nursing fading drum brakes", "wrestling the front-engined machine through the corners"], "1970-1989": ["riding the ground-effect skirts on the limit", "managing brutal turbo lag out of the hairpins", "taming raw mechanical grip"], "1990-2009": ["pushing screaming V10 revs to the limiter", "dancing over the kerbs on grooved rubber", "extracting every millisecond in clean air"], "2010-2026": ["harvesting and deploying battery energy", "battling turbulent dirty air", "trimming active aero down the straights"]}, "TRACK_SECTOR": ["through the opening sequence", "across the middle sector", "out of the final corner", "down the main straight", "through the high-speed sweepers", "under heavy braking into Turn 1"], "PACE_FEEL": ["like metronomic clockwork", "right on the ragged edge", "with surgical precision", "extracting every last tenth", "holding a blistering rhythm", "looking completely at ease"], "CAR_REACTION": ["the chassis planted firmly on the apex", "slight twitch on corner exit", "sparks flying over the kerbs", "not a single wheel out of place", "carrying huge minimum speed", "pushing the grip limit to the maximum"], "WET_CONDITION": ["throwing up a blinding rooster tail of spray", "tiptoeing across glistening asphalt", "searching off-line for wet-weather grip", "fighting aquaplaning over standing water", "tipping the car delicately into standing puddles", "dancing on the edge of traction in the rain"], "CULINARY_METAPHOR": ["serving up a masterclass on track", "turning up the heat in the cockpit", "cooking up a purple sector", "balancing the setup recipe to perfection", "feeling the pressure in the kitchen"]}, "events": {"thursday_qualifying_and_veto": {"taste_test_pole": ["{DRIVER} slices through the one-lap Taste-Test Qualifying in {LAP_TIME} to claim Pole and the Mystery Box Veto!", "Perfection over a single flying tour! {DRIVER} tops Thursday seeding for {TEAM}, earning the power to veto a bad Mystery Box constraint tomorrow."], "mystery_box_veto_used": ["{TEAM} plays their Thursday Pole Veto! They reject the {VETOED_CONSTRAINT} restriction and force a fresh draw before Friday's Mystery Box begins.", "Tactical veto from {DRIVER}! {TEAM} refuses to race under {VETOED_CONSTRAINT}, re-rolling the final setup constraint!"], "mystery_box_veto_saved": ["{DRIVER} likes the look of the Mystery Box constraints and pockets their Veto for a +1 Consistency boost!", "No changes needed for {TEAM}—{DRIVER} keeps the Mystery Box recipe untouched."]}, "friday_mystery_box": {"mystery_box_reveal": ["The Mystery Box is lifted! Drivers must tackle 6 timed laps under three surprise constraints: {CONSTRAINT_1}, {CONSTRAINT_2}, and {CONSTRAINT_3}!", "Random setup chaos on Friday! {CONSTRAINT_1}, {CONSTRAINT_2}, and {CONSTRAINT_3} will test every driver's adaptability!"], "mystery_box_top3": ["{DRIVER} wins the Mystery Box challenge! Along with {DRIVER_2} and {DRIVER_3}, they advance straight to Saturday's Immunity Pin Challenge!", "Adaptability rewarded! {DRIVER} masters the Mystery Box constraints and gets to pick the Core Ingredient for tomorrow's Invention Test."], "mystery_box_elimination": ["Disaster in the Mystery Box! {DRIVER} fails to dial in the surprise constraints and is eliminated in P{POS}.", "The box claims its first victims—{DRIVER} drops out at the bottom of the timing screens in P{POS}."]}, "saturday_invention_test": {"core_ingredient_selected": ["Mystery Box winner {WINNER} has chosen {CORE_STAT} as today's Core Ingredient—putting a +50% weighting on {CORE_STAT} across 7 timed laps!", "Strategic call from {WINNER}! Selecting {CORE_STAT} as the Core Ingredient puts rivals on the back foot in the Invention Test."], "invention_test_safe": ["{DRIVER} nails the {CORE_STAT} brief, posting a {AVG_TIME} average to punch their ticket safely into Sunday's Grand Finale!", "Top marks in the Invention Test for {DRIVER}—safe from the Black Apron and straight through to Sunday!"], "black_apron_assigned": ["Trouble for {DRIVER}! Struggling with the {CORE_STAT} weighting, they finish in the bottom four and are handed a dreaded Black Apron for tonight's Pressure Test!", "Black Apron alert! {DRIVER} misses the cut in the Invention Test and faces sudden-death elimination tonight."]}, "saturday_immunity_pin": {"pro_benchmark_set": ["Three timed laps against the clock! {DRIVER_1}, {DRIVER_2}, and {DRIVER_3} must beat the Pro Benchmark average of {PRO_AVG} to claim the Immunity Pin!", "The Immunity Pin is on the line—can anyone beat the era benchmark of {PRO_AVG} over three clean-air flying laps?"], "immunity_pin_won": ["IMMUNITY PIN SECURED! {DRIVER} beats the Pro Benchmark with a blistering {AVG_TIME} average—earning a golden lifeline they can play to escape elimination!", "Sensational driving from {DRIVER}! Beating the Pro target by {GAP}s locks in the Immunity Pin for {TEAM}!"], "immunity_pin_unclaimed": ["The Pro Benchmark holds firm! None of the Mystery Box top three beat {PRO_AVG}—the Immunity Pin goes unclaimed this weekend!", "So close, yet short of the Pro target! {DRIVER} tops the shootout but misses {PRO_AVG} by {GAP}s—no Immunity Pin will be awarded."]}, "saturday_pressure_test": {"pressure_test_start": ["Four Black Aprons, eight grueling laps, zero margin for error! Lock-up and overheating penalties are doubled in the Pressure Test!", "Survival on the line under the Saturday lights—only two of these four Black Apron drivers will make it to Sunday's Finale."], "pressure_test_mistake": ["Lap {LAP}: Costly lock-up from {DRIVER} under Pressure Test intensity! Doubled mistake penalties deal a massive blow to their average!", "Lap {LAP}: {DRIVER} overheats the tyres pushing too hard {TRACK_SECTOR}—can they recover before the Tyre Cliff hits?"], "pressure_test_survival": ["The Black Apron comes off! {DRIVER_1} and {DRIVER_2} survive the 8-lap Pressure Test gauntlet and claim the final two spots in Sunday's Finale!", "Nerves of steel from {DRIVER}! Surviving the Pressure Test in {AVG_TIME} keeps their weekend alive!"], "pressure_test_eliminated": ["Heartbreak in the Pressure Test—{DRIVER} falls short over the final laps and is eliminated in P{POS}.", "The Pressure Test claims {DRIVER} in P{POS}, ending their MasterChef Grand Prix run."]}, "weather_events": {"wet_mystery_box_override": ["Rain replaces the Mystery Box constraints! Wet-weather adaptability takes center stage—{DRIVER} thrives as grip disappears!", "The heavens open before Friday's session! Standard setup constraints are washed out in favor of a pure wet-weather survival test."], "mid_session_cloudburst": ["Lap {LAP}: Sudden cloudburst! Rain hits {TRACK_SECTOR} mid-run, triggering an untimed emergency pit stop for wet tyres!", "Lap {LAP}: Downpour on Lap {LAP}! Cars dive into the pits for wet rubber as track conditions flip overnight."], "aquaplaning_pressure": ["Lap {LAP}: Huge aquaplaning snap for {DRIVER} {TRACK_SECTOR}! In the wet Pressure Test, that slide costs double time!", "Lap {LAP}: Blinded by spray, {DRIVER} runs wide over standing water, bleeding crucial tenths!"]}, "sunday_two_course_finale": {"course_1_start": ["Fourteen finalists, twelve laps, two courses! Course 1 begins—six laps of flat-out sprint pace before the Lap 6 elimination cut!", "Lights out for the MasterChef Grand Finale! Drivers must stay inside the Top 10 by Lap 6 or face the mid-race cut!"], "lap_6_cut_standard": ["Course 1 complete! P11 through P14 are eliminated at the halfway cut—while the Top 10 advance into Course 2 to fight for championship points!", "Halfway axe falls on Lap 6! {ELIMINATED_DRIVER} drops out in P{POS} as the remaining ten drivers enter the Course 2 endurance showdown!"], "immunity_pin_played": ["THE IMMUNITY PIN IS PLAYED! Sitting in P{ORIG_POS} at the Lap 6 cut, {DRIVER} cashes in the Pin to stay alive—shockingly eliminating {BUMPED_DRIVER} in P11!", "DRAMA ON LAP 6! {DRIVER} plays their Immunity Pin right on the elimination bubble, surviving into Course 2 and bumping {BUMPED_DRIVER} out of the points!"], "course_2_tyre_cliff": ["Course 2 endurance bite! The Tyre Cliff hits hard in the final three laps—{DRIVER}'s Tyre Management and Consistency are being tested to the limit!", "Late-finale drama on Lap {LAP}! Rubber is fading fast as {DRIVER} tries to protect their 12-lap aggregate average!"], "finale_winner": ["CHEQUERED FLAG! {WINNER} masters both courses of the MasterChef Grand Prix to beat {RUNNER_UP} by {GAP}s and claim 25 points for {TEAM}!", "CULINARY PERFECTION ON WHEELS! {WINNER} conquers the 12-lap Two-Course Finale ahead of {RUNNER_UP} to take P1!"]}}, "lap_by_lap_commentary": {"lap_1_launch": ["Lap 1: Clean getaway off the out lap as {DRIVER} immediately hooks up {TRACK_SECTOR}, {CULINARY_METAPHOR}!", "Lap 1: {DRIVER} wastes zero time building session average, attacking {TRACK_SECTOR} with {CAR_REACTION}.", "Lap 1: Strong opening tour from {DRIVER}—crossing the stripe at {LAP_TIME} to set the early benchmark.", "Lap 1: {DRIVER} settles into the run {PACE_FEEL}, already putting pressure on {RIVAL} on the timing screens.", "Lap 1: {DRIVER} explodes onto the first timed lap, {ERA_PHRASE} and clocking a rapid {LAP_TIME}!"], "clean_air_rhythm": ["Lap {LAP}: Uninterrupted clean air for {DRIVER}, clicking off another {LAP_TIME} {PACE_FEEL}.", "Lap {LAP}: {DRIVER} finds a sweet spot {TRACK_SECTOR}, shaving {DELTA}s off their rolling average.", "Lap {LAP}: Textbook stuff from {DRIVER}—{CAR_REACTION} while {CULINARY_METAPHOR}.", "Lap {LAP}: {DRIVER} strings together three purple mini-sectors {TRACK_SECTOR} to tighten their grip on the session.", "Lap {LAP}: {DRIVER} is in a league of their own right now, {ERA_PHRASE} and posting {LAP_TIME}."], "elimination_bubble_pressure": ["Lap {LAP}: Knife-edge tension on the elimination bubble! {DRIVER} is only {GAP}s clear of the drop zone as they attack {TRACK_SECTOR}!", "Lap {LAP}: Watch the timing tower—{DRIVER} is {CULINARY_METAPHOR}, finding {DELTA}s to claw out of the elimination zone!", "Lap {LAP}: Every thousandth counts for {DRIVER} on Lap {LAP}, throwing the {TEAM} into the corners with {CAR_REACTION}.", "Lap {LAP}: {DRIVER} is right on the cut line—one tiny lock-up {TRACK_SECTOR} could end their weekend immediately!"], "dirty_air_and_traffic": ["Lap {LAP}: {DRIVER} gets a faceful of dirty air behind {RIVAL} {TRACK_SECTOR}, costing {DELTA}s on the stopwatch.", "Lap {LAP}: Tricky traffic for {DRIVER}—forced off the ideal line {TRACK_SECTOR} while trying to protect their average.", "Lap {LAP}: {DRIVER} is right on {RIVAL}'s gearbox, {ERA_PHRASE}, losing crucial aerodynamic load through the fast bends.", "Lap {LAP}: Slight hesitation from {DRIVER} in turbulent wake—a {LAP_TIME} pops up, giving {RIVAL} breathing room."], "course_2_tyre_management": ["Lap {LAP}: Course 2 discipline from {DRIVER} {TRACK_SECTOR}, avoiding harsh kerbs to keep the tyres alive for the finish.", "Lap {LAP}: {DRIVER} balances speed with rubber preservation, keeping the rolling 12-lap average at {AVG_TIME}.", "Lap {LAP}: Engineers on the {TEAM} pit wall will love that—{DRIVER} hits their target delta to the thousandth on Lap {LAP}.", "Lap {LAP}: Subtle adjustment from {DRIVER} {TRACK_SECTOR}, smoothing out inputs as fuel burns off and tyres wear down."], "wet_weather_laps": ["Lap {LAP}: {DRIVER} threads the needle {TRACK_SECTOR}, {WET_CONDITION} to post a brave {LAP_TIME}!", "Lap {LAP}: Blinded by spray behind {RIVAL}, {DRIVER} brakes early {TRACK_SECTOR} to keep the car out of the barriers.", "Lap {LAP}: Supreme feel for grip from {DRIVER}—{WET_CONDITION} and slicing {DELTA}s off their rolling wet average!", "Lap {LAP}: {DRIVER} is {ERA_PHRASE} in torrential conditions, holding a steady {AVG_TIME} average while others slide wide."], "final_lap_dash": ["Final Lap: Everything left on the table! {DRIVER} throws the car {TRACK_SECTOR} with {CAR_REACTION} to lock in the average!", "Final Lap: No holding back now—{DRIVER} is {ERA_PHRASE} in one last all-out assault on the stopwatch!", "Final Lap: {DRIVER} nails the exit {TRACK_SECTOR}—will this final flyer be enough to survive the cut?", "Final Lap: {DRIVER} crosses the line with a final {LAP_TIME}—all eyes turn to the timing screens to see where the average lands!"]}};
-function mcFill(t, v) { return t.replace(/\{([A-Z0-9_]+)\}/g, (m, k) => v[k] != null ? v[k] : k === 'ERA_PHRASE' ? pick(MC_COMM.modular_tokens.ERA_PHRASE[wcEra()]) : MC_COMM.modular_tokens[k] ? pick(MC_COMM.modular_tokens[k]) : m); }
-const mcCanFill = (t, v) => (t.match(/\{([A-Z0-9_]+)\}/g) || []).every(m => { const k = m.slice(1, -1); return v[k] != null || MC_COMM.modular_tokens[k]; });
-function mcLine(cat, ev, v, i) {
-  const pool = (cat === 'lap' ? MC_COMM.lap_by_lap_commentary[ev] : (MC_COMM.events[cat] || {})[ev]) || [];
-  const list = i != null && pool[i] && mcCanFill(pool[i], v) ? [pool[i]] : pool.filter(t => mcCanFill(t, v));
-  return list.length ? mcFill(pick(list), v) : null;
+// ===================== Class Wars commentary (culinary_class_wars_gp_commentary v1.1) =====================
+const CW_COMM = {"schema_version": "1.1", "format": "culinary_class_wars_grand_prix", "supported_eras": ["1950-1969", "1970-1989", "1990-2009", "2010-2026"], "modular_tokens": {"ERA_PHRASE": {"1950-1969": ["fighting heavy steering and bias-ply tyres", "nursing fading drum brakes", "wrestling the front-engined machine through the corners"], "1970-1989": ["riding the ground-effect skirts on the limit", "managing brutal turbo lag out of the hairpins", "taming raw mechanical grip"], "1990-2009": ["pushing screaming V10 revs to the limiter", "dancing over the kerbs on grooved rubber", "extracting every millisecond in clean air"], "2010-2026": ["harvesting and deploying battery energy", "battling turbulent dirty air", "trimming active aero down the straights"]}, "TRACK_SECTOR": ["through the opening sequence", "across the middle sector", "out of the final corner", "down the main straight", "through the high-speed sweepers", "under heavy braking into Turn 1"], "PACE_FEEL": ["like metronomic clockwork", "right on the ragged edge", "with surgical precision", "extracting every last tenth", "holding a blistering rhythm", "looking completely at ease"], "CAR_REACTION": ["the chassis planted firmly on the apex", "slight twitch on corner exit", "sparks flying over the kerbs", "not a single wheel out of place", "carrying huge minimum speed", "pushing the grip limit to the maximum"], "WET_CONDITION": ["throwing up a blinding rooster tail of spray", "tiptoeing across glistening asphalt", "searching off-line for wet-weather grip", "fighting aquaplaning over standing water", "tipping the car delicately into standing puddles", "dancing on the edge of traction in the rain"], "CLASS_METAPHOR": ["proving that pure speed has no pedigree", "defending the White Spoon establishment", "fighting to earn their true name on the timing tower", "turning up the heat in the Class Warfare cauldron", "surviving the relentless 12-lap elimination gauntlet"]}, "events": {"thursday_class_split": {"white_spoon_seeded": ["{DRIVER} locks into the Top 8 with a {LAP_TIME} flyer—securing White Spoon status and a Friday bye for {TEAM}!", "Establishment intact: {DRIVER} claims a White Spoon berth and watches Friday's Black Spoon gauntlet from the pit wall."], "black_spoon_assigned": ["Seeded P{POS}, {DRIVER} enters the Black Spoon ranks under the codename '{CODENAME}'—they must survive Friday just to earn a shot at the elites!", "No reputation shields here: {DRIVER} wears the Black Spoon badge as '{CODENAME}' heading into Friday's survival run."]}, "friday_black_spoon_gauntlet": {"gauntlet_start": ["Lights out for the Black Spoon Survival Gauntlet! Seven timed laps—only the top eight underdogs survive to challenge the White Spoons tomorrow!", "Hunger and desperation on track as the Black Spoons fight over seven laps for the right to call out a White Spoon!"], "black_spoon_survives": ["'{CODENAME}' ({DRIVER}) survives the gauntlet in {AVG_TIME} and earns the right to pick a White Spoon rival for Saturday morning!", "Through to the Class Duels! '{CODENAME}' finishes P{POS} in the Black Spoon session to stay alive!"], "black_spoon_eliminated": ["Eliminated without ever revealing their name—'{CODENAME}' ({DRIVER}) misses the Top 8 cut and exits the weekend in P{POS}.", "End of the road on Friday for '{CODENAME}', falling short in the Black Spoon gauntlet."]}, "saturday_blind_class_duels": {"opponent_callout": ["'{CODENAME}' steps up and calls out White Spoon {WHITE_DRIVER}! With car performance 50% equalized, pure driver skill decides this 8-lap duel!", "Bold challenge! Black Spoon '{CODENAME}' targets {WHITE_DRIVER} for a head-to-head Blind Taste-Test duel!"], "black_spoon_upset_reveal": ["CLASS UPSET! '{CODENAME}' defeats White Spoon {WHITE_DRIVER} by {GAP}s! The codename comes off—{DRIVER} claims their true name and a +3 Consistency boost!", "GIANT-KILLER REVEAL! Black Spoon '{CODENAME}' topples {WHITE_DRIVER} on equalized machinery—{DRIVER} marches into the Top 8!"], "white_spoon_defends": ["Class holds firm! White Spoon {WHITE_DRIVER} fends off '{CODENAME}' by {GAP}s over eight equalized laps to advance!", "Pedigree prevails as {WHITE_DRIVER} shuts down '{CODENAME}'s upset bid and eliminates the challenger in P{POS}."]}, "saturday_squad_battle": {"squad_battle_start": ["Eight survivors split into two mixed 4-car squads! Nine timed laps with a late Tyre Cliff—the winning squad advances straight to Sunday!", "Alliances formed across class lines! Squad A vs. Squad B over nine laps—the losing four face a sudden-death survival shootout!"], "squad_victory": ["Squad {SQUAD_ID} dominates the aggregate average! {DRIVER_1}, {DRIVER_2}, {DRIVER_3}, and {DRIVER_4} advance straight to Sunday's Final 6!", "Teamwork delivers! Squad {SQUAD_ID} survives the late Tyre Cliff to lock in four Sunday berths."], "losing_squad_survival": ["Four-lap sudden death for the losing squad! {SURVIVOR_1} and {SURVIVOR_2} snatch the final two Sunday tickets, while {ELIM_1} and {ELIM_2} exit in P7 and P8!", "Survival secured! {DRIVER} claws out of the losing squad shootout to claim the final spot in Sunday's Infinite Gauntlet!"]}, "weather_events": {"wet_equalizer_rain": ["Rain hits the circuit! Natural wet-weather grip takes over—Black Spoons with high Wet Weather ratings smell blood in the spray!", "Downpour declared! Standing water turns every class duel into a pure wet-weather nerve test!"], "mid_session_cloudburst": ["Lap {LAP}: Sudden cloudburst! Rain lashes {TRACK_SECTOR}, forcing an untimed emergency pit stop for wet rubber!", "Lap {LAP}: Torrential rain arrives mid-stint! Cars dive into the pits for wet tyres as grip vanishes!"], "aquaplaning_slide": ["Lap {LAP}: Massive aquaplaning moment for {DRIVER} {TRACK_SECTOR}! Fighting standing water, they lose {DELTA}s on that tour!", "Lap {LAP}: Blinded by spray, {DRIVER} runs wide over a wet kerb, bleeding precious tenths!"]}, "sunday_infinite_gauntlet_and_final": {"infinite_wave_start": ["Wave {WAVE_NUM} of the Infinite Gauntlet gets underway! Three timed laps on cumulative rubber—slowest 3-lap average goes home!", "Six become five, five become four—Wave {WAVE_NUM} begins with zero tyre service allowed between rounds!"], "infinite_wave_tyre_cliff": ["WAVE {WAVE_NUM} TYRE CLIFF! After {CUMULATIVE_LAPS} consecutive laps without service, {DRIVER}'s rubber hits the cliff—pure Tyre Management and Consistency needed now!", "Blistered tyres on Lap {LAP} of Wave {WAVE_NUM}! {DRIVER} is sliding through every corner trying to avoid the elimination drop!"], "infinite_wave_eliminated": ["WAVE {WAVE_NUM} COMPLETE! On cumulative tyre wear with zero service, {DRIVER} posts the slowest 3-lap average and is eliminated in P{POS}!", "The Infinite Gauntlet claims another victim! Worn rubber finally catches up with {DRIVER} over the 3-lap Wave {WAVE_NUM} run—classified P{POS}!"], "infinite_wave_survived": ["Nerves of steel! {DRIVER} nurses heavily degraded tyres across all three laps of Wave {WAVE_NUM} to survive into the next round!", "Relentless endurance from {DRIVER}—{CLASS_METAPHOR} to survive Wave {WAVE_NUM}!"], "grand_final_winner": ["CHEQUERED FLAG! {WINNER} conquers the 12-lap Infinite Gauntlet and defeats {RUNNER_UP} by {GAP}s in the 10-lap Grand Final to claim 25 points for {TEAM}!", "NAME ETCHED ON THE TROPHY! {WINNER} triumphs over {RUNNER_UP} in a dramatic Grand Final duel to take P1!"]}}, "lap_by_lap_commentary": {"lap_1_launch": ["Lap 1: Clean getaway off the out lap as {DRIVER} immediately hooks up {TRACK_SECTOR}, {CLASS_METAPHOR}!", "Lap 1: {DRIVER} wastes zero time building session average, attacking {TRACK_SECTOR} with {CAR_REACTION}.", "Lap 1: Strong opening tour from {DRIVER}—crossing the stripe at {LAP_TIME} to set the early benchmark.", "Lap 1: {DRIVER} settles into the run {PACE_FEEL}, already putting pressure on {RIVAL} on the timing screens.", "Lap 1: {DRIVER} explodes onto the first timed lap, {ERA_PHRASE} and clocking a rapid {LAP_TIME}!"], "clean_air_rhythm": ["Lap {LAP}: Uninterrupted clean air for {DRIVER}, clicking off another {LAP_TIME} {PACE_FEEL}.", "Lap {LAP}: {DRIVER} finds a sweet spot {TRACK_SECTOR}, shaving {DELTA}s off their rolling average.", "Lap {LAP}: Textbook stuff from {DRIVER}—{CAR_REACTION} while {CLASS_METAPHOR}.", "Lap {LAP}: {DRIVER} strings together three purple mini-sectors {TRACK_SECTOR} to tighten their grip on the session.", "Lap {LAP}: {DRIVER} is in a league of their own right now, {ERA_PHRASE} and posting {LAP_TIME}."], "equalized_duel_tension": ["Lap {LAP}: With machinery 50% equalized, {DRIVER} and {RIVAL} are separated by just {GAP}s {TRACK_SECTOR}!", "Lap {LAP}: Pure driver craft on display—{DRIVER} throws the car into the apex with {CAR_REACTION} to match {RIVAL} tenth for tenth!", "Lap {LAP}: Neither driver yielding an inch! {DRIVER} is {ERA_PHRASE} in this head-to-head class showdown!", "Lap {LAP}: Huge commitment from {DRIVER} {TRACK_SECTOR}, slicing {DELTA}s out of {RIVAL}'s advantage!"], "dirty_air_and_traffic": ["Lap {LAP}: {DRIVER} gets a faceful of dirty air behind {RIVAL} {TRACK_SECTOR}, costing {DELTA}s on the stopwatch.", "Lap {LAP}: Tricky traffic for {DRIVER}—forced off the ideal line {TRACK_SECTOR} while trying to protect their average.", "Lap {LAP}: {DRIVER} is right on {RIVAL}'s gearbox, {ERA_PHRASE}, losing crucial aerodynamic load through the fast bends.", "Lap {LAP}: Slight hesitation from {DRIVER} in turbulent wake—a {LAP_TIME} pops up, giving {RIVAL} breathing room."], "infinite_gauntlet_wear": ["Lap {LAP}: Zero tyre changes across this 12-lap gauntlet—{DRIVER} is nursing blistered rubber {TRACK_SECTOR} just to stay ahead of the Wave {WAVE_NUM} cut!", "Lap {LAP}: Car sliding on every exit now, {DRIVER} relies on pure Consistency and Tyre Management to keep the 3-lap wave average alive!", "Lap {LAP}: Survival mode in Wave {WAVE_NUM}—{DRIVER} tips the car delicately into Turn 1 to avoid a fatal lock-up!", "Lap {LAP}: Every tenth is pure agony on worn tyres as {DRIVER} clings to survival by {GAP}s!"], "wet_weather_laps": ["Lap {LAP}: {DRIVER} threads the needle {TRACK_SECTOR}, {WET_CONDITION} to post a brave {LAP_TIME}!", "Lap {LAP}: Blinded by spray behind {RIVAL}, {DRIVER} brakes early {TRACK_SECTOR} to keep the car out of the barriers.", "Lap {LAP}: Supreme feel for grip from {DRIVER}—{WET_CONDITION} and slicing {DELTA}s off their rolling wet average!", "Lap {LAP}: {DRIVER} is {ERA_PHRASE} in torrential conditions, holding a steady {AVG_TIME} average while others slide wide."], "final_lap_dash": ["Final Lap: Everything left on the table! {DRIVER} throws the car {TRACK_SECTOR} with {CAR_REACTION} to lock in the average!", "Final Lap: No holding back now—{DRIVER} is {ERA_PHRASE} in one last all-out assault on the stopwatch!", "Final Lap: {DRIVER} nails the exit {TRACK_SECTOR}—will this final flyer be enough to survive?", "Final Lap: {DRIVER} crosses the line with a final {LAP_TIME}—all eyes turn to the timing screens to see where the average lands!"]}};
+function cwFill(t, v) { return t.replace(/\{([A-Z0-9_]+)\}/g, (m, k) => v[k] != null ? v[k] : k === 'ERA_PHRASE' ? pick(CW_COMM.modular_tokens.ERA_PHRASE[wcEra()]) : CW_COMM.modular_tokens[k] ? pick(CW_COMM.modular_tokens[k]) : m); }
+const cwCanFill = (t, v) => (t.match(/\{([A-Z0-9_]+)\}/g) || []).every(m => { const k = m.slice(1, -1); return v[k] != null || CW_COMM.modular_tokens[k]; });
+function cwLine(cat, ev, v, i) {
+  const pool = (cat === 'lap' ? CW_COMM.lap_by_lap_commentary[ev] : (CW_COMM.events[cat] || {})[ev]) || [];
+  const list = i != null && pool[i] && cwCanFill(pool[i], v) ? [pool[i]] : pool.filter(t => cwCanFill(t, v));
+  return list.length ? cwFill(pick(list), v) : null;
 }
-function mcSay(cat, ev, v, o = {}) {
-  const s = mcLine(cat, ev, v || {}, o.i); if (!s) return null;
-  const W = WK && WK.mc;
+function cwSay(cat, ev, v, o = {}) {
+  const s = cwLine(cat, ev, v || {}, o.i); if (!s) return null;
+  const W = WK && WK.cw;
   if (o.feed && W) { const it = W.seq[W.cur != null ? W.cur : W.k]; W.comm.push({ s, day: o.day || (!W.fp2 ? 'Thu' : it ? it.day : 'Sun') }); if (W.comm.length > 150) W.comm.shift(); }
-  if (typeof RACE !== 'undefined' && RACE && RACE.mc && typeof bcComm === 'function' && !MC_QUIET) { MC_SAYING = true; try { bcComm(o.who || 'pbp', s, o.prio || 2); } finally { MC_SAYING = false; } }
+  if (typeof RACE !== 'undefined' && RACE && RACE.cw && typeof bcComm === 'function' && !CW_QUIET) { CW_SAYING = true; try { bcComm(o.who || 'pbp', s, o.prio || 2); } finally { CW_SAYING = false; } }
   return s;
 }
-if (typeof bcComm === 'function') bcComm = (function (prev) { return function () { if (typeof RACE !== 'undefined' && RACE && RACE.mc && !MC_SAYING) return; return prev.apply(this, arguments); }; })(bcComm);
-// lap by lap: one line for each timed lap
-function mcLapComm(race, c, n) {
-  if (MC_QUIET || race !== RACE || n < 1) return;
-  race.mcLL = race.mcLL || {}; if (race.mcLL[n]) return; race.mcLL[n] = 1;
-  const W = WK.mc, it = race.mc, rk = mcRank(race), i = rk.findIndex(x => x.c === c), s = rk[i].s, nT = race.laps - 1, T = n, cu = mcCutAt(race);
-  const riv = rk[i === 0 ? 1 : i - 1], last = s.laps[s.laps.length - 1];
-  const gap = riv && riv.s.avg != null && s.avg != null ? Math.abs(s.avg - riv.s.avg) : null;
-  const L = it.t === 'c2' ? MC_TL.c1 + T : T;
-  const v = { DRIVER: bcName(c), TEAM: c.t.name, LAP: L, LAP_TIME: last ? fmtTime(last.t) : null, AVG_TIME: s.avg != null ? fmtTime(s.avg) : null, RIVAL: riv ? bcName(riv.c) : null, GAP: gap != null ? gap.toFixed(3) : null, DELTA: gap != null ? gap.toFixed(3) : (0.1 + Math.random() * 0.3).toFixed(3) };
+if (typeof bcComm === 'function') bcComm = (function (prev) { return function () { if (typeof RACE !== 'undefined' && RACE && RACE.cw && !CW_SAYING) return; return prev.apply(this, arguments); }; })(bcComm);
+function cwLapComm(race, c, n) {
+  if (CW_QUIET || race !== RACE || n < 1) return;
+  race.cwLL = race.cwLL || {}; if (race.cwLL[n]) return; race.cwLL[n] = 1;
+  const W = WK.cw, it = race.cw, rk = cwRank(race), i = rk.findIndex(x => x.c === c), s = rk[i].s, T = n, cu = cwCutAt(race);
+  let riv = rk[i === 0 ? 1 : i - 1];
+  if (it.t === 'duel') { const p = W.pairs.find(x => x.b === c.d.id || x.w === c.d.id); const o = p && rk.find(x => x.c.d.id === (p.b === c.d.id ? p.w : p.b)); if (o) riv = o; }
+  const last = s.laps[s.laps.length - 1], gap = riv && riv.s.avg != null && s.avg != null ? Math.abs(s.avg - riv.s.avg) : null;
+  const L = it.t[0] === 'w' ? (it.w - 1) * 3 + T : T;
+  const nm = x => cwMasked(x.d.id) ? `“${cwCodeName(x.d.id)}”` : bcName(x);
+  const v = { DRIVER: nm(c), TEAM: c.t.name, LAP: L, LAP_TIME: last ? fmtTime(last.t) : null, AVG_TIME: s.avg != null ? fmtTime(s.avg) : null, RIVAL: riv ? nm(riv.c) : null, GAP: gap != null ? gap.toFixed(3) : null, DELTA: gap != null ? gap.toFixed(3) : (0.1 + Math.random() * 0.3).toFixed(3), WAVE_NUM: it.w || null };
   if (n === 1) {
-    const ids = race.cars.map(x => x.d.id);
-    if (it.t === 'pin') mcSay('saturday_immunity_pin', 'pro_benchmark_set', { DRIVER_1: bcName(race.cars[0]), DRIVER_2: race.cars[1] ? bcName(race.cars[1]) : null, DRIVER_3: race.cars[2] ? bcName(race.cars[2]) : null, PRO_AVG: race.mcBench ? fmtTime(race.mcBench) : null }, { prio: 3 });
-    else if (it.t === 'pt') mcSay('saturday_pressure_test', 'pressure_test_start', {}, { prio: 3 });
-    else if (it.t === 'c1') mcSay('sunday_two_course_finale', 'course_1_start', {}, { prio: 3, i: ids.length === 14 ? null : 1 });
-    else if (it.t === 'mb' && race.mcWet0) mcSay('weather_events', 'wet_mystery_box_override', { DRIVER: bcName(c) }, { prio: 3 });
-    else if (it.t === 'mb') mcSay('friday_mystery_box', 'mystery_box_reveal', { CONSTRAINT_1: mcConName(W.cons[0]), CONSTRAINT_2: mcConName(W.cons[1]), CONSTRAINT_3: mcConName(W.cons[2]) }, { prio: 3 });
-    else if (it.t === 'inv') mcSay('saturday_invention_test', 'core_ingredient_selected', { WINNER: W.coreBy ? mcNm(W.coreBy) : null, CORE_STAT: MC_STATN[W.core] }, { prio: 3 });
-    if (it.t !== 'c2') return;
+    if (it.t === 'bg') cwSay('friday_black_spoon_gauntlet', 'gauntlet_start', {}, { prio: 3, i: race.cars.length > W.D ? null : 1 });
+    else if (it.t === 'duel' && race.cwWet0) cwSay('weather_events', 'wet_equalizer_rain', {}, { prio: 3 });
+    else if (it.t === 'sq') cwSay('saturday_squad_battle', 'squad_battle_start', {}, { prio: 3, i: W.sqA.length === 4 ? null : 1 });
+    else if (it.t[0] === 'w') cwSay('sunday_infinite_gauntlet_and_final', 'infinite_wave_start', { WAVE_NUM: it.w }, { prio: 3 });
+    return;
   }
-  const w = race.wet || 0, w0 = race.mcW0 != null ? race.mcW0 : w; race.mcW0 = w;
-  if (w0 < 0.25 && w > 0.4 && !race.mcCB) { race.mcCB = 1; mcSay('weather_events', 'mid_session_cloudburst', { LAP: L, TRACK_SECTOR: null }, { feed: 1 }); return; }
+  const w = race.wet || 0, w0 = race.cwW0 != null ? race.cwW0 : w; race.cwW0 = w;
+  if (w0 < 0.25 && w > 0.4 && !race.cwCB) { race.cwCB = 1; cwSay('weather_events', 'mid_session_cloudburst', { LAP: L }, { feed: 1 }); return; }
   let ev;
   if (n === race.laps - 1) ev = 'final_lap_dash';
-  else if (T === 2 && it.t !== 'c2') { ev = 'lap_1_launch'; const l1 = s.laps[0]; v.LAP_TIME = l1 ? fmtTime(l1.t) : v.LAP_TIME; }
+  else if (T === 2 && it.t[0] !== 'w') { ev = 'lap_1_launch'; const l1 = s.laps[0]; v.LAP_TIME = l1 ? fmtTime(l1.t) : v.LAP_TIME; }
   else if (arWet(race) && Math.random() < 0.5) ev = 'wet_weather_laps';
-  else if (cu && Math.abs(i - cu[0]) <= 1) ev = 'elimination_bubble_pressure';
-  else if (it.t === 'c2' && Math.random() < 0.5) ev = 'course_2_tyre_management';
-  else if (it.t !== 'pin' && arDirty(race, c)) ev = 'dirty_air_and_traffic';
+  else if (it.t === 'duel' && Math.random() < 0.6) ev = 'equalized_duel_tension';
+  else if (it.t[0] === 'w' && Math.random() < 0.6) ev = 'infinite_gauntlet_wear';
+  else if (arDirty(race, c)) ev = 'dirty_air_and_traffic';
   else ev = 'clean_air_rhythm';
-  mcSay('lap', ev, v, { prio: 1 });
+  cwSay('lap', ev, v, { prio: 1 });
 }
 
 // ===================== FIA documents =====================
 docSched = (function (prev) { return function (wk) {
-  if (wk && wk.mc) return { fp: [[-1, 750, 60], [0, 690, 60]], q: [-1, 960, 60], race: [2, 840] };
+  if (wk && wk.cw) return { fp: [[-1, 750, 60], [0, 690, 60]], q: [-1, 960, 60], race: [2, 840] };
   return prev.apply(this, arguments);
 }; })(docSched);
-const MC_DOCAT = { box: [0, 840], mb: [0, 870], ing: [1, 570], inv: [1, 600], pin: [1, 780], pt: [1, 1140], c1: [2, 840], c2: [2, 870] };
-function mcDocsSessions() {
-  const W = WK.mc, have = k => docState().list.some(d => d.key === k);
+const CW_DOCAT = { bg: [0, 870], pre: [1, 570], duel: [1, 600], sq: [1, 900], sv: [1, 1080], w1: [2, 780], w2: [2, 800], w3: [2, 820], w4: [2, 840], gf: [2, 870] };
+function cwDocsSessions() {
+  const W = WK.cw, have = k => docState().list.some(d => d.key === k);
   if (!W.seq.length) return;
-  if (!have('mcveto')) docAdd('mcveto', 'Decision - Mystery Box Veto', 'Decision', -1, 1060, { kind: 'mcnote', title: 'Mystery Box Veto', lines: [`Pole position in Taste-Test Qualifying: Car ${mcEnt(W.pole).d.num ?? ''} - ${mcEnt(W.pole).d.name} (${mcTeam(W.pole)}), ${W.poleT ? docLap(W.poleT) : ''}.`, 'The pole sitter holds one Mystery Box Veto: before Friday\'s Mystery Box it may re-roll one of the three setup constraints. An unused Veto is converted into a +1 Consistency bonus for the Mystery Box (+3 Wet Weather if the session is wet).', `Elimination plan: ${W.mbOut} driver(s) eliminated in the Mystery Box; the top 3 proceed to the Immunity Pin Challenge; 4 Black Aprons in the Invention Test, 2 eliminated in the Pressure Test; ${W.nFin} finalists on Sunday, ${Math.max(0, W.nFin - 10)} cut after Course 1.`] });
+  if (!have('cwsplit')) docAdd('cwsplit', 'Decision - Class Seeding', 'Decision', -1, 1060, { kind: 'cwnote', title: 'Class Seeding - White and Black Spoons', lines: [`White Spoons (seeds 1-${W.D}, a bye to Saturday): ${W.white.map(id => `${cwEnt(id).d.name} (${cwTeam(id)})`).join('; ')}.`, `Black Spoons (seeds ${W.D + 1}-${W.qorder.length}) enter the Black Spoon Gauntlet under codenames, published here for the record: ${W.black.map(id => `"${W.codes[id]}" - Car ${cwEnt(id).d.num ?? ''}`).join('; ')}.`, `Plan: ${Math.max(0, W.black.length - W.D)} Black Spoon(s) eliminated on Friday; ${W.D} Blind Class Duels on Saturday morning; ${W.bye ? 'the best-seeded survivor receives a Sunday bye; two 3-car squads' : W.D === 8 ? 'two 4-car squads' : 'two 3-car squads'} in the Squad Battle; ${W.nFin} finalists in the Infinite Gauntlet (${W.nFin - 2} waves).`] });
   W.seq.forEach((it, k) => {
     const R = W.res[k]; if (!R || R.skip) return;
-    const at = MC_DOCAT[it.t === 'pre' ? it.n : it.t] || [1, 900], end = at[1] + Math.round(((R.laps || 2) * (WK.track.base || 90)) / 60) + 6;
+    const at = CW_DOCAT[it.t] || [1, 900], end = at[1] + Math.round(((R.laps || 2) * (WK.track.base || 90)) / 60) + 6;
     if (it.t === 'pre') {
-      const key = 'mcpre' + it.n; if (have(key)) return;
-      if (it.n === 'box') {
-        const L = [`Constraints drawn: ${W.veto && W.veto.from ? W.cons.map(c => c === W.veto.to ? mcConName(W.veto.from) : mcConName(c)).join(', ') : W.cons.map(mcConName).join(', ')}.`,
-          W.veto && W.veto.from ? `${mcEnt(W.veto.id).d.name} used the Mystery Box Veto on ${mcConName(W.veto.from)}; it was re-drawn as ${mcConName(W.veto.to)}.` : `${mcEnt(W.pole).d.name} did not use the Mystery Box Veto (+1 Consistency for the session).`,
-          `Constraints in force: ${W.cons.map(c => `${mcConName(c)} (${MC_CB[c].desc})`).join('; ')}.`, 'Should the session be wet, the constraints are replaced by a Wet Weather test (70% of the lap).'];
-        docAdd(key, 'Decision - Mystery Box Constraints', 'Decision', at[0], at[1] - 15, { kind: 'mcnote', title: 'The Mystery Box', lines: L });
-      } else if (W.core) docAdd(key, 'Decision - Core Ingredient', 'Decision', at[0], at[1] - 15, { kind: 'mcnote', title: 'The Invention Test - Core Ingredient', lines: [`The Mystery Box winner, ${mcEnt(W.coreBy).d.name} (${mcTeam(W.coreBy)}), has chosen ${MC_STATN[W.core]} as the Core Ingredient: it carries +50% weight in the Invention Test (in wet conditions 40% Wet Weather, 40% ${MC_STATN[W.core]}, 20% car).`, `The Mystery Box top 3 (${W.top3.map(mcCode).join(', ')}) do not take part and proceed to the Immunity Pin Challenge.`] });
+      if (have('cwcall') || !W.pairs) return;
+      docAdd('cwcall', 'Decision - Class Duel Call-Outs', 'Decision', at[0], at[1] - 15, { kind: 'cwnote', title: 'Blind Class Duels - Call-Outs', lines: [`The Black Spoon Gauntlet survivors called out their opponents in order of their Friday finish.`].concat(W.pairs.map((p, i) => `${i + 1}. "${W.codes[p.b]}" (Car ${cwEnt(p.b).d.num ?? ''}) calls out ${cwEnt(p.w).d.name} (White Spoon seed ${W.seed[p.w]}) - ${p.how}.`)).concat((W.byes || []).length ? [`Not called out (walk through to the Squad Battle): ${W.byes.map(id => cwEnt(id).d.name).join(', ')}.`] : []).concat(['Car performance is 50% equalized in the duels. A Black Spoon who wins sheds the codename and gains +3 Consistency for the rest of the weekend.']) });
       return;
     }
-    if (!R.rows || have('mcr' + k)) return;
+    if (!R.rows || have('cwr' + k)) return;
     const st = {}, note = {};
     (R.out || []).forEach(id => st[id] = 'ELIMINATED');
-    if (it.t === 'mb') (R.top3 || []).forEach((id, i) => st[id] = i === 0 ? 'WINNER · TOP 3' : 'TOP 3');
-    if (it.t === 'inv') R.rows.forEach(r => st[r.id] = (R.aprons || []).includes(r.id) ? 'BLACK APRON' : 'SAFE');
-    if (it.t === 'pin') R.rows.forEach(r => st[r.id] = r.id === R.pin ? 'IMMUNITY PIN' : R.bench && r.avg != null && r.avg < R.bench.t ? 'BEAT BENCHMARK' : 'MISSED');
-    if (it.t === 'pt') R.rows.forEach(r => { if (!st[r.id]) st[r.id] = 'SURVIVES'; });
-    if (it.t === 'c1') R.rows.forEach(r => st[r.id] = (R.cut || []).includes(r.id) ? (r.id === R.bumped ? 'BUMPED (PIN)' : 'CUT') : 'TO COURSE 2');
-    if (it.t === 'c1' && W.pin && R.rows.some(r => r.id === W.pin)) note[W.pin] = 'PIN';
-    const rule = { mb: `Best average over ${MC_TL.mb} timed laps. ${R.wet ? 'Wet session: the constraints were replaced by a Wet Weather test (70% of the lap).' : 'Constraints: ' + W.cons.map(mcConName).join(', ') + '.'} The slowest ${W.mbOut} are eliminated; the top 3 proceed to the Immunity Pin Challenge.`,
-      inv: `Best average over ${MC_TL.inv} timed laps with +50% weight on the Core Ingredient (${MC_STATN[W.core] || '-'})${R.wet ? ', with Wet Weather as a co-ingredient' : ''}. The bottom ${(R.aprons || []).length} receive Black Aprons.`,
-      pin: `Best average over ${MC_TL.pin} timed laps in clean air. Pro Benchmark ${R.bench ? docLap(R.bench.t) : '-'} = era track record ${R.bench ? docLap(R.bench.rec) : '-'} + d6 roll of ${R.bench ? R.bench.d6 : '-'} (${R.bench ? (R.bench.d6 * 0.06).toFixed(2) : '-'} s). The fastest driver to beat it ${R.pin ? 'wins' : 'would have won'} the Immunity Pin.`,
-      pt: `Best average over ${MC_TL.pt} timed laps; Consistency and Tyre Management carry the lap, lock-up and overheating penalties doubled, ${R.wet ? 'wet: no Tyre Cliff, double aquaplaning losses under 72 Wet Weather on laps 6-8' : 'a severe Tyre Cliff on laps 6-8'}. The top 2 survive.`,
-      c1: `Course 1: ${MC_TL.c1} timed laps weighted toward Pace and Power/Aero. Positions 11 and below at the Lap 6 cut are eliminated; the holder of the Immunity Pin may play it to survive, bumping the 10th-placed driver.${W.pinUsed ? ' Immunity Pin: ' + W.pinUsed + '.' : ''}`,
-      c2: `Course 2: ${MC_TL.c2} timed laps weighted toward Consistency and Tyre Management with a late Tyre Cliff. AVERAGE is the 12-lap aggregate over both courses.` }[it.t];
-    docAdd('mcr' + k, `${MC_NAME[it.t]} Classification`, 'Timing Sheet', at[0], end, { kind: 'mcses', t: it.t, label: `${MC_NAME[it.t]} Classification`, rows: R.rows, st, note, tln: (R.laps || 2) - 1, rule });
+    if (it.t === 'bg') { (R.surv || []).forEach(id => st[id] = 'SURVIVES'); R.rows.forEach(r => note[r.id] = W.codes[r.id] ? `"${W.codes[r.id]}"` : ''); }
+    if (it.t === 'duel') (R.pairs || []).forEach((p, i) => { note[p.b] = `D${i + 1} B`; note[p.w] = `D${i + 1} W`; st[p.win] = p.win === p.b ? 'WINS · REVEALED' : 'WINS'; st[p.win === p.b ? p.w : p.b] = 'ELIMINATED'; });
+    if (it.t === 'sq') { (R.sqA || []).forEach(id => note[id] = 'SQUAD A'); (R.sqB || []).forEach(id => note[id] = 'SQUAD B'); R.rows.forEach(r => st[r.id] = note[r.id] === 'SQUAD ' + W.sqWin ? 'TO SUNDAY' : 'SURVIVAL'); }
+    if (it.t === 'sv' || it.t[0] === 'w') R.rows.forEach(r => { if (!st[r.id]) st[r.id] = 'ADVANCES'; });
+    if (it.t[0] === 'w') R.rows.forEach(r => note[r.id] = R.wear ? 'WEAR ' + R.wear[r.id] : '');
+    if (it.t === 'gf') R.rows.forEach((r, i) => { st[r.id] = i === 0 ? 'WINNER' : 'RUNNER-UP'; note[r.id] = `d6 ${(R.gfRoll || {})[r.id] || '-'} · J${(R.joker || {})[r.id] || '-'}`; });
+    const rule = { bg: `Black Spoons only. Best average over ${CW_TL.bg} timed laps; the top ${W.D} survive to the Blind Class Duels.`,
+      duel: `Best average over ${CW_TL.duel} timed laps; each duel is decided between its two drivers (D = duel, B = Black Spoon, W = White Spoon). Car performance 50% equalized${R.wet ? '; wet: Wet Weather 65% of the driver weighting' : ''}. Losers are classified by duel average.`,
+      sq: `Best average over ${CW_TL.sq} timed laps; the squad's average is the mean of its drivers' averages (A ${R.sq ? fmtTime(R.sq.A) : '-'}, B ${R.sq ? fmtTime(R.sq.B) : '-'}). ${R.wet ? 'Wet: no Tyre Cliff, dirty-air spray doubled.' : 'Tyre Cliff on laps 7-9.'} Squad ${W.sqWin} advances to Sunday.`,
+      sv: `The losing squad. Best average over ${CW_TL.sv} timed laps; the top 2 advance to Sunday.`,
+      gf: `${CW_TL.gf} timed laps on fresh tyres. Each finalist rolled a fresh d6 form roll and a d10 Joker Lap (+2.5 s on that lap).` }[it.t] || `Wave ${it.w}: best average over ${CW_TL.w} timed laps on the tyres used since Wave 1 (no service between waves); WEAR is the cumulative tyre wear (laps). ${it.w === 3 ? 'Tyre Cliff: Tyre Management under 75 suffers severe degradation. ' : ''}The slowest is eliminated.`;
+    docAdd('cwr' + k, `${CW_NAME[it.t]} Classification`, 'Timing Sheet', at[0], end, { kind: 'cwses', t: it.t, label: `${CW_NAME[it.t]} Classification`, rows: R.rows, st, note, tln: (R.laps || 2) - 1, rule, codes: W.codes });
   });
 }
 docsSync = (function (prev) { return function () {
-  if (!G || !WK || !WK.mc || !WK.entries) return prev.apply(this, arguments);
+  if (!G || !WK || !WK.cw || !WK.entries) return prev.apply(this, arguments);
   const S = docState();
-  if (!S.mcDates) { const a = docDay(WK, -1), b = docDay(WK, 2); S.dates = (a.getUTCMonth() === b.getUTCMonth() ? String(a.getUTCDate()).padStart(2, '0') : docDateStr(a).replace(/ \d{4}$/, '')) + ' - ' + docDateStr(b); S.mcDates = 1; S.mc = 1; }
+  if (!S.cwDates) { const a = docDay(WK, -1), b = docDay(WK, 2); S.dates = (a.getUTCMonth() === b.getUTCMonth() ? String(a.getUTCDate()).padStart(2, '0') : docDateStr(a).replace(/ \d{4}$/, '')) + ' - ' + docDateStr(b); S.cwDates = 1; S.cw = 1; }
   if (!S.list.some(d => d.key === 'entry')) docAdd('entry', 'Entry List', 'Entry List', -1, 630, { kind: 'entry' });
   const oQ = docQuali, oG = docGrid, oR = docRace; let fin = null;
   docQuali = (sprint, final) => {
     const QS = WK.Q; if (sprint || !QS || !QS.rounds.length) return;
     const sc = docSched(WK).q, prov = docState().list.find(d => d.key === 'qP');
-    const body = prov ? { kind: 'quali', final, ref: 'qP', mcSeed: 1 } : Object.assign({ kind: 'quali', final, mcSeed: 1 }, docQRows(QS, false));
-    docAdd(final ? 'qF' : 'qP', `${final ? 'Final' : 'Provisional'} Taste-Test Qualifying Classification`, 'Timing Sheet', sc[0], sc[1] + sc[2] + (final ? rint(30, 45) : rint(3, 9)), body);
+    const body = prov ? { kind: 'quali', final, ref: 'qP', cwSeed: 1 } : Object.assign({ kind: 'quali', final, cwSeed: 1 }, docQRows(QS, false));
+    docAdd(final ? 'qF' : 'qP', `${final ? 'Final' : 'Provisional'} Class Seeding Classification`, 'Timing Sheet', sc[0], sc[1] + sc[2] + (final ? rint(30, 45) : rint(3, 9)), body);
   };
   docGrid = () => { };
   docRace = s => { fin = s; };
   try { prev.apply(this, arguments); } finally { docQuali = oQ; docGrid = oG; docRace = oR; }
-  mcDocsSessions();
-  if (fin) mcDocFinal(fin);
+  cwDocsSessions();
+  if (fin) cwDocFinal(fin);
   docTab();
 }; })(docsSync);
-function mcDocFinal(s) {
-  const S = docState(); if (S.list.some(d => d.key === 'rF') || !WK.mc.cls) return;
+function cwDocFinal(s) {
+  const S = docState(); if (S.list.some(d => d.key === 'rF') || !WK.cw.cls) return;
   const D = docRaceData(s), end = 870 + 20, pts = new Map(s.rows.map(r => [r.id, r.pts]));
-  const mc = { rows: WK.mc.cls.map(x => ({ id: x.id, how: x.how, pts: pts.get(x.id) || 0 })) };
-  docAdd('rP', 'Provisional MasterChef Classification', 'Timing Sheet', 2, end + rint(4, 9), { kind: 'race', final: false, data: D, mc });
-  docAdd('rF', 'Final MasterChef Classification', 'Timing Sheet', 2, end + rint(90, 120), { kind: 'race', final: true, ref: 'rP' });
+  const cw = { rows: WK.cw.cls.map(x => ({ id: x.id, how: x.how, pts: pts.get(x.id) || 0 })) };
+  docAdd('rP', 'Provisional Class Wars Classification', 'Timing Sheet', 2, end + rint(4, 9), { kind: 'race', final: false, data: D, cw });
+  docAdd('rF', 'Final Class Wars Classification', 'Timing Sheet', 2, end + rint(90, 120), { kind: 'race', final: true, ref: 'rP' });
   docAdd('champ', 'Championship Points', 'Championship Points', 2, end + rint(95, 130), { kind: 'champ', upto: WK.round + 1 });
 }
-function mcPaper(doc) {
+function cwPaper(doc) {
   const D = DOCV.set || WK.docs, B = doc.body;
   const E = id => docEntOf(id) || { no: '', name: id || '', nat: '', team: '', code: '' };
-  const foot = `<div class="fd-foot">Simulated in Chequered Decades — MasterChef weekend.</div>`;
+  const foot = `<div class="fd-foot">Simulated in Chequered Decades — Class Wars weekend.</div>`;
   const drv = x => `<td><b>${x.no}</b></td><td class="l"><b>${esc(docName(x.name))}</b></td><td>${docFlag(x.nat)}</td><td class="l">${esc(x.team)}</td>`;
   const page = (title, inner) => docCover(doc, D) + `<div class="fd-page fd-wide">${docSheetHead(doc, D, title)}${inner}<div class="fd-sigs fd-sigs2"><b>Clerk of the Course</b></div>${foot}</div>`;
-  if (B.kind === 'mcnote') return page(B.title, `<div class="fd-pens"><div>${B.lines.map(l => `<p>${esc(l)}</p>`).join('')}</div></div>`);
-  if (B.kind === 'mcses') {
+  if (B.kind === 'cwnote') return page(B.title, `<div class="fd-pens"><div>${B.lines.map(l => `<p>${esc(l)}</p>`).join('')}</div></div>`);
+  if (B.kind === 'cwses') {
     const nT = B.tln, lead = B.rows[0], two = nT > 5;
     const tr = r => { const x = E(r.id), tl = r.tl || [], sp = two ? ' rowspan="2"' : '';
       const lc = i => { const t = tl[i], f = (r.tf || [])[i]; return i >= nT ? '<td></td>' : `<td class="fd-lap${f === 'p' ? ' fd-neu' : f === 'd' ? ' fd-del' : ''}">${t == null ? '' : `<small>${i + 1}</small>${docLap(Math.abs(t))}`}${f === 'p' ? '<sup>P</sup>' : ''}</td>`; };
       const gap = r === lead || r.avg == null || lead.avg == null ? '' : r.cnt < lead.cnt ? `${lead.cnt - r.cnt} LAP${lead.cnt - r.cnt > 1 ? 'S' : ''} FEWER` : '+' + (r.avg - lead.avg).toFixed(3);
-      const tail = `<td${sp}>${(B.note || {})[r.id] || ''}</td><td${sp}><b>${r.out ? 'DNF' : ''}${r.avg != null ? (r.out ? ' · ' : '') + docLap(r.avg) : ''}</b></td><td${sp}>${gap}</td><td${sp}><b>${(B.st || {})[r.id] || ''}</b></td>`;
+      const tail = `<td${sp}>${esc((B.note || {})[r.id] || '')}</td><td${sp}><b>${r.out ? 'DNF' : ''}${r.avg != null ? (r.out ? ' · ' : '') + docLap(r.avg) : ''}</b></td><td${sp}>${gap}</td><td${sp}><b>${(B.st || {})[r.id] || ''}</b></td>`;
       const head = `<td${sp}>${r.pos}</td>` + drv(x).replace(/<td/g, '<td' + sp);
       return two ? `<tr class="fd-l1">${head}${[0, 1, 2, 3, 4].map(lc).join('')}${tail}</tr><tr class="fd-l2">${[5, 6, 7, 8, 9].map(lc).join('')}</tr>` : `<tr class="fd-l1">${head}${Array.from({ length: 5 }, (_, i) => lc(i)).join('')}${tail}</tr>`; };
-    return page(B.label, `<table class="fd-tab fd-time fd-rt fd-wcav"><thead><tr><th></th><th>NO</th><th class="l">DRIVER</th><th>NAT</th><th class="l">ENTRANT</th><th colspan="5" class="fd-lapsh">TIMED LAPS${nT > 5 ? ` (1–5 · 6–${nT})` : ''}</th><th></th><th>${B.t === 'c2' ? '12-LAP AVG' : 'AVERAGE'}</th><th>GAP</th><th>STATUS</th></tr></thead><tbody>${B.rows.map(tr).join('')}</tbody></table><div class="fd-pens"><h4>RULES</h4><div>${esc(B.rule || '')} Laps with an emergency pit stop (P) are untimed.</div></div>`);
+    return page(B.label, `<table class="fd-tab fd-time fd-rt fd-wcav"><thead><tr><th></th><th>NO</th><th class="l">DRIVER</th><th>NAT</th><th class="l">ENTRANT</th><th colspan="5" class="fd-lapsh">TIMED LAPS${nT > 5 ? ` (1–5 · 6–${nT})` : ''}</th><th></th><th>AVERAGE</th><th>GAP</th><th>STATUS</th></tr></thead><tbody>${B.rows.map(tr).join('')}</tbody></table><div class="fd-pens"><h4>RULES</h4><div>${esc(B.rule || '')} Laps with an emergency pit stop (P) are untimed.</div></div>`);
   }
   return '';
 }
-function mcPaperFinal(doc, B) {
+function cwPaperFinal(doc, B) {
   const D = DOCV.set || WK.docs, E = id => docEntOf(id) || { no: '', name: id || '', nat: '', team: '' };
-  return docCover(doc, D) + `<div class="fd-page fd-wide">${docSheetHead(doc, D, `${B.final ? 'Final' : 'Provisional'} MasterChef Classification`)}
-    <table class="fd-tab fd-time"><thead><tr><th>POS</th><th>NO</th><th class="l">DRIVER</th><th>NAT</th><th class="l">ENTRANT</th><th class="l">RESULT</th><th>PTS</th></tr></thead><tbody>${B.mc.rows.map((r, i) => { const x = E(r.id); return `<tr><td>${i + 1}</td><td><b>${x.no}</b></td><td class="l"><b>${esc(docName(x.name))}</b></td><td>${docFlag(x.nat)}</td><td class="l">${esc(x.team)}</td><td class="l">${esc(r.how)}</td><td><b>${r.pts}</b></td></tr>`; }).join('')}</tbody></table>
-    <div class="fd-pens"><h4>CLASSIFICATION</h4><div>The Grand Finale on the 12-lap aggregate average, then the drivers cut after Course 1 (a driver bumped by the Immunity Pin first), the drivers eliminated in the Pressure Test and in the Mystery Box. Points 25-18-15-12-10-8-6-4-2-1.</div></div>
-    <div class="fd-sigs fd-sigs2"><b>Clerk of the Course</b></div><div class="fd-foot">Simulated in Chequered Decades — MasterChef weekend.</div></div>`;
+  return docCover(doc, D) + `<div class="fd-page fd-wide">${docSheetHead(doc, D, `${B.final ? 'Final' : 'Provisional'} Class Wars Classification`)}
+    <table class="fd-tab fd-time"><thead><tr><th>POS</th><th>NO</th><th class="l">DRIVER</th><th>NAT</th><th class="l">ENTRANT</th><th class="l">RESULT</th><th>PTS</th></tr></thead><tbody>${B.cw.rows.map((r, i) => { const x = E(r.id); return `<tr><td>${i + 1}</td><td><b>${x.no}</b></td><td class="l"><b>${esc(docName(x.name))}</b></td><td>${docFlag(x.nat)}</td><td class="l">${esc(x.team)}</td><td class="l">${esc(r.how)}</td><td><b>${r.pts}</b></td></tr>`; }).join('')}</tbody></table>
+    <div class="fd-pens"><h4>CLASSIFICATION</h4><div>The Grand Final, then the Infinite Gauntlet waves (last eliminated first), the Survival Shootout, the losers of the Blind Class Duels by duel average and the Black Spoon Gauntlet. Points 25-18-15-12-10-8-6-4-2-1.</div></div>
+    <div class="fd-sigs fd-sigs2"><b>Clerk of the Course</b></div><div class="fd-foot">Simulated in Chequered Decades — Class Wars weekend.</div></div>`;
 }
 docPaper = (function (prev) { return function (doc) {
   const D = DOCV.set || (WK && WK.docs), raw = doc && doc.body;
   if (!raw) return prev.apply(this, arguments);
-  if (/^mc/.test(raw.kind || '')) return mcPaper(doc);
+  if (/^cw/.test(raw.kind || '')) return cwPaper(doc);
   const src = raw.ref && D ? (D.list.find(d => d.key === raw.ref) || {}).body : null;
-  if (raw.kind === 'race' && (raw.mc || (src && src.mc))) return mcPaperFinal(doc, Object.assign({}, src || {}, raw, { mc: raw.mc || src.mc }));
+  if (raw.kind === 'race' && (raw.cw || (src && src.cw))) return cwPaperFinal(doc, Object.assign({}, src || {}, raw, { cw: raw.cw || src.cw }));
   let out = prev.apply(this, arguments);
-  if (raw.kind === 'quali' && (raw.mcSeed || (src && src.mcSeed))) out = out.replace(/Qualifying Session/g, 'Taste-Test Qualifying Session').replace('POLE POSITION LAP', 'MYSTERY BOX VETO');
+  if (raw.kind === 'quali' && (raw.cwSeed || (src && src.cwSeed))) out = out.replace(/Qualifying Session/g, 'Class Seeding Session').replace('POLE POSITION LAP', 'TOP WHITE SPOON');
   return out;
 }; })(docPaper);
 
@@ -21347,21 +21325,21 @@ docPaper = (function (prev) { return function (doc) {
 applyRaceResult = (function (prev) { return function (G0, race, wk) {
   const out = prev.apply(this, arguments);
   try {
-    const s = G0.results[G0.results.length - 1], W = wk && wk.mc;
+    const s = G0.results[G0.results.length - 1], W = wk && wk.cw;
     if (s && W && W.cls) {
-      const keys = ['seq', 'res', 'alive', 'out', 'elim', 'cons', 'veto', 'pole', 'poleT', 'pin', 'pinUsed', 'pinPre', 'pinBonus', 'core', 'coreBy', 'mbWin', 'top3', 'aprons', 'c2ids', 'cut', 'seed', 'qorder', 'mbOut', 'nFin', 'bench', 'final', 'cls', 'comm'];
-      s.mc = JSON.parse(JSON.stringify(Object.fromEntries(keys.map(k => [k, W[k] === undefined ? null : W[k]]))));
-      Object.assign(s.mc, { k: W.seq.length, fp2: 1, boxDone: 1, dec: {} });
-      s.mc.ent = Object.fromEntries(wk.entries.map(e => [e.d.id, e.t.id]));
+      const keys = ['seq', 'res', 'alive', 'out', 'elim', 'seed', 'qorder', 'white', 'black', 'rev', 'codes', 'D', 'bye', 'byeId', 'nFin', 'bgSurv', 'pairs', 'byes', 'sqA', 'sqB', 'sqWin', 'sqLose', 'fin', 'gfRoll', 'joker', 'final', 'cls', 'comm', 'wear'];
+      s.cw = JSON.parse(JSON.stringify(Object.fromEntries(keys.map(k => [k, W[k] === undefined ? null : W[k]]))));
+      Object.assign(s.cw, { k: W.seq.length, fp2: 1, dec: {} });
+      s.cw.ent = Object.fromEntries(wk.entries.map(e => [e.d.id, e.t.id]));
     }
   } catch (e) { }
   return out;
 }; })(applyRaceResult);
 dkArchive = (function (prev) { return function () {
   const k = DK2.arch && DK2.arch.k, r = k != null && G.results[k];
-  if (!r || !r.mc) return prev.apply(this, arguments);
+  if (!r || !r.cw) return prev.apply(this, arguments);
   const A0 = r.arch || {}, fps = (A0.fp || []).map((_, i) => ['fp' + i, 'FP' + (i + 1)]);
-  const S = r.mc, tabs = [...fps, ['mcq', 'Qualifying'], ['mcfri', 'Mystery Box'], ['mcsat', 'Saturday'], ['mcsun', 'Grand Finale'], ['race', 'Final Classification']];
+  const S = r.cw, tabs = [...fps, ['cwq', 'Class Seeding'], ['cwfri', 'Black Spoon Gauntlet'], ['cwsat', 'Saturday'], ['cwsun', 'Sunday'], ['race', 'Final Classification']];
   const want = DK2.arch.tab, tab = tabs.some(x => x[0] === want) ? want : 'race';
   DK2.arch.tab = tab.startsWith('fp') ? tab : 'race';
   let html; try { html = prev.apply(this, arguments); } finally { DK2.arch.tab = tab; }
@@ -21370,39 +21348,65 @@ dkArchive = (function (prev) { return function () {
   if (tab.startsWith('fp')) return html;
   const nav = (html.match(/<div class="dk-pagebar">[\s\S]*?<button class="dk-backbtn"[^>]*>Back<\/button><\/div>/) || [''])[0];
   const t = TRACK_BY_ID[r.track] || roundTrack(G, k);
-  const head = `<div class="dk-reshead">${dkFlag(t.cc, 'lg')}<div><h1>🍳 MasterChef Grand Prix - ${esc(t.short)}</h1><div class="dk-mut">${esc(t.name)} | Round ${k + 1} of ${G.cal.length} | ${G.year} | ${tabs.find(x => x[0] === tab)[1]}</div></div></div>`;
+  const head = `<div class="dk-reshead">${dkFlag(t.cc, 'lg')}<div><h1>🥄 Class Wars Grand Prix - ${esc(t.short)}</h1><div class="dk-mut">${esc(t.name)} | Round ${k + 1} of ${G.cal.length} | ${G.year} | ${tabs.find(x => x[0] === tab)[1]}</div></div></div>`;
   const ents = Object.entries(S.ent || {}).map(([id, tid]) => ({ d: G.drivers[id], t: G.teams[tid] })).filter(e => e.d && e.t);
-  const keep = WK, keepA = MC_ARCH; WK = { mc: S, entries: ents, track: t, round: k, stage: 'results', docs: null }; MC_ARCH = true;
+  const keep = WK, keepA = CW_ARCH; WK = { cw: Object.assign({}, S, { alive: [] }), entries: ents, track: t, round: k, stage: 'results', docs: null }; CW_ARCH = true;
   let body;
   try {
     const pts = new Map((r.rows || []).map(x => [x.id, x.pts]));
-    const sesTable = (t0, R) => `<table class="dkfp"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th class="ra">${t0 === 'c2' ? '12-lap avg' : 'Average'}</th><th class="ra">Best</th><th class="l">Status</th></tr></thead><tbody>${R.rows.map(x => { const e = mcEnt(x.id); if (!e) return ''; const st = (R.out || []).includes(x.id) ? '❌ Eliminated' : t0 === 'mb' && (R.top3 || []).includes(x.id) ? '⭐ Top 3' : t0 === 'inv' ? ((R.aprons || []).includes(x.id) ? '🖤 Black Apron' : '✅ Safe') : t0 === 'pin' ? (R.pin === x.id ? '📌 Immunity Pin' : '') : t0 === 'c1' ? ((R.cut || []).includes(x.id) ? (R.bumped === x.id ? '📌 Bumped by the Pin' : '✂️ Cut') : '🍽 Course 2') : t0 === 'pt' ? '✅ Survives' : ''; return `<tr class="${isMine(e) ? 'me' : ''}" style="--tc:${e.t.color};--ti:${dkInk(e.t.color)}"><td class="pos">P${String(x.pos).padStart(2, '0')}</td><td class="l">${dkFlag(e.d.nat)} ${esc(e.d.name)}</td><td class="l hm">${esc(e.t.name)}</td><td class="ra"><b>${x.avg != null ? fmtTime(x.avg) : 'DNF'}</b></td><td class="ra">${x.best != null ? fmtTime(x.best) : ''}</td><td class="l">${st}</td></tr>`; }).join('')}</tbody></table>`;
-    const ses = t0 => { const kk = S.seq.findIndex(x => x.t === t0), R = S.res[kk]; return R && R.rows ? `<h3 class="grp-h">${esc(MC_NAME[t0])}</h3>${sesTable(t0, R)}` : ''; };
-    if (tab === 'mcq') { const Q = A0.q && A0.q.rounds && A0.q.rounds[0], qt = new Map(Q ? Q.res.map(x => [x[0], x[2]]) : []); body = `<table class="dkfp"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th class="ra">Lap</th></tr></thead><tbody>${S.qorder.map((id, i) => { const e = mcEnt(id); if (!e) return ''; return `<tr style="--tc:${e.t.color};--ti:${dkInk(e.t.color)}"><td class="pos">P${String(i + 1).padStart(2, '0')}</td><td class="l">${dkFlag(e.d.nat)} ${esc(e.d.name)}${i === 0 ? ' 🛡' : ''}</td><td class="l hm">${esc(e.t.name)}</td><td class="ra">${qt.get(id) != null ? fmtTime(qt.get(id)) : ''}</td></tr>`; }).join('')}</tbody></table>`; }
-    else if (tab === 'mcfri') body = `<div class="mc-box">📦 ${(S.cons || []).map(c => mcConChip(c, 1)).join(' ')}${S.veto && S.veto.from ? ` · ${esc(mcCode(S.veto.id))} vetoed ${esc(mcConName(S.veto.from))}` : S.veto && S.veto.keep ? ` · ${esc(mcCode(S.veto.id))} kept the box` : ''}</div>${ses('mb')}`;
-    else if (tab === 'mcsat') body = `<div class="mc-box">🥕 Core Ingredient: <b>${MC_STATN[S.core] || '—'}</b>${S.coreBy ? ` (${esc(mcCode(S.coreBy))})` : ''}${S.bench ? ` · 📌 Pro Benchmark ${fmtTime(S.bench.t)} → ${S.pin ? esc(mcCode(S.pin)) + ' won the Pin' : 'unclaimed'}` : ''}</div>${ses('inv')}${ses('pin')}${ses('pt')}`;
-    else if (tab === 'mcsun') body = `<div class="mc-box">📌 Immunity Pin: ${S.pin ? `${esc(mcCode(S.pin))} — ${esc(S.pinUsed || 'unused')}` : 'not awarded'}</div>${ses('c1')}${ses('c2')}`;
-    else body = `<table class="dkfp"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th class="l">Result</th><th class="ra">Pts</th></tr></thead><tbody>${S.cls.map((x, i) => { const e = mcEnt(x.id); if (!e) return ''; return `<tr class="${isMine(e) ? 'me' : ''}" style="--tc:${e.t.color};--ti:${dkInk(e.t.color)}"><td class="pos">P${String(i + 1).padStart(2, '0')}</td><td class="l">${dkFlag(e.d.nat)} ${esc(e.d.name)}</td><td class="l hm">${esc(e.t.name)}</td><td class="l">${esc(x.how)}</td><td class="ra"><b>${pts.get(x.id) || 0}</b></td></tr>`; }).join('')}</tbody></table>${(S.comm || []).length ? `<div class="wc-comm ar-comm mc-comm"><div class="wc-ch">🎙 The weekend in commentary</div>${S.comm.map(x => `<div class="wc-cl"><small>${(MC_DAYN[x.day] || '').slice(0, 3).toUpperCase()}</small>${esc(x.s)}</div>`).join('')}</div>` : ''}`;
-  } finally { WK = keep; MC_ARCH = keepA; }
+    const nmC = id => { const e = cwEnt(id); return `${dkFlag(e.d.nat)} ${esc(e.d.name)}${S.black.includes(id) ? ` <small class="dk-mut">“${esc(S.codes[id])}”</small>` : ''}`; };
+    const sesTable = (it, R) => `<table class="dkfp"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th class="ra">Average</th><th class="ra">Best</th><th class="l">Status</th></tr></thead><tbody>${R.rows.map(x => { const e = cwEnt(x.id); if (!e) return ''; const p = (R.pairs || []).find(q => q.b === x.id || q.w === x.id); const st = (R.out || []).includes(x.id) ? '❌ Eliminated' : it.t === 'duel' && p ? (p.win === x.id ? (p.b === x.id ? '🔓 Wins · revealed' : '✅ Wins') : `❌ Lost to ${esc(cwCode(p.win))}`) + ` <small class="dk-mut">v ${esc(cwCode(p.b === x.id ? p.w : p.b))}</small>` : it.t === 'sq' ? ((R.sqA || []).includes(x.id) ? 'Squad A' : 'Squad B') : '✅ Through'; return `<tr class="${isMine(e) ? 'me' : ''}" style="--tc:${e.t.color};--ti:${dkInk(e.t.color)}"><td class="pos">P${String(x.pos).padStart(2, '0')}</td><td class="l">${nmC(x.id)}</td><td class="l hm">${esc(e.t.name)}</td><td class="ra"><b>${x.avg != null ? fmtTime(x.avg) : 'DNF'}</b></td><td class="ra">${x.best != null ? fmtTime(x.best) : ''}</td><td class="l">${st}</td></tr>`; }).join('')}</tbody></table>`;
+    const ses = t0 => S.seq.map((it, kk) => ({ it, R: S.res[kk] })).filter(x => (t0 === 'w' ? x.it.t[0] === 'w' : x.it.t === t0) && x.R && x.R.rows).map(x => `<h3 class="grp-h">${esc(CW_NAME[x.it.t])}${x.it.t === 'sq' && x.R.sq ? ` <span class="dk-mut small">A ${fmtTime(x.R.sq.A)} · B ${fmtTime(x.R.sq.B)}</span>` : ''}</h3>${sesTable(x.it, x.R)}`).join('');
+    if (tab === 'cwq') { const Q = A0.q && A0.q.rounds && A0.q.rounds[0], qt = new Map(Q ? Q.res.map(x => [x[0], x[2]]) : []); body = `<table class="dkfp"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th class="ra">Lap</th><th class="l">Class</th></tr></thead><tbody>${S.qorder.map((id, i) => { const e = cwEnt(id); if (!e) return ''; return `<tr style="--tc:${e.t.color};--ti:${dkInk(e.t.color)}"><td class="pos">P${String(i + 1).padStart(2, '0')}</td><td class="l">${nmC(id)}</td><td class="l hm">${esc(e.t.name)}</td><td class="ra">${qt.get(id) != null ? fmtTime(qt.get(id)) : ''}</td><td class="l">${S.white.includes(id) ? '🤍 White Spoon' : '🖤 Black Spoon'}</td></tr>`; }).join('')}</tbody></table>`; }
+    else if (tab === 'cwfri') body = ses('bg');
+    else if (tab === 'cwsat') body = `${(S.pairs || []).length ? `<div class="cw-spoons"><div><b>⚔️ Call-outs</b> ${S.pairs.map(p => `<span class="cw-chip">“${esc(S.codes[p.b])}” (${esc(cwCode(p.b))}) v ${esc(cwCode(p.w))} → <b>${esc(cwCode(p.win))}</b> <small>${esc(p.how)}</small></span>`).join('')}</div></div>` : ''}${ses('duel')}${ses('sq')}${ses('sv')}`;
+    else if (tab === 'cwsun') body = `${S.byeId ? `<div class="cw-spoons"><div>⏭ Sunday bye: <b>${esc(cwCode(S.byeId))}</b></div></div>` : ''}${ses('w')}${ses('gf')}`;
+    else body = `<table class="dkfp"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th class="l">Result</th><th class="ra">Pts</th></tr></thead><tbody>${S.cls.map((x, i) => { const e = cwEnt(x.id); if (!e) return ''; return `<tr class="${isMine(e) ? 'me' : ''}" style="--tc:${e.t.color};--ti:${dkInk(e.t.color)}"><td class="pos">P${String(i + 1).padStart(2, '0')}</td><td class="l">${nmC(x.id)}</td><td class="l hm">${esc(e.t.name)}</td><td class="l">${esc(x.how)}</td><td class="ra"><b>${pts.get(x.id) || 0}</b></td></tr>`; }).join('')}</tbody></table>${(S.comm || []).length ? `<div class="wc-comm ar-comm cw-comm"><div class="wc-ch">🎙 The weekend in commentary</div>${S.comm.map(x => `<div class="wc-cl"><small>${(CW_DAYN[x.day] || '').slice(0, 3).toUpperCase()}</small>${esc(x.s)}</div>`).join('')}</div>` : ''}`;
+  } finally { WK = keep; CW_ARCH = keepA; }
   return `<div class="dk dk-fp dk-res dk-arch" id="dk">${nav}${head}<div class="dk-fpbox wc-archbox">${body}</div></div>`;
 }; })(dkArchive);
-// the Pit Wall: the challenge's twist for each of your cars
-function mcWallLine(c) {
-  if (!RACE || !RACE.mc) return '';
-  const W = WK.mc, t = RACE.mc.t, bits = [t === 'mb' && !RACE.mcWet0 ? W.cons.map(x => `<span class="wc-jk">${MC_CB[x].ic} ${esc(MC_CB[x].name)}</span>`).join('') : '', c.mcVeto ? '<span class="wc-jk on">🛡 +1 Consistency</span>' : '', t === 'inv' ? `<span class="wc-jk on">🥕 ${MC_STATN[W.core] || ''}</span>` : '', t === 'pt' ? '<span class="wc-jk on">🖤 Black Apron</span>' : '', W.pin === c.d.id && !W.pinUsed ? '<span class="wc-jk on">📌 Immunity Pin</span>' : '', c.mcPinB ? '<span class="wc-jk on">📌 +2 Consistency</span>' : ''].filter(Boolean).join('');
-  return bits;
+// the Pit Wall: the session's twist for each of your cars
+function cwWallLine(c) {
+  if (!RACE || !RACE.cw) return '';
+  const W = WK.cw, t = RACE.cw.t, id = c.d.id, p = (W.pairs || []).find(x => x.b === id || x.w === id);
+  return [cwMasked(id) ? `<span class="wc-jk on">🥄 “${esc(cwCodeName(id))}”</span>` : W.white.includes(id) ? '<span class="wc-jk">🤍 White Spoon</span>' : '', W.rev.includes(id) ? '<span class="wc-jk on">🔓 +3 Consistency</span>' : '', t === 'duel' && p ? `<span class="wc-jk">⚔️ v ${esc(cwShow(p.b === id ? p.w : p.b))} · cars 50% equalized</span>` : '', t === 'sq' ? `<span class="wc-jk">👥 Squad ${W.sqA.includes(id) ? 'A' : 'B'}</span>` : '', t[0] === 'w' ? `<span class="wc-jk ${c.cwEase ? 'on' : ''}">♾ ${c.cwEase ? 'Conserving' : c.cwMode === 'push' ? 'Flat out' : 'Normal'} · wear ${(W.wear[id] || 0).toFixed(1)}</span>` : '', t === 'gf' ? `<span class="wc-jk on">🎲 ${W.gfRoll[id]} · 🃏 lap ${W.joker[id]}</span>` : ''].filter(Boolean).join('');
 }
 dkWall = (function (prev) { return function (kind) {
   const r = prev.apply(this, arguments);
-  if (kind !== 'race' || !RACE || !RACE.mc) return r;
-  return r + RACE.cars.filter(c => c.player).map(c => { const x = mcWallLine(c); return x ? `<div class="dk-cmd1 wc-jkr"><b style="--tc:${c.t.color}">${esc(c.d.code)}</b>${x}</div>` : ''; }).join('');
+  if (kind !== 'race' || !RACE || !RACE.cw) return r;
+  return r + RACE.cars.filter(c => c.player).map(c => { const x = cwWallLine(c); return x ? `<div class="dk-cmd1 wc-jkr"><b style="--tc:${c.t.color}">${esc(c.d.code)}</b>${x}</div>` : ''; }).join('');
 }; })(dkWall);
 if (typeof mgCards === 'function') mgCards = (function (prev) { return function (kind) {
   const r = prev.apply(this, arguments);
-  if (kind !== 'race' || !RACE || !RACE.mc) return r;
-  return r + RACE.cars.filter(c => c.player).map(c => { const x = mcWallLine(c); return x ? `<div class="wc-jkr mg">${esc(c.d.code)} ${x}</div>` : ''; }).join('');
+  if (kind !== 'race' || !RACE || !RACE.cw) return r;
+  return r + RACE.cars.filter(c => c.player).map(c => { const x = cwWallLine(c); return x ? `<div class="wc-jkr mg">${esc(c.d.code)} ${x}</div>` : ''; }).join('');
 }; })(mgCards);
-// the HQ picker for MasterChef rounds keeps every format exclusive (the older pickers are wrapped in ar.js)
+// ===================== Weekend-format boards live in the right-hand panel =====================
+// The World Cup, Constructor's Challenge, Amazing Race and Class Wars boards used to float over the track map; they
+// now sit in their own tab beside Race Order (opened automatically when such a session starts).
+const FMT_BOARD_IDS = ['wcavg', 'ccsb', 'arsb', 'cwsb'];
+function fmtOfRace(R) {
+  if (!R || R.sprint) return null;
+  return R.cw ? 'Class Wars' : R.ar ? 'Amazing Race' : R.cc ? "Constructor's Challenge" : R.wc ? 'World Cup' : null;
+}
+deskLive = (function (prev) { return function (kind) {
+  const nm = kind === 'race' ? fmtOfRace(RACE) : null;
+  if (!nm) { if (DK.tab === 'fmt') DK.tab = 'order'; return prev.apply(this, arguments); }
+  if (DK._fmtRace !== RACE) { DK._fmtRace = RACE; DK.tab = 'fmt'; }
+  let h = prev.apply(this, arguments);
+  h = h.replace('<section class="dk-order"><div class="dk-tabs">', `<section class="dk-order ${DK.tab === 'fmt' ? 'fmt' : ''}" id="dkorder"><div class="dk-tabs"><button class="${DK.tab === 'fmt' ? 'on' : ''}" data-a="dktab" data-v="fmt">${esc(nm)}</button>`);
+  h = h.replace('<div class="dk-table" id="dktable"></div>', '<div class="dk-table" id="dktable"></div><div class="dk-fmt" id="dkfmt"></div>');
+  return h;
+}; })(deskLive);
+// move the board out of the map into the tab (the board code keeps updating it by id)
+function fmtDock() {
+  const box = document.getElementById('dkfmt'), sec = document.getElementById('dkorder');
+  if (sec) sec.classList.toggle('fmt', DK.tab === 'fmt');
+  if (!box) return;
+  FMT_BOARD_IDS.forEach(id => { const el = document.getElementById(id); if (el && el.parentNode !== box) box.appendChild(el); });
+}
+updateRaceUI = (function (prev) { return function () { const r = prev.apply(this, arguments); try { if (RACE && fmtOfRace(RACE)) fmtDock(); } catch (e) { } return r; }; })(updateRaceUI);
+if (A.dktab) A.dktab = (function (prev) { return function (el) { const r = prev.apply(this, arguments); try { fmtDock(); } catch (e) { } return r; }; })(A.dktab);
 // ===================== STORAGE: never fail silently, free space, repair archives =====================
 // Browser storage is shared by every page on the same website, so other games can fill it up. When a save fails,
 // The game first deletes its own expendable data (archives from deleted games, old detailed seasons) and tries again;
