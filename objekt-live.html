@@ -3129,8 +3129,35 @@ let brTimer;
 $("brQ").oninput = () => { clearTimeout(brTimer); brTimer = setTimeout(brChanged, 150); };
 /* ----- Sections: Collections (home) · Live activity · Contest ----- */
 let liveUnseen = 0;
-function setView(v, { push = true } = {}) {
+/* each section remembers how far down you were, so switching sections (or leaving the browser tab) doesn't lose your place */
+try { history.scrollRestoration = "manual"; } catch {}
+const viewScroll = {};
+try { Object.assign(viewScroll, JSON.parse(sessionStorage.getItem("olScroll") || "{}")); } catch {}
+let scrollJob = 0;
+function restoreScroll(y) {   // the section may still be drawing, so keep trying until the page is tall enough
+  const job = ++scrollJob, until = Date.now() + 10000;
+  const go = () => {
+    if (job !== scrollJob) return;
+    window.scrollTo({ top: y });
+    if (Math.abs(window.scrollY - y) > 2 && Date.now() < until) setTimeout(go, 120);
+  };
+  requestAnimationFrame(go);
+}
+const stopRestore = () => { scrollJob++; };
+["wheel", "touchstart", "keydown", "mousedown"].forEach(ev => window.addEventListener(ev, stopRestore, { passive: true }));
+function saveScroll() {
+  const v = document.body.dataset.view;
+  if (v) viewScroll[v] = window.scrollY;
+  try { sessionStorage.setItem("olScroll", JSON.stringify(viewScroll)); } catch {}
+}
+window.addEventListener("scroll", () => { if (document.body.dataset.view) viewScroll[document.body.dataset.view] = window.scrollY; }, { passive: true });
+document.addEventListener("visibilitychange", () => { if (document.hidden) saveScroll(); });
+window.addEventListener("pagehide", saveScroll);
+function setView(v, { push = true, toTop = false } = {}) {
   if (!["collections", "live", "contest", "sales", "wallets"].includes(v)) v = "collections";
+  const prev = document.body.dataset.view;
+  if (prev && prev !== v) viewScroll[prev] = window.scrollY;
+  const backTo = viewScroll[v] || 0;   // read now: redrawing the section below can briefly shorten the page
   document.body.dataset.view = v;
   document.querySelectorAll(".vt").forEach(b => b.classList.toggle("on", b.dataset.view === v));
   $("secTitle").textContent = { collections: "Collections", live: "Live activity", contest: "Contest", sales: "Sales", wallets: "Wallets" }[v];
@@ -3140,7 +3167,8 @@ function setView(v, { push = true } = {}) {
   if (v === "wallets") openWallets();
   if (v === "live") { liveUnseen = 0; $("liveBadge").hidden = true; }
   if (push && !location.hash.startsWith("#c=") && !(v === "wallets" && location.hash.startsWith("#w="))) try { history.replaceState(null, "", v === "collections" ? location.pathname + location.search : `#${v}`); } catch {}
-  window.scrollTo({ top: 0 });
+  if (toTop) { viewScroll[v] = 0; stopRestore(); window.scrollTo({ top: 0 }); }
+  else restoreScroll(backTo);
 }
 function noteLiveActivity() {
   if (document.body.dataset.view === "live") return;
@@ -3148,7 +3176,8 @@ function noteLiveActivity() {
   $("liveBadge").textContent = liveUnseen > 99 ? "99+" : liveUnseen;
   $("liveBadge").hidden = false;
 }
-document.querySelectorAll(".vt").forEach(b => b.onclick = () => setView(b.dataset.view));
+// tapping the section you're already on goes back to the top; any other section opens where you left it
+document.querySelectorAll(".vt").forEach(b => b.onclick = () => setView(b.dataset.view, { toTop: b.dataset.view === document.body.dataset.view }));
 window.addEventListener("hashchange", () => {
   const h = location.hash.slice(1);
   if (["live", "contest", "collections", "sales", "wallets"].includes(h)) setView(h, { push: false });
@@ -3159,7 +3188,6 @@ setTimeout(() => loadOverrides(), 0);   // after the whole script has loaded
 { // open the first section once the whole script has loaded (helpers defined further down are needed)
   const h0 = location.hash.slice(1);
   const v0 = ["live", "contest", "sales", "wallets"].includes(h0) ? h0 : h0.startsWith("w=") ? "wallets" : "collections";
-  document.body.dataset.view = v0;
   setTimeout(() => setView(v0, { push: false }), 0);
 }
 
