@@ -2146,15 +2146,32 @@ span.wc-jk{cursor:default}
 .rdf.f-sp{background:#f5c518;color:#000}.rdf.f-h2{background:#a855f7;color:#fff}.rdf.f-wc{background:#14b8a6;color:#fff}.rdf.f-cc{background:#f97316;color:#fff}.rdf.f-ar{background:#3b82f6;color:#fff}
 .pill.rdf{margin-left:.5em}
 
-/* MasterChef (crimson #e11d48) */
-.spp-card.mcon{border-color:#e11d48!important;box-shadow:inset 0 0 0 1px #e11d48;background:#2a0a14!important}
-.spp-card.mcon .spp-rd{background:#e11d48;color:#fff}
-.spp-sum.mc{background:#e11d48;color:#fff}
-.spr-r.mcr.on{background:#e11d48!important;color:#fff!important;border-color:#e11d48!important}
-.rdf.f-mc{background:#e11d48;color:#fff}
-.mc-sb{border-color:rgba(225,29,72,.6)}.mc-sb .wc-avh,.mc-sb .ar-rb{color:#fb7185}
-.mc-bench{color:#fbbf24!important;border-top-color:#fbbf24!important}
-.mc-decs{border-color:rgba(225,29,72,.5)!important;background:rgba(225,29,72,.06)!important}
-.mc-box{margin:8px 0;padding:6px 10px;border:1px solid rgba(225,29,72,.45);border-radius:6px;background:rgba(225,29,72,.06);font-size:12px;line-height:1.9}
-.mc-con{display:inline-block;padding:0 .5em;border-radius:4px;background:#1e293b;color:#cbd5e1;font-weight:700;font-size:11px;margin:0 2px}.mc-con.on{background:#e11d48;color:#fff}
-.mc-comm{border-color:rgba(225,29,72,.45)!important}.mc-comm .wc-ch{color:#fb7185}
+/* Class Wars (white/silver) */
+.spp-card.cwon{border-color:#e2e8f0!important;box-shadow:inset 0 0 0 1px #e2e8f0;background:#1a1d24!important}
+.spp-card.cwon .spp-rd{background:#e2e8f0;color:#0b0f17}
+.spp-sum.cw{background:#e2e8f0;color:#0b0f17}
+.spr-r.cwr.on{background:#e2e8f0!important;color:#0b0f17!important;border-color:#e2e8f0!important}
+.rdf.f-cw{background:#e2e8f0;color:#0b0f17}
+.cw-sb{border-color:rgba(226,232,240,.6)}.cw-sb .wc-avh,.cw-sb .ar-rb{color:#e2e8f0}
+.cw-pair{color:#94a3b8!important;border-top-color:#475569!important}
+.cw-decs{border-color:rgba(226,232,240,.45)!important;background:rgba(226,232,240,.05)!important}
+.cw-comm{border-color:rgba(226,232,240,.4)!important}.cw-comm .wc-ch{color:#e2e8f0}
+.cw-spoons{margin:8px 0;padding:6px 10px;border:1px solid rgba(226,232,240,.35);border-radius:6px;background:rgba(226,232,240,.04);font-size:12px;line-height:2}
+.cw-chip{display:inline-block;padding:0 .5em;margin:0 3px 0 0;border-radius:4px;background:#1e293b;color:#cbd5e1;font-weight:700;font-size:11px;line-height:1.7}
+.cw-chip.w{background:#e2e8f0;color:#0b0f17}.cw-chip.b{background:#0b0f17;color:#e2e8f0;border:1px solid #475569}.cw-chip.rv{box-shadow:0 0 0 1px #22c55e}
+.cw-chip.gone{opacity:.35;text-decoration:line-through}.cw-chip.me{outline:2px solid #facc15}.cw-chip small{font-weight:400;opacity:.75}
+/* weekend-format boards docked in the right-hand panel */
+.dk-order .dk-fmt{display:none}
+.dk-order.fmt .dk-fmt{display:block;overflow:auto;flex:1;min-height:0;padding:6px 10px}
+.dk-order.fmt #dktable{display:none}
+.dk-fmt .wc-avg,.dk-fmt .cc-sb,.dk-fmt .ar-sb{position:static;min-width:0;max-height:none;overflow:visible;background:none;border:0;border-radius:0;padding:0;font-size:13px;pointer-events:auto}
+.dk-fmt .wc-avh,.dk-fmt .cc-sbh{font-size:12px;margin-bottom:6px}.dk-fmt .ar-rb{font-size:12px;margin-bottom:6px}
+.dk-fmt .wc-avr,.dk-fmt .ar-sb .wc-avr{grid-template-columns:26px 5px minmax(90px,1.4fr) 90px 70px minmax(70px,1fr);gap:8px;padding:4px 6px;border-bottom:1px solid #141e33}
+.dk-fmt .wc-avr b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dk-fmt .wc-avr i{height:16px}
+.dk-fmt .wc-avr.me{background:rgba(250,204,21,.08)}
+.dk-fmt .ar-cut{font-size:10px;padding-top:2px;margin:6px 0 2px}
+.dk-fmt .cc-sbr{grid-template-columns:5px 60px 1fr auto;padding:3px 6px}
+/* telemetry: keep the bottom row (Track GPS, feeds) inside its fixed height so the circuit isn't cut off */
+.dk-tbot{grid-template-rows:minmax(0,1fr)}
+.dk-tbot>section{min-height:0;overflow:hidden}
+.dk-gpsbox{overflow:hidden}

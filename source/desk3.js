@@ -112,7 +112,7 @@ hqMenu = function () {
 // ---------- calendar: race weekend preview ----------
 // the weekend format of round i (Amazing Race, Constructor's Challenge, World Cup, Head To Head, Sprint or standard)
 function rdFmt(i) {
-  if (typeof isMC === 'function' && isMC(G, i)) return { k: 'mc', ic: '🍳', s: 'MC', l: 'MasterChef' };
+  if (typeof isCW === 'function' && isCW(G, i)) return { k: 'cw', ic: '🥄', s: 'CW', l: 'Class Wars' };
   if (typeof isAR === 'function' && isAR(G, i)) return { k: 'ar', ic: '🧭', s: 'AR', l: 'Amazing Race' };
   if (typeof isCC === 'function' && isCC(G, i)) return { k: 'cc', ic: '🎓', s: 'CC', l: "Constructor's Challenge" };
   if (typeof isWC === 'function' && isWC(G, i)) return { k: 'wc', ic: '🏆', s: 'WC', l: 'World Cup' };

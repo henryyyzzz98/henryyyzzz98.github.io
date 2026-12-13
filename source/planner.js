@@ -25,14 +25,14 @@ crCells = (function (prev) {
       <div class="small" style="margin-top:8px"><b>🏆 World Cup weekends</b></div>${typeof wcPicker === 'function' ? wcPicker(r) : ''}
       <div class="small" style="margin-top:8px"><b>🎓 Constructor's Challenge</b></div>${fmtPicker(r, 'ccR', 'ccr', "Constructor's Challenge weekend")}
       <div class="small" style="margin-top:8px"><b>🧭 Amazing Race</b></div>${fmtPicker(r, 'arR', 'arr', 'Amazing Race weekend')}
-      <div class="small" style="margin-top:8px"><b>🍳 MasterChef</b></div>${fmtPicker(r, 'mcR', 'mcr', 'MasterChef weekend')}</div>`;
+      <div class="small" style="margin-top:8px"><b>🥄 Class Wars</b></div>${fmtPicker(r, 'cwR', 'cwr', 'Class Wars weekend')}</div>`;
     const k = html.lastIndexOf('</div>');
     return k >= 0 ? html.slice(0, k) + cell + html.slice(k) : html + cell;
   };
 })(crCells);
 
 // ---------- HQ pickers for the Constructor's Challenge and the Amazing Race; every format is exclusive per round ----------
-const FMT_KEYS = ['sprintR', 'h2R', 'wcR', 'ccR', 'arR', 'mcR'];
+const FMT_KEYS = ['sprintR', 'h2R', 'wcR', 'ccR', 'arR', 'cwR'];
 function fmtPicker(r, key, cls, label) {
   const cal = sprCal('g'), on = new Set(Array.isArray(r[key]) && G.sprPlanY === G.year ? r[key] : []), done = G ? G.round : 0;
   return `<div class="spr-pick">${cal.map((x, i) => `<button type="button" class="spr-r ${cls} ${on.has(i + 1) ? 'on' : ''}" data-a="crfmt" data-k="${key}" data-v="${i + 1}" ${i < done ? 'disabled title="Already run"' : ''}><small>R${i + 1}</small>${esc(x.name)}</button>`).join('')}</div>
