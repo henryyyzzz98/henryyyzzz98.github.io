@@ -4069,6 +4069,131 @@
     "tint": 0,
     "avg": "#090600"
    }
+  },
+  "idntt-summer26--201a": {
+   "style": {
+    "mode": "image",
+    "text": "white",
+    "image": "images/backs/triples-divine01--322a.png?v=f4d6495",
+    "fit": "cover",
+    "tint": 0,
+    "avg": "#090600"
+   }
+  },
+  "idntt-summer26--208a": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "idntt-summer26--209a": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "idntt-summer26--210a": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "idntt-summer26--211a": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "idntt-summer26--212z": {
+   "style": {
+    "mode": "flat",
+    "text": "#d6d6d6"
+   }
+  },
+  "idntt-summer26--213z": {
+   "style": {
+    "mode": "flat",
+    "text": "#d6d6d6"
+   }
+  },
+  "idntt-summer26--214z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "idntt-summer26--215a": {
+   "style": {
+    "mode": "flat",
+    "text": "#e1eaf7"
+   }
+  },
+  "idntt-summer26--217a": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "idntt-summer26--217z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "idntt-summer26--218z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "idntt-summer26--219z": {
+   "style": {
+    "mode": "flat",
+    "text": "auto",
+    "color": "#2d407a"
+   }
+  },
+  "idntt-summer26--220z": {
+   "style": {
+    "mode": "flat",
+    "text": "#38efe3"
+   }
+  },
+  "idntt-summer26--225z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "idntt-summer26--226z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "idntt-summer26--228z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "idntt-summer26--229z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "idntt-summer26--230z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "idntt-summer26--231z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
   }
  },
  "names": {
