@@ -2140,6 +2140,14 @@ span.wc-jk{cursor:default}
 .ar-dec{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:5px 0;border-top:1px solid rgba(255,255,255,.06);font-size:12px}.ar-dec .sp{flex:1}
 .ar-tgts{display:flex;flex-wrap:wrap;gap:4px;width:100%}
 .ar-st td small{color:inherit;opacity:.8;font-size:10px}.ar-st tr.ar-gone td{opacity:.55}
+
+.spr-r.ccr.on{background:#f97316!important;color:#fff!important;border-color:#f97316!important}
+.spr-r.arr.on{background:#3b82f6!important;color:#fff!important;border-color:#3b82f6!important}
+
+/* weekend format tags in the schedule */
+.dkcl .rdf{font-size:.68em;font-weight:800;padding:.1em .45em;border-radius:3px;margin-left:.4em;white-space:nowrap;letter-spacing:.03em}
+.rdf.f-sp{background:#f5c518;color:#000}.rdf.f-h2{background:#a855f7;color:#fff}.rdf.f-wc{background:#14b8a6;color:#fff}.rdf.f-cc{background:#f97316;color:#fff}.rdf.f-ar{background:#3b82f6;color:#fff}
+.pill.rdf{margin-left:.5em}
 </style></head><body><div id="app"></div><script>
 // ===== DATA: teams, drivers, tracks =====
 const ENGINES = {
@@ -7350,6 +7358,19 @@ hqMenu = function () {
 };
 
 // ---------- calendar: race weekend preview ----------
+// the weekend format of round i (Amazing Race, Constructor's Challenge, World Cup, Head To Head, Sprint or standard)
+function rdFmt(i) {
+  if (typeof isAR === 'function' && isAR(G, i)) return { k: 'ar', ic: '🧭', s: 'AR', l: 'Amazing Race' };
+  if (typeof isCC === 'function' && isCC(G, i)) return { k: 'cc', ic: '🎓', s: 'CC', l: "Constructor's Challenge" };
+  if (typeof isWC === 'function' && isWC(G, i)) return { k: 'wc', ic: '🏆', s: 'WC', l: 'World Cup' };
+  if (typeof isH2GP === 'function' && isH2GP(G, i)) return { k: 'h2', ic: '⚔️', s: 'H2H', l: 'Head To Head' };
+  if (isSprintRound(G, i)) return { k: 'sp', ic: '⚡', s: 'SPR', l: 'Sprint' };
+  return null;
+}
+function rdFmtTag(i, big) {
+  const F = rdFmt(i); if (!F) return '';
+  return big ? `<span class="pill rdf f-${F.k}">${F.ic} ${F.l}</span>` : `<span class="rdf f-${F.k}" title="${F.l} weekend">${F.ic} ${F.s}</span>`;
+}
 function dkMix(t) {
   const pr = dkProf(t), g = pr.g; const bins = [0, 0, 0, 0];
   for (let i = 0; i < pr.p.length; i++) { const ds = g.cum[i + 1] - g.cum[i], p = pr.p[i]; bins[p < 0.72 ? 0 : p < 1.0 ? 1 : p < 1.25 ? 2 : 3] += ds; }
@@ -7360,7 +7381,7 @@ function deskCalendar() {
   const n = G.cal.length; if (DK3.sel == null || DK3.sel >= n) DK3.sel = Math.min(G.round, n - 1);
   const k = DK3.sel, t = roundTrack(G, k), res = G.results[k], rec = (G.trackRec && G.trackRec[t.id]) || [];
   const list = G.cal.map((id, i) => { const tt = roundTrack(G, i), r = G.results[i];
-    return `<div class="dkcl ${i === k ? 'on' : ''} ${i < G.round ? 'done' : ''} ${i === G.round ? 'next' : ''}" data-a="dkcalsel" data-v="${i}"><span class="rn">R${String(i + 1).padStart(2, '0')}</span>${dkFlag(tt.cc)}<span class="nm">${esc(tt.short.toUpperCase())}</span>${isSprintRound(G, i) && !dkAcad() ? '<span class="spr">⚡</span>' : ''}${r ? `<span class="wn">${esc(r.rows[0].code || '')}</span>` : i === G.round ? '<span class="wn nx">NEXT</span>' : ''}</div>`; }).join('');
+    return `<div class="dkcl ${i === k ? 'on' : ''} ${i < G.round ? 'done' : ''} ${i === G.round ? 'next' : ''}" data-a="dkcalsel" data-v="${i}"><span class="rn">R${String(i + 1).padStart(2, '0')}</span>${dkFlag(tt.cc)}<span class="nm">${esc(tt.short.toUpperCase())}</span>${dkAcad() ? '' : rdFmtTag(i)}${r ? `<span class="wn">${esc(r.rows[0].code || '')}</span>` : i === G.round ? '<span class="wn nx">NEXT</span>' : ''}</div>`; }).join('');
   // records at this circuit (our simulated history)
   const best = rec.filter(x => x.fl).sort((a, b) => a.fl[0] - b.fl[0])[0];
   const lastW = rec.filter(x => x.w).slice(-1)[0], lastP = rec.filter(x => x.p).slice(-1)[0];
@@ -7386,7 +7407,7 @@ function deskCalendar() {
   return `<div class="dk dk-page dk-cal" id="dk"><div class="dk-pagehead"><div><h1>SCHEDULE</h1><div class="dk-mut">RACE WEEKEND PREVIEW</div></div><span class="sp"></span><span class="dk-yr">${G.year} SEASON</span>${btns}<button data-a="tab" data-v="home">Back</button></div>
   <div class="dkc-wrap"><section class="dkc-list"><div class="dk-h"><b>SEASON CALENDAR</b><span class="sp"></span><span class="dk-mut">${n} rounds</span></div><div class="dk-scroll">${list}</div></section>
   <div class="dkc-main">
-    <section class="dkc-hero"><div class="dkc-maptitle">${dkFlag(t.cc, 'lg')}<b>${esc(t.name)}</b>${isSprintRound(G, k) && !dkAcad() ? '<span class="pill" style="background:#f5c518;color:#000">⚡ Sprint</span>' : ''}</div><div class="dkc-mapbox"><canvas id="calmap"></canvas></div><div class="dkc-country">${dkFlag(t.cc)} ${esc(t.short.toUpperCase())}<span class="sp"></span>${res ? `<button class="pri" data-a="dkarch" data-v="${k}">View results ›</button>` : k === G.round ? '<span class="dk-mut">Next race</span>' : ''}</div></section>
+    <section class="dkc-hero"><div class="dkc-maptitle">${dkFlag(t.cc, 'lg')}<b>${esc(t.name)}</b>${dkAcad() ? '' : rdFmtTag(k, true)}</div><div class="dkc-mapbox"><canvas id="calmap"></canvas></div><div class="dkc-country">${dkFlag(t.cc)} ${esc(t.short.toUpperCase())}<span class="sp"></span>${res ? `<button class="pri" data-a="dkarch" data-v="${k}">View results ›</button>` : k === G.round ? '<span class="dk-mut">Next race</span>' : ''}</div></section>
     <section class="dkc-info"><h2>${esc(dkGpName(G, k, t).toUpperCase())}</h2><div class="dkc-circ">${dkFlag(t.cc)} ${esc(t.name.toUpperCase())}</div>${info.map(([a, b]) => `<div class="dkc-row"><span>${a}</span><b>${b}</b></div>`).join('')}</section>
     <section class="dkc-mix"><div class="dk-h"><b>TRACK ATTRIBUTE MIX</b></div><div class="dkc-body">${mixRows}</div></section>
     <section class="dkc-deg"><div class="dk-h"><b>TYRE DEGRADATION</b></div><div class="dkc-body"><div class="dkc-lvl ${lvl.toLowerCase()}">${lvl}</div><div class="dk-mut">Wear multiplier <b>${(0.7 + wear * 0.9).toFixed(2)}x</b></div><div class="dkc-bars">${[0, 1, 2, 3, 4].map(i => `<i class="${i < nb ? 'on' : ''}"></i>`).join('')}</div><div>${lvl === 'HIGH' ? 'Tyre management is a key focus' : lvl === 'MEDIUM' ? 'A balance of pace and tyre care' : 'Push hard — tyres last well here'}</div></div></section>
@@ -17664,11 +17685,35 @@ crCells = (function (prev) {
       <div class="small cr-note">Set in the Season Planner before each season. Rounds still to run can be changed here.</div>
       <div class="small" style="margin-top:6px"><b>⚡ Sprint weekends</b></div>${sprPicker(r, 'g')}
       <div class="small" style="margin-top:8px"><b>⚔️ Head To Head Grand Prix</b></div>${typeof h2gpPicker === 'function' ? h2gpPicker(r) : ''}
-      <div class="small" style="margin-top:8px"><b>🏆 World Cup weekends</b></div>${typeof wcPicker === 'function' ? wcPicker(r) : ''}</div>`;
+      <div class="small" style="margin-top:8px"><b>🏆 World Cup weekends</b></div>${typeof wcPicker === 'function' ? wcPicker(r) : ''}
+      <div class="small" style="margin-top:8px"><b>🎓 Constructor's Challenge</b></div>${fmtPicker(r, 'ccR', 'ccr', "Constructor's Challenge weekend")}
+      <div class="small" style="margin-top:8px"><b>🧭 Amazing Race</b></div>${fmtPicker(r, 'arR', 'arr', 'Amazing Race weekend')}</div>`;
     const k = html.lastIndexOf('</div>');
     return k >= 0 ? html.slice(0, k) + cell + html.slice(k) : html + cell;
   };
 })(crCells);
+
+// ---------- HQ pickers for the Constructor's Challenge and the Amazing Race; every format is exclusive per round ----------
+const FMT_KEYS = ['sprintR', 'h2R', 'wcR', 'ccR', 'arR'];
+function fmtPicker(r, key, cls, label) {
+  const cal = sprCal('g'), on = new Set(Array.isArray(r[key]) && G.sprPlanY === G.year ? r[key] : []), done = G ? G.round : 0;
+  return `<div class="spr-pick">${cal.map((x, i) => `<button type="button" class="spr-r ${cls} ${on.has(i + 1) ? 'on' : ''}" data-a="crfmt" data-k="${key}" data-v="${i + 1}" ${i < done ? 'disabled title="Already run"' : ''}><small>R${i + 1}</small>${esc(x.name)}</button>`).join('')}</div>
+    <div class="small mut" style="margin-top:4px">${on.size} ${label}${on.size === 1 ? '' : 's'} chosen</div>`;
+}
+// make sure this season has its own plan (the real sprints written out), then take round n away from every other format
+function fmtOwn(r) {
+  if (G.sprPlanY !== G.year) { r.sprintR = Array.isArray(r.sprintR) ? r.sprintR : G.cal.map((c, i) => isSprintRound(G, i) ? i + 1 : 0).filter(Boolean); FMT_KEYS.slice(1).forEach(k => { r[k] = []; }); G.sprPlanY = G.year; }
+  if (!Array.isArray(r.sprintR)) r.sprintR = G.cal.map((c, i) => isSprintRound(G, i) ? i + 1 : 0).filter(Boolean);
+}
+function fmtExclusive(r, key, n) { FMT_KEYS.forEach(k => { if (k !== key && Array.isArray(r[k])) r[k] = r[k].filter(x => x !== n); }); }
+A.crfmt = el => {
+  const r = crTarget('g'), key = el.dataset.k, n = +el.dataset.v; fmtOwn(r);
+  const set = new Set(Array.isArray(r[key]) ? r[key] : []);
+  set.has(n) ? set.delete(n) : set.add(n); r[key] = [...set].sort((a, b) => a - b);
+  if (set.has(n)) fmtExclusive(r, key, n);
+  if (G._fiaCr) G._fiaCr = null;
+  const y = window.scrollY; crChanged('g'); window.scrollTo(0, y);
+};
 // ===================== World Cup Grand Prix (weekend format, chosen in the Season Planner) =====================
 // Thursday: FP1, a one-lap seeding session, then a live pot draw into Groups A–D (seeded pots of four, each drawn at random).
 // Friday: FP2 and Group Heat 1. Saturday: Group Heats 2 and 3 and the Last Chance Qualifier. Sunday: the knockouts.
@@ -20477,6 +20522,18 @@ if (typeof mgCards === 'function') mgCards = (function (prev) { return function 
   if (kind !== 'race' || !RACE || !RACE.ar) return r;
   return r + RACE.cars.filter(c => c.player).map(c => { const x = arWallLine(c); return x ? `<div class="wc-jkr mg">${esc(c.d.code)} ${x}</div>` : ''; }).join('');
 }; })(mgCards);
+
+// the older pickers: switching a round on there now also takes it off the Constructor's Challenge / Amazing Race (and the rest)
+[['crspr', 'sprintR'], ['crh2r', 'h2R'], ['crwcr', 'wcR']].forEach(([act, key]) => {
+  const prev = A[act]; if (!prev) return;
+  A[act] = function (el) {
+    if (el.dataset.ctx && el.dataset.ctx !== 'g') return prev.apply(this, arguments);
+    const n = +el.dataset.v, y = window.scrollY;
+    prev.apply(this, arguments);
+    const r = crTarget('g');
+    if (Array.isArray(r[key]) && r[key].includes(n)) { fmtExclusive(r, key, n); if (G._fiaCr) G._fiaCr = null; crChanged('g'); window.scrollTo(0, y); }
+  };
+});
 // ===================== STORAGE: never fail silently, free space, repair archives =====================
 // Browser storage is shared by every page on the same website, so other games can fill it up. When a save fails,
 // The game first deletes its own expendable data (archives from deleted games, old detailed seasons) and tries again;
