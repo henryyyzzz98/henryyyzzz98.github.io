@@ -2195,3 +2195,7 @@ span.wc-jk{cursor:default}
 .rdf.f-ld{background:#a3e635;color:#0b0f17}
 .ld-comm{border-color:rgba(163,230,53,.4)!important}.ld-comm .wc-ch{color:#a3e635}
 .ld-tab tr[style] .ld-up,.ld-tab tr[style] .ld-dn{color:inherit}
+/* The Ladder columns in the championship standings */
+.dkst th.ldp0,.dkst td.ldp0{min-width:38px;text-align:center;color:#a3e635;font-weight:700;border-right:1px solid #1e293b}
+.dkst th.ldd,.dkst td.ldd{min-width:42px;text-align:center;font-size:.85em;color:#94a3b8;border-right:1px solid #1e293b}
+.dkst td.ldd.up{color:#4ade80}.dkst td.ldd.dn{color:#f87171}.dkst th.ldd.todo{opacity:.4}
