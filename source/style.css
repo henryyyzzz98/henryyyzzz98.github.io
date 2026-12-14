@@ -2200,3 +2200,6 @@ span.wc-jk{cursor:default}
 .dkst th.ldd,.dkst td.ldd{min-width:42px;text-align:center;font-size:.85em;color:#94a3b8;border-right:1px solid #1e293b}
 .dkst td.ldd.up{color:#4ade80}.dkst td.ldd.dn{color:#f87171}.dkst th.ldd.todo{opacity:.4}
 .ld-oo{margin-top:6px;font-size:12px;color:#cbd5e1;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.mus-btn{position:fixed;left:12px;bottom:12px;z-index:60;font-size:12px;padding:6px 11px;border-radius:999px;background:rgba(20,22,30,.88);color:#e8eaf0;border:1px solid rgba(255,255,255,.18);cursor:pointer;backdrop-filter:blur(6px)}
+.mus-btn:hover{border-color:rgba(255,255,255,.4)}
+.mus-btn.off{opacity:.65}
