@@ -2203,6 +2203,9 @@ span.wc-jk{cursor:default}
 .dkst th.ldd,.dkst td.ldd{min-width:42px;text-align:center;font-size:.85em;color:#94a3b8;border-right:1px solid #1e293b}
 .dkst td.ldd.up{color:#4ade80}.dkst td.ldd.dn{color:#f87171}.dkst th.ldd.todo{opacity:.4}
 .ld-oo{margin-top:6px;font-size:12px;color:#cbd5e1;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.mus-btn{position:fixed;left:12px;bottom:12px;z-index:60;font-size:12px;padding:6px 11px;border-radius:999px;background:rgba(20,22,30,.88);color:#e8eaf0;border:1px solid rgba(255,255,255,.18);cursor:pointer;backdrop-filter:blur(6px)}
+.mus-btn:hover{border-color:rgba(255,255,255,.4)}
+.mus-btn.off{opacity:.65}
 </style></head><body><div id="app"></div><script>
 // ===== DATA: teams, drivers, tracks =====
 const ENGINES = {
@@ -22026,6 +22029,59 @@ docPaper = (function (prev) { return function (doc) {
   const h = B.hst, bef = new Map(h.rows.map(r => [r.id, r]));
   return page(`The Ladder - Classification after Round ${h.round}`, `<table class="fd-tab fd-time"><thead><tr><th>POS</th><th>NO</th><th class="l">DRIVER</th><th>NAT</th><th class="l">ENTRANT</th><th>RACE</th><th class="l">LADDER SCORING</th><th>BEFORE</th><th>AFTER</th><th class="l">STATUS</th></tr></thead><tbody>${B.order.map((id, i) => { const x = E(id), r = bef.get(id), o = B.outAt[id]; return `<tr><td>${i + 1}</td><td><b>${x.no}</b></td><td class="l"><b>${esc(docName(x.name))}</b></td><td>${docFlag(x.nat)}</td><td class="l">${esc(x.team)}</td><td>${r ? (r.out ? 'DNF' : r.pos != null ? 'P' + r.pos : '') : ''}</td><td class="l">${r ? esc(r.parts.map(p => `${p[0]} ${p[1] >= 0 ? '+' : ''}${p[1]}`).join('; ')) : ''}</td><td>${r ? r.before : ''}</td><td><b>${ldR1(B.P[id])}</b></td><td class="l">${B.fin && B.fin[0] === id ? 'CHAMPION' : B.st[id] === 'in' ? 'ON THE LADDER' : esc((ldSpoilOff() ? 'OUT - ' : 'SPOILER - ') + (o ? o.how : ''))}</td></tr>`; }).join('')}</tbody></table><div class="fd-pens"><h4>SCORING</h4><div>Stage 1 Mass Points Scramble: 2N for P1, -2 a place, DNF 0. Stage 2 Risk Challenge: ranked inside each track, N = the drivers on that track (Low N/-1/DNF +1; Medium 2N/-4, bottom half 0; High 4N/-8, last classified and DNF -(N-1)x8), floor 0. Stage 3 Apex Guard &amp; Attack: Guard Defense 100-point duels, Attack Raids for 50% of the target's points, the Losers' Scramble 100/98/96... Stage 4 Balanced Partner: pairs by the sum of positions, 60/50/40/30/20/10 split equally. The bottom quarter are eliminated after Stages 1-3; the top 6 go to the Grand Finale. ${h.el && h.el.length ? 'Eliminated this round: ' + h.el.map(ldNm).join(', ') + '.' : ''}</div></div>`);
 }; })(docPaper);
+// ===================== Background music: plays while a qualifying session or a race is running =====================
+// The track (audio/race.m4a, "Race" by ultracomfy) sits next to index.html. It fades in when a session goes live,
+// fades out on pause, at the flag or when you leave the session, and loops. A 🎵 button toggles it (remembered).
+const MUS = { el: null, on: true, vol: 0.4, cur: 0, failed: false, unlocked: false, btn: null };
+try { const v = localStorage.getItem('cdMusic'); if (v === 'off') MUS.on = false; } catch (e) { }
+function musEl() {
+  if (MUS.el || MUS.failed) return MUS.el;
+  const a = new Audio(), srcs = ['audio/race.m4a', 'audio/race.mp4']; let si = 0;   // the .mp4 copy is the same AAC audio (some hosts don't serve .m4a)
+  a.src = srcs[0]; a.loop = true; a.preload = 'auto'; a.volume = 0;
+  a.addEventListener('error', () => { if (++si < srcs.length) { a.src = srcs[si]; a.load(); if (MUS.cur > 0) { const p = a.play(); if (p && p.catch) p.catch(() => { }); } } else { MUS.failed = true; musBtn(); } });
+  MUS.el = a; return a;
+}
+// is a session running right now (and not paused)?
+function musLive() {
+  if (!WK || VIEW !== 'weekend' || document.hidden) return false;
+  try {
+    if ((WK.stage === 'quali' || WK.stage === 'squali') && typeof curQS === 'function') { const Q = curQS(); return !!(Q && Q.live && !Q.live.done && !PAUSED); }
+    if (RACE && RACE.wk === WK && RACE.started && !RACE.done && !PAUSED) return true;
+  } catch (e) { }
+  return false;
+}
+function musShown() {
+  if (!WK || VIEW !== 'weekend') return false;
+  try { if ((WK.stage === 'quali' || WK.stage === 'squali') && curQS() && curQS().live) return true; if (RACE && RACE.wk === WK && !RACE.done && ['race', 'sprint'].includes(WK.stage)) return true; } catch (e) { }
+  return !!(RACE && RACE.wk === WK && RACE.started && !RACE.done);
+}
+function musBtn() {
+  let b = MUS.btn;
+  if (!b) { b = document.createElement('button'); b.className = 'mus-btn'; b.type = 'button'; b.onclick = e => { e.stopPropagation(); MUS.on = !MUS.on; try { localStorage.setItem('cdMusic', MUS.on ? 'on' : 'off'); } catch (x) { } musBtn(); musTick(); }; document.body.appendChild(b); MUS.btn = b; }
+  const show = musShown() && !MUS.failed;
+  b.style.display = show ? '' : 'none';
+  b.textContent = MUS.on ? '🎵 Music on' : '🔇 Music off';
+  b.title = MUS.on ? 'Background music: "Race" by ultracomfy. Click to mute.' : 'Click to turn the background music on';
+  b.classList.toggle('off', !MUS.on);
+}
+function musTick() {
+  const want = MUS.on && musLive() ? MUS.vol : 0, a = want > 0 || MUS.cur > 0 ? musEl() : MUS.el;
+  if (!a) { musBtn(); return; }
+  const step = 0.04;                                         // ~2.5 s fade in, quicker fade out
+  MUS.cur = want > MUS.cur ? Math.min(want, MUS.cur + step) : Math.max(want, MUS.cur - step * 2);
+  try { a.volume = Math.max(0, Math.min(1, MUS.cur)); } catch (e) { }
+  if (MUS.cur > 0 && a.paused) { const p = a.play(); if (p && p.catch) p.catch(() => { }); }
+  if (MUS.cur <= 0 && !a.paused) a.pause();
+  musBtn();
+}
+setInterval(musTick, 100);
+// some browsers (iPhone Safari) only allow sound after a tap: unlock on the first one
+['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => {
+  if (MUS.unlocked || MUS.failed) return; MUS.unlocked = true;
+  const a = musEl(); if (!a) return; if (MUS.cur > 0) return;
+  a.muted = true; const p = a.play(); const done = () => { if (MUS.cur <= 0) a.pause(); a.muted = false; };
+  if (p && p.then) p.then(done, () => { a.muted = false; MUS.unlocked = false; }); else done();
+}, { capture: true }));
 // ===================== STORAGE: never fail silently, free space, repair archives =====================
 // Browser storage is shared by every page on the same website, so other games can fill it up. When a save fails,
 // The game first deletes its own expendable data (archives from deleted games, old detailed seasons) and tries again;
