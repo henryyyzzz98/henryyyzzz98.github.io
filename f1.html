@@ -21742,7 +21742,7 @@ Race.prototype.doPit = function (c, comp) {
 const _ld_retire = Race.prototype.retire;
 Race.prototype.retire = function (c, why) {
   const r = _ld_retire.apply(this, arguments);
-  try { if (this.ld && c.ldIn && this === RACE) { if (this.ld.st === 1) ldSayRace(this, 's1', 1, { driver: c.d.name }); if (this.ld.st === 2 && c.ldRisk === 2) ldSayRace(this, 's2', 2, { driver: c.d.name, penalty: (ldActive().filter(ldEntered).length - 1) * 8 }); } } catch (e) { }
+  try { if (this.ld && c.ldIn && this === RACE) { if (this.ld.st === 1) ldSayRace(this, 's1', 1, { driver: c.d.name }); if (this.ld.st === 2 && c.ldRisk === 2) ldSayRace(this, 's2', 2, { driver: c.d.name, penalty: (this.cars.filter(x => x.ldIn && x.ldRisk === 2).length - 1) * 8 }); } } catch (e) { }
   return r;
 };
 hxChain('onLap', (race, c, n) => {
@@ -21807,16 +21807,16 @@ function ldSettle(race, wk) {
     } else if (W.st === 2) {
       const q = W.quota || ldQuota(N);
       [0, 1, 2].forEach(k => {
-        const ids = raced.filter(id => (W.risk || {})[id] === k), ord = ldFinish(res, ids), cls = ord.filter(id => !pos.get(id).out), dnf = ord.filter(id => pos.get(id).out);
+        const ids = raced.filter(id => (W.risk || {})[id] === k), ord = ldFinish(res, ids), cls = ord.filter(id => !pos.get(id).out), dnf = ord.filter(id => pos.get(id).out), n = ids.length;   // N for Stage 2 = the number of drivers on this risk track
         cls.forEach((id, j) => {
           let v, why = `${LD_RISK[k].n} · ${j + 1}${['st', 'nd', 'rd'][j] || 'th'} in track`;
-          if (k === 0) v = Math.max(0, N - j);
-          else if (k === 1) v = j >= cls.length - Math.floor(ids.length / 2) ? 0 : Math.max(0, 2 * N - 4 * j);
-          else v = cls.length > 1 && j === cls.length - 1 ? -((N - 1) * 8) : 4 * N - 8 * j;
+          if (k === 0) v = Math.max(0, n - j);
+          else if (k === 1) v = j >= cls.length - Math.floor(ids.length / 2) ? 0 : Math.max(0, 2 * n - 4 * j);
+          else v = cls.length > 1 && j === cls.length - 1 ? -((n - 1) * 8) : 4 * n - 8 * j;
           if (k === 2 && v > 0 && j === 0) ex.jackpot = { id, v };
           add(id, why + (k === 2 && v < 0 ? ' (last classified)' : k === 1 && v === 0 ? ' (bottom half)' : ''), v);
         });
-        dnf.forEach(id => { const v = k === 0 ? 1 : k === 1 ? 0 : -((N - 1) * 8); add(id, `${LD_RISK[k].n} · DNF`, v); });
+        dnf.forEach(id => { const v = k === 0 ? 1 : k === 1 ? 0 : -((n - 1) * 8); add(id, `${LD_RISK[k].n} · DNF`, v); });
       });
       raced.forEach(id => { if (L.P[id] < 0) { const r = rows.get(id); r.parts.push(['Floor: reset to 0', ldR1(-L.P[id])]); L.P[id] = 0; } });
       ex.quota = q; ex.risk = Object.assign({}, W.risk);
@@ -21878,10 +21878,10 @@ function ldLive(R, c, live) {
   const W = WK.ld, L = G.ladder, id = c.d.id, act = live.act, N = act.length, p = live.ord.indexOf(c) + 1;
   if (W.st === 1) return c.out ? 0 : Math.max(0, 2 * N - 2 * (p - 1));
   if (W.st === 2) {
-    const k = c.ldRisk || 0, mates = live.ord.filter(x => act.includes(x.d.id) && (x.ldRisk || 0) === k), cls = mates.filter(x => !x.out), j = cls.indexOf(c);
-    if (c.out) return k === 0 ? 1 : k === 1 ? 0 : -((N - 1) * 8);
-    if (k === 0) return Math.max(0, N - j); if (k === 1) return j >= cls.length - Math.floor(mates.length / 2) ? 0 : Math.max(0, 2 * N - 4 * j);
-    return cls.length > 1 && j === cls.length - 1 ? -((N - 1) * 8) : 4 * N - 8 * j;
+    const k = c.ldRisk || 0, mates = live.ord.filter(x => act.includes(x.d.id) && (x.ldRisk || 0) === k), cls = mates.filter(x => !x.out), j = cls.indexOf(c), n = mates.length;
+    if (c.out) return k === 0 ? 1 : k === 1 ? 0 : -((n - 1) * 8);
+    if (k === 0) return Math.max(0, n - j); if (k === 1) return j >= cls.length - Math.floor(mates.length / 2) ? 0 : Math.max(0, 2 * n - 4 * j);
+    return cls.length > 1 && j === cls.length - 1 ? -((n - 1) * 8) : 4 * n - 8 * j;
   }
   if (W.st === 3 && W.apex) {
     const X = W.apex, ahead = (a, b) => { const ca = R.cars.find(x => x.d.id === a), cb = R.cars.find(x => x.d.id === b); if (!ca || ca.out) return false; if (!cb || cb.out) return true; return live.ord.indexOf(ca) < live.ord.indexOf(cb); };
@@ -21928,8 +21928,8 @@ function ldPanel() {
   if (W.st === 1) info = `<div class="dk-mut small">Mass Points Scramble: P1 scores 2N = ${2 * N}, then 2 fewer per place; a retirement scores 0. ${ldCutNow(1)} go at the end of the stage.</div>`;
   if (W.st === 2) {
     const q = ldQuota(N), ord = (W.order || []).filter(ldEntered);
-    mine.forEach(id => { const ai = ldAiRisk(id), cur = W.pref[id]; parts.push(`<div class="ar-dec"><b>${esc(ldNm(id))} — risk track</b> <span class="dk-mut">(pick ${ord.indexOf(id) + 1} of ${ord.length} in the draw; quotas ${q.join(' / ')}: if your track is full when your turn comes, you get the nearest one with room; AI suggestion: ${LD_RISK[ai].n})</span><div class="ar-tgts">${LD_RISK.map((k, i) => `<button class="wc-jk ${cur === i ? 'on' : ''}" data-a="lddec" data-d="${id}" data-k="risk" data-v="${i}" ${W.lock ? 'disabled' : ''}>${k.ic} ${k.n} <small>${i === 0 ? `1st ${N}, −1 a place · DNF +1` : i === 1 ? `1st ${2 * N}, −4 a place · bottom half 0 · DNF 0` : `1st ${4 * N}, −8 a place · last/DNF −${(N - 1) * 8}`}</small></button>`).join('')}</div></div>`); });
-    info = `<div class="dk-mut small">Draw order: ${ord.map((id, i) => `${i + 1}. ${esc(ldCd(id))}`).join(' · ')}. Points are ranked inside each track; nobody's total drops below 0.</div>`;
+    mine.forEach(id => { const ai = ldAiRisk(id), cur = W.pref[id]; parts.push(`<div class="ar-dec"><b>${esc(ldNm(id))} — risk track</b> <span class="dk-mut">(pick ${ord.indexOf(id) + 1} of ${ord.length} in the draw; quotas ${q.join(' / ')}: if your track is full when your turn comes, you get the nearest one with room; AI suggestion: ${LD_RISK[ai].n})</span><div class="ar-tgts">${LD_RISK.map((k, i) => `<button class="wc-jk ${cur === i ? 'on' : ''}" data-a="lddec" data-d="${id}" data-k="risk" data-v="${i}" ${W.lock ? 'disabled' : ''}>${k.ic} ${k.n} <small>${(n => i === 0 ? `1st ${n}, −1 a place · DNF +1` : i === 1 ? `1st ${2 * n}, −4 a place · bottom half 0 · DNF 0` : `1st ${4 * n}, −8 a place · last/DNF −${(n - 1) * 8}`)(q[i])}</small></button>`).join('')}</div></div>`); });
+    info = `<div class="dk-mut small">Draw order: ${ord.map((id, i) => `${i + 1}. ${esc(ldCd(id))}`).join(' · ')}. Points are ranked inside each track, and N is the number of drivers on that track (up to its quota); nobody's total drops below 0.</div>`;
   }
   if (W.st === 3) {
     const X = ldApex(W);
@@ -22004,7 +22004,7 @@ function ldDocs() {
     const lines = [`Round ${W.r + 1} of The Ladder: ${W.st === 5 ? 'the Brain King Grand Finale' : 'Stage ' + W.st + ' - ' + ldSubLabel(L.plan[W.r])}. ${ldActive().length} drivers remain on the Ladder; all other drivers race as Spoilers (no Ladder points).`];
     let rows = ids.map(id => ({ id, P: P(id), t: '' }));
     if (W.st === 1) lines.push(`Mass Points Scramble with N = ${N}: P1 scores ${2 * N}, each further classified finisher 2 fewer; a retirement scores 0.${W.last ? ` The bottom ${ldCutNow(1)} are eliminated after this round.` : ''}`);
-    if (W.st === 2 && W.risk) { lines.push(`Risk Challenge: tracks chosen in a random draw order with quotas ${(W.quota || []).join(' / ')} (Low / Medium / High). Low: 1st ${N}, -1 a place, DNF +1. Medium: 1st ${2 * N}, -4 a place, bottom half of the track's classified finishers 0, DNF 0. High: 1st ${4 * N}, -8 a place, last classified and DNF ${-(N - 1) * 8}. Totals cannot fall below 0.`); if (Object.keys(W.riskMoved || {}).length) lines.push('Moved because their choice was full: ' + Object.entries(W.riskMoved).map(([id, w]) => `${ldCd(id)} (wanted ${LD_RISK[w].n})`).join(', ') + '.'); rows = (W.order || []).filter(ldEntered).map((id, i) => ({ id, P: P(id), t: `Draw ${i + 1}: ${LD_RISK[W.risk[id] || 0].n} Track` })); }
+    if (W.st === 2 && W.risk) { lines.push(`Risk Challenge: tracks chosen in a random draw order with quotas ${(W.quota || []).join(' / ')} (Low / Medium / High). N is the number of drivers on each track${(() => { const c = [0, 1, 2].map(k => Object.values(W.risk).filter(v => v === k).length); return ` (${c.join(' / ')})`; })()}. Low: 1st N, -1 a place, DNF +1. Medium: 1st 2N, -4 a place, bottom half of the track's drivers 0, DNF 0. High: 1st 4N, -8 a place, last classified and DNF -(N-1)x8. Totals cannot fall below 0.`); if (Object.keys(W.riskMoved || {}).length) lines.push('Moved because their choice was full: ' + Object.entries(W.riskMoved).map(([id, w]) => `${ldCd(id)} (wanted ${LD_RISK[w].n})`).join(', ') + '.'); rows = (W.order || []).filter(ldEntered).map((id, i) => ({ id, P: P(id), t: `Draw ${i + 1}: ${LD_RISK[W.risk[id] || 0].n} Track` })); }
     if (W.st === 3 && W.apex) { const X = W.apex; lines.push(`Apex Guard & Attack (block ${W.blk}, round ${W.half}/2). Guards: ${X.guards.map(ldCd).join(', ')}. Attackers: ${X.atts.map(ldCd).join(', ')}.`); lines.push('Guard Defense (100 points to the higher finisher): ' + X.gd.map(m => `${ldCd(m.g)} v ${ldCd(m.c)}`).join('; ') + '.'); lines.push('Attack Raids (50% of the target\'s points to the higher finisher): ' + X.ar.map(m => `${ldCd(m.a)} on ${ldCd(m.t)} (stake ${ldR1(L.P[m.t] * 0.5)})`).join('; ') + '.'); lines.push('Losers\' Scramble: the duel losers and unengaged drivers score 100, 98, 96 ... in their finishing order.'); }
     if (W.st === 4) { lines.push('Balanced Partner pairs: ' + (W.pairs || []).map(p => p.map(ldCd).join(' + ')).join('; ') + `. Ranked by the sum of finishing positions (retirement = ${race0N() + 1}); the top 6 pairs share 60/50/40/30/20/10.`); }
     if (W.st === 5 && W.segs) lines.push(`Grand Finale segments: Segment 1 (to lap floor(L/3)) ${W.segs[1].map(ldCd).join(', ')}; Segment 2 (to lap floor(2L/3)) ${W.segs[2].map(ldCd).join(', ')}. The two segment leaders race the final third 1v1 in 100% equalized cars.`);
@@ -22024,7 +22024,7 @@ docPaper = (function (prev) { return function (doc) {
   const page = (title, inner) => docCover(doc, D) + `<div class="fd-page fd-wide">${docSheetHead(doc, D, title)}${inner}<div class="fd-sigs fd-sigs2"><b>Clerk of the Course</b></div>${foot}</div>`;
   if (B.kind === 'ldnote') return page(B.title, `<div class="fd-pens"><div>${B.lines.map(l => `<p>${esc(l)}</p>`).join('')}</div></div>${B.rows && B.rows.length ? `<table class="fd-tab fd-time"><thead><tr><th>LADDER</th><th>NO</th><th class="l">DRIVER</th><th>NAT</th><th class="l">ENTRANT</th><th>PTS</th><th class="l">DECLARATION</th></tr></thead><tbody>${B.rows.map((r, i) => { const x = E(r.id); return `<tr><td>${i + 1}</td><td><b>${x.no}</b></td><td class="l"><b>${esc(docName(x.name))}</b></td><td>${docFlag(x.nat)}</td><td class="l">${esc(x.team)}</td><td><b>${r.P}</b></td><td class="l">${esc(r.t)}</td></tr>`; }).join('')}</tbody></table>` : ''}`);
   const h = B.hst, bef = new Map(h.rows.map(r => [r.id, r]));
-  return page(`The Ladder - Classification after Round ${h.round}`, `<table class="fd-tab fd-time"><thead><tr><th>POS</th><th>NO</th><th class="l">DRIVER</th><th>NAT</th><th class="l">ENTRANT</th><th>RACE</th><th class="l">LADDER SCORING</th><th>BEFORE</th><th>AFTER</th><th class="l">STATUS</th></tr></thead><tbody>${B.order.map((id, i) => { const x = E(id), r = bef.get(id), o = B.outAt[id]; return `<tr><td>${i + 1}</td><td><b>${x.no}</b></td><td class="l"><b>${esc(docName(x.name))}</b></td><td>${docFlag(x.nat)}</td><td class="l">${esc(x.team)}</td><td>${r ? (r.out ? 'DNF' : r.pos != null ? 'P' + r.pos : '') : ''}</td><td class="l">${r ? esc(r.parts.map(p => `${p[0]} ${p[1] >= 0 ? '+' : ''}${p[1]}`).join('; ')) : ''}</td><td>${r ? r.before : ''}</td><td><b>${ldR1(B.P[id])}</b></td><td class="l">${B.fin && B.fin[0] === id ? 'CHAMPION' : B.st[id] === 'in' ? 'ON THE LADDER' : esc((ldSpoilOff() ? 'OUT - ' : 'SPOILER - ') + (o ? o.how : ''))}</td></tr>`; }).join('')}</tbody></table><div class="fd-pens"><h4>SCORING</h4><div>Stage 1 Mass Points Scramble: 2N for P1, -2 a place, DNF 0. Stage 2 Risk Challenge: ranked inside each track (Low N/-1/DNF +1; Medium 2N/-4, bottom half 0; High 4N/-8, last classified and DNF -(N-1)x8), floor 0. Stage 3 Apex Guard &amp; Attack: Guard Defense 100-point duels, Attack Raids for 50% of the target's points, the Losers' Scramble 100/98/96... Stage 4 Balanced Partner: pairs by the sum of positions, 60/50/40/30/20/10 split equally. The bottom quarter are eliminated after Stages 1-3; the top 6 go to the Grand Finale. ${h.el && h.el.length ? 'Eliminated this round: ' + h.el.map(ldNm).join(', ') + '.' : ''}</div></div>`);
+  return page(`The Ladder - Classification after Round ${h.round}`, `<table class="fd-tab fd-time"><thead><tr><th>POS</th><th>NO</th><th class="l">DRIVER</th><th>NAT</th><th class="l">ENTRANT</th><th>RACE</th><th class="l">LADDER SCORING</th><th>BEFORE</th><th>AFTER</th><th class="l">STATUS</th></tr></thead><tbody>${B.order.map((id, i) => { const x = E(id), r = bef.get(id), o = B.outAt[id]; return `<tr><td>${i + 1}</td><td><b>${x.no}</b></td><td class="l"><b>${esc(docName(x.name))}</b></td><td>${docFlag(x.nat)}</td><td class="l">${esc(x.team)}</td><td>${r ? (r.out ? 'DNF' : r.pos != null ? 'P' + r.pos : '') : ''}</td><td class="l">${r ? esc(r.parts.map(p => `${p[0]} ${p[1] >= 0 ? '+' : ''}${p[1]}`).join('; ')) : ''}</td><td>${r ? r.before : ''}</td><td><b>${ldR1(B.P[id])}</b></td><td class="l">${B.fin && B.fin[0] === id ? 'CHAMPION' : B.st[id] === 'in' ? 'ON THE LADDER' : esc((ldSpoilOff() ? 'OUT - ' : 'SPOILER - ') + (o ? o.how : ''))}</td></tr>`; }).join('')}</tbody></table><div class="fd-pens"><h4>SCORING</h4><div>Stage 1 Mass Points Scramble: 2N for P1, -2 a place, DNF 0. Stage 2 Risk Challenge: ranked inside each track, N = the drivers on that track (Low N/-1/DNF +1; Medium 2N/-4, bottom half 0; High 4N/-8, last classified and DNF -(N-1)x8), floor 0. Stage 3 Apex Guard &amp; Attack: Guard Defense 100-point duels, Attack Raids for 50% of the target's points, the Losers' Scramble 100/98/96... Stage 4 Balanced Partner: pairs by the sum of positions, 60/50/40/30/20/10 split equally. The bottom quarter are eliminated after Stages 1-3; the top 6 go to the Grand Finale. ${h.el && h.el.length ? 'Eliminated this round: ' + h.el.map(ldNm).join(', ') + '.' : ''}</div></div>`);
 }; })(docPaper);
 // ===================== STORAGE: never fail silently, free space, repair archives =====================
 // Browser storage is shared by every page on the same website, so other games can fill it up. When a save fails,
