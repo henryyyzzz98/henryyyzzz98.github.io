@@ -4414,6 +4414,244 @@
     "tint": 0,
     "avg": "#c6d1de"
    }
+  },
+  "artms-atom02--327a": {
+   "style": {
+    "mode": "image",
+    "text": "white",
+    "image": "images/backs/triples-divine01--322a.png?v=f4d6495",
+    "fit": "cover",
+    "tint": 0,
+    "avg": "#090600"
+   }
+  },
+  "artms-atom02--328a": {
+   "style": {
+    "mode": "image",
+    "text": "white",
+    "image": "images/backs/triples-divine01--322a.png?v=f4d6495",
+    "fit": "cover",
+    "tint": 0,
+    "avg": "#090600"
+   }
+  },
+  "artms-atom02--329a": {
+   "style": {
+    "mode": "image",
+    "text": "white",
+    "image": "images/backs/triples-divine01--322a.png?v=f4d6495",
+    "fit": "cover",
+    "tint": 0,
+    "avg": "#090600"
+   }
+  },
+  "artms-atom02--330a": {
+   "style": {
+    "mode": "image",
+    "text": "white",
+    "image": "images/backs/triples-divine01--322a.png?v=f4d6495",
+    "fit": "cover",
+    "tint": 0,
+    "avg": "#090600"
+   }
+  },
+  "artms-atom02--331z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "artms-atom02--332z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "artms-atom02--333z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "artms-atom02--334z": {
+   "style": {
+    "mode": "flat",
+    "text": "#cad4dc"
+   }
+  },
+  "artms-atom02--335a": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "artms-atom02--336a": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "artms-atom02--337a": {
+   "style": {
+    "mode": "flat",
+    "text": "black"
+   }
+  },
+  "artms-atom02--338z": {
+   "style": {
+    "mode": "flat",
+    "text": "#79a8ff"
+   }
+  },
+  "artms-atom02--339z": {
+   "style": {
+    "mode": "flat",
+    "text": "#79a8ff"
+   }
+  },
+  "artms-atom02--340a": {
+   "style": {
+    "mode": "flat",
+    "text": "#5d1812"
+   }
+  },
+  "artms-atom02--341a": {
+   "style": {
+    "mode": "flat",
+    "text": "#5d1812"
+   }
+  },
+  "artms-atom02--342a": {
+   "style": {
+    "mode": "flat",
+    "text": "#5d1812"
+   }
+  },
+  "artms-atom02--343z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "artms-atom02--344z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "artms-atom02--345z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "artms-atom02--346z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "artms-atom02--347z": {
+   "style": {
+    "mode": "flat",
+    "text": "#ab0202"
+   }
+  },
+  "artms-atom02--348z": {
+   "style": {
+    "mode": "flat",
+    "text": "#ab0202"
+   }
+  },
+  "artms-atom02--349z": {
+   "style": {
+    "mode": "flat",
+    "text": "#ab0202"
+   }
+  },
+  "artms-atom02--350z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "artms-atom02--351z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "artms-atom02--352z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "artms-atom02--357z": {
+   "style": {
+    "mode": "flat",
+    "text": "#15356d"
+   }
+  },
+  "artms-atom02--358z": {
+   "style": {
+    "mode": "flat",
+    "text": "#15356d"
+   }
+  },
+  "artms-atom02--359z": {
+   "style": {
+    "mode": "flat",
+    "text": "#15356d"
+   }
+  },
+  "artms-atom02--360z": {
+   "style": {
+    "mode": "flat",
+    "text": "#15356d"
+   }
+  },
+  "artms-atom02--361a": {
+   "style": {
+    "mode": "flat",
+    "text": "#ebece3"
+   }
+  },
+  "artms-atom02--362a": {
+   "style": {
+    "mode": "flat",
+    "text": "#ebece3"
+   }
+  },
+  "artms-atom02--363a": {
+   "style": {
+    "mode": "flat",
+    "text": "#ebece3"
+   }
+  },
+  "artms-atom02--364a": {
+   "style": {
+    "mode": "flat",
+    "text": "#ebece3"
+   }
+  },
+  "artms-atom02--365a": {
+   "style": {
+    "mode": "flat",
+    "text": "#7f9aa0"
+   }
+  },
+  "artms-atom02--366z": {
+   "style": {
+    "mode": "flat",
+    "text": "#e8edef"
+   }
+  },
+  "artms-atom02--367z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
   }
  },
  "names": {
