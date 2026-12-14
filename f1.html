@@ -21556,6 +21556,9 @@ startWeekend = (function (prev) { return function () {
   const r = prev.apply(this, arguments);
   if (WK && ldOn()) {
     const L = ldInit(), p = L.plan[G.round];
+    // every driver on the round's entry list is on the Ladder while Stage 1 runs (one-offs, privateers and stand-ins
+    // included): a first-time entrant is seeded at P0 when they first appear; from Stage 2 the Ladder is closed
+    if (p && p.st === 1) { const add = WK.entries.map(e => e.d.id).filter(id => !L.pool.includes(id)); if (add.length) { add.forEach(id => { ldSeed(id); (L.joined = L.joined || {})[id] = G.round + 1; }); ldElimPlan(L); } }
     if (p) {
       WK.ld = { r: G.round, st: p.st, sub: p.sub, last: p.last, risk: {}, wager: {}, maze: {}, lockR: false, lockW: false, res: null };
       if (p.st === 3) ldPairs3(WK.ld);
@@ -21931,7 +21934,7 @@ function ldBoard() {
   else if (W.st === 3) sub = `Stage 3 · ${LD_SUBN[W.sub]}`;
   else sub = `Stage 4 · ${LD_SUBN[W.sub]}${R.ldShow ? ' · ' + R.ldShow.map(ldCd).join(' v ') : ''}`;
   const tag = c => {
-    const id = c.d.id; if (!act.has(id)) return G.ladder.pool.includes(id) ? '<small class="ld-sp">SPOILER</small>' : '<small class="ld-sp" title="A stand-in: a real-life one-off or replacement driver for this round (the Stand-ins setting). Only the constructors&#39; contracted drivers are on the Ladder; a Guest scores nothing but blocks positions like a Spoiler">GUEST</small>';
+    const id = c.d.id; if (!act.has(id)) return G.ladder.pool.includes(id) ? '<small class="ld-sp">SPOILER</small>' : '<small class="ld-sp" title="A first-time entry after Stage 1: the Ladder is closed from Stage 2, so a Guest scores nothing but blocks positions like a Spoiler">GUEST</small>';
     if (W.st === 1) { const k = LD_RISK[c.ldRisk || 0]; return `<small>${k.ic} ${k.n.split('-')[0]}</small>`; }
     if (W.st === 2) { const w = W.wager[id]; return w ? `<small>🎲 ${LD_TIER[w.tier].n} · ${w.W}</small>` : ''; }
     if (W.st === 3) { const pr = (W.snake || []).find(p => p.includes(id)), ar = (W.arena || []).find(m => m.g.includes(id) || m.c.includes(id)); return `<small>${ar && W.sub !== 'snake' ? (ar.g.includes(id) ? '🛡 Guard' : '⚔️ Chal.') : ''}${pr && pr.length === 2 && W.sub !== 'arena' ? ` 🔗 ${ldCd(pr[0] === id ? pr[1] : pr[0])}` : ''}${c.ldChain ? ' ⛓' : ''}</small>`; }
@@ -21995,7 +21998,7 @@ function ldHQ() {
   const ord = ldOrder(), last = L.hist[L.hist.length - 1];
   const stIdx = G.round < L.plan.length ? L.plan[G.round] : null;
   const chips = L.plan.map((p, i) => `<span class="ld-chip s${p.st} ${i < G.round ? 'done' : i === G.round ? 'now' : ''}" title="${esc(G.cal[i] ? roundTrack(G, i).short : '')}">R${i + 1}<small>S${p.st}${p.sub ? ' ' + LD_SUBN[p.sub].split(' ')[0] : ''}</small></span>`).join('');
-  const tbl = ldTable(ord, [{ h: 'Seed', f: id => `${L.rating[id]} <small class="dk-mut">P0 ${L.P0[id]}</small>`, cls: 'ra' }, { h: 'Status', cls: 'l', f: id => L.fin && L.fin[0] === id ? '🏆 Champion' : L.st[id] === 'in' ? (L.fin ? '' : '🪜 On the Ladder') : `Spoiler · ${esc(L.outAt[id] ? `R${L.outAt[id].round}: ${L.outAt[id].how}` : '')}` }]);
+  const tbl = ldTable(ord, [{ h: 'Seed', f: id => `${L.rating[id]} <small class="dk-mut">P0 ${L.P0[id]}${L.joined && L.joined[id] ? ` · joined R${L.joined[id]}` : ''}</small>`, cls: 'ra' }, { h: 'Status', cls: 'l', f: id => L.fin && L.fin[0] === id ? '🏆 Champion' : L.st[id] === 'in' ? (L.fin ? '' : '🪜 On the Ladder') : `Spoiler · ${esc(L.outAt[id] ? `R${L.outAt[id].round}: ${L.outAt[id].how}` : '')}` }]);
   const comm = L.comm.slice(-8).reverse().map(x => `<div class="wc-cl"><small>R${x.r}</small>${esc(x.s)}</div>`).join('');
   return `<div class="card ld-hq"><h3>🪜 The Ladder — ${G.year}</h3><div class="dk-mut small">${stIdx ? `Next: Round ${G.round + 1}, Stage ${stIdx.st} · ${esc(stIdx.sub ? LD_SUBN[stIdx.sub] : LD_STN[stIdx.st])}` : 'Season complete'} · ${ldActive().length} of ${L.pool.length} still on the Ladder · eliminations: ${L.elim[1]} after Stage 1, ${L.elim[2]} after Stage 2, down to 6 after Stage 3.</div><div class="ld-chips">${chips}</div>${tbl}${last ? ldResHtml(last) : ''}${comm ? `<div class="wc-comm ld-comm"><div class="wc-ch">🎙 Ladder commentary</div>${comm}</div>` : ''}</div>`;
 }
