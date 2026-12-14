@@ -152,16 +152,6 @@
     "avg": "#090600"
    }
   },
-  "class-premier": {
-   "style": {
-    "mode": "image",
-    "text": "white",
-    "image": "images/backs/artms-cream01--401z.png?v=0d679dd",
-    "fit": "cover",
-    "tint": 0,
-    "avg": "#2c2c8b"
-   }
-  },
   "triples-ever01--337z": {
    "style": {
     "mode": "image",
@@ -4193,6 +4183,26 @@
    "style": {
     "mode": "flat",
     "text": "white"
+   }
+  },
+  "triples-divine02--402z": {
+   "style": {
+    "mode": "image",
+    "text": "white",
+    "image": "images/backs/class-premier.png?v=cfa09d7",
+    "fit": "cover",
+    "tint": 0,
+    "avg": "#2d2e8f"
+   }
+  },
+  "artms-atom02--401z": {
+   "style": {
+    "mode": "image",
+    "text": "white",
+    "image": "images/backs/artms-cream01--401z.png?v=0d679dd",
+    "fit": "cover",
+    "tint": 0,
+    "avg": "#2c2c8b"
    }
   }
  },
