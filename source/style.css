@@ -2175,3 +2175,23 @@ span.wc-jk{cursor:default}
 .dk-tbot{grid-template-rows:minmax(0,1fr)}
 .dk-tbot>section{min-height:0;overflow:hidden}
 .dk-gpsbox{overflow:hidden}
+/* The Ladder */
+.ld-plan{margin:10px 0;padding:8px 12px;border:1px solid #334155;border-radius:8px;background:#0b1220}.ld-plan.on{border-color:#a3e635;background:rgba(163,230,53,.05)}
+.ld-ph{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ld-ph .sp{flex:1}
+.ld-chips{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+.ld-chip{display:inline-flex;flex-direction:column;align-items:center;min-width:46px;padding:2px 6px;border-radius:5px;font:700 11px ui-monospace,monospace;color:#0b0f17}
+.ld-chip small{font-weight:500;font-size:9px;opacity:.8}.ld-chip.s1{background:#a3e635}.ld-chip.s2{background:#fbbf24}.ld-chip.s3{background:#38bdf8}.ld-chip.s4{background:#f472b6}
+.ld-chip.done{opacity:.45}.ld-chip.now{outline:2px solid #fff}
+.ld-wk{margin:8px 0;padding:8px 12px;border:1px solid rgba(163,230,53,.45);border-radius:8px;background:rgba(163,230,53,.05)}
+.ld-wkh{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-bottom:6px}
+.ld-decs{border:0!important;background:none!important;padding:0!important}
+.ld-pairs{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.ld-res{margin-top:8px}.ld-up{color:#4ade80}.ld-dn{color:#f87171}
+.ld-elim{margin:6px 0;color:#fca5a5;font-size:12px}
+.ld-champ{margin:10px 0;padding:10px;border-radius:8px;background:linear-gradient(90deg,#a3e635,#facc15);color:#0b0f17;font-weight:800;text-align:center;font-size:15px}
+.ld-sb{border-color:rgba(163,230,53,.55)}.ld-sb .wc-avh,.ld-sb .ar-rb{color:#a3e635}
+.ld-sb .ld-off{opacity:.45}.ld-sp{color:#94a3b8;letter-spacing:.06em}
+.ld-colh{display:grid;grid-template-columns:26px 5px minmax(90px,1.4fr) 90px 70px minmax(70px,1fr);gap:8px;padding:2px 6px;font:600 10px ui-monospace,monospace;color:#64748b}.ld-colh span:first-child{grid-column:1/3}
+.rdf.f-ld{background:#a3e635;color:#0b0f17}
+.ld-comm{border-color:rgba(163,230,53,.4)!important}.ld-comm .wc-ch{color:#a3e635}
+.ld-tab tr[style] .ld-up,.ld-tab tr[style] .ld-dn{color:inherit}
