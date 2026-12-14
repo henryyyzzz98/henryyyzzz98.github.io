@@ -2202,6 +2202,7 @@ span.wc-jk{cursor:default}
 .dkst th.ldp0,.dkst td.ldp0{min-width:38px;text-align:center;color:#a3e635;font-weight:700;border-right:1px solid #1e293b}
 .dkst th.ldd,.dkst td.ldd{min-width:42px;text-align:center;font-size:.85em;color:#94a3b8;border-right:1px solid #1e293b}
 .dkst td.ldd.up{color:#4ade80}.dkst td.ldd.dn{color:#f87171}.dkst th.ldd.todo{opacity:.4}
+.ld-oo{margin-top:6px;font-size:12px;color:#cbd5e1;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 </style></head><body><div id="app"></div><script>
 // ===== DATA: teams, drivers, tracks =====
 const ENGINES = {
@@ -7887,7 +7888,7 @@ standingsTeams = function () { return _hx_standingsTeams.apply(this, arguments).
 const _hx_weekendEntries = weekendEntries;
 weekendEntries = function (G0) {
   let L = _hx_weekendEntries.apply(this, arguments);
-  if (!G0.timeline || G0.mix || (G0.regs && G0.regs.standins === 'off')) return L; // mixed eras: the calendar year's stand-ins don't belong to this line-up; or stand-ins switched off
+  if (!G0.timeline || G0.mix || (G0.regs && G0.regs.standins === 'off') || (typeof crOf === 'function' && crOf(G0).oneoff === 'ban')) return L; // mixed eras: the calendar year's stand-ins don't belong to this line-up; or stand-ins switched off
   const r = hxRound(G0, G0.round); if (!r || (!r.a && !r.x)) return L;
   const outs = new Set((r.x || []).map(i => HIST.drivers[i][0]));
   L = L.filter(e => e.t.id === G0.player || !outs.has(e.d.id));
@@ -21468,6 +21469,43 @@ isWC = (function (prev) { return function (G0, i) { if (ldOn(G0)) return false; 
 isH2GP = (function (prev) { return function (G0, i) { if (ldOn(G0)) return false; return prev.apply(this, arguments); }; })(isH2GP);
 isSprintRound = (function (prev) { return function (G0, i) { if (ldOn(G0)) return false; return prev.apply(this, arguments); }; })(isSprintRound);
 
+// ---------- custom regulation: one-off entries (stand-ins, privateer cameos) banned ----------
+if (typeof CR_DEF !== 'undefined' && !CR_DEF.some(d => d.k === 'oneoff')) CR_DEF.push({ sec: 'A', k: 'oneoff', name: 'One-off entries & stand-ins', desc: 'Whether the real-life one-off entries, privateer cameos and stand-in drivers of each round take part.', opts: [
+  ['allow', 'Allowed — as in history', 'Each round brings the real one-off entries and stand-ins of that Grand Prix.'],
+  ['ban', 'Banned — the season line-up only', 'No one-off entries or stand-ins: the drivers who start the season race every round to the end. Recommended for The Ladder.']] });
+// with one-off entries banned, the line-up of the season's first Grand Prix races every round to the end (only the
+// player's own team keeps its choices); no stand-ins: an injured or suspended driver's car misses the round
+weekendEntries = (function (prev) { return function (G0) {
+  const L = prev.apply(this, arguments);
+  if (!G0 || !G0.timeline || G0.mix || !(typeof crOf === 'function' && crOf(G0).oneoff === 'ban')) return L;
+  try {
+    if (!G0.ooLine || G0.ooLine.y !== G0.year) { G0.ooLine = { y: G0.year, ids: L.map(e => [e.d.id, e.t.id]) }; return L; }
+    const mk = (d, t) => ({ d, t, setup: rnd(0.35, 0.5) + rnd(0.1, 0.3), tyreKnow: rnd(0.2, 0.5), qualiPrep: rnd(0.2, 0.5) });
+    const out = [], used = new Set(), byT = {};
+    G0.ooLine.ids.forEach(([did, tid]) => (byT[tid] = byT[tid] || []).push(did));
+    L.filter(e => e.t.id === G0.player).forEach(e => { out.push(e); used.add(e.d.id); });
+    Object.entries(byT).forEach(([tid, ids]) => {
+      if (tid === G0.player) return; const t = G0.teams[tid]; if (!t) return;
+      const mine = [];
+      ids.forEach(did => { if (used.has(did)) return; const ex = L.find(e => e.d.id === did), d = G0.drivers[did]; if (ex) mine.push(ex); else if (d && !d.retired && !(G0.simInj && G0.simInj[did]) && !(G0.simDead || []).includes(did) && !(G0.fiaBan && G0.fiaBan[did] && G0.fiaBan[did].y === G0.year && G0.fiaBan[did].r === G0.round)) mine.push(mk(d, t)); });
+      // a seat whose driver has left for good (retired or killed) gets the team's new driver; an injured or suspended
+      // driver's car sits the round out — no stand-ins
+      const gone = ids.filter(did => { const d = G0.drivers[did]; return !d || d.retired || (G0.simDead || []).includes(did); }).length;
+      L.filter(e => e.t.id === tid && !mine.includes(e) && !ids.includes(e.d.id) && !e.standin && !e.d.fiaStandIn && !e.simFor).forEach(e => { if (gone > 0 && mine.length < ids.length) mine.push(e); });
+      mine.slice(0, ids.length).forEach(e => { if (!used.has(e.d.id)) { e.t = t; out.push(e); used.add(e.d.id); } });
+    });
+    return out;
+  } catch (e) { console.error('oneoff', e); return L; }
+}; })(weekendEntries);
+// no mid-race takeovers by drivers outside the line-up (the 1950s shared drives) when one-off entries are banned
+hxChain('raceInit', race => { if (!(typeof crOf === 'function' && crOf(G).oneoff === 'ban')) return; const ids = new Set(race.cars.map(c => c.d.id)); race.cars.forEach(c => { if (c.share) c.share = c.share.filter(id => ids.has(id)); }); });
+// the Spoiler pool can be switched off: an eliminated driver is then out for the rest of the season (their car sits out)
+const ldSpoilOff = (G0 = G) => !!(G0 && G0.cr && G0.cr.ldSpoil === 'off');
+weekendEntries = (function (prev) { return function (G0) {
+  const L = prev.apply(this, arguments);
+  if (!ldOn(G0) || !ldSpoilOff(G0) || !G0.ladder || G0.ladder.year !== G0.year) return L;
+  return L.filter(e => G0.ladder.st[e.d.id] !== 'out');
+}; })(weekendEntries);
 // ---------- the season plan: any number of rounds ----------
 function ldPlan(N) {
   const out = [];
@@ -21494,7 +21532,7 @@ function ldRating(d) {
 function ldInit() {
   if (!ldOn()) return null;
   if (G.ladder && G.ladder.year === G.year) return G.ladder;
-  const pool = Object.values(G.drivers).filter(d => d.team && !d.retired).map(d => d.id);
+  const pool = Object.values(G.drivers).filter(d => d.team && !d.retired && d.crOut !== G.year).map(d => d.id);   // contracted drivers with a seat under the entry rules
   const L = { year: G.year, plan: ldPlan(G.cal.length), pool, P: {}, rating: {}, P0: {}, st: {}, outAt: {}, hist: [], comm: [], snake: {}, fin: null, out4: [], defer: null };
   G.ladder = L;
   pool.forEach(ldSeed); ldElimPlan(L);
@@ -21511,6 +21549,11 @@ function ldSyncPts(G0, wk) {
   if (s) s.rows.forEach(r => { const D = G0.drivers[r.id]; if (!D) return; const v = dl.get(r.id) || 0; r.pts = v; if (D.res && D.res.length) D.res[D.res.length - 1] = v; r.ldOn = L.st[r.id] === 'in' || dl.has(r.id); });
   Object.values(G0.drivers).forEach(D => { if (L.P[D.id] != null) D.pts = ldR1(L.P[D.id]); else if (s && s.rows.some(r => r.id === D.id)) D.pts = 0; });
   if (hst) { hst.Psnap = Object.assign({}, L.P); hst.ord = ldOrder(); }
+}
+function ldJoin(ids) {
+  const L = G.ladder; if (!L || !WK || !WK.ld && !L.plan[G.round] || (L.plan[G.round] || {}).st !== 1) return;
+  const src = ids || WK.entries.map(e => e.d.id), add = src.filter(id => !L.pool.includes(id) && G.drivers[id]);
+  if (!add.length) return; add.forEach(id => { ldSeed(id); (L.joined = L.joined || {})[id] = G.round + 1; }); ldElimPlan(L);
 }
 const ldActive = () => { const L = G.ladder; return L ? L.pool.filter(id => L.st[id] === 'in') : []; };
 const ldRankIds = () => { const L = G.ladder; return ldActive().sort((a, b) => L.P[b] - L.P[a] || L.rating[b] - L.rating[a]); };
@@ -21533,11 +21576,13 @@ viewSprintPlanner = (function (prev) { return function () {
   if (!G || !G.timeline) return h;
   if (SPRP.ld == null) SPRP.ld = !!(G.cr && G.cr.ladder === G.year);
   const P = ldPlan(G.cal.length), chips = P.map((p, i) => `<span class="ld-chip s${p.st}" title="Round ${i + 1}: Stage ${p.st}${p.sub ? ' · ' + LD_SUBN[p.sub] : ''}">R${i + 1}<small>S${p.st}${p.sub ? ' ' + LD_SUBN[p.sub].split(' ')[0] : ''}</small></span>`).join('');
-  const card = `<div class="ld-plan ${SPRP.ld ? 'on' : ''}"><div class="ld-ph"><b>🪜 The Ladder</b><span class="dk-mut">a season-long survival ladder that replaces the championship</span><span class="sp"></span><button class="${SPRP.ld ? 'pri' : ''}" data-a="ldtog">${SPRP.ld ? '✓ The Ladder is ON' : 'Turn The Ladder on'}</button></div>${SPRP.ld ? `<div class="dk-mut small">Every round runs as a standard Grand Prix (the round formats below are ignored). Stage 1 Three-Risk Tracks → Stage 2 Ladder Storm → Stage 3 Guard Arena &amp; Snake Pairing → Stage 4 Brain King Finale. Knocked-out drivers keep racing as Spoilers.</div><div class="ld-chips">${chips}</div>` : ''}</div>`;
+  const card = `<div class="ld-plan ${SPRP.ld ? 'on' : ''}"><div class="ld-ph"><b>🪜 The Ladder</b><span class="dk-mut">a season-long survival ladder that replaces the championship</span><span class="sp"></span><button class="${SPRP.ld ? 'pri' : ''}" data-a="ldtog">${SPRP.ld ? '✓ The Ladder is ON' : 'Turn The Ladder on'}</button></div>${SPRP.ld ? `<div class="dk-mut small">Every round runs as a standard Grand Prix (the round formats below are ignored). Stage 1 Three-Risk Tracks → Stage 2 Ladder Storm → Stage 3 Guard Arena &amp; Snake Pairing → Stage 4 Brain King Finale. ${ldSpoilOff() ? 'Knocked-out drivers are out for the rest of the season.' : 'Knocked-out drivers keep racing as Spoilers.'}</div><div class="ld-chips">${chips}</div><div class="ld-oo">${(G.cr || {}).oneoff === 'ban' ? '✓ One-off entries &amp; stand-ins are <b>banned</b>: the season line-up races every round.' : '⚠️ One-off entries &amp; stand-ins are allowed: new names can appear round by round.'} <button class="sm" data-a="ldoo">${(G.cr || {}).oneoff === 'ban' ? 'Allow them' : 'Ban them (recommended)'}</button></div><div class="ld-oo">${ldSpoilOff() ? '🚪 Spoiler pool <b>off</b>: an eliminated driver is out for the rest of the season and their car sits out.' : '🎭 Spoiler pool <b>on</b>: eliminated drivers keep racing as Spoilers (no Ladder points, but they block positions).'} <button class="sm" data-a="ldsp">${ldSpoilOff() ? 'Turn the Spoiler pool on' : 'Turn the Spoiler pool off'}</button></div>` : ''}</div>`;
   const i = h.indexOf('<div class="row spp-tools">');
   return i >= 0 ? h.slice(0, i) + card + h.slice(i) : card + h;
 }; })(viewSprintPlanner);
 A.ldtog = () => { SPRP.ld = !SPRP.ld; render(); };
+A.ldsp = () => { G.cr = G.cr || {}; if (G.cr.ldSpoil === 'off') delete G.cr.ldSpoil; else G.cr.ldSpoil = 'off'; render(); };
+A.ldoo = () => { G.cr = G.cr || {}; if (G.cr.oneoff === 'ban') delete G.cr.oneoff; else G.cr.oneoff = 'ban'; render(); };
 A.sprdone = (function (prev) { return function () {
   const on = !!SPRP.ld; const r = prev.apply(this, arguments);
   G.cr = G.cr || {};
@@ -21558,7 +21603,8 @@ startWeekend = (function (prev) { return function () {
     const L = ldInit(), p = L.plan[G.round];
     // every driver on the round's entry list is on the Ladder while Stage 1 runs (one-offs, privateers and stand-ins
     // included): a first-time entrant is seeded at P0 when they first appear; from Stage 2 the Ladder is closed
-    if (p && p.st === 1) { const add = WK.entries.map(e => e.d.id).filter(id => !L.pool.includes(id)); if (add.length) { add.forEach(id => { ldSeed(id); (L.joined = L.joined || {})[id] = G.round + 1; }); ldElimPlan(L); } }
+    if (p && p.st === 1) ldJoin();
+    if ((G.cr || {}).oneoff === 'ban' && !L.hist.length && !L.lineFix) { L.lineFix = 1; const ent = new Set(WK.entries.map(e => e.d.id)); L.pool.filter(id => !ent.has(id)).forEach(id => { L.pool = L.pool.filter(x => x !== id); delete L.st[id]; delete L.P[id]; delete L.P0[id]; if (ldD(id)) ldD(id).pts = 0; }); L.joined = {}; ldElimPlan(L); }
     if (p) {
       WK.ld = { r: G.round, st: p.st, sub: p.sub, last: p.last, risk: {}, wager: {}, maze: {}, lockR: false, lockW: false, res: null };
       if (p.st === 3) ldPairs3(WK.ld);
@@ -21668,7 +21714,7 @@ if (typeof fiaFormGrid === 'function') fiaFormGrid = (function (prev) { return f
 // ---------- the race ----------
 hxChain('raceInit', race => {
   if (race.sprint || race.wk !== WK || !WK || !WK.ld) return;
-  const W = WK.ld; ldLockRisk(); ldLockWagers();
+  const W = WK.ld; if (W.st === 1) ldJoin(race.cars.map(c => c.d.id)); ldLockRisk(); ldLockWagers();
   race.ld = { st: W.st, sub: W.sub }; race.ldWetLaps = 0; race.ldScLaps = {}; race.ldCP = {};
   const L = G.ladder, era = G.year;
   race.cars.forEach(c => {
@@ -21998,9 +22044,9 @@ function ldHQ() {
   const ord = ldOrder(), last = L.hist[L.hist.length - 1];
   const stIdx = G.round < L.plan.length ? L.plan[G.round] : null;
   const chips = L.plan.map((p, i) => `<span class="ld-chip s${p.st} ${i < G.round ? 'done' : i === G.round ? 'now' : ''}" title="${esc(G.cal[i] ? roundTrack(G, i).short : '')}">R${i + 1}<small>S${p.st}${p.sub ? ' ' + LD_SUBN[p.sub].split(' ')[0] : ''}</small></span>`).join('');
-  const tbl = ldTable(ord, [{ h: 'Seed', f: id => `${L.rating[id]} <small class="dk-mut">P0 ${L.P0[id]}${L.joined && L.joined[id] ? ` · joined R${L.joined[id]}` : ''}</small>`, cls: 'ra' }, { h: 'Status', cls: 'l', f: id => L.fin && L.fin[0] === id ? '🏆 Champion' : L.st[id] === 'in' ? (L.fin ? '' : '🪜 On the Ladder') : `Spoiler · ${esc(L.outAt[id] ? `R${L.outAt[id].round}: ${L.outAt[id].how}` : '')}` }]);
+  const tbl = ldTable(ord, [{ h: 'Seed', f: id => `${L.rating[id]} <small class="dk-mut">P0 ${L.P0[id]}${L.joined && L.joined[id] ? ` · joined R${L.joined[id]}` : ''}</small>`, cls: 'ra' }, { h: 'Status', cls: 'l', f: id => L.fin && L.fin[0] === id ? '🏆 Champion' : L.st[id] === 'in' ? (L.fin ? '' : '🪜 On the Ladder') : `${ldSpoilOff() ? 'Out' : 'Spoiler'} · ${esc(L.outAt[id] ? `R${L.outAt[id].round}: ${L.outAt[id].how}` : '')}` }]);
   const comm = L.comm.slice(-8).reverse().map(x => `<div class="wc-cl"><small>R${x.r}</small>${esc(x.s)}</div>`).join('');
-  return `<div class="card ld-hq"><h3>🪜 The Ladder — ${G.year}</h3><div class="dk-mut small">${stIdx ? `Next: Round ${G.round + 1}, Stage ${stIdx.st} · ${esc(stIdx.sub ? LD_SUBN[stIdx.sub] : LD_STN[stIdx.st])}` : 'Season complete'} · ${ldActive().length} of ${L.pool.length} still on the Ladder · eliminations: ${L.elim[1]} after Stage 1, ${L.elim[2]} after Stage 2, down to 6 after Stage 3.</div><div class="ld-chips">${chips}</div>${tbl}${last ? ldResHtml(last) : ''}${comm ? `<div class="wc-comm ld-comm"><div class="wc-ch">🎙 Ladder commentary</div>${comm}</div>` : ''}</div>`;
+  return `<div class="card ld-hq"><h3>🪜 The Ladder — ${G.year}</h3><div class="dk-mut small">${stIdx ? `Next: Round ${G.round + 1}, Stage ${stIdx.st} · ${esc(stIdx.sub ? LD_SUBN[stIdx.sub] : LD_STN[stIdx.st])}` : 'Season complete'} · ${ldActive().length} of ${L.pool.length} still on the Ladder · eliminations: ${L.elim[1]} after Stage 1, ${L.elim[2]} after Stage 2, down to 6 after Stage 3.</div><div class="ld-chips">${chips}</div><div class="ld-oo">${ldSpoilOff() ? '🚪 Spoiler pool off: eliminated drivers sit out the rest of the season.' : '🎭 Spoiler pool on: eliminated drivers keep racing as Spoilers.'} <button class="sm" data-a="ldsp">${ldSpoilOff() ? 'Turn it on' : 'Turn it off'}</button> <span class="dk-mut">(applies from the next round)</span></div>${tbl}${last ? ldResHtml(last) : ''}${comm ? `<div class="wc-comm ld-comm"><div class="wc-ch">🎙 Ladder commentary</div>${comm}</div>` : ''}</div>`;
 }
 const _ld_hqTabs = hqTabs;
 hqTabs = function () { const t = _ld_hqTabs.apply(this, arguments); if (ldOn() && !t.includes('ladder')) { const i = t.indexOf('standings'); t.splice(i + 1, 0, 'ladder'); } return t; };
