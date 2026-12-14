@@ -134,7 +134,7 @@ standingsDrivers = (function (prev) { return function (G0, upto, ptsOf) {
 viewSprintPlanner = (function (prev) { return function () {
   const h = prev.apply(this, arguments);
   if (!G || !G.timeline) return h;
-  if (SPRP.ld == null) SPRP.ld = !!(G.cr && G.cr.ladder === G.year);
+  if (SPRP.ld == null) SPRP.ld = !!(G.cr && (G.cr.ladder === G.year || G.cr.ladder === G.year - 1));   // a Ladder season carries on into the next one unless switched off
   const P = ldPlan(G.cal.length), chips = P.map((p, i) => `<span class="ld-chip s${p.st}" title="Round ${i + 1}: Stage ${p.st}${p.sub ? ' · ' + LD_SUBN[p.sub] : ''}">R${i + 1}<small>S${p.st}${p.sub ? ' ' + LD_SUBN[p.sub].split(' ')[0] : ''}</small></span>`).join('');
   const card = `<div class="ld-plan ${SPRP.ld ? 'on' : ''}"><div class="ld-ph"><b>🪜 The Ladder</b><span class="dk-mut">a season-long survival ladder that replaces the championship</span><span class="sp"></span><button class="${SPRP.ld ? 'pri' : ''}" data-a="ldtog">${SPRP.ld ? '✓ The Ladder is ON' : 'Turn The Ladder on'}</button></div>${SPRP.ld ? `<div class="dk-mut small">Every round runs as a standard Grand Prix (the round formats below are ignored). Stage 1 Three-Risk Tracks → Stage 2 Ladder Storm → Stage 3 Guard Arena &amp; Snake Pairing → Stage 4 Brain King Finale. ${ldSpoilOff() ? 'Knocked-out drivers are out for the rest of the season.' : 'Knocked-out drivers keep racing as Spoilers.'}</div><div class="ld-chips">${chips}</div><div class="ld-oo">${(G.cr || {}).oneoff === 'ban' ? '✓ One-off entries &amp; stand-ins are <b>banned</b>: the season line-up races every round.' : '⚠️ One-off entries &amp; stand-ins are allowed: new names can appear round by round.'} <button class="sm" data-a="ldoo">${(G.cr || {}).oneoff === 'ban' ? 'Allow them' : 'Ban them (recommended)'}</button></div><div class="ld-oo">${ldSpoilOff() ? '🚪 Spoiler pool <b>off</b>: an eliminated driver is out for the rest of the season and their car sits out.' : '🎭 Spoiler pool <b>on</b>: eliminated drivers keep racing as Spoilers (no Ladder points, but they block positions).'} <button class="sm" data-a="ldsp">${ldSpoilOff() ? 'Turn the Spoiler pool on' : 'Turn the Spoiler pool off'}</button></div>` : ''}</div>`;
   const i = h.indexOf('<div class="row spp-tools">');
@@ -149,6 +149,7 @@ A.sprdone = (function (prev) { return function () {
   if (on) { G.cr.ladder = G.year; ['sprintR', 'h2R', 'wcR', 'ccR', 'arR', 'cwR'].forEach(k => G.cr[k] = []); G.sprPlanY = G.year; ldInit(); }
   else if (G.cr.ladder === G.year) delete G.cr.ladder;
   SPRP.ld = null;
+  autosave();   // the Ladder choice is part of the save straight away
   return r;
 }; })(A.sprdone);
 rdFmt = (function (prev) { return function (i) {
