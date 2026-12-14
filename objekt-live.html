@@ -1091,6 +1091,7 @@ function render(ev) {
   while ($("feed").children.length > MAX_CARDS) $("feed").lastElementChild.remove();
 
   getMeta(ev.id).then(m => {
+    if (ev.type === "mint") freshFromLive(ev.id, m);
     const nameEl = card.querySelector(".name");
     nameEl.textContent = m.name;
     nameEl.title = "Open this Objekt's details";
@@ -3035,6 +3036,7 @@ async function openBrowse() {
   ix.collections.forEach((c, i) => { c._i = i; });
   fillFilters();
   renderBrowse();
+  loadFresh();
 }
 
 // Dropdowns only offer values that exist with the other filters applied (like apollo.cafe)
@@ -3127,6 +3129,99 @@ $("brSort").onchange = renderBrowse;
 $("brReset").onclick = () => { for (const [id] of BR_FIELDS) $(id).value = ""; $("brQ").value = ""; $("brSort").value = "new"; brChanged(); };
 let brTimer;
 $("brQ").oninput = () => { clearTimeout(brTimer); brTimer = setTimeout(brChanged, 150); };
+
+/* ----- New copies since the last crawl, read live by this page (the crawl runs about hourly) ----- */
+// Mints with a token number at or past the crawl's end are read from the chain (Alchemy's Transfers API), and COSMO
+// says what each one is. They're added to the counts and copy lists on screen; nothing is saved to the site.
+// New mints shown in Live activity are added the same way, so the counts keep up while the page is open.
+const fresh = new Map();      // collection key → Set of token numbers (as strings)
+const freshSeen = new Set();  // token numbers already handled
+let freshTotal = 0, freshBusy = null, freshDrawTimer = 0, freshPending = false;
+const FRESH_MAX_BEHIND = 25_000;   // further behind than this the crawl is still catching up: don't try
+function freshCache(ix) {
+  try {
+    const c = JSON.parse(localStorage.getItem("freshMeta") || "null");
+    if (c && c.from === ix.crawledUpTo) return c;
+  } catch {}
+  return { from: ix.crawledUpTo, items: {} };
+}
+let freshStore = null, freshSaveTimer = 0;
+const saveFresh = () => { clearTimeout(freshSaveTimer); freshSaveTimer = setTimeout(() => { try { localStorage.setItem("freshMeta", JSON.stringify(freshStore)); } catch {} }, 1500); };
+function addFresh(ix, id, m) {
+  if (freshSeen.has(id)) return;
+  freshSeen.add(id);
+  const key = objKey(m.artist || "", m.season, m.member, m.coll);
+  if (!fresh.has(key)) fresh.set(key, new Set());
+  fresh.get(key).add(id);
+  freshTotal++;
+  let entry = ix.collections.find(c => c.key === key);
+  if (!entry) {   // a collection the crawl hasn't seen at all yet (e.g. a brand-new season)
+    entry = { key, artist: m.artist || "", season: m.season, member: m.member, coll: m.coll, cls: m.cls || "", color: m.color || "", image: m.image || "", copies: 0, _new: true, _i: ix.collections.length };
+    ix.collections.push(entry);
+  }
+  entry.copies = (entry._base ??= entry.copies) + fresh.get(key).size;
+  scheduleFreshDraw(!!entry._new && entry.copies === 1);
+}
+function scheduleFreshDraw(newColl) {
+  freshPending ||= newColl;
+  if (freshDrawTimer) return;
+  freshDrawTimer = setTimeout(() => {
+    freshDrawTimer = 0;
+    const ix = objIndex; if (!ix) return;
+    $("hColls").textContent = ix.collections.length.toLocaleString();
+    $("hCopies").textContent = ix.collections.reduce((n, c) => n + (c.copies || 0), 0).toLocaleString();
+    freshNote();
+    if (document.body.dataset.view !== "collections") { freshPending = true; return; }
+    // cards already on screen: just update their numbers; new collections appear when it won't move the page under you
+    document.querySelectorAll("#brGrid .bc").forEach(el => {
+      const c = ix.collections[+el.dataset.i]; const n = el.querySelector(".r2 span:last-child");
+      if (c && n && n.textContent !== c.copies.toLocaleString()) n.textContent = c.copies.toLocaleString();
+    });
+    if (freshPending && window.scrollY < 300) { freshPending = false; fillFilters(); renderBrowse(); }
+  }, 1200);
+}
+function freshNote(extra = "") {
+  const ix = objIndex; if (!ix || !$("brNote")) return;
+  const base = `Crawled up to #${ix.crawledUpTo.toLocaleString()}` + (crawlCaughtUp(ix) ? "" : ` of #${ix.latest.toLocaleString()}`);
+  $("brNote").textContent = base + (freshTotal ? ` · +${freshTotal.toLocaleString()} newer cop${freshTotal === 1 ? "y" : "ies"} added live` : crawlCaughtUp(ix) ? " · fully up to date" : "") + extra;
+}
+function loadFresh() {
+  return freshBusy ||= (async () => {
+    const ix = await loadObjIndex();
+    if (!ix || !ALCHEMY_BASE) return;
+    if (ix.latest && ix.latest - ix.crawledUpTo > FRESH_MAX_BEHIND) return;
+    freshStore = freshCache(ix);
+    // what this browser already looked up on an earlier visit
+    for (const [id, v] of Object.entries(freshStore.items)) addFresh(ix, id, { artist: v[0], season: v[1], member: v[2], coll: v[3], cls: v[4], color: v[5], image: v[6] });
+    // mints since a little before the site was last built
+    const since = (Date.parse(ix.updated) || Date.now() - 3 * 3600_000) - 3 * 3600_000;
+    const from = await blockAtTime(since, "base");
+    const mints = await alchemyTransfers({ fromAddress: ZERO, fromBlock: hex(from) }, { maxPages: 30 });
+    const todo = [...new Set(mints.filter(t => t.id >= BigInt(ix.crawledUpTo)).map(t => t.id.toString()))].filter(id => !freshSeen.has(id));
+    let done = 0, i = 0;
+    const step = () => freshNote(todo.length - done > 0 ? ` · checking ${(todo.length - done).toLocaleString()} more…` : "");
+    step();
+    await Promise.all(Array.from({ length: 6 }, async () => {
+      while (i < todo.length) {
+        const id = todo[i++], m = await getMeta(id);
+        done++;
+        if (m?.season && m.member && m.coll) {
+          freshStore.items[id] = [m.artist || "", m.season, m.member, m.coll, m.cls || "", m.color || "", m.image || ""];
+          saveFresh(); addFresh(ix, id, m);
+        } else metaCache.delete(id);   // try again next time
+        if (done % 25 === 0) step();
+      }
+    }));
+    freshNote();
+  })().catch(e => { console.warn("New copies since the crawl:", e.message); freshNote(); });
+}
+// a mint seen in Live activity while the page is open
+function freshFromLive(id, m) {
+  const ix = objIndex;
+  if (!ix || !m?.season || !m.member || !m.coll || BigInt(id) < BigInt(ix.crawledUpTo)) return;
+  if (freshStore) { freshStore.items[id] = [m.artist || "", m.season, m.member, m.coll, m.cls || "", m.color || "", m.image || ""]; saveFresh(); }
+  addFresh(ix, String(id), m);
+}
 /* ----- Sections: Collections (home) · Live activity · Contest ----- */
 let liveUnseen = 0;
 /* each section remembers how far down you were, so switching sections (or leaving the browser tab) doesn't lose your place */
@@ -3528,16 +3623,19 @@ const saveNicks = () => { clearTimeout(nickSaveTimer); nickSaveTimer = setTimeou
 const nickQueue = []; let nickActive = 0, nickDown = false;
 // Nicknames saved by the hourly job (scripts/nicknames.mjs): data/nicks/<first two hex chars>.json
 const savedShards = new Map();
+// small files of 1/4096 of the wallets each (data/nicks/a/<3 chars>.json); the older 1/256 files are only a fallback
 function savedShard(k) {
-  if (!savedShards.has(k)) savedShards.set(k, fetch(`data/nicks/${k}.json`).then(r => r.ok ? r.json() : {}).catch(() => ({})));
+  if (!savedShards.has(k)) savedShards.set(k, fetch(`data/nicks/a/${k}.json`)
+    .then(r => r.ok ? r.json() : fetch(`data/nicks/${k.slice(0, 2)}.json`).then(r2 => r2.ok ? r2.json() : {}))
+    .catch(() => ({})));
   return savedShards.get(k);
 }
 function lookupNick(addr) {
   const a = addr.toLowerCase();
   if (nickMem.has(a)) return nickMem.get(a);
   const p = (async () => {
-    const saved = (await savedShard(a.slice(2, 4)))[a];
-    if (saved) return saved[0] || null;                               // the site already knows this wallet
+    const saved = (await savedShard(a.slice(2, 5)))[a];
+    if (saved != null) return (Array.isArray(saved) ? saved[0] : saved) || null;                              // the site already knows this wallet
     if (!LIVE_NICK_LOOKUP) return null;                                // objekt.top blocks browser requests (CORS)
     const stored = nickStore[a];
     if (stored && Date.now() - stored[1] < NICK_TTL) return stored[0];
@@ -3575,7 +3673,14 @@ function hydrateNicks(root = document) {
     });
   });
 }
-new MutationObserver(muts => { if (muts.some(m => m.addedNodes.length)) hydrateNicks(); })
+// only look inside what was just added (scanning the whole page on every change gets slow on big pages)
+new MutationObserver(muts => {
+  for (const m of muts) for (const n of m.addedNodes) {
+    if (n.nodeType !== 1) continue;
+    if (n.matches("a[data-addr]:not([data-nick])")) hydrateNicks(n.parentNode || document);
+    else if (n.firstElementChild) hydrateNicks(n);
+  }
+})
   .observe(document.body, { childList: true, subtree: true });
 
 /* ===== Polygon-era history (before Objekts moved to Abstract in April 2025) ===== */
@@ -3927,9 +4032,14 @@ async function openDetail(m) {
   // every copy of this collection: the site's crawled list first, OpenSea as a fallback
   let ids = null, note = "";
   try {
-    if (entry) {
+    if (entry?._new) {   // only known from the live read so far
+      ids = [...(fresh.get(entry.key) || [])].map(BigInt);
+      note = "Brand-new collection: these copies were read live and aren't in the site's saved data yet.";
+    } else if (entry) {
       const file = await localColl(entry.key);
       ids = file.ids.map(BigInt); D.segs = file.segs || null;
+      const extra = fresh.get(entry.key);   // copies minted since the last crawl (read live)
+      if (extra?.size) { const have = new Set(file.ids.map(String)); for (const id of extra) if (!have.has(id)) ids.push(BigInt(id)); }
       if (!crawlCaughtUp(ix)) note = "The crawl is still catching up, so the newest copies may be missing.";
     } else {
       $("dSerials").innerHTML = `<div class="dMsg">This collection isn't in your site's crawled data yet — asking OpenSea…</div>`;
@@ -4089,7 +4199,7 @@ function renderBackEditor(box) {
       <div class="row"><span style="font-size:12px;font-weight:600">Fit</span>${seg("fit", [["tile", "Tile"], ["cover", "Stretch"]], st.fit)}</div>
       <div class="row"><label for="beTint">Tint behind text</label><input type="range" id="beTint" min="0" max="80" step="5" value="${st.tint}"><span id="beTintV">${st.tint}%</span></div>` : ""}
     <div class="row"><span style="font-size:12px;font-weight:600">Text colour</span>${seg("text", [["auto", "Auto"], ["black", "Black"], ["white", "White"], ["custom", "Custom"]], textMode)}</div>
-    ${textMode === "custom" ? `<div class="row"><label>Colour <input type="color" id="beText" value="${esc(hexOk(st.text) ? st.text : "#3b2a6e")}"></label><span class="contrast" id="beContrast"></span></div>` : `<div class="row"><span class="contrast" id="beContrast"></span></div>`}
+    ${textMode === "custom" ? `<div class="row"><label>Colour <input type="color" id="beText" value="${esc(hexOk(st.text) ? st.text : "#3b2a6e")}"></label><label>Hex <input type="text" id="beTextHex" value="${esc((hexOk(st.text) ? st.text : "#3b2a6e").toUpperCase())}" maxlength="7" size="8" spellcheck="false" autocomplete="off"></label><span class="contrast" id="beContrast"></span></div>` : `<div class="row"><span class="contrast" id="beContrast"></span></div>`}
     <div class="row">
       <button type="button" class="pill" id="beSave">Add to unpublished changes</button>
       ${saved ? `<button type="button" class="linkish" id="beReset">${scope === "class" ? `Remove the ${esc(D.cls)} design` : scope === "all" ? "Remove collection design" : `Remove ${esc(D.m.member || "")}'s own design`}</button>` : ""}
@@ -4151,7 +4261,14 @@ function renderBackEditor(box) {
   wrap.querySelectorAll("[data-at]").forEach(el => el.addEventListener("input", e => { st.stops[+el.dataset.at].at = Math.max(0, Math.min(100, +e.target.value || 0)); preview(); }));
   wrap.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { st.stops.splice(+b.dataset.del, 1); redraw(); });
   wrap.querySelector("#beAdd") && (wrap.querySelector("#beAdd").onclick = () => { st.stops.push({ color: "#ffffff", at: 100 }); redraw(); });
-  wrap.querySelector("#beText")?.addEventListener("input", e => { st.text = e.target.value; preview(); });
+  wrap.querySelector("#beText")?.addEventListener("input", e => { st.text = e.target.value; const h = wrap.querySelector("#beTextHex"); if (h) h.value = e.target.value.toUpperCase(); preview(); });
+  wrap.querySelector("#beTextHex")?.addEventListener("input", e => {   // type a hex code straight in
+    let v = e.target.value.trim().replace(/^#?/, "#");
+    if (/^#[0-9a-f]{3}$/i.test(v)) v = "#" + [...v.slice(1)].map(c => c + c).join("");
+    const ok = /^#[0-9a-f]{6}$/i.test(v);
+    e.target.style.borderColor = ok || e.target.value.length < 4 ? "" : "#c0392b";
+    if (ok) { const p = wrap.querySelector("#beText"); if (p) p.value = v.toLowerCase(); st.text = v.toLowerCase(); preview(); }
+  });
   // flat colour: picker and hex box stay in step; a colour equal to Cosmo's own isn't stored
   const flatHelp = () => {
     const h = wrap.querySelector("#beFlatHelp"), r = wrap.querySelector("#beFlatReset"); if (!h) return;
