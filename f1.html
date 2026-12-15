@@ -6655,7 +6655,7 @@ function dkOrderTable(kind, S, ord) {
       if (v == null) return `<td>${live ? '<span class="dk-mut">···</span>' : '-.-'}</td>`;
       const cls = SB[i] != null && Math.abs(v - SB[i]) < 1e-6 ? 'pu' : c._bs && Math.abs(v - c._bs[i]) < 1e-6 ? 'gr' : 'ye';
       return `<td><span class="dksec ${cls}">${v.toFixed(3)}</span></td>`; };
-    const sgap = (c, i) => { if (kind === 'race') { if (isElimCar(c)) return 'ELIM'; if (c.out) return 'OUT'; if (i === 0) return 'Leader'; if (c.parked) return 'GARAGE'; if (c.pitT > 0) return 'PIT'; return leader.dist - c.dist > RACE.L ? '+' + Math.floor((leader.dist - c.dist) / RACE.L) + 'L' : '+' + gapSeconds(c, leader).toFixed(1) + 's'; }
+    const sgap = (c, i) => { if (kind === 'race') { if (isElimCar(c)) return 'ELIM'; if (c.out) return 'OUT'; if (RACE && RACE.red && kind === 'race' && !c.finished) return RACE.red.phase === 'form' ? (i === 0 ? 'GRID P1' : 'GRID P' + (i + 1)) : c.rfIn ? 'PIT LANE' : 'TO PITS'; if (i === 0) return 'Leader'; if (c.parked) return 'GARAGE'; if (c.pitT > 0) return 'PIT'; return leader.dist - c.dist > RACE.L ? '+' + Math.floor((leader.dist - c.dist) / RACE.L) + 'L' : '+' + gapSeconds(c, leader).toFixed(1) + 's'; }
       if (S.cu) return i === 0 ? '—' : cuInt(ord, i, S); return c.best == null ? '—' : i === 0 ? '—' : leader.best != null ? '+' + (c.best - leader.best).toFixed(3) : '—'; };
     return `<table class="dkt dksec-t"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th>${S.cu ? 'Int' : 'Gap'}</th><th>Lap</th><th>Last</th><th>S1</th><th>S2</th><th>S3</th></tr></thead><tbody>${ord.map((c, i) => `<tr class="${c.player || c.fav ? 'me' : ''} ${c.out ? 'out' : ''}" style="--tc:${c.t.color};--ti:${dkInk(c.t.color)}" data-a="follow" data-v="${c.d.id}"><td>${i + 1}</td><td class="l">${esc(dkShort(c.d))}</td><td class="l hm">${esc(c.t.full || c.t.name)}</td><td>${sgap(c, i)}</td><td>${kind === 'race' ? Math.min(RACE.laps, c.laps) : c.laps}</td><td>${dkT(kind === 'race' ? c.lastLap : c.last)}</td>${cell(c, 0)}${cell(c, 1)}${cell(c, 2)}</tr>`).join('')}</tbody></table>`;
   }
@@ -6668,7 +6668,7 @@ function dkOrderTable(kind, S, ord) {
       <td>${i + 1}</td><td>${st}</td><td class="l">${esc(dkShort(c.d))}</td><td class="l hm">${esc(c.t.name)}</td><td class="${purple ? 'pu' : ''}">${dkT(c.best)}</td><td>${S.cu ? (i === 0 ? '—' : cuInt(ord, i, S)) : c.best == null || i === 0 ? '—' : '+' + (c.best - leader.best).toFixed(3)}</td><td>${dkT(c.last)}</td><td>${c.laps || c.phase !== 'garage' ? dkTy(S.wet > 0.65 ? 'W' : S.wet > 0.25 ? 'I' : 'S') : '-'}</td><td>${S.cu ? (c.cuL || 0) : c.laps}</td></tr>`; }).join('')}</tbody></table>`;
   }
   const gapOf = (c, i) => {
-    if (isElimCar(c)) return 'ELIM'; if (c.out) return 'OUT'; if (i === 0) return 'Leader'; if (c.parked) return c.fly ? 'FLY LAP' : 'GARAGE'; if (c.pitT > 0) return 'PIT';
+    if (isElimCar(c)) return 'ELIM'; if (c.out) return 'OUT'; if (RACE && RACE.red && kind === 'race' && !c.finished) return RACE.red.phase === 'form' ? (i === 0 ? 'GRID P1' : 'GRID P' + (i + 1)) : c.rfIn ? 'PIT LANE' : 'TO PITS'; if (i === 0) return 'Leader'; if (c.parked) return c.fly ? 'FLY LAP' : 'GARAGE'; if (c.pitT > 0) return 'PIT';
     const lapped = leader.dist - c.dist > RACE.L && leader.laps - c.laps >= 1;
     if (DK.gap === 'leader') return lapped ? '+' + Math.floor((leader.dist - c.dist) / RACE.L) + ' Lap' : '+' + gapSeconds(c, leader).toFixed(1) + 's';
     const p = ord[i - 1]; return p.dist - c.dist > RACE.L ? '+1 Lap' : '+' + Math.max(0.1, (p.dist - c.dist) / (RACE.L / c.curLT)).toFixed(1) + 's';
@@ -12557,20 +12557,23 @@ dkDrawMap = function (cv, kind, S, mini) {
     let x, y, dim = false, p;
     if (kind === 'race') { if (c.out) return; let frac = c.finished ? 0.002 * i : (RACE.started ? c.dist : c.dist * 2.6) / RACE.L;
       if (c.pitInfo && !(c.pitT > 0) && !c.finished) { const rel = c.dist / RACE.L - c.pitInfo.base; if (rel >= 0 && rel < 2 * PIT_LEN) frac = c.pitInfo.base + PIT_LEN + rel / 2; else c.pitInfo = null; }
+      const rfp = typeof rfMapPos === 'function' && RACE.red ? rfMapPos(RACE, c) : null; if (rfp && rfp.frac != null) frac = rfp.frac;
       p = pointAt(g, frac); x = X(p); y = Y(p);
       if (!RACE.started) { const n = m3Norm(g, frac, X, Y), sd = (c.grid % 2 ? -1 : 1) * 5; x += n[0] * sd; y += n[1] * sd; }
       if (c.pitT > 0) {
         if (c.pitInfo && !mini) [x, y] = pitLanePt3(g, c.pitInfo.base, pitProgress(c), X, Y, threeD);
         else if (c.parked && !mini) [x, y] = pitLanePt3(g, 0, pitBox(RACE, c), X, Y, threeD);
         else { const n = m3Norm(g, frac, X, Y); x += n[0] * PIT_OFF; y += n[1] * PIT_OFF; }
-        dim = true; } }
+        dim = true; }
+      if (rfp && rfp.box != null && !mini) { [x, y] = pitLanePt3(g, 0, rfp.box, X, Y, threeD); dim = true; } }
     else { if (c.out || c.phase === 'garage' || c.phase === 'crashed') return; p = pointAt(g, c.frac); x = X(p); y = Y(p); dim = c.phase !== 'flying';
       if (c.phase === 'out' && c.frac < PIT_LEN && !mini) [x, y] = pitLanePt3(g, 0, c.frac / PIT_LEN, X, Y, threeD); }
     list.push({ c, x, y, dim, i, k: threeD ? K(p) : 1 });
   });
   // the safety car runs just ahead of the leader while it's deployed
   let scPt = null;
-  if (kind === 'race' && RACE.sc && RACE.started && !RACE.red) { const lead = ord.find(c => !c.out && !c.finished && !(c.pitT > 0)); if (lead) { const p = pointAt(g, (lead.dist + Math.min(90, RACE.L * 0.02)) / RACE.L); scPt = [X(p), Y(p)]; } }
+  const rfSC = kind === 'race' && RACE.red && RACE.red.phase === 'form' && typeof rfHasSC === 'function' && rfHasSC(RACE);
+  if (kind === 'race' && ((RACE.sc && RACE.started && !RACE.red) || rfSC)) { const lead = ord.find(c => !c.out && !c.finished && !(c.pitT > 0)); if (lead) { const ld = rfSC ? ((rfMapPos(RACE, lead) || {}).frac || 0) * RACE.L : lead.dist; const p = pointAt(g, (ld + Math.min(90, RACE.L * 0.02)) / RACE.L); scPt = [X(p), Y(p)]; } }
   if (threeD) { m3Cars(ctx, w, h, list, kind, r0); if (scPt) mapDrawSC(ctx, scPt[0], scPt[1], false); return; }
   const tags = [];
   for (let k = list.length - 1; k >= 0; k--) { const { c, x, y, dim, i } = list[k]; const hi = c.player || c.fav, r = hi ? r0 + 1.5 : r0;
@@ -14366,15 +14369,17 @@ const p3By = (S, code) => S.cars.find(c => c.d.code === code);
 const P3_TURN = S => { const n = (typeof dkTurns === 'function' ? dkTurns(S.track) : 12) || 12; return 1 + Math.floor(Math.random() * n); };
 function p3OnMsg(S, s, race) {
   if (race) {
+    { const m = s.match(/^🚦\[(\w+)\]\s*(.*)$/u); if (m) return p3RC(S, m[1], m[2]); }
     if (/^Lights out/.test(s.replace(/^\S+\s/, '')) || /Lights out/.test(s)) return S.started ? p3RC(S, 'GRN', 'GREEN LIGHT — RACE START') : undefined;   // the race object's own opening line comes before the lights
     if (/SAFETY CAR deployed/.test(s)) return p3RC(S, 'SC', 'SAFETY CAR DEPLOYED');
     if (/VIRTUAL SAFETY CAR/.test(s)) return p3RC(S, 'VSC', 'VIRTUAL SAFETY CAR DEPLOYED');
     if (/Safety car in/i.test(s)) { p3RC(S, 'SC', 'SAFETY CAR IN THIS LAP'); return p3RC(S, 'GRN', 'TRACK CLEAR — GREEN FLAG'); }
     if (/VSC ending/.test(s)) { p3RC(S, 'VSC', 'VIRTUAL SAFETY CAR ENDING'); return p3RC(S, 'GRN', 'TRACK CLEAR — GREEN FLAG'); }
     if (/RED FLAG/.test(s)) { S.p3susp = { t: S.t }; return p3RC(S, 'RED', /standing water/.test(s) ? 'RED FLAG — RACE SUSPENDED (WEATHER)' : 'RED FLAG — RACE SUSPENDED'); }
-    if (/^🕒/u.test(s) && S.red) return p3RC(S, 'RED', `RACE SUSPENDED — RESUMPTION TIME ${p3HMS(p3Wall('race', S, S.red.until))}`);
+    if (/^🕒/u.test(s) && S.red) return p3RC(S, 'RED', 'RACE SUSPENDED — RESUMPTION TIME TO BE CONFIRMED (AT LEAST 10 MINUTES\' NOTICE)');
     if (/^⏱/u.test(s)) return p3RC(S, 'CHQ', s.replace(/^⏱\s*/u, '').toUpperCase());
     if (/Race restarted/.test(s)) { S.p3susp = null; return p3RC(S, 'GRN', 'RACE RESUMED — STANDING START'); }
+    if (/Race resumed behind the Safety Car/.test(s)) { S.p3susp = null; return p3RC(S, 'SC', 'RACE RESUMED BEHIND THE SAFETY CAR — ROLLING START'); }
     if (/wins!/.test(s)) return p3RC(S, 'CHQ', 'CHEQUERED FLAG');
     if (/Yellow flags/.test(s)) return p3RC(S, 'YEL', `DOUBLE YELLOW IN TRACK SECTOR ${1 + Math.floor(Math.random() * 3)}`);
     let m = s.match(/❌ (\w+) out: (.*)$/u);
@@ -14839,7 +14844,7 @@ function rfDur(race, sev) {
 const rfHM = (race, t) => typeof p3Wall === 'function' && WK && race === RACE ? p3HM(p3Wall('race', race, t)) : null;
 function rfAnnounce(race, why) {
   const m = Math.round((race.red.until - race.t) / 60), at = rfHM(race, race.red.until);
-  race.msg(`🕒 ${why} — restart expected in about ${m} minutes${at ? ` (${at})` : ''}`, true);
+  race.msg(`🕒 ${why} — the resumption time will be confirmed with at least 10 minutes' notice`, true);
 }
 const _rf_crash = simCrashIncident;
 simCrashIncident = function (race, cars, flagCar) {
@@ -22407,6 +22412,113 @@ docPaper = (function (prev) { return function (doc) {
   };
   return docCover(doc, D) + `<div class="fd-page fd-wide">${docSheetHead(doc, D, B.label)}<table class="fd-tab fd-time fd-rt ld-ses"><thead><tr><th></th><th>NO</th><th class="l">DRIVER</th><th>NAT</th><th>AVERAGE</th><th>GAP</th><th class="l">RESULT</th><th colspan="${PER}" class="fd-lapsh">TIMED LAPS 1-${nT}${lines > 1 ? ` (${PER} A LINE)` : ''}</th></tr></thead><tbody>${B.rows.map(tr).join('')}</tbody></table><div class="fd-pens"><h4>RULES</h4><div>${esc(B.rule || '')} The standing-start lap is not timed. Laps with a pit stop (P) and laps deleted for track limits (D) do not count towards the average; a retirement (DNF) is classified last.</div></div><div class="fd-sigs fd-sigs2"><b>Clerk of the Course</b></div><div class="fd-foot">Simulated in Chequered Decades — The Ladder.</div></div>`;
 }; })(docPaper);
+// ===================== Red flag procedure: back to the pit lane, a confirmed resumption time, a proper restart =====================
+// On a red flag every car drives slowly back to the pit lane and waits at its team's box (a free tyre change is allowed).
+// The restart order is the order at the red flag. Race control confirms the resumption time with at least 10 minutes'
+// notice, then gives the 5, 3 and 1 minute and 15 second signals. At resumption the FIA's call is:
+//   · standing restart: the cars follow the Safety Car (before 1993, a formation lap) round to the grid, then a standing start;
+//   · rolling restart: the cars leave the pits behind the Safety Car, which comes in to release the race.
+// Rolling is used from 2005 to 2021 and whenever the track is wet; otherwise (and always before the Safety Car) standing.
+const RF_SIGNALS = [[600, '10 MINUTE SIGNAL'], [300, '5 MINUTE SIGNAL'], [180, '3 MINUTE SIGNAL'], [60, '1 MINUTE SIGNAL'], [15, '15 SECOND SIGNAL']];
+const RF_LEAD = 180;                       // time for the cars to get back to the pit lane before the 10-minute signal can come
+const rfClock = (race, t) => typeof p3HMS === 'function' ? p3HMS(p3Wall('race', race, t)) : fmtClock(t);
+const rfRC = (race, tag, txt) => race.msg(`🚦[${tag}] ${txt}`, true);
+const rfHasSC = race => !(race.rules && race.rules.sc === false) && (race.G ? race.G.year : G.year) >= 1993;
+function rfMode(race) {
+  const y = race.G ? race.G.year : G.year;
+  if (!rfHasSC(race)) return 'standing';
+  if ((race.wet || 0) > 0.45 || (race.red && race.red.kind === 'weather')) return 'rolling';
+  return y >= 2005 && y <= 2021 ? 'rolling' : 'standing';
+}
+// a new red flag: note the restart order, send everyone to the pits, set a resumption time that leaves room for the 10-minute notice
+function rfBegin(race) {
+  const R = race.red; if (!R || R.t0 != null) return;
+  R.t0 = race.t; R.sig = {};
+  const run = race.order().filter(c => !c.out && !c.finished);
+  R.order = run.map(c => c.d.id);
+  const base = race.track.base || 90;
+  run.forEach(c => { const left = Math.ceil(c.dist / race.L + 1e-6) * race.L - c.dist; c.rfRet = Math.max(8, left / race.L * base * 1.7); c.rfIn = false; c.pitReq = null; });
+  R.until = Math.max(R.until || 0, race.t + RF_LEAD + 600);
+  rfRC(race, 'RED', 'ALL CARS TO RETURN SLOWLY TO THE PIT LANE');
+  rfRC(race, 'RED', `RESTART ORDER (ORDER AT THE RED FLAG): ${run.slice(0, 10).map((c, i) => `${i + 1} ${c.d.code}`).join(', ')}${run.length > 10 ? ' …' : ''}`);
+}
+const _rf2_red = simRedFlag;
+simRedFlag = function (race) { const ok = _rf2_red.apply(this, arguments); if (ok && race.red) rfBegin(race); return ok; };
+const _rf2_weather = rfWeather;
+rfWeather = function (race) { const had = race.red; const r = _rf2_weather.apply(this, arguments); if (race.red && race.red !== had) rfBegin(race); return r; };
+// the signals, and the cars reaching the pit lane
+hxChain('onStep', (race, dt) => {
+  const R = race.red; if (!R) return;
+  if (R.t0 == null) rfBegin(race);
+  if (R.phase === 'form') return;
+  race.cars.forEach(c => { if (!c.rfIn && !c.out && !c.finished && race.t - R.t0 >= (c.rfRet || 0)) c.rfIn = true; });
+  const left = R.until - race.t;
+  RF_SIGNALS.forEach(([s, name]) => {
+    if (R.sig[s] || left > s) return;
+    R.sig[s] = 1;
+    if (s === 600) {
+      R.mode = rfMode(race);
+      rfRC(race, 'RED', `THE RACE WILL RESUME AT ${rfClock(race, R.until)} — ${name}`);
+      rfRC(race, 'RED', R.mode === 'rolling' ? 'THE RACE WILL RESUME BEHIND THE SAFETY CAR (ROLLING START)' : rfHasSC(race) ? 'CARS WILL FOLLOW THE SAFETY CAR TO THE GRID FOR A STANDING START' : 'CARS WILL COMPLETE A FORMATION LAP FOR A STANDING START');
+    } else rfRC(race, 'RED', name);
+  });
+});
+// the restart grid: the order at the red flag, every car on its own lap just past the line
+function rfGrid(race) {
+  const R = race.red, ids = (R.order || []).concat(race.cars.map(c => c.d.id).filter(id => !(R.order || []).includes(id)));
+  const run = ids.map(id => race.cars.find(c => c.d.id === id)).filter(c => c && !c.out && !c.finished), n = run.length;
+  run.forEach((c, i) => { c.dist = c.laps * race.L + 2 + (n - 1 - i) * 8; c.pitT = 0; c.spin = 0; c.pitInfo = null; });
+  return run;
+}
+// the first lap after the restart is timed from the restart and never counts as a best lap
+function rfGo(race, run) {
+  run.forEach(c => {
+    c.cross[c.laps] = race.t; c.outLap = true; c.rfIn = false;
+    if (race.ld || race.cw || c.cwPit) { c.cwPit = c.cwPit || new Set(); c.cwPit.add(c.laps + 1); }
+  });
+}
+const _rf2_restart = simRestart;
+simRestart = function (race) {
+  const R = race.red; if (!R) return;
+  if (R.phase === 'form') {                                   // the cars are on the grid: lights out
+    const run = race.order().filter(c => !c.out && !c.finished);
+    R.kind = 'done';
+    _rf2_restart.apply(this, arguments);
+    if (!race.red) rfGo(race, run);
+    return;
+  }
+  // the resumption time: still too wet? then a new time, again with 10 minutes' notice
+  if (R.kind === 'weather' && race.wet > 0.78) {
+    if (Math.random() < 0.55) { race.wetTarget = rnd(0.45, 0.7); race.msg('🌦️ The rain is easing', true); }
+    R.until = race.t + 600 + Math.round(rnd(0, 300) / 30) * 30; R.sig = {};
+    rfRC(race, 'RED', `RESUMPTION DELAYED — TRACK CONDITIONS. A NEW RESUMPTION TIME WILL FOLLOW`);
+    return;
+  }
+  const mode = R.mode || rfMode(race), run = rfGrid(race);
+  if (mode === 'rolling') {
+    race.red = null; race.flag = 'sc'; race.sc = 1; race.vsc = 0; race.scLapsLeft = 1; race.redLap = race.leaderLap;
+    rfGo(race, run);
+    rfRC(race, 'SC', 'PIT EXIT OPEN — CARS FOLLOW THE SAFETY CAR');
+    race.msg('🟢 Race resumed behind the Safety Car — rolling restart, the Safety Car comes in at the end of this lap', true);
+    return;
+  }
+  R.phase = 'form'; R.formT0 = race.t; R.until = race.t + Math.max(45, (race.track.base || 90) * 1.35);
+  rfRC(race, 'GRN', rfHasSC(race) ? 'PIT EXIT OPEN — CARS FOLLOW THE SAFETY CAR TO THE GRID' : 'PIT EXIT OPEN — FORMATION LAP');
+};
+// where to draw a car during the suspension: driving back to the pit lane, at its box, or on the lap to the grid
+function rfMapPos(race, c) {
+  const R = race.red; if (!R || R.t0 == null || c.out || c.finished) return null;
+  if (R.phase === 'form') { const p = Math.max(0, Math.min(1, (race.t - R.formT0) / Math.max(1, R.until - R.formT0))), f = c.dist / race.L - (1 - p); return { frac: ((f % 1) + 1) % 1 }; }
+  const el = race.t - R.t0, ret = c.rfRet || 30, f0 = c.dist / race.L, f1 = Math.ceil(f0 + 1e-6);
+  if (el < ret) return { frac: f0 + (f1 - f0) * (el / ret) };
+  const mates = race.cars.filter(x => x.t.id === c.t.id), k = Math.max(0, mates.indexOf(c));
+  return { frac: f1, box: Math.min(0.97, pitBox(race, c) + k * 0.012) };
+}
+// the flag panel: the lap to the grid runs under the Safety Car (or as a formation lap before it existed)
+dkFlagState = (function (prev) { return function (kind) {
+  if (kind === 'race' && RACE && RACE.red && RACE.red.phase === 'form') return rfHasSC(RACE) ? ['SAFETY CAR · TO THE GRID', 'yellow'] : ['FORMATION LAP', 'grey'];
+  return prev.apply(this, arguments);
+}; })(dkFlagState);
 // ===================== Background music: plays while a qualifying session or a race is running =====================
 // The track (audio/race.m4a, "Race" by ultracomfy) sits next to index.html. It fades in when a session goes live,
 // fades out on pause, at the flag or when you leave the session, and loops. A 🎵 button toggles it (remembered).
