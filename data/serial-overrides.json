@@ -4554,19 +4554,19 @@
   "artms-atom02--347z": {
    "style": {
     "mode": "flat",
-    "text": "#ab0202"
+    "text": "white"
    }
   },
   "artms-atom02--348z": {
    "style": {
     "mode": "flat",
-    "text": "#ab0202"
+    "text": "white"
    }
   },
   "artms-atom02--349z": {
    "style": {
     "mode": "flat",
-    "text": "#ab0202"
+    "text": "white"
    }
   },
   "artms-atom02--350z": {
@@ -6497,6 +6497,18 @@
    "style": {
     "mode": "flat",
     "text": "#444344"
+   }
+  },
+  "triples-divine02-lynn-321z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
+   }
+  },
+  "triples-divine02-yeonji-321z": {
+   "style": {
+    "mode": "flat",
+    "text": "white"
    }
   }
  },
