@@ -602,6 +602,16 @@ deskRaceRes = (function (prev) { return function (sprint) {
   const i = h2.lastIndexOf('<div class="dk-fpfoot">');
   return i >= 0 ? h2.slice(0, i) + `<div class="dk-fpbox ld-resbox">${thPostHtml()}</div>` + h2.slice(i) : h2 + thPostHtml();
 }; })(deskRaceRes);
+// the race results page in a Time Hotel season: clocks instead of points
+function thRaceStand(k) {
+  const H = G.hotel; if (!thOn() || !H || H.year !== G.year) return null;
+  const h = H.hist.find(x => x.round === k + 1); if (!h) return null;
+  const now = new Map(h.rows.map(r => [r.id, r.after])), was = new Map(h.rows.map(r => [r.id, r.before])), dl = new Map(h.rows.map(r => [r.id, thR(r.after - r.before)]));
+  const live = id => (h.out || []).includes(id) || (H.outAt[id] && H.outAt[id].round < k + 1) ? 0 : 1;
+  const ordNow = h.final && h.champ ? h.champ.concat(h.rows.map(r => r.id).filter(id => !h.champ.includes(id)).sort((a, b) => now.get(b) - now.get(a))) : h.rows.map(r => r.id).sort((a, b) => live(b) - live(a) || now.get(b) - now.get(a));
+  const ordWas = h.rows.map(r => r.id).sort((a, b) => was.get(b) - was.get(a));
+  return { now, was, dl, ordNow, ordWas };
+}
 const thNoPts = k => { const H = G.hotel; if (!thOn() || !H) return false; const h = H.hist.find(x => x.round === k + 1); return !!(h && h.final); };
 if (typeof ldNoPts === 'function') ldNoPts = (function (prev) { return function (k) { return thNoPts(k) || prev.apply(this, arguments); }; })(ldNoPts);
 
@@ -671,14 +681,18 @@ function thDocs() {
 }
 docsSync = (function (prev) { return function () {
   if (!G || !WK || !WK.th || !WK.entries || !thOn()) return prev.apply(this, arguments);
-  const oQ = docQuali, oG = docGrid; let r;
+  const oQ = docQuali, oG = docGrid, oA = docAdd; let r;
   docQuali = () => { }; docGrid = () => { };   // the Time Trial replaces qualifying and sets the grid
-  try { r = prev.apply(this, arguments); } finally { docQuali = oQ; docGrid = oG; }
+  docAdd = function (key) { if (/^champ/.test(key)) return null; return oA.apply(this, arguments); };   // no Championship Points: the hotel runs on Time
+  try { r = prev.apply(this, arguments); } finally { docQuali = oQ; docGrid = oG; docAdd = oA; }
+  try { const L = docState().list, n = L.length; for (let i = L.length - 1; i >= 0; i--) if (/^champ/.test(L[i].key)) L.splice(i, 1); } catch (e) { }
   try { thDocs(); docTab(); } catch (e) { console.error(e); }
   return r;
 }; })(docsSync);
 docPaper = (function (prev) { return function (doc) {
-  const B = doc && doc.body; if (!B || B.kind !== 'thtab') return prev.apply(this, arguments);
+  const B = doc && doc.body;
+  if (B && B.kind === 'race' && thOn()) return prev.apply(this, arguments).replace('<th>PTS</th></tr></thead>', '<th>TIME Δ (MIN)</th></tr></thead>');
+  if (!B || B.kind !== 'thtab') return prev.apply(this, arguments);
   const D = DOCV.set || WK.docs;
   return docCover(doc, D) + `<div class="fd-page fd-wide">${docSheetHead(doc, D, B.title)}<table class="fd-tab fd-time th-doc"><thead><tr>${B.head.map((h, i) => `<th class="${i === 1 || /DRIVER|PURCHASES|STATUS|RESULT|MENU/.test(h) ? 'l' : ''}">${esc(h)}</th>`).join('')}</tr></thead><tbody>${B.rows.map(r => `<tr>${r.map((c, i) => `<td class="${i === 1 || /DRIVER|PURCHASES|STATUS|RESULT|MENU/.test(B.head[i]) ? 'l' : ''}">${i === 1 || B.head[i] === 'DRIVER' ? `<b>${esc(docName(String(c)))}</b>` : esc(String(c).replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]\uFE0F?\s?/gu, ''))}</td>`).join('')}</tr>`).join('')}</tbody></table>${(B.notes || []).map(n => `<div class="fd-pens"><div>${esc(n)}</div></div>`).join('')}<div class="fd-sigs fd-sigs2"><b>Clerk of the Course</b></div><div class="fd-foot">Simulated in Chequered Decades — The Time Hotel.</div></div>`;
 }; })(docPaper);
