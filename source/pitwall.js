@@ -13,8 +13,10 @@ function p3At(day, minLocal, sec) {
   const d = docDay(WK, day); d.setUTCHours(0, 0, 0, 0);
   return new Date(d.getTime() + (minLocal - p3Off(WK.track) * 60) * 60000 + (sec || 0) * 1000);
 }
-const p3HM = d => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
-const p3HMS = d => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+// the session clock counts up from 00:00:00 (a weekend split into several race sessions carries on from where the last one stopped)
+const p3P2 = n => String(n).padStart(2, '0');
+const p3HM = d => { const s = Math.floor(Math.max(0, d.getTime()) / 1000); return p3P2(Math.floor(s / 3600)) + ':' + p3P2(Math.floor(s / 60) % 60); };
+const p3HMS = d => { const s = Math.floor(Math.max(0, d.getTime()) / 1000); return p3P2(Math.floor(s / 3600)) + ':' + p3P2(Math.floor(s / 60) % 60) + ':' + p3P2(s % 60); };
 const p3Day = d => d.toLocaleDateString([], { weekday: 'short' });
 // when the session you are watching started (wall clock)
 function p3Start(kind, S) {
@@ -24,7 +26,7 @@ function p3Start(kind, S) {
   const off = sq ? [0, 19, 36][part - 1] || 0 : [0, 25, 48][part - 1] || 0;
   return p3At(d, m + off);
 }
-const p3Wall = (kind, S, t) => new Date(p3Start(kind, S).getTime() + (t || 0) * 1000);
+const p3Wall = (kind, S, t) => new Date((((S && S.tOff) || 0) + Math.max(0, t || 0)) * 1000);
 
 // ---------- race control (built from the session's own messages, plus stewards' work) ----------
 const p3Num = c => c.d.num || '';
@@ -201,7 +203,7 @@ function deskTele3(kind) {
   if (sc.sprint) tabs.push(['SPRINT', sc.sprint[0], sc.sprint[1], 'sprint']);
   tabs.push(['QUALI', sc.q[0], sc.q[1], 'quali'], ['RACE', sc.race[0], sc.race[1], 'race']);
   const cur = race ? (RACE.sprint ? 'sprint' : 'race') : WK.stage, ci = tabs.findIndex(x => x[3] === cur);
-  const tabH = tabs.map(([nm, d, m], i) => { const w = p3At(d, m); return `<span class="p3tab ${i === ci ? 'on' : i < ci ? 'past' : ''}"><b>${nm}</b><small>${p3Day(w)} ${p3HM(w)}</small></span>`; }).join('');
+  const tabH = tabs.map(([nm, d, m], i) => { const w = p3At(d, m); return `<span class="p3tab ${i === ci ? 'on' : i < ci ? 'past' : ''}"><b>${nm}</b><small>${p3Day(w)} ${w.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}</small></span>`; }).join('');
   const rd = WK.round, prevT = rd > 0 && typeof roundTrack === 'function' ? roundTrack(G, rd - 1) : null;
   const prev = prevT ? `<span class="p3prev" title="Previous round">‹ R${rd} · ${esc(dkGpName(G, rd - 1, prevT).toUpperCase())}</span>` : '';
   return `<div class="dk p3" id="dk">
@@ -217,7 +219,7 @@ function deskTele3(kind) {
     ${P('sb', 'Session Bests', '', 'p3sb')}
     ${P('pen', 'Penalty Tracker', '<span class="p3hx dk-mut">Stewards · newest first</span>', 'p3pen')}
     <section class="p3p p3gps"><div class="p3h"><b>Track GPS</b><span class="p3hx dk-mut">Live positions</span></div><div class="p3b p3gpsb"><div class="p3cvw"><canvas id="p3map"></canvas></div><div class="p3circ" id="p3-circ"></div></div></section>
-    ${P('rc', 'Race Control Feed', '<span class="p3hx dk-mut">Your local time</span>', 'p3rc')}
+    ${P('rc', 'Race Control Feed', '<span class="p3hx dk-mut">Session time</span>', 'p3rc')}
     ${race ? P('pace', 'Race Pace', '<span class="p3hx dk-mut">Lap time vs the median of each lap</span>', 'p3pace') : ''}
     ${race ? P('pos', 'Position Chart', '', 'p3poc') : ''}
     ${P('ms', 'Mini Sector Ranks', '<span class="p3hx dk-mut">Personal best sectors</span>', 'p3ms')}

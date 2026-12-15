@@ -2206,3 +2206,10 @@ span.wc-jk{cursor:default}
 .ld-risktab td,.ld-risktab th{text-align:center}.ld-risktab td.l,.ld-risktab th.l{text-align:left}
 .ld-risktab tr.ld-next td{box-shadow:inset 0 2px 0 #facc15,inset 0 -2px 0 #facc15;background:#2a2410}
 .ld-risktab .ld-up{color:#4ade80;font-weight:700}.ld-risktab .ld-dn{color:#f87171;font-weight:700}
+.ld-lock{opacity:.35;pointer-events:none;filter:grayscale(.6)}
+.ld-lockn{margin:10px 0;padding:8px 12px;border:1px solid #3b4a2a;border-radius:8px;background:#141b10;color:#cfe8a8;font-size:12px}
+.ld-ses td.fd-lap{font-size:9px;white-space:nowrap}.ld-ses td.fd-lap small{opacity:.55;margin-right:2px}
+.ld-ses{table-layout:auto;width:100%}.ld-ses td,.ld-ses th{padding:1px 3px}
+.ld-ses td.ld-dn2 small{display:block;font-size:8px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+.ld-ses td.ld-rs{max-width:110px;font-size:9px}.ld-ses td.ld-rs small{display:block;font-size:8px;opacity:.75}
+.ld-ses tr.fd-l1 td{border-top:1px solid #ddd}
