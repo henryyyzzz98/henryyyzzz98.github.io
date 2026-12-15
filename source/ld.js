@@ -147,6 +147,12 @@ standingsDrivers = (function (prev) { return function (G0, upto, ptsOf) {
   const ord = ldOrder(), idx = new Map(ord.map((id, i) => [id, i]));
   return prev.call(this, G0, upto, d => idx.has(d.id) ? 1e7 - idx.get(d.id) : -1e7 + (d.pts || 0));
 }; })(standingsDrivers);
+// the HQ home page: the Ladder's own standings in place of the title fight and the championship tables
+function ldHqCard(n, me) {
+  const L = G.ladder; if (!L || L.year !== G.year) return '';
+  const ord = ldOrder(), rows = ord.slice(0, n).map((id, i) => { const d = ldD(id); if (!d) return ''; return `<tr class="${me(d) ? 'me' : ''}" style="${L.st[id] === 'in' || (L.fin && L.fin.includes(id)) ? '' : 'opacity:.5'}"><td>${i + 1}</td><td>${tbar(d.team)}${esc(d.name)}</td><td style="text-align:right">${L.st[id] === 'in' ? ldR1(L.P[id] || 0) + ' pts' : L.fin && L.fin[0] === id ? '🏆 Champion' : L.fin && L.fin.includes(id) ? 'finalist' : 'out'}</td></tr>`; }).join('');
+  return `<div class="card"><h3>🪜 The Ladder</h3><div class="mut small">${ldActive().length} drivers still on the Ladder</div><table>${rows}</table>${ord.length > n ? `<div class="small mut">+ ${ord.length - n} more in the Standings tab</div>` : ''}</div>`;
+}
 // a driver's strength on paper (driver + car): AI choices and tie-breaks
 function ldProjS(id) { const d = ldD(id); if (!d) return 0; const t = G.teams[d.team] || (WK && (WK.entries.find(e => e.d.id === id) || {}).t) || {}; return (d.pace || 75) * 0.6 + ldCarAvg(t) * 0.4; }
 // ---------- the season planner: a whole-season toggle ----------

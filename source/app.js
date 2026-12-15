@@ -156,8 +156,8 @@ function hqHome() {
   <div class="grid g2">${next}
   <div class="card"><h3>${esc(me.full)}</h3><div class="row"><div><div class="big">P${rank}</div><div class="mut small">Constructors</div></div><div><div class="big">${me.pts}</div><div class="mut small">Points</div></div><div><div class="big">${fmtM(me.money)}</div><div class="mut small">Bank</div></div></div>
   ${dcards}<div class="small mut">${G.projects.length ? '🔬 ' + G.projects.map(p => `${RD_AREAS[p.area].name} (${p.left} race${p.left > 1 ? 's' : ''})`).join(', ') : 'No R&D projects running.'}</div></div>
-  <div class="card"><h3>Drivers' championship</h3><table>${sd.map((d, i) => `<tr class="${d.team === G.player ? 'me' : ''}"><td>${i + 1}</td><td>${tbar(d.team)}${esc(d.name)}</td><td style="text-align:right">${d.pts}</td></tr>`).join('')}</table></div>
-  <div class="card"><h3>Constructors</h3><table>${st.map((t, i) => `<tr class="${t.id === G.player ? 'me' : ''}"><td>${i + 1}</td><td>${tbar(t.id)}${esc(t.name)}</td><td style="text-align:right">${t.pts}</td></tr>`).join('')}</table></div>
+  ${hqFmtCard(5, d => d.team === G.player) || `<div class="card"><h3>Drivers' championship</h3><table>${sd.map((d, i) => `<tr class="${d.team === G.player ? 'me' : ''}"><td>${i + 1}</td><td>${tbar(d.team)}${esc(d.name)}</td><td style="text-align:right">${d.pts}</td></tr>`).join('')}</table></div>
+  <div class="card"><h3>Constructors</h3><table>${st.map((t, i) => `<tr class="${t.id === G.player ? 'me' : ''}"><td>${i + 1}</td><td>${tbar(t.id)}${esc(t.name)}</td><td style="text-align:right">${t.pts}</td></tr>`).join('')}</table></div>`}
   <div class="card" style="grid-column:1/-1"><h3>Paddock news</h3>${G.news.slice(0, 10).map(n => `<div class="news"><span class="mut small">${n.y} R${n.r}</span> ${esc(n.s)}</div>`).join('')}</div></div>`;
 }
 function nextRaceCard(t, btn) {
@@ -173,12 +173,15 @@ function specHome(seasonOver, t) {
   const leader = sd[0], gap = sd[1] ? leader.pts - sd[1].pts : 0;
   const P1 = ((G.rules && G.rules.points) || POINTS)[0]; let left = (G.cal.length - G.round) * P1; for (let i = G.round; i < G.cal.length; i++) if (isSprintRound(G, i)) left += 8;
   return `<div class="grid g2">${next}
-  <div class="card"><h3>Title fight</h3>${G.round ? `<div class="big">${esc(leader.name)}</div><div class="mut small">leads by ${gap} pts · ${left} pts still available${gap > left ? ' · <b class="good">CHAMPION!</b>' : ''}</div>` : '<div class="mut">The season hasn\'t started yet.</div>'}
+  ${hqFmtCard(10, d => d.id === G.follow) || `<div class="card"><h3>Title fight</h3>${G.round ? `<div class="big">${esc(leader.name)}</div><div class="mut small">leads by ${gap} pts · ${left} pts still available${gap > left ? ' · <b class="good">CHAMPION!</b>' : ''}</div>` : '<div class="mut">The season hasn\'t started yet.</div>'}
   ${fav ? `<div class="news" style="margin-top:8px">⭐ ${flag(fav.nat)} <b>${esc(fav.name)}</b> ${fav.team ? '· ' + esc(G.teams[fav.team].name) : '· not racing'} — P${standingsDrivers(G).indexOf(fav) + 1}, ${fav.pts} pts, ${fav.wins} win${fav.wins === 1 ? '' : 's'}</div>` : '<div class="small mut" style="margin-top:8px">Tip: pick a favourite driver in the Grid tab.</div>'}</div>
   <div class="card"><h3>Drivers' championship</h3><table>${sd.map((d, i) => `<tr class="${d.id === G.follow ? 'me' : ''}"><td>${i + 1}</td><td>${tbar(d.team)}${esc(d.name)}</td><td style="text-align:right">${d.pts}</td></tr>`).join('')}</table></div>
-  <div class="card"><h3>Constructors</h3><table>${st.map((tm, i) => `<tr><td>${i + 1}</td><td>${tbar(tm.id)}${esc(tm.name)}</td><td style="text-align:right">${tm.pts}</td></tr>`).join('')}</table></div>
+  <div class="card"><h3>Constructors</h3><table>${st.map((tm, i) => `<tr><td>${i + 1}</td><td>${tbar(tm.id)}${esc(tm.name)}</td><td style="text-align:right">${tm.pts}</td></tr>`).join('')}</table></div>`}
   <div class="card" style="grid-column:1/-1"><h3>Paddock news</h3>${G.news.slice(0, 10).map(n => `<div class="news"><span class="mut small">${n.y} R${n.r}</span> ${esc(n.s)}</div>`).join('')}</div></div>`;
 }
+// a season run in another championship format (The Ladder, The Time Hotel): no title-fight maths and no constructors' table,
+// just that format's own standings (the formats add their card through hqFmtCard)
+function hqFmtCard(n, me) { try { if (typeof thHqCard === 'function' && thOn()) return thHqCard(n, me); if (typeof ldHqCard === 'function' && ldOn()) return ldHqCard(n, me); } catch (e) { } return ''; }
 const lvl = v => v > 0.7 ? 'High' : v > 0.4 ? 'Med' : 'Low';
 function hqCalendar() {
   const rows = G.cal.map((id, i) => {

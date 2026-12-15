@@ -155,7 +155,7 @@ dkDrawMap = function (cv, kind, S, mini) {
   });
   // the safety car runs just ahead of the leader while it's deployed
   let scPt = null;
-  const rfSC = kind === 'race' && RACE.red && RACE.red.phase === 'form' && typeof rfHasSC === 'function' && rfHasSC(RACE);
+  const rfSC = kind === 'race' && RACE.red && RACE.red.phase === 'form' && !RACE.red.lights && typeof rfHasSC === 'function' && rfHasSC(RACE);
   if (kind === 'race' && ((RACE.sc && RACE.started && !RACE.red) || rfSC)) { const lead = ord.find(c => !c.out && !c.finished && !(c.pitT > 0)); if (lead) { const ld = rfSC ? ((rfMapPos(RACE, lead) || {}).frac || 0) * RACE.L : lead.dist; const p = pointAt(g, (ld + Math.min(90, RACE.L * 0.02)) / RACE.L); scPt = [X(p), Y(p)]; } }
   if (threeD) { m3Cars(ctx, w, h, list, kind, r0); if (scPt) mapDrawSC(ctx, scPt[0], scPt[1], false); return; }
   const tags = [];
