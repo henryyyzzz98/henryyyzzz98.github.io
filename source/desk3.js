@@ -227,7 +227,7 @@ deskStandings = function () {
   const mode = DK2.st, done = S.results.length;
   const AC = !!S.acad;
   const LDS = S.cur && !AC && typeof ldOn === 'function' && ldOn() && G.ladder && G.ladder.year === S.year ? G.ladder : null;
-  const ldH = LDS ? new Map(LDS.hist.map(h => [h.round, new Map(h.rows.map(r => [r.id, Math.round((r.after - r.before) * 10) / 10]))])) : null;
+  const ldH = LDS ? new Map(LDS.hist.filter(h => h.st !== 5).map(h => [h.round, new Map(h.rows.map(r => [r.id, Math.round((r.after - r.before) * 10) / 10]))])) : null;
   const ldDc = (k, id) => { const m = ldH.get(k + 1); if (!m) return '<td class="ldd"></td>'; const v = m.get(id); if (v == null) return '<td class="ldd dim">—</td>'; return `<td class="ldd ${v > 0 ? 'up' : v < 0 ? 'dn' : ''}">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}</td>`; };
   const flags = LDS ? (LDS.v === 2 ? '' : '<th class="ldp0" title="Ladder seeding points (P₀)">P₀</th>') + S.cal.map((c, i) => `<th class="fl ${i < done ? '' : 'todo'}" title="R${i + 1} ${esc(c[0])}">${dkFlag(c[1])}</th><th class="ldd ${i < done ? '' : 'todo'}" title="R${i + 1}: Ladder points gained or lost">±</th>`).join('') : S.cal.map((c, i) => AC ? `<th class="fl ac1 ${i < done ? '' : 'todo'}" title="R${i + 1} ${esc(c[0])} · Reverse Grid Race">${dkFlag(c[1])}<small>RG</small></th><th class="fl ac2 ${i < done ? '' : 'todo'}" title="R${i + 1} ${esc(c[0])} · Feature Race">${dkFlag(c[1])}<small>FR</small></th>` : `<th class="fl ${i < done ? '' : 'todo'}" title="R${i + 1} ${esc(c[0])}">${dkFlag(c[1])}</th>`).join('');
   const nosp = res => Object.assign({}, res, { sprint: null }), rgRes = res => ({ fastest: null, sprint: null });

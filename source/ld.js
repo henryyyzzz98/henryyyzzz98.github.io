@@ -187,6 +187,8 @@ startWeekend = (function (prev) { return function () {
       WK.ld = { r: G.round, st: p.st, blk: p.blk || 0, half: p.half || 0, last: p.last, pref: {}, role: {}, tgt: {}, seg: {}, lock: false, res: null };
       if (p.st === 2) { WK.ld.order = ldActive().filter(ldEntered).sort(() => Math.random() - 0.5); }
       if (p.st === 4) ldDrawPairs(WK.ld);
+      if (p.st === 3) { WK.ld.seq = [{ t: 'duel' }, { t: 'scr' }]; WK.ld.k = 0; WK.ld.sres = {}; }
+      if (p.st === 5) { WK.ld.seq = [{ t: 'seg1' }, { t: 'seg2' }, { t: 'seg3' }]; WK.ld.k = 0; WK.ld.sres = {}; }
     }
   }
   return r;
@@ -271,13 +273,14 @@ hxChain('raceInit', race => {
   const W = WK.ld, L = G.ladder;
   if (W.st === 1) ldJoin(race.cars.map(c => c.d.id));
   if (W.st === 2) ldLockRisk();
-  if (W.st === 3) ldApex(W);
+  if (W.st === 3 && !W.lock) ldApex(W);
   if (W.st === 5) ldLockSeg(W);
   W.lock = true;
   race.ld = { st: W.st }; race.ldWetLaps = 0; race.ldScLaps = {}; race.ldCP = {};
+  if (W.seq && W.cur != null) ldSessInit(race, W.seq[W.cur].t);
   race.cars.forEach(c => { const id = c.d.id; c.ldIn = L.st[id] === 'in'; c.ldRisk = W.st === 2 && c.ldIn ? (W.risk[id] || 0) : 0; if (c.ldRisk === 2 && G.year >= 2011 && c.tyre !== 'W' && c.tyre !== 'I') { c.tyre = 'S'; c.used = new Set(['S']); } });
   const n = ldActive().filter(ldEntered).length;
-  race.msg(`🪜 The Ladder — Round ${W.r + 1} · ${W.st === 5 ? 'the Brain King Grand Finale' : 'Stage ' + W.st + ': ' + ldSubLabel(L.plan[W.r])}. ${n} drivers on the Ladder${ldActive().length > n ? '' : ''}; the rest race as Spoilers.`, true);
+  if (!race.ld.sess) race.msg(`🪜 The Ladder — Round ${W.r + 1} · ${W.st === 5 ? 'the Brain King Grand Finale' : 'Stage ' + W.st + ': ' + ldSubLabel(L.plan[W.r])}. ${n} drivers on the Ladder${ldActive().length > n ? '' : ''}; the rest race as Spoilers.`, true);
 });
 const _ld_lapTime = Race.prototype.lapTime;
 Race.prototype.lapTime = function (c, lap) {
@@ -315,29 +318,192 @@ hxChain('onLap', (race, c, n) => {
   if (!race.ldRain && n >= 4 && race.ldWetLaps / n >= 0.25) { race.ldRain = 1; ldSayRace(race, 'wx', 0, {}); }
   if (!race.ldGog && G.year <= 1975 && race.wet > 0.3 && n >= 10) { race.ldGog = 1; const v = race.cars.find(x => x.ldIn && !x.out && (x.d.wet || 75) < 70); if (v) ldSayRace(race, 'wx', 1, { driver: v.d.name }); }
   if (n === 1) ldRaceIntro(race);
-  if (W.st === 5) ldFinaleCP(race, n);
   if (n >= 1 && n < race.laps && c.ldRisk === 2 && G.year <= 2010 && Math.random() < 0.0016) race.retire(c, 'Mechanical failure (High-Risk Track: reliability −15)');
 });
-// the Grand Finale checkpoints: the end of lap L/3 (Segment 1) and of lap 2L/3 (Segment 2)
-function ldFinaleCP(race, n) {
-  const W = WK.ld, S = W.segs || { 1: [], 2: [] }, L1 = Math.floor(race.laps / 3), L2 = Math.floor(2 * race.laps / 3);
-  const best = ids => { const ord = race.order(); return ids.slice().sort((a, b) => { const ca = race.cars.find(x => x.d.id === a), cb = race.cars.find(x => x.d.id === b); const oa = !ca || ca.out ? 999 : ord.indexOf(ca), ob = !cb || cb.out ? 999 : ord.indexOf(cb); return oa - ob; }); };
-  if (!race.ldCP[1] && n >= L1) { const o = best(S[1]); race.ldCP[1] = { lap: n, order: o }; race.msg(`🏁 Segment 1 over (lap ${n}): ${o[0] ? ldCd(o[0]) : '—'} leads the trio and goes through to Segment 3`, true); ldSayRace(race, 's5', 1, {}); }
-  if (race.ldCP[1] && !race.ldCP[2] && n >= L2) {
-    const o = best(S[2]); race.ldCP[2] = { lap: n, order: o };
-    race.ldShow = [race.ldCP[1].order[0], o[0]].filter(Boolean);
-    race.msg(`🏁 Segment 2 over (lap ${n}): ${o[0] ? ldCd(o[0]) : '—'} goes through — ${race.ldShow.map(ldCd).join(' v ')} race for the title in equalized cars`, true);
-    if (race.ldShow.length === 2) ldSayRace(race, 's5', 2, { finalist_1: ldNm(race.ldShow[0]), finalist_2: ldNm(race.ldShow[1]) });
-  }
-}
 function ldRaceIntro(race) {
   const W = WK.ld, n = ldActive().filter(ldEntered).length;
   if (W.st === 1) ldSayRace(race, 's1', 0, { N: n, max_pts: 2 * n });
   if (W.st === 2) ldSayRace(race, 's2', 0, { quota: (W.quota || ldQuota(n)).join(' / ') });
-  if (W.st === 3 && W.apex) { const g = W.apex.gd[0], a = W.apex.ar[0]; if (g) ldSayRace(race, 's3', 0, { round_num: W.half, guard: ldNm(g.g), challenger: ldNm(g.c) }); if (a) ldSayRace(race, 's3', 2, { attacker: ldNm(a.a), target: ldNm(a.t) }); }
+  const t = race.ld.sess;
+  if (t === 'duel' && W.apex) { const g = W.apex.gd[0], a = W.apex.ar[0]; if (g) ldSayRace(race, 's3', 0, { round_num: W.half, guard: ldNm(g.g), challenger: ldNm(g.c) }); if (a) ldSayRace(race, 's3', 2, { attacker: ldNm(a.a), target: ldNm(a.t) }); }
+  if (t === 'scr') ldSayRace(race, 's3', 3, {});
   if (W.st === 4) ldSayRace(race, 's4', 0, {});
-  if (W.st === 5) ldSayRace(race, 's5', 0, {});
+  if (t === 'seg1') ldSayRace(race, 's5', 0, {});
+  if (t === 'seg2') ldSayRace(race, 's5', 1, {});
+  if (t === 'seg3' && race.ldShow && race.ldShow.length === 2) ldSayRace(race, 's5', 2, { finalist_1: ldNm(race.ldShow[0]), finalist_2: ldNm(race.ldShow[1]) });
 }
+
+// ---------- separate sessions: Stage 3 (the duels, then the Losers' Scramble) and the Grand Finale (three segments) ----------
+const LD_SN = { duel: 'Guard & Attack Duels', scr: "Losers' Scramble", seg1: 'Grand Finale · Segment 1', seg2: 'Grand Finale · Segment 2', seg3: 'Grand Finale · Segment 3 (1v1)' };
+const LD_DUEL_LAPS = 5;
+const ldSegLaps = W => Math.max(3, Math.round((W.L0 || 60) / 3));
+const ldSeg3Laps = W => Math.max(3, (W.L0 || 60) - 2 * ldSegLaps(W));
+function ldSessLaps(W, t) { return t === 'duel' ? 1 + LD_DUEL_LAPS : t === 'seg1' || t === 'seg2' ? ldSegLaps(W) : t === 'seg3' ? ldSeg3Laps(W) : null; }
+function ldNext(W) {
+  let g = 0;
+  while (W.seq && W.k < W.seq.length && g++ < 10) {
+    const t = W.seq[W.k].t;
+    if (t === 'duel' && W.lock && W.apex && !W.apex.gd.length && !W.apex.ar.length) { W.sres.duel = []; W.k++; continue; }
+    if ((t === 'seg1' || t === 'seg2') && W.lock && W.segs && !(W.segs[t === 'seg1' ? 1 : 2] || []).length) { W.sres[t] = []; W.k++; continue; }
+    return W.seq[W.k];
+  }
+  return null;
+}
+function ldDuelIds(W) { const X = W.apex; return X ? X.gd.flatMap(m => [m.g, m.c]).concat(X.ar.flatMap(m => [m.a, m.t])) : []; }
+function ldDuelWinners(W) { const D = W.duelOut; return D ? Object.values(D.w) : []; }
+function ldSessIds(W, t) {
+  if (t === 'duel') return ldDuelIds(W);
+  if (t === 'scr') { const w = new Set(ldDuelWinners(W)); return WK.entries.map(e => e.d.id).filter(id => !w.has(id)); }
+  if (t === 'seg1') return (W.segs || {})[1] || [];
+  if (t === 'seg2') return (W.segs || {})[2] || [];
+  if (t === 'seg3') return W.duo || [];
+  return [];
+}
+function ldLockSess(W) {
+  if (W.lock) return;
+  if (W.st === 3) ldApex(W);
+  if (W.st === 5) ldLockSeg(W);
+  W.lock = true;
+}
+A.startrace = (function (prev) { return function (q) {
+  const W = WK && WK.ld;
+  if (!W || !W.seq || (WK.stage !== 'grid' && WK.stage !== 'wbreak')) return prev.apply(this, arguments);
+  ldLockSess(W);
+  const it = ldNext(W); if (!it) return;
+  W.cur = W.k;
+  const ids = ldSessIds(W, it.t), gi = id => { const i = WK.grid.findIndex(e => e.d.id === id); return i < 0 ? 999 : i; };
+  const keep = WK.grid; WK.grid = ids.slice().sort((a, b) => gi(a) - gi(b)).map(id => WK.entries.find(e => e.d.id === id)).filter(Boolean);
+  if (it.t === 'seg3') WK.grid.sort((a, b) => (W.duo || []).indexOf(a.d.id) - (W.duo || []).indexOf(b.d.id));
+  try { prev.call(this, q); } finally { WK.grid = keep; }
+}; })(A.startrace);
+function ldSessInit(race, t) {
+  const W = WK.ld; if (W.L0 == null) W.L0 = race.laps;
+  race.ld.sess = t; const n = ldSessLaps(W, t); if (n) race.laps = n;
+  race.ld.timed = t === 'duel' || t === 'seg1' || t === 'seg2';
+  race.cars.forEach(c => { if (c.out) { c.out = null; c.dnfLap = null; } });
+  if (t === 'seg3') race.ldShow = (W.duo || []).slice();
+  const X = W.apex;
+  if (t === 'duel') race.msg(`⚔️ The Ladder · ${LD_SN.duel} · ${race.cars.length} cars, 1 out lap + ${LD_DUEL_LAPS} timed laps; every duel is head to head on best average lap. ${X.gd.map(m => `🛡 ${ldCd(m.g)} v ${ldCd(m.c)}`).concat(X.ar.map(m => `🗡 ${ldCd(m.a)} → ${ldCd(m.t)}`)).join(' · ')}`, true);
+  if (t === 'scr') race.msg(`🔀 The Ladder · ${LD_SN.scr} · the duel losers and the unengaged drivers race the Grand Prix for 100, 98, 96… (Spoilers race too). Duel winners sit this one out.`, true);
+  if (t === 'seg1' || t === 'seg2') race.msg(`🏁 The Ladder · ${LD_SN[t]} · ${race.cars.map(c => c.d.code).join(', ')} · ${race.laps} laps (a third of the distance); the best average lap goes through to the 1v1.`, true);
+  if (t === 'seg3') race.msg(`🏆 The Ladder · ${LD_SN.seg3} · ${race.ldShow.map(ldCd).join(' v ')} · ${race.laps} laps in 100% equalized cars. First across the line is the World Champion.`, true);
+}
+const _ld_onLapT = Race.prototype.onLap;
+Race.prototype.onLap = function (c) {
+  if (!this.ld || !this.ld.timed) return _ld_onLapT.apply(this, arguments);
+  const ch = this.chequered;                       // timed sessions: every car runs all its laps
+  if (ch && c.laps < this.laps) this.chequered = false;
+  try { return _ld_onLapT.apply(this, arguments); } finally { if (ch) this.chequered = true; }
+};
+const _ld_doPitT = Race.prototype.doPit;
+Race.prototype.doPit = function (c, comp) {
+  if (this.ld && this.ld.timed) {
+    if (!wcEmergency(this, c)) { c.pitReq = null; if (c.player) this.msg(`🚫 ${c.d.code}: no pit stops in a timed Ladder session except emergencies and weather changes`, true); return; }
+    c.cwPit = c.cwPit || new Set(); c.cwPit.add(c.laps + 1); c.cwPit.add(c.laps + 2);
+  }
+  return _ld_doPitT.apply(this, arguments);
+};
+const _ld_aiPitT = Race.prototype.aiPit;
+Race.prototype.aiPit = function (c) { if (this.ld && this.ld.timed && !wcEmergency(this, c)) return null; return _ld_aiPitT.apply(this, arguments); };
+// the session's average (the out lap and any pit laps don't count; fewer laps ranks lower)
+const ldAvgOf = (rows, id) => { const r = rows.find(x => x.id === id); if (!r) return 1e9; return r.avg == null ? 1e8 : r.avg + ((rows[0] || r).cnt - r.cnt) * 50; };
+finishRace = (function (prev) { return function () {
+  const R = RACE, W = WK && WK.ld;
+  if (!R || R.sprint || !R.ld || !R.ld.sess || !W || W.cur == null) return prev.apply(this, arguments);
+  cancelAnimationFrame(raf);
+  const t = R.ld.sess;
+  if (R.ld.timed) {
+    const rows = cwRows(R); W.sres[t] = rows.map(r => ({ id: r.id, avg: r.avg, best: r.best, cnt: r.cnt, n: r.n, out: r.out }));
+    if (t === 'duel') {
+      const X = W.apex, D = W.duelOut = { w: {}, avg: {} };
+      rows.forEach(r => D.avg[r.id] = r.avg);
+      const res = (a, b) => { const w = ldAvgOf(rows, a) <= ldAvgOf(rows, b) ? a : b; D.w[a + '|' + b] = w; return w; };
+      X.gd.forEach(m => { const w = res(m.g, m.c); R.msg(`⚔️ ${ldCd(m.g)} v ${ldCd(m.c)}: ${ldCd(w)} wins on average`, true); if (w === m.c) ldSay('s3', 1, { challenger: ldNm(m.c), guard: ldNm(m.g) }); });
+      X.ar.forEach(m => { const w = res(m.a, m.t); R.msg(`🗡 ${ldCd(m.a)} → ${ldCd(m.t)}: ${ldCd(w)} wins on average`, true); });
+    } else {
+      const S = W.segs[t === 'seg1' ? 1 : 2], o = S.slice().sort((a, b) => ldAvgOf(rows, a) - ldAvgOf(rows, b));
+      W.sres[t] = o.map(id => Object.assign({ id }, W.sres[t].find(x => x.id === id) || {}));
+      (W.duo = W.duo || [])[t === 'seg1' ? 0 : 1] = o[0];
+      ldSay(null, null, null, `🏁 ${LD_SN[t]}: ${ldNm(o[0])} has the best average and goes through to the 1v1.`);
+    }
+    W.k++; W.cur = null;
+    if (ldNext(W)) { WK.stage = 'wbreak'; RACE = null; autosave(); render(); window.scrollTo(0, 0); return; }
+    return prev.apply(this, arguments);
+  }
+  W.cur = null;
+  const ents = id => WK.entries.find(e => e.d.id === id);
+  if (t === 'scr') {        // the duel winners join the classification after the Scramble field
+    let pos = R.result.length; const D = W.sres.duel || [];
+    ldDuelWinners(W).forEach(id => { const e = ents(id); if (!e || R.result.some(r => r.id === id)) return; const d = D.find(x => x.id === id) || {}; R.result.push({ pos: ++pos, c: { d: e.d, t: e.t, e }, id, team: e.t.id, out: null, laps: 0, time: null, grid: pos, best: d.best ?? null, stops: 0, ldDuelW: true, ldHow: 'Duel winner' }); });
+  }
+  if (t === 'seg3') {       // the weekend's classification: the 1v1, then the other finalists by Ladder points, then the rest
+    const segOf = id => ((W.segs || {})[1] || []).includes(id) ? 'seg1' : 'seg2';
+    const L = G.ladder, duo = R.result.slice().sort((a, b) => (a.out ? 1 : 0) - (b.out ? 1 : 0) || a.pos - b.pos).map(r => r.id);
+    const rest = ((W.segs || {})[1] || []).concat((W.segs || {})[2] || []).filter(id => !duo.includes(id)).sort((a, b) => { const v = id => ((W.sres[segOf(id)] || []).find(x => x.id === id) || {}).avg ?? 1e9; return v(a) - v(b); });   // no points in the Finale: the other finalists by segment average
+    const all = duo.concat(rest), out = [];
+    all.concat(WK.entries.map(e => e.d.id).filter(id => !all.includes(id))).forEach((id, i) => {
+      const e = ents(id); if (!e) return; const live = R.result.find(r => r.id === id), sr = (W.sres[segOf(id)] || []).find(x => x.id === id);
+      out.push(live ? Object.assign({}, live, { pos: out.length + 1 }) : { pos: out.length + 1, c: { d: e.d, t: e.t, e }, id, team: e.t.id, out: null, laps: sr ? sr.cnt + 1 : 0, time: null, grid: out.length + 1, best: sr ? sr.best : null, stops: 0, ldHow: rest.includes(id) ? `${segOf(id) === 'seg1' ? 'Seg 1' : 'Seg 2'}${sr && sr.avg != null ? ' · avg ' + fmtTime(sr.avg) : ''}` : 'Not in the Finale' });
+    });
+    R.result = out;
+  }
+  return prev.apply(this, arguments);
+}; })(finishRace);
+function ldSimOne() {
+  const W = WK.ld, k0 = W.k; A.startrace(true);
+  if (!RACE || !RACE.ld) return W.k !== k0;
+  cancelAnimationFrame(raf); RACE.started = true; LIGHTS = null; PAUSED = false; let n = 0;
+  while (!RACE.done && n++ < 3000000) { RACE.step(0.25); RACE.events.length = 0; }
+  finishRace(); return true;
+}
+A.ldsim = el => {
+  const v = el && el.dataset ? el.dataset.v : 'all'; let g = 0;
+  do { if (!ldSimOne()) break; } while (v === 'all' && WK.ld && WK.stage === 'wbreak' && g++ < 10);
+  wcKeepScroll(render);
+};
+A.skipgp = (function (prev) { return function () {
+  if (WK && WK.ld && WK.ld.seq && (WK.stage === 'grid' || WK.stage === 'wbreak')) return A.ldsim({ dataset: { v: 'all' } });
+  return prev.apply(this, arguments);
+}; })(A.skipgp);
+A.autorace = (function (prev) { return function () {
+  if (!WK || !WK.ld || !WK.ld.seq) return prev.apply(this, arguments);
+  let guard = 0;      // sessions weekends stop at the hub, before the first session
+  while (!['grid', 'wbreak', 'race', 'results'].includes(WK.stage) && guard++ < 30) {
+    if (WK.stage === 'fp') { if (WK.session <= WK.sessions) A.runfp(true); else A.toquali(true); }
+    else if (WK.stage === 'squali' || WK.stage === 'quali') { const QS = WK[WK.stage === 'squali' ? 'SQ' : 'Q']; if (QS.stage <= 3) A.runq(true); else A.togrid(true); }
+    else break;
+  }
+  render(); window.scrollTo(0, 0);
+}; })(A.autorace);
+function ldSessRes(W) {
+  const fmt = v => v == null || v > 1e7 ? '—' : fmtTime(v), out = [];
+  if (W.duelOut && W.apex) {
+    const D = W.duelOut, a = id => fmt(D.avg[id]), win = (x, y) => D.w[x + '|' + y];
+    out.push(`<div class="ld-pairs">${W.apex.gd.map(m => { const w = win(m.g, m.c); return `<span class="cw-chip ${w === m.c ? 'w' : ''}">🛡 ${esc(ldCd(m.g))} ${a(m.g)} v ⚔️ ${esc(ldCd(m.c))} ${a(m.c)} → <b>${esc(ldCd(w))}</b></span>`; }).join('')}${W.apex.ar.map(m => { const w = win(m.a, m.t); return `<span class="cw-chip ${w === m.a ? 'w' : ''}">🗡 ${esc(ldCd(m.a))} ${a(m.a)} → 🎯 ${esc(ldCd(m.t))} ${a(m.t)} → <b>${esc(ldCd(w))}</b></span>`; }).join('')}</div>`);
+  }
+  ['seg1', 'seg2'].forEach(k => { const r = W.sres && W.sres[k]; if (r && r.length) out.push(`<div class="ld-pairs"><span class="cw-chip">${esc(LD_SN[k].replace('Grand Finale · ', ''))}:</span>${r.map((x, i) => `<span class="cw-chip ${i === 0 ? 'w' : ''}">${i + 1}. ${esc(ldCd(x.id))} ${fmt(x.avg)}</span>`).join('')}</div>`); });
+  return out.join('');
+}
+function ldHub() {
+  const W = WK.ld, L = G.ladder, it = ldNext(W), t = WK.track;
+  const items = W.seq.map((x, i) => { const st = i < W.k ? 'done' : i === W.k ? 'now' : ''; const laps = x.t === 'scr' ? 'Grand Prix distance' : x.t === 'duel' ? `1 out lap + ${LD_DUEL_LAPS} timed laps` : `${ldSessLaps(Object.assign({ L0: W.L0 || t.laps }, W), x.t)} laps`; return `<span class="${st === 'now' ? 'on' : ''} ${st}">${esc(LD_SN[x.t])}<small>${laps}${st === 'done' ? ' · done' : ''}</small></span>`; }).join('');
+  const n = it ? ldSessIds(Object.assign({}, W, W.lock ? {} : { apex: W.st === 3 ? ldApex(Object.assign({}, W)) : W.apex }), it.t).length : 0;
+  const step = it ? `Next: <b>${esc(LD_SN[it.t])}</b>${W.lock ? ` · ${n} cars` : ''}${!W.lock ? ' · your calls below are locked in when the first session starts' : ''}` : 'All sessions done.';
+  const btn = it ? `<button data-a="ldsim" data-v="one">Sim this session</button><button data-a="ldsim" data-v="all">⏭ Sim the rest of the weekend</button><button class="pri" data-a="startrace" data-enter="1">Form up →</button>` : '';
+  document.body.classList.add('dk-on');
+  return `<div class="dk dk-fp" id="dk"><div class="dk-fptitle">🪜 The Ladder — ${esc(t.short)}<span class="dk-mut">ROUND ${W.r + 1} · ${G.year} · ${W.st === 5 ? 'THE BRAIN KING GRAND FINALE' : 'STAGE 3 · APEX GUARD & ATTACK'}</span></div>
+  <div class="dk-fpbox"><div class="dk-mut heat-note">${step}</div><div class="wc-days">${items}</div>${ldPanel()}${ldSessRes(W)}</div>
+  <div class="dk-fpfoot"><span class="dk-mut kbhint">ENTER = form up for the next session.</span><span class="sp"></span>${btn}</div></div>`;
+}
+viewWeekend = (function (prev) { return function () {
+  if (WK && WK.ld && WK.ld.seq && (WK.stage === 'grid' || WK.stage === 'wbreak') && ldNext(WK.ld)) return ldHub();
+  return prev.apply(this, arguments);
+}; })(viewWeekend);
+updateRaceUI = (function (prev) { return function () {
+  const r = prev.apply(this, arguments);
+  try { if (RACE && RACE.ld && RACE.ld.sess) { const h = `🪜 THE LADDER · ${esc(LD_SN[RACE.ld.sess].toUpperCase())} · ${RACE.cars.length} CARS`; const ds = document.getElementById('dksess'); if (ds && ds._x !== h) { ds.innerHTML = h; ds._x = h; ds.title = ds.textContent; } } } catch (e) { }
+  return r;
+}; })(updateRaceUI);
 
 // ---------- settlement ----------
 function ldRedBracket(race) {
@@ -347,6 +513,7 @@ function ldRedBracket(race) {
 applyRaceResult = (function (prev) { return function (G0, race, wk) {
   const out = prev.apply(this, arguments);
   try { if (wk && wk.ld && race && !race.sprint && ldOn(G0) && !wk.ld.res) { ldSettle(race, wk); ldSyncPts(G0, wk); } } catch (e) { console.error('ladder', e); }
+  try { const s = G0.results[G0.results.length - 1], hw = new Map((race.result || []).filter(r => r.ldHow).map(r => [r.id, r.ldHow])); if (s && hw.size) s.rows.forEach(r => { if (hw.has(r.id)) r.ldHow = hw.get(r.id); }); } catch (e) { }
   return out;
 }; })(applyRaceResult);
 // finishing order helper: classified by position, then retirements by laps completed
@@ -381,18 +548,18 @@ function ldSettle(race, wk) {
       raced.forEach(id => { if (L.P[id] < 0) { const r = rows.get(id); r.parts.push(['Floor: reset to 0', ldR1(-L.P[id])]); L.P[id] = 0; } });
       ex.quota = q; ex.risk = Object.assign({}, W.risk);
     } else if (W.st === 3 && W.apex) {
-      const X = W.apex, won = new Set(), lost = new Set(), beats = (a, b) => ldFinish(res, [a, b])[0] === a;
-      ex.gd = X.gd.map(m => { const cw = beats(m.c, m.g), w = cw ? m.c : m.g, l = cw ? m.g : m.c; const amt = move(l, w, 100, `Guard Defense ${cw ? 'upset' : 'held'} (${ldCd(m.g)} v ${ldCd(m.c)})`); won.add(w); lost.add(l); if (cw) ldSay('s3', 1, { challenger: ldNm(m.c), guard: ldNm(m.g) }); return { g: m.g, c: m.c, w, amt }; });
-      ex.ar = X.ar.map(m => { const stake = ldR1(L.P[m.t] * 0.5), aw = beats(m.a, m.t), w = aw ? m.a : m.t, l = aw ? m.t : m.a; const amt = move(l, w, stake, `Attack Raid (${ldCd(m.a)} → ${ldCd(m.t)}, stake ${stake})`); won.add(w); lost.add(l); return { a: m.a, t: m.t, stake, w, amt }; });
-      const grp = ldFinish(res, raced.filter(id => !won.has(id))); let j = 0;
+      const X = W.apex, won = new Set(), lost = new Set(), DO = W.duelOut || {}, beats = (a, b) => { const o = (DO.w || {})[a + '|' + b] ?? (DO.w || {})[b + '|' + a]; return o != null ? o === a : ldFinish(res, [a, b])[0] === a; };
+      ex.gd = X.gd.map(m => { const cw = beats(m.c, m.g), w = cw ? m.c : m.g, l = cw ? m.g : m.c; const amt = move(l, w, 100, `Guard Defense duel ${cw ? 'upset' : 'held'} (${ldCd(m.g)} v ${ldCd(m.c)}, 5-lap average)`); won.add(w); lost.add(l); if (cw) ldSay('s3', 1, { challenger: ldNm(m.c), guard: ldNm(m.g) }); return { g: m.g, c: m.c, w, amt }; });
+      ex.ar = X.ar.map(m => { const stake = ldR1(L.P[m.t] * 0.5), aw = beats(m.a, m.t), w = aw ? m.a : m.t, l = aw ? m.t : m.a; const amt = move(l, w, stake, `Attack Raid duel (${ldCd(m.a)} → ${ldCd(m.t)}, stake ${stake}, 5-lap average)`); won.add(w); lost.add(l); return { a: m.a, t: m.t, stake, w, amt }; });
+      const grp = ldFinish(res, raced.filter(id => !won.has(id) && !pos.get(id).ldDuelW)); let j = 0;
       grp.forEach(id => { const r = pos.get(id); if (r.out) { add(id, 'Losers\' Scramble · DNF', 0); return; } add(id, `Losers' Scramble · ${j + 1}${['st', 'nd', 'rd'][j] || 'th'} of ${grp.length}`, Math.max(0, 100 - 2 * j)); j++; });
-      ex.scr = grp; ldSay('s3', 3, {});
+      ex.scr = grp; ex.avg = Object.assign({}, (W.duelOut || {}).avg || {});
     } else if (W.st === 4) {
       const Nc = race.cars.length, pp = id => { const r = pos.get(id); return !r || r.out ? Nc + 1 : r.pos; };
       const ranked = (W.pairs || []).filter(p => p.some(id => raced.includes(id))).map(p => ({ p, sum: p.length === 2 ? pp(p[0]) + pp(p[1]) : 2 * pp(p[0]), best: Math.min(...p.map(pp)) })).sort((a, b) => a.sum - b.sum || a.best - b.best);
       ranked.forEach((x, i) => { const tot = LD_PAIR[i] || 0; x.rank = i + 1; x.tot = tot; x.p.forEach(id => add(id, `Pair ${i + 1}${['st', 'nd', 'rd'][i] || 'th'} (${x.p.map(ldCd).join(' + ')}, sum ${x.sum})`, tot / 2)); });
       ex.pairs = ranked; if (ranked[0] && ranked[0].p.length === 2) ldSay('s4', 1, { driver_1: ldNm(ranked[0].p[0]), driver_2: ldNm(ranked[0].p[1]) });
-    } else if (W.st === 5) ex.fin = ldFinaleSettle(race, W, el);
+    } else if (W.st === 5) { ex.fin = ldFinaleSettle(race, W, el); ex.seg = { seg1: (W.sres || {}).seg1 || [], seg2: (W.sres || {}).seg2 || [] }; }
   }
   // the end of a stage
   if (W.last && W.st < 5) { if (RB.void) L.defer = W.st; else ldEliminate(W.st, el); }
@@ -408,12 +575,12 @@ function ldEliminate(st, el) {
   if (el.length) ldSay('el', 0, { stage: st, drivers: el.map(ldNm).join(', ') });
 }
 function ldFinaleSettle(race, W, el) {
-  const L = G.ladder, S = W.segs || { 1: [], 2: [] }, c1 = race.ldCP[1], c2 = race.ldCP[2];
-  const o1 = c1 ? c1.order : S[1], o2 = c2 ? c2.order : S[2], duel = race.ldShow || [o1[0], o2[0]].filter(Boolean);
-  const champ = ldFinish(race.result, duel), rest = o1.slice(1).concat(o2.slice(1)).sort((a, b) => L.P[b] - L.P[a]);
+  const L = G.ladder, S = W.segs || { 1: [], 2: [] }, SR = W.sres || {}, ord = (k, ids) => { const r = SR[k] ? SR[k].map(x => x.id) : []; return ids.slice().sort((a, b) => (r.includes(a) ? r.indexOf(a) : 99) - (r.includes(b) ? r.indexOf(b) : 99)); };
+  const o1 = ord('seg1', S[1]), o2 = ord('seg2', S[2]), duel = W.duo || [o1[0], o2[0]].filter(Boolean);
+  const champ = ldFinish(race.result, duel), av = id => (((SR.seg1 || []).concat(SR.seg2 || [])).find(x => x.id === id) || {}).avg ?? 1e9, rest = o1.slice(1).concat(o2.slice(1)).sort((a, b) => av(a) - av(b));
   L.fin = champ.concat(rest);
   ldActive().filter(id => !L.fin.includes(id)).forEach(id => { ldOut(id, 5, 'Did not start the Grand Finale'); el.push(id); });
-  L.fin.slice(1).forEach(id => { ldOut(id, 5, id === champ[1] ? 'Runner-up in the Championship 1v1' : `Beaten in Segment ${S[1].includes(id) ? 1 : 2}`); el.push(id); });
+  L.fin.slice(1).forEach(id => { ldOut(id, 5, id === champ[1] ? 'Runner-up in the Championship 1v1' : `Beaten on average in Segment ${S[1].includes(id) ? 1 : 2}`); el.push(id); });
   return { s1: o1, s2: o2, duel, order: champ };
 }
 
@@ -443,6 +610,8 @@ function ldLive(R, c, live) {
     if (k === 0) return Math.max(0, n - j); if (k === 1) return j >= cls.length - Math.floor(mates.length / 2) ? 0 : Math.max(0, 2 * n - 4 * j);
     return cls.length > 1 && j === cls.length - 1 ? -((n - 1) * 8) : 4 * n - 8 * j;
   }
+  if (R.ld.timed) return null;
+  if (W.st === 3 && R.ld.sess === 'scr') { const grp = live.ord.filter(x => act.includes(x.d.id)), j = grp.filter(x => !x.out).indexOf(c); return c.out ? 0 : Math.max(0, 100 - 2 * j); }
   if (W.st === 3 && W.apex) {
     const X = W.apex, ahead = (a, b) => { const ca = R.cars.find(x => x.d.id === a), cb = R.cars.find(x => x.d.id === b); if (!ca || ca.out) return false; if (!cb || cb.out) return true; return live.ord.indexOf(ca) < live.ord.indexOf(cb); };
     const g = X.gd.find(m => m.g === id || m.c === id); if (g) { const o = g.g === id ? g.c : g.g; return ahead(id, o) ? Math.min(100, L.P[o]) : -Math.min(100, L.P[id]); }
@@ -455,23 +624,28 @@ function ldLive(R, c, live) {
 function ldBoard() {
   const host = document.querySelector('.dk-mapbox'); if (!host || !RACE || !RACE.ld) return;
   let el = document.getElementById('ldsb'); if (!el) { el = document.createElement('div'); el.id = 'ldsb'; el.className = 'ar-sb ld-sb'; host.appendChild(el); }
-  const R = RACE, W = WK.ld, L = G.ladder, ord = R.order(), actS = new Set(ldActive()), live = { ord, act: ldActive().filter(id => R.cars.some(c => c.d.id === id)) };
+  const R = RACE, W = WK.ld, L = G.ladder, TM = !!R.ld.timed, rk = TM ? cwRank(R) : null, avg = new Map(rk ? rk.map(x => [x.c.d.id, x.s]) : []), ord = TM ? rk.map(x => x.c) : R.order(), actS = new Set(ldActive()), live = { ord, act: ldActive().filter(id => R.cars.some(c => c.d.id === id)) };
   let sub = `Stage ${W.st}: ${ldSubLabel(L.plan[W.r])}`;
   if (W.st === 2 && W.risk) { const cnt = [0, 1, 2].map(x => Object.values(W.risk).filter(v => v === x).length); sub += ` · 🟢${cnt[0]} 🟡${cnt[1]} 🔴${cnt[2]} (quotas ${(W.quota || []).join('/')})`; }
-  if (W.st === 5) sub = `Grand Finale · Seg 1: ${(W.segs || { 1: [] })[1].map(ldCd).join(', ')} · Seg 2: ${(W.segs || { 2: [] })[2].map(ldCd).join(', ')}${R.ldShow ? ' · 1v1: ' + R.ldShow.map(ldCd).join(' v ') : ''}`;
+  if (R.ld.sess) sub = `${LD_SN[R.ld.sess]}${TM ? ' · best average lap' : ''}`;
+  if (W.st === 5 && !R.ld.sess) sub = `Grand Finale · Seg 1: ${(W.segs || { 1: [] })[1].map(ldCd).join(', ')} · Seg 2: ${(W.segs || { 2: [] })[2].map(ldCd).join(', ')}${R.ldShow ? ' · 1v1: ' + R.ldShow.map(ldCd).join(' v ') : ''}`;
   const role = c => {
     const id = c.d.id; if (!actS.has(id)) return L.pool.includes(id) ? '<small class="ld-sp">SPOILER</small>' : '<small class="ld-sp" title="A first-time entry after Stage 1: not on the Ladder">GUEST</small>';
     if (W.st === 2) { const k = LD_RISK[c.ldRisk || 0]; return `<small>${k.ic} ${k.n.split('-')[0]}</small>`; }
+    const sc = (a, b) => { const x = avg.get(a), y = avg.get(b); const k = s => !s ? 1e9 : s.avg == null ? 1e8 : s.avg - s.cnt * 50; return k(x) <= k(y); };
+    if (R.ld.sess === 'duel') { const X = W.apex, g = X.gd.find(m => m.g === id || m.c === id), a = X.ar.find(m => m.a === id || m.t === id), o = g ? (g.g === id ? g.c : g.g) : a ? (a.a === id ? a.t : a.a) : null; return `<small>${g ? (g.g === id ? '🛡 v ' : '⚔️ v ') : '🗡 v '}${o ? ldCd(o) : ''} ${o ? (sc(id, o) ? '▲' : '▼') : ''}</small>`; }
+    if (R.ld.sess === 'scr') return '<small>🔀 Scramble</small>';
+    if (R.ld.sess === 'seg1' || R.ld.sess === 'seg2') return `<small>${ord.filter(x => !x.out)[0] === c ? '▲ going through' : ''}</small>`;
     if (W.st === 3 && W.apex) { const X = W.apex, g = X.gd.find(m => m.g === id || m.c === id), a = X.ar.find(m => m.a === id || m.t === id); return `<small>${g ? (g.g === id ? '🛡 Guard v ' + ldCd(g.c) : '⚔️ v Guard ' + ldCd(g.g)) : a ? (a.a === id ? '🗡 Raid on ' + ldCd(a.t) : '🎯 Raided by ' + ldCd(a.a)) : '🔀 Scramble'}</small>`; }
     if (W.st === 4) { const p = (W.pairs || []).find(x => x.includes(id)); return `<small>🤝 ${p && p.length === 2 ? ldCd(p[0] === id ? p[1] : p[0]) : 'solo'}</small>`; }
-    if (W.st === 5) { const S = W.segs || { 1: [], 2: [] }, s = S[1].includes(id) ? 1 : S[2].includes(id) ? 2 : 0; const inDuel = R.ldShow && R.ldShow.includes(id); return `<small>${inDuel ? '🏆 1v1' : s ? 'Seg ' + s + (R.ldCP[s] && R.ldCP[s].order[0] !== id ? ' · out' : '') : ''}</small>`; }
+    if (W.st === 5) { const S = W.segs || { 1: [], 2: [] }, s = S[1].includes(id) ? 1 : S[2].includes(id) ? 2 : 0; const inDuel = R.ldShow && R.ldShow.includes(id); return `<small>${inDuel ? '🏆 1v1' : s ? 'Seg ' + s : ''}</small>`; }
     return '';
   };
   const rows = ord.map((c, i) => {
-    const id = c.d.id, on = actS.has(id), v = on ? ldLive(R, c, live) : null;
-    return `<div class="wc-avr ld-r ${on ? '' : 'ld-off'}${c.player ? ' me' : ''}"><span>${i + 1}</span><i style="background:${c.t.color}"></i><b>${esc(c.d.code)}</b><em>${on ? ldR1(L.P[id]) : '—'}</em><small>${v != null ? (v >= 0 ? '+' : '') + ldR1(v) : ''}</small><small class="st">${c.out ? 'OUT ' : ''}${role(c)}</small></div>`;
+    const id = c.d.id, on = actS.has(id), v = on && !TM ? ldLive(R, c, live) : null, st = avg.get(id);
+    return `<div class="wc-avr ld-r ${on ? '' : 'ld-off'}${c.player ? ' me' : ''}"><span>${i + 1}</span><i style="background:${c.t.color}"></i><b>${esc(c.d.code)}</b><em>${W.st === 5 ? ((W.segs || {})[1] || []).includes(id) ? 'Seg 1' : ((W.segs || {})[2] || []).includes(id) ? 'Seg 2' : '' : on ? ldR1(L.P[id]) : '—'}</em><small>${TM ? (st && st.avg != null ? fmtTime(st.avg) : '—') : v != null ? (v >= 0 ? '+' : '') + ldR1(v) : ''}</small><small class="st">${c.out ? 'OUT ' : ''}${role(c)}</small></div>`;
   }).join('');
-  const html = `<div class="wc-avh">🪜 THE LADDER · ROUND ${W.r + 1} · ${actS.size} ON THE LADDER</div><div class="ar-rb">${esc(sub)}</div><div class="ld-colh"><span>POS</span><span>DRIVER</span><span>LADDER</span><span>LIVE Δ</span><span>ROLE</span></div>${rows}`;
+  const html = `<div class="wc-avh">🪜 THE LADDER · ROUND ${W.r + 1} · ${actS.size} ON THE LADDER</div><div class="ar-rb">${esc(sub)}</div><div class="ld-colh"><span>POS</span><span>DRIVER</span><span>${W.st === 5 ? 'GROUP' : 'LADDER'}</span><span>${TM ? 'AVG' : 'LIVE Δ'}</span><span>ROLE</span></div>${rows}`;
   if (el._h !== html) { el.innerHTML = html; el._h = html; }
 }
 updateRaceUI = (function (prev) { return function () { const r = prev.apply(this, arguments); try { if (RACE && RACE.ld) { ldBoard(); fmtDock(); } } catch (e) { } return r; }; })(updateRaceUI);
@@ -492,7 +666,7 @@ function ldPanel() {
     info = `<div class="dk-mut small">Draw order: ${ord.map((id, i) => `${i + 1}. ${esc(ldCd(id))}`).join(' · ')}. Points are ranked inside each track, and N is the number of drivers on that track (up to its quota); nobody's total drops below 0.</div>`;
   }
   if (W.st === 3) {
-    const X = ldApex(W);
+    const X = W.lock && W.apex ? W.apex : ldApex(W);
     mine.filter(id => X.guards.includes(id) || X.atts.includes(id)).forEach(id => {
       parts.push(`<div class="ar-dec"><b>${esc(ldNm(id))} — Top 6 role</b><div class="ar-tgts"><button class="wc-jk ${X.guards.includes(id) ? 'on' : ''}" data-a="lddec" data-d="${id}" data-k="role" data-v="G">🛡 Guard (defend 100 points against a challenger)</button><button class="wc-jk ${X.atts.includes(id) ? 'on' : ''}" data-a="lddec" data-d="${id}" data-k="role" data-v="A">🗡 Attacker (raid 50% of a lower driver's points)</button></div>${X.atts.includes(id) ? `<div class="ar-tgts">${X.ar.filter(m => m.a === id).concat([]).length ? '' : ''}${r.slice(6).filter(t => !X.gd.some(m => m.c === t) && !X.ar.some(m => m.a !== id && m.t === t)).map(t => `<button class="wc-jk ${(X.ar.find(m => m.a === id) || {}).t === t ? 'on' : ''}" data-a="lddec" data-d="${id}" data-k="tgt" data-v="${t}">🎯 ${esc(ldCd(t))} <small>${ldR1(L.P[t])} pts · stake ${ldR1(L.P[t] * 0.5)}</small></button>`).join('')}</div>` : ''}</div>`);
     });
@@ -508,27 +682,39 @@ function ldPanel() {
 }
 viewWeekend = (function (prev) { return function () {
   const h = prev.apply(this, arguments);
-  if (!WK || !WK.ld || !['fp', 'quali', 'grid'].includes(WK.stage)) return h;
+  if (!WK || !WK.ld || !['fp', 'quali', 'grid'].includes(WK.stage) || (WK.ld.seq && WK.stage === 'grid')) return h;
   const p = ldPanel(); if (!p) return h;
   for (const k of ['<div class="dk-fpbox">', '<div class="dk-resgrid">']) { const i = h.indexOf(k); if (i >= 0) return h.slice(0, i) + p + h.slice(i); }
   return h;
 }; })(viewWeekend);
 // the race result page: the Ladder after this round
+function ldNoPts(k) { const L = G && G.ladder; if (!ldOn() || !L || L.year !== G.year) return false; const h = L.hist.find(x => x.round === k + 1); return !!(h && h.st === 5); }
+// the Grand Finale: a classification without points
+function ldFinHtml(hst) {
+  const ex = hst.ex || {}, f = ex.fin; if (!f) return '';
+  const seg = k => ((ex.seg || {})[k] || []), segOf = id => seg('seg1').some(x => x.id === id) ? 'seg1' : 'seg2';
+  const ord = f.order.concat(f.s1.concat(f.s2).filter(id => !f.order.includes(id)).sort((a, b) => { const sa = seg(segOf(a)).find(x => x.id === a) || {}, sb = seg(segOf(b)).find(x => x.id === b) || {}; return (sa.avg ?? 1e9) - (sb.avg ?? 1e9); }));
+  const row = (id, i) => { const d = ldD(id), t = G.teams[d.team] || { color: '#555', name: '' }, s1 = seg(segOf(id)).find(x => x.id === id); const how = i === 0 ? '🏆 Won the Championship 1v1' : i === 1 ? 'Runner-up · lost the 1v1' : `Beaten in ${segOf(id) === 'seg1' ? 'Segment 1' : 'Segment 2'}`; return `<tr class="${G.player && d.team === G.player ? 'me' : ''}" style="--tc:${t.color};--ti:${dkInk(t.color)}"><td class="pos">${i + 1}</td><td class="l">${dkFlag(d.nat)} ${esc(d.name)}</td><td class="l hm">${esc(t.name)}</td><td class="l">${how}</td><td class="ra">${s1 && s1.avg != null ? fmtTime(s1.avg) : '—'}</td></tr>`; };
+  return `<div class="ld-res"><h3 class="grp-h">🏆 The Brain King Grand Finale <span class="dk-mut small">no points — the 1v1 decides the title</span></h3><div class="ld-pairs">${['seg1', 'seg2'].map((k, j) => `<span class="cw-chip">Segment ${j + 1} (best average): ${seg(k).map(x => `${esc(ldCd(x.id))}${x.avg != null ? ' ' + fmtTime(x.avg) : ''}`).join(' › ')}</span>`).join('')}<span class="cw-chip w">Segment 3 (1v1): ${f.order.map(ldCd).map(esc).join(' beat ')}</span></div>
+  <table class="dkfp ld-tab"><thead><tr><th>#</th><th class="l">Driver</th><th class="l hm">Team</th><th class="l">Grand Finale</th><th class="ra">Segment average</th></tr></thead><tbody>${ord.map(row).join('')}</tbody></table></div>`;
+}
 function ldResHtml(hst) {
+  if (hst && hst.st === 5 && hst.ex && hst.ex.fin) return ldFinHtml(hst);
   const L = G.ladder; if (!hst) return '';
-  const rows = hst.rows.slice().sort((a, b) => b.after - a.after), ex = hst.ex || {};
+  const fo = hst.st === 5 && hst.ex && hst.ex.fin ? hst.ex.fin.order : [], fi = id => fo.includes(id) ? fo.indexOf(id) : 99, rows = hst.rows.slice().sort((a, b) => fi(a.id) - fi(b.id) || b.after - a.after), ex = hst.ex || {};
   let extra = '';
-  if (ex.gd || ex.ar) extra = `<div class="ld-pairs">${(ex.gd || []).map(m => `<span class="cw-chip ${m.w === m.c ? 'w' : ''}">🛡 ${esc(ldCd(m.g))} v ⚔️ ${esc(ldCd(m.c))} → <b>${esc(ldCd(m.w))}</b> +${m.amt}</span>`).join('')}${(ex.ar || []).map(m => `<span class="cw-chip ${m.w === m.a ? 'w' : ''}">🗡 ${esc(ldCd(m.a))} → 🎯 ${esc(ldCd(m.t))} → <b>${esc(ldCd(m.w))}</b> +${m.amt}</span>`).join('')}</div>`;
+  const av = id => ex.avg && ex.avg[id] != null ? ` <small>${fmtTime(ex.avg[id])}</small>` : '';
+  if (ex.gd || ex.ar) extra = `<div class="ld-pairs">${(ex.gd || []).map(m => `<span class="cw-chip ${m.w === m.c ? 'w' : ''}">🛡 ${esc(ldCd(m.g))}${av(m.g)} v ⚔️ ${esc(ldCd(m.c))}${av(m.c)} → <b>${esc(ldCd(m.w))}</b> +${m.amt}</span>`).join('')}${(ex.ar || []).map(m => `<span class="cw-chip ${m.w === m.a ? 'w' : ''}">🗡 ${esc(ldCd(m.a))}${av(m.a)} → 🎯 ${esc(ldCd(m.t))}${av(m.t)} → <b>${esc(ldCd(m.w))}</b> +${m.amt}</span>`).join('')}</div>`;
   if (ex.pairs) extra = `<div class="ld-pairs">${ex.pairs.map(x => `<span class="cw-chip ${x.tot ? 'w' : ''}">${x.rank}. ${x.p.map(ldCd).map(esc).join(' + ')} <small>sum ${x.sum}</small> ${x.tot ? '+' + x.tot : ''}</span>`).join('')}</div>`;
   if (ex.risk) extra = `<div class="ld-pairs">${[0, 1, 2].map(k => `<span class="cw-chip">${LD_RISK[k].ic} ${LD_RISK[k].n}: ${Object.entries(ex.risk).filter(([, v]) => v === k).map(([id]) => ldCd(id)).map(esc).join(', ')}</span>`).join('')}</div>`;
-  if (ex.fin) extra = `<div class="ld-pairs"><span class="cw-chip">Seg 1: ${ex.fin.s1.map(ldCd).map(esc).join(' › ')}</span><span class="cw-chip">Seg 2: ${ex.fin.s2.map(ldCd).map(esc).join(' › ')}</span><span class="cw-chip w">1v1: ${ex.fin.order.map(ldCd).map(esc).join(' beat ')}</span></div>`;
+  if (ex.fin) extra = `<div class="ld-pairs">${['seg1', 'seg2'].map((k, j) => `<span class="cw-chip">Seg ${j + 1} (best average): ${((ex.seg || {})[k] || []).length ? ex.seg[k].map(x => `${esc(ldCd(x.id))}${x.avg != null ? ' ' + fmtTime(x.avg) : ''}`).join(' › ') : (j ? ex.fin.s2 : ex.fin.s1).map(ldCd).map(esc).join(' › ')}</span>`).join('')}<span class="cw-chip w">1v1: ${ex.fin.order.map(ldCd).map(esc).join(' beat ')}</span></div>`;
   return `<div class="ld-res"><h3 class="grp-h">🪜 The Ladder after Round ${hst.round} <span class="dk-mut small">${hst.st === 5 ? 'Grand Finale' : 'Stage ' + hst.st}${hst.void ? ' · red flag before 25%: round voided' : ''}</span></h3>${extra}
   <table class="dkfp ld-tab"><thead><tr><th>#</th><th class="l">Driver</th><th class="ra">Before</th><th class="l">This round</th><th class="ra">Δ</th><th class="ra">Ladder</th></tr></thead><tbody>${rows.map((x, i) => { const d = ldD(x.id), t = G.teams[d.team] || { color: '#555' }, dv = ldR1(x.after - x.before); return `<tr class="${G.player && d.team === G.player ? 'me' : ''} ${L.st[x.id] === 'in' ? '' : 'ar-gone'}" style="--tc:${t.color};--ti:${dkInk(t.color)}"><td class="pos">${i + 1}</td><td class="l">${dkFlag(d.nat)} ${esc(d.name)}</td><td class="ra">${x.before}</td><td class="l small">${x.parts.map(p => `${esc(p[0])} <b>${p[1] >= 0 ? '+' : ''}${p[1]}</b>`).join(' · ')}</td><td class="ra"><b class="${dv >= 0 ? 'ld-up' : 'ld-dn'}">${dv >= 0 ? '+' : ''}${dv}</b></td><td class="ra"><b>${x.after}</b></td></tr>`; }).join('')}</tbody></table>${hst.el && hst.el.length ? `<div class="ld-elim">❌ Off the Ladder: ${hst.el.map(id => `<b>${esc(ldNm(id))}</b> <small>(${esc((L.outAt[id] || {}).how || '')})</small>`).join(', ')}</div>` : ''}</div>`;
 }
 deskRaceRes = (function (prev) { return function (sprint) {
   const h = prev.apply(this, arguments);
   if (sprint || !WK || !WK.ld || !WK.ld.res || !G.ladder) return h;
-  const hst = G.ladder.hist[G.ladder.hist.length - 1]; let h2 = h.replace(/>Pts<\/th>/i, ' title="The change in Ladder points this round">Ladder Δ</th>');
+  const hst = G.ladder.hist[G.ladder.hist.length - 1]; let h2 = WK.ld.st === 5 ? h : h.replace(/>Pts<\/th>/i, ' title="The change in Ladder points this round">Ladder Δ</th>');
   const add = ldResHtml(hst) + (G.ladder.fin && WK.ld.st === 5 ? `<div class="ld-champ">🏆 ${esc(ldNm(G.ladder.fin[0]))} wins The Ladder and the ${G.year} World Championship</div>` : '');
   const i = h2.lastIndexOf('<div class="dk-fpfoot">');
   return i >= 0 ? h2.slice(0, i) + `<div class="dk-fpbox ld-resbox">${add}</div>` + h2.slice(i) : h2 + add;
@@ -561,14 +747,15 @@ function ldDocs() {
   const sc = docSched(WK).race, P = id => ldR1(L.P[id]);
   if (!have('ldpre') && W.lock) {
     const ids = ldRankIds().filter(ldEntered), N = ids.length;
-    const lines = [`Round ${W.r + 1} of The Ladder: ${W.st === 5 ? 'the Brain King Grand Finale' : 'Stage ' + W.st + ' - ' + ldSubLabel(L.plan[W.r])}. ${ldActive().length} drivers remain on the Ladder; all other drivers race as Spoilers (no Ladder points).`];
+    const lines = [`Round ${W.r + 1} of The Ladder: ${W.st === 5 ? 'the Brain King Grand Finale' : 'Stage ' + W.st + ' - ' + ldSubLabel(L.plan[W.r])}. ${ldActive().length} drivers remain on the Ladder; ${W.st === 5 ? 'only the finalists take part.' : W.st === 3 ? 'Spoilers race only in the Losers\' Scramble (no Ladder points).' : 'all other drivers race as Spoilers (no Ladder points).'}`];
     let rows = ids.map(id => ({ id, P: P(id), t: '' }));
     if (W.st === 1) lines.push(`Mass Points Scramble with N = ${N}: P1 scores ${2 * N}, each further classified finisher 2 fewer; a retirement scores 0.${W.last ? ` The bottom ${ldCutNow(1)} are eliminated after this round.` : ''}`);
     if (W.st === 2 && W.risk) { lines.push(`Risk Challenge: tracks chosen in a random draw order with quotas ${(W.quota || []).join(' / ')} (Low / Medium / High). N is the number of drivers on each track${(() => { const c = [0, 1, 2].map(k => Object.values(W.risk).filter(v => v === k).length); return ` (${c.join(' / ')})`; })()}. Low: 1st N, -1 a place, DNF +1. Medium: 1st 2N, -4 a place, bottom half of the track's drivers 0, DNF 0. High: 1st 4N, -8 a place, last classified and DNF -(N-1)x8. Totals cannot fall below 0.`); if (Object.keys(W.riskMoved || {}).length) lines.push('Moved because their choice was full: ' + Object.entries(W.riskMoved).map(([id, w]) => `${ldCd(id)} (wanted ${LD_RISK[w].n})`).join(', ') + '.'); rows = (W.order || []).filter(ldEntered).map((id, i) => ({ id, P: P(id), t: `Draw ${i + 1}: ${LD_RISK[W.risk[id] || 0].n} Track` })); }
-    if (W.st === 3 && W.apex) { const X = W.apex; lines.push(`Apex Guard & Attack (block ${W.blk}, round ${W.half}/2). Guards: ${X.guards.map(ldCd).join(', ')}. Attackers: ${X.atts.map(ldCd).join(', ')}.`); lines.push('Guard Defense (100 points to the higher finisher): ' + X.gd.map(m => `${ldCd(m.g)} v ${ldCd(m.c)}`).join('; ') + '.'); lines.push('Attack Raids (50% of the target\'s points to the higher finisher): ' + X.ar.map(m => `${ldCd(m.a)} on ${ldCd(m.t)} (stake ${ldR1(L.P[m.t] * 0.5)})`).join('; ') + '.'); lines.push('Losers\' Scramble: the duel losers and unengaged drivers score 100, 98, 96 ... in their finishing order.'); }
+    if (W.st === 3 && W.apex) { const X = W.apex; lines.push(`Apex Guard & Attack (block ${W.blk}, round ${W.half}/2). Guards: ${X.guards.map(ldCd).join(', ')}. Attackers: ${X.atts.map(ldCd).join(', ')}.`); lines.push(`Session 1 - Guard & Attack Duels: 1 out lap + ${LD_DUEL_LAPS} timed laps, every duel decided head to head on best average lap. Guard Defense (100 points to the winner): ` + X.gd.map(m => `${ldCd(m.g)} v ${ldCd(m.c)}`).join('; ') + '.'); lines.push('Attack Raids (50% of the target\'s points to the winner): ' + X.ar.map(m => `${ldCd(m.a)} on ${ldCd(m.t)} (stake ${ldR1(L.P[m.t] * 0.5)})`).join('; ') + '.'); lines.push('Session 2 - the Losers\' Scramble, a separate race over the Grand Prix distance: the duel losers and the unengaged drivers score 100, 98, 96 ... in their finishing order. Duel winners do not take part.'); }
     if (W.st === 4) { lines.push('Balanced Partner pairs: ' + (W.pairs || []).map(p => p.map(ldCd).join(' + ')).join('; ') + `. Ranked by the sum of finishing positions (retirement = ${race0N() + 1}); the top 6 pairs share 60/50/40/30/20/10.`); }
-    if (W.st === 5 && W.segs) lines.push(`Grand Finale segments: Segment 1 (to lap floor(L/3)) ${W.segs[1].map(ldCd).join(', ')}; Segment 2 (to lap floor(2L/3)) ${W.segs[2].map(ldCd).join(', ')}. The two segment leaders race the final third 1v1 in 100% equalized cars.`);
-    docAdd('ldpre', 'Decision - The Ladder: Race Declarations', 'Decision', sc[0], sc[1] - 45, { kind: 'ldnote', title: `The Ladder - Round ${W.r + 1} Declarations`, lines, rows });
+    if (W.st === 5 && W.segs) rows = rows.map(r => Object.assign(r, { t: W.segs[1].includes(r.id) ? 'Segment 1' : W.segs[2].includes(r.id) ? 'Segment 2' : '' }));
+    if (W.st === 5 && W.segs) lines.push(`The Grand Finale runs as three separate sessions, each a third of the race distance. Segment 1: ${W.segs[1].map(ldCd).join(', ')}. Segment 2: ${W.segs[2].map(ldCd).join(', ')}. In each, the best average lap (the standing-start lap excluded) goes through. Segment 3: the two winners race 1v1 in 100% equalized cars; first across the line is champion.`);
+    docAdd('ldpre', 'Decision - The Ladder: Race Declarations', 'Decision', sc[0], sc[1] - 45, { kind: 'ldnote', title: `The Ladder - Round ${W.r + 1} Declarations`, lines, rows, noPts: W.st === 5 });
   }
   if (W.res && !have('ldpost')) {
     const hst = L.hist[L.hist.length - 1];
@@ -582,7 +769,12 @@ docPaper = (function (prev) { return function (doc) {
   const D = DOCV.set || WK.docs, E = id => docEntOf(id) || { no: '', name: (ldD(id) || {}).name || id, nat: '', team: '' };
   const foot = '<div class="fd-foot">Simulated in Chequered Decades — The Ladder.</div>';
   const page = (title, inner) => docCover(doc, D) + `<div class="fd-page fd-wide">${docSheetHead(doc, D, title)}${inner}<div class="fd-sigs fd-sigs2"><b>Clerk of the Course</b></div>${foot}</div>`;
-  if (B.kind === 'ldnote') return page(B.title, `<div class="fd-pens"><div>${B.lines.map(l => `<p>${esc(l)}</p>`).join('')}</div></div>${B.rows && B.rows.length ? `<table class="fd-tab fd-time"><thead><tr><th>LADDER</th><th>NO</th><th class="l">DRIVER</th><th>NAT</th><th class="l">ENTRANT</th><th>PTS</th><th class="l">DECLARATION</th></tr></thead><tbody>${B.rows.map((r, i) => { const x = E(r.id); return `<tr><td>${i + 1}</td><td><b>${x.no}</b></td><td class="l"><b>${esc(docName(x.name))}</b></td><td>${docFlag(x.nat)}</td><td class="l">${esc(x.team)}</td><td><b>${r.P}</b></td><td class="l">${esc(r.t)}</td></tr>`; }).join('')}</tbody></table>` : ''}`);
+  if (B.kind === 'ldnote') return page(B.title, `<div class="fd-pens"><div>${B.lines.map(l => `<p>${esc(l)}</p>`).join('')}</div></div>${B.rows && B.rows.length ? `<table class="fd-tab fd-time"><thead><tr><th>LADDER</th><th>NO</th><th class="l">DRIVER</th><th>NAT</th><th class="l">ENTRANT</th>${B.noPts ? '' : '<th>PTS</th>'}<th class="l">DECLARATION</th></tr></thead><tbody>${B.rows.map((r, i) => { const x = E(r.id); return `<tr><td>${i + 1}</td><td><b>${x.no}</b></td><td class="l"><b>${esc(docName(x.name))}</b></td><td>${docFlag(x.nat)}</td><td class="l">${esc(x.team)}</td>${B.noPts ? '' : `<td><b>${r.P}</b></td>`}<td class="l">${esc(r.t)}</td></tr>`; }).join('')}</tbody></table>` : ''}`);
   const h = B.hst, bef = new Map(h.rows.map(r => [r.id, r]));
+  if (h.st === 5 && h.ex && h.ex.fin) {      // the Grand Finale: a classification without points
+    const f = h.ex.fin, seg = k => ((h.ex.seg || {})[k] || []), sg = id => seg('seg1').some(x => x.id === id) ? 1 : 2, av = id => { const x = seg('seg' + sg(id)).find(y => y.id === id); return x && x.avg != null ? fmtTime(x.avg) : ''; };
+    const avv = id => (seg('seg' + sg(id)).find(y => y.id === id) || {}).avg ?? 1e9, ord = f.order.concat(f.s1.concat(f.s2).filter(id => !f.order.includes(id)).sort((a, b) => avv(a) - avv(b)));
+    return page('The Ladder - Grand Finale Classification', `<table class="fd-tab fd-time"><thead><tr><th>POS</th><th>NO</th><th class="l">DRIVER</th><th>NAT</th><th class="l">ENTRANT</th><th>SEGMENT</th><th>AVERAGE</th><th class="l">RESULT</th></tr></thead><tbody>${ord.map((id, i) => { const x = E(id); return `<tr><td>${i + 1}</td><td><b>${x.no}</b></td><td class="l"><b>${esc(docName(x.name))}</b></td><td>${docFlag(x.nat)}</td><td class="l">${esc(x.team)}</td><td>${sg(id)}</td><td>${av(id)}</td><td class="l">${i === 0 ? 'CHAMPION - WON THE 1V1' : i === 1 ? 'RUNNER-UP - LOST THE 1V1' : 'ELIMINATED IN SEGMENT ' + sg(id)}</td></tr>`; }).join('')}</tbody></table><div class="fd-pens"><h4>FORMAT</h4><div>Three sessions, each a third of the race distance. Segments 1 and 2: the best average lap goes through. Segment 3: a 1v1 race in 100% equalized cars; first across the line is World Champion. No points are awarded in the Grand Finale.</div></div>`);
+  }
   return page(`The Ladder - Classification after Round ${h.round}`, `<table class="fd-tab fd-time"><thead><tr><th>POS</th><th>NO</th><th class="l">DRIVER</th><th>NAT</th><th class="l">ENTRANT</th><th>RACE</th><th class="l">LADDER SCORING</th><th>BEFORE</th><th>AFTER</th><th class="l">STATUS</th></tr></thead><tbody>${B.order.map((id, i) => { const x = E(id), r = bef.get(id), o = B.outAt[id]; return `<tr><td>${i + 1}</td><td><b>${x.no}</b></td><td class="l"><b>${esc(docName(x.name))}</b></td><td>${docFlag(x.nat)}</td><td class="l">${esc(x.team)}</td><td>${r ? (r.out ? 'DNF' : r.pos != null ? 'P' + r.pos : '') : ''}</td><td class="l">${r ? esc(r.parts.map(p => `${p[0]} ${p[1] >= 0 ? '+' : ''}${p[1]}`).join('; ')) : ''}</td><td>${r ? r.before : ''}</td><td><b>${ldR1(B.P[id])}</b></td><td class="l">${B.fin && B.fin[0] === id ? 'CHAMPION' : B.st[id] === 'in' ? 'ON THE LADDER' : esc((ldSpoilOff() ? 'OUT - ' : 'SPOILER - ') + (o ? o.how : ''))}</td></tr>`; }).join('')}</tbody></table><div class="fd-pens"><h4>SCORING</h4><div>Stage 1 Mass Points Scramble: 2N for P1, -2 a place, DNF 0. Stage 2 Risk Challenge: ranked inside each track, N = the drivers on that track (Low N/-1/DNF +1; Medium 2N/-4, bottom half 0; High 4N/-8, last classified and DNF -(N-1)x8), floor 0. Stage 3 Apex Guard &amp; Attack: Guard Defense 100-point duels, Attack Raids for 50% of the target's points, the Losers' Scramble 100/98/96... Stage 4 Balanced Partner: pairs by the sum of positions, 60/50/40/30/20/10 split equally. The bottom quarter are eliminated after Stages 1-3; the top 6 go to the Grand Finale. ${h.el && h.el.length ? 'Eliminated this round: ' + h.el.map(ldNm).join(', ') + '.' : ''}</div></div>`);
 }; })(docPaper);
