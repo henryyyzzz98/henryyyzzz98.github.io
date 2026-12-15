@@ -553,7 +553,7 @@ function thHub() {
   const btn = it ? `<button data-a="thsim" data-v="one">Sim this session</button><button data-a="thsim" data-v="all">⏭ Sim to the flag</button><button class="pri" data-a="startrace" data-enter="1">Form up →</button>` : '';
   document.body.classList.add('dk-on');
   return `<div class="dk dk-fp" id="dk"><div class="dk-fptitle">🏨 The Time Hotel — ${esc(t.short)}<span class="dk-mut">ROUND ${W.r + 1} · ${G.year} · ${thActive().length} GUESTS CHECKED IN · DAILY ROOM CHARGE ${thCharge()} MIN · TARGET AFTER THIS ROUND ${W.final ? TH_FINALISTS : thTarget(W.r + 1)}</span></div>
-  <div class="dk-fpbox"><div class="dk-mut heat-note">${step}</div><div class="wc-days">${items}</div>${fin}${it && it.t === 'gp' ? thMenuHtml(W) : ''}${thTTHtml(W)}${thClockTable(8)}</div>
+  <div class="dk-fpbox"><div class="dk-mut heat-note">${step}</div><div class="wc-days">${items}</div>${fin}${it && it.t === 'gp' ? thMenuHtml(W) : ''}${thTTHtml(W)}${thClockTable()}</div>
   <div class="dk-fpfoot"><span class="dk-mut kbhint">ENTER = form up.</span><span class="sp"></span>${btn}</div></div>`;
 }
 function thClockTable(lim) {
