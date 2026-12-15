@@ -140,20 +140,23 @@ dkDrawMap = function (cv, kind, S, mini) {
     let x, y, dim = false, p;
     if (kind === 'race') { if (c.out) return; let frac = c.finished ? 0.002 * i : (RACE.started ? c.dist : c.dist * 2.6) / RACE.L;
       if (c.pitInfo && !(c.pitT > 0) && !c.finished) { const rel = c.dist / RACE.L - c.pitInfo.base; if (rel >= 0 && rel < 2 * PIT_LEN) frac = c.pitInfo.base + PIT_LEN + rel / 2; else c.pitInfo = null; }
+      const rfp = typeof rfMapPos === 'function' && RACE.red ? rfMapPos(RACE, c) : null; if (rfp && rfp.frac != null) frac = rfp.frac;
       p = pointAt(g, frac); x = X(p); y = Y(p);
       if (!RACE.started) { const n = m3Norm(g, frac, X, Y), sd = (c.grid % 2 ? -1 : 1) * 5; x += n[0] * sd; y += n[1] * sd; }
       if (c.pitT > 0) {
         if (c.pitInfo && !mini) [x, y] = pitLanePt3(g, c.pitInfo.base, pitProgress(c), X, Y, threeD);
         else if (c.parked && !mini) [x, y] = pitLanePt3(g, 0, pitBox(RACE, c), X, Y, threeD);
         else { const n = m3Norm(g, frac, X, Y); x += n[0] * PIT_OFF; y += n[1] * PIT_OFF; }
-        dim = true; } }
+        dim = true; }
+      if (rfp && rfp.box != null && !mini) { [x, y] = pitLanePt3(g, 0, rfp.box, X, Y, threeD); dim = true; } }
     else { if (c.out || c.phase === 'garage' || c.phase === 'crashed') return; p = pointAt(g, c.frac); x = X(p); y = Y(p); dim = c.phase !== 'flying';
       if (c.phase === 'out' && c.frac < PIT_LEN && !mini) [x, y] = pitLanePt3(g, 0, c.frac / PIT_LEN, X, Y, threeD); }
     list.push({ c, x, y, dim, i, k: threeD ? K(p) : 1 });
   });
   // the safety car runs just ahead of the leader while it's deployed
   let scPt = null;
-  if (kind === 'race' && RACE.sc && RACE.started && !RACE.red) { const lead = ord.find(c => !c.out && !c.finished && !(c.pitT > 0)); if (lead) { const p = pointAt(g, (lead.dist + Math.min(90, RACE.L * 0.02)) / RACE.L); scPt = [X(p), Y(p)]; } }
+  const rfSC = kind === 'race' && RACE.red && RACE.red.phase === 'form' && typeof rfHasSC === 'function' && rfHasSC(RACE);
+  if (kind === 'race' && ((RACE.sc && RACE.started && !RACE.red) || rfSC)) { const lead = ord.find(c => !c.out && !c.finished && !(c.pitT > 0)); if (lead) { const ld = rfSC ? ((rfMapPos(RACE, lead) || {}).frac || 0) * RACE.L : lead.dist; const p = pointAt(g, (ld + Math.min(90, RACE.L * 0.02)) / RACE.L); scPt = [X(p), Y(p)]; } }
   if (threeD) { m3Cars(ctx, w, h, list, kind, r0); if (scPt) mapDrawSC(ctx, scPt[0], scPt[1], false); return; }
   const tags = [];
   for (let k = list.length - 1; k >= 0; k--) { const { c, x, y, dim, i } = list[k]; const hi = c.player || c.fav, r = hi ? r0 + 1.5 : r0;

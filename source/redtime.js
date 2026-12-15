@@ -13,7 +13,7 @@ function rfDur(race, sev) {
 const rfHM = (race, t) => typeof p3Wall === 'function' && WK && race === RACE ? p3HM(p3Wall('race', race, t)) : null;
 function rfAnnounce(race, why) {
   const m = Math.round((race.red.until - race.t) / 60), at = rfHM(race, race.red.until);
-  race.msg(`🕒 ${why} — restart expected in about ${m} minutes${at ? ` (${at})` : ''}`, true);
+  race.msg(`🕒 ${why} — the resumption time will be confirmed with at least 10 minutes' notice`, true);
 }
 const _rf_crash = simCrashIncident;
 simCrashIncident = function (race, cars, flagCar) {

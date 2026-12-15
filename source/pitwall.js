@@ -40,15 +40,17 @@ const p3By = (S, code) => S.cars.find(c => c.d.code === code);
 const P3_TURN = S => { const n = (typeof dkTurns === 'function' ? dkTurns(S.track) : 12) || 12; return 1 + Math.floor(Math.random() * n); };
 function p3OnMsg(S, s, race) {
   if (race) {
+    { const m = s.match(/^🚦\[(\w+)\]\s*(.*)$/u); if (m) return p3RC(S, m[1], m[2]); }
     if (/^Lights out/.test(s.replace(/^\S+\s/, '')) || /Lights out/.test(s)) return S.started ? p3RC(S, 'GRN', 'GREEN LIGHT — RACE START') : undefined;   // the race object's own opening line comes before the lights
     if (/SAFETY CAR deployed/.test(s)) return p3RC(S, 'SC', 'SAFETY CAR DEPLOYED');
     if (/VIRTUAL SAFETY CAR/.test(s)) return p3RC(S, 'VSC', 'VIRTUAL SAFETY CAR DEPLOYED');
     if (/Safety car in/i.test(s)) { p3RC(S, 'SC', 'SAFETY CAR IN THIS LAP'); return p3RC(S, 'GRN', 'TRACK CLEAR — GREEN FLAG'); }
     if (/VSC ending/.test(s)) { p3RC(S, 'VSC', 'VIRTUAL SAFETY CAR ENDING'); return p3RC(S, 'GRN', 'TRACK CLEAR — GREEN FLAG'); }
     if (/RED FLAG/.test(s)) { S.p3susp = { t: S.t }; return p3RC(S, 'RED', /standing water/.test(s) ? 'RED FLAG — RACE SUSPENDED (WEATHER)' : 'RED FLAG — RACE SUSPENDED'); }
-    if (/^🕒/u.test(s) && S.red) return p3RC(S, 'RED', `RACE SUSPENDED — RESUMPTION TIME ${p3HMS(p3Wall('race', S, S.red.until))}`);
+    if (/^🕒/u.test(s) && S.red) return p3RC(S, 'RED', 'RACE SUSPENDED — RESUMPTION TIME TO BE CONFIRMED (AT LEAST 10 MINUTES\' NOTICE)');
     if (/^⏱/u.test(s)) return p3RC(S, 'CHQ', s.replace(/^⏱\s*/u, '').toUpperCase());
     if (/Race restarted/.test(s)) { S.p3susp = null; return p3RC(S, 'GRN', 'RACE RESUMED — STANDING START'); }
+    if (/Race resumed behind the Safety Car/.test(s)) { S.p3susp = null; return p3RC(S, 'SC', 'RACE RESUMED BEHIND THE SAFETY CAR — ROLLING START'); }
     if (/wins!/.test(s)) return p3RC(S, 'CHQ', 'CHEQUERED FLAG');
     if (/Yellow flags/.test(s)) return p3RC(S, 'YEL', `DOUBLE YELLOW IN TRACK SECTOR ${1 + Math.floor(Math.random() * 3)}`);
     let m = s.match(/❌ (\w+) out: (.*)$/u);
