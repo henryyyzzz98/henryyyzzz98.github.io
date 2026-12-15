@@ -3993,8 +3993,8 @@ function hqHome() {
   <div class="grid g2">${next}
   <div class="card"><h3>${esc(me.full)}</h3><div class="row"><div><div class="big">P${rank}</div><div class="mut small">Constructors</div></div><div><div class="big">${me.pts}</div><div class="mut small">Points</div></div><div><div class="big">${fmtM(me.money)}</div><div class="mut small">Bank</div></div></div>
   ${dcards}<div class="small mut">${G.projects.length ? '🔬 ' + G.projects.map(p => `${RD_AREAS[p.area].name} (${p.left} race${p.left > 1 ? 's' : ''})`).join(', ') : 'No R&D projects running.'}</div></div>
-  <div class="card"><h3>Drivers' championship</h3><table>${sd.map((d, i) => `<tr class="${d.team === G.player ? 'me' : ''}"><td>${i + 1}</td><td>${tbar(d.team)}${esc(d.name)}</td><td style="text-align:right">${d.pts}</td></tr>`).join('')}</table></div>
-  <div class="card"><h3>Constructors</h3><table>${st.map((t, i) => `<tr class="${t.id === G.player ? 'me' : ''}"><td>${i + 1}</td><td>${tbar(t.id)}${esc(t.name)}</td><td style="text-align:right">${t.pts}</td></tr>`).join('')}</table></div>
+  ${hqFmtCard(5, d => d.team === G.player) || `<div class="card"><h3>Drivers' championship</h3><table>${sd.map((d, i) => `<tr class="${d.team === G.player ? 'me' : ''}"><td>${i + 1}</td><td>${tbar(d.team)}${esc(d.name)}</td><td style="text-align:right">${d.pts}</td></tr>`).join('')}</table></div>
+  <div class="card"><h3>Constructors</h3><table>${st.map((t, i) => `<tr class="${t.id === G.player ? 'me' : ''}"><td>${i + 1}</td><td>${tbar(t.id)}${esc(t.name)}</td><td style="text-align:right">${t.pts}</td></tr>`).join('')}</table></div>`}
   <div class="card" style="grid-column:1/-1"><h3>Paddock news</h3>${G.news.slice(0, 10).map(n => `<div class="news"><span class="mut small">${n.y} R${n.r}</span> ${esc(n.s)}</div>`).join('')}</div></div>`;
 }
 function nextRaceCard(t, btn) {
@@ -4010,12 +4010,15 @@ function specHome(seasonOver, t) {
   const leader = sd[0], gap = sd[1] ? leader.pts - sd[1].pts : 0;
   const P1 = ((G.rules && G.rules.points) || POINTS)[0]; let left = (G.cal.length - G.round) * P1; for (let i = G.round; i < G.cal.length; i++) if (isSprintRound(G, i)) left += 8;
   return `<div class="grid g2">${next}
-  <div class="card"><h3>Title fight</h3>${G.round ? `<div class="big">${esc(leader.name)}</div><div class="mut small">leads by ${gap} pts · ${left} pts still available${gap > left ? ' · <b class="good">CHAMPION!</b>' : ''}</div>` : '<div class="mut">The season hasn\'t started yet.</div>'}
+  ${hqFmtCard(10, d => d.id === G.follow) || `<div class="card"><h3>Title fight</h3>${G.round ? `<div class="big">${esc(leader.name)}</div><div class="mut small">leads by ${gap} pts · ${left} pts still available${gap > left ? ' · <b class="good">CHAMPION!</b>' : ''}</div>` : '<div class="mut">The season hasn\'t started yet.</div>'}
   ${fav ? `<div class="news" style="margin-top:8px">⭐ ${flag(fav.nat)} <b>${esc(fav.name)}</b> ${fav.team ? '· ' + esc(G.teams[fav.team].name) : '· not racing'} — P${standingsDrivers(G).indexOf(fav) + 1}, ${fav.pts} pts, ${fav.wins} win${fav.wins === 1 ? '' : 's'}</div>` : '<div class="small mut" style="margin-top:8px">Tip: pick a favourite driver in the Grid tab.</div>'}</div>
   <div class="card"><h3>Drivers' championship</h3><table>${sd.map((d, i) => `<tr class="${d.id === G.follow ? 'me' : ''}"><td>${i + 1}</td><td>${tbar(d.team)}${esc(d.name)}</td><td style="text-align:right">${d.pts}</td></tr>`).join('')}</table></div>
-  <div class="card"><h3>Constructors</h3><table>${st.map((tm, i) => `<tr><td>${i + 1}</td><td>${tbar(tm.id)}${esc(tm.name)}</td><td style="text-align:right">${tm.pts}</td></tr>`).join('')}</table></div>
+  <div class="card"><h3>Constructors</h3><table>${st.map((tm, i) => `<tr><td>${i + 1}</td><td>${tbar(tm.id)}${esc(tm.name)}</td><td style="text-align:right">${tm.pts}</td></tr>`).join('')}</table></div>`}
   <div class="card" style="grid-column:1/-1"><h3>Paddock news</h3>${G.news.slice(0, 10).map(n => `<div class="news"><span class="mut small">${n.y} R${n.r}</span> ${esc(n.s)}</div>`).join('')}</div></div>`;
 }
+// a season run in another championship format (The Ladder, The Time Hotel): no title-fight maths and no constructors' table,
+// just that format's own standings (the formats add their card through hqFmtCard)
+function hqFmtCard(n, me) { try { if (typeof thHqCard === 'function' && thOn()) return thHqCard(n, me); if (typeof ldHqCard === 'function' && ldOn()) return ldHqCard(n, me); } catch (e) { } return ''; }
 const lvl = v => v > 0.7 ? 'High' : v > 0.4 ? 'Med' : 'Low';
 function hqCalendar() {
   const rows = G.cal.map((id, i) => {
@@ -7126,7 +7129,7 @@ function dkRaceView(o) {
   const teNow = dkRank(now.t, upNow, true), teWas = dkRank(was.t, upWas, true);
   const fresh = k === 0 && !sp && !sprint ? true : k === 0 && sprint;
   const delta = (id, a, b) => { if (fresh) return '<span class="dim">–</span>'; const dd = b.indexOf(id) - a.indexOf(id); return dd > 0 ? `<span class="g">▲+${dd}</span>` : dd < 0 ? `<span class="r">▼${dd}</span>` : '<span class="dim">–</span>'; };
-  const dTab = dNow.slice(0, 10).map((id, i) => { const d = G.drivers[id]; return `<tr class="${(G.player ? d.team === G.player : id === G.follow) ? 'me' : ''}"><td>${i + 1}</td><td class="l">${dkFlag(d.nat)} ${esc(d.name)}</td>${NP ? '' : `<td class="ra">${THV ? thHM(now.d.get(id) || 0) : now.d.get(id) || 0}</td>`}<td class="ra">${delta(id, dNow, dWas)}</td></tr>`; }).join('');
+  const dTab = dNow.slice(0, 10).map((id, i) => { const d = G.drivers[id]; return `<tr class="${(G.player ? d.team === G.player : id === G.follow) ? 'me' : ''}"><td>${i + 1}</td><td class="l">${dkFlag(d.nat)} ${esc(d.name)}</td>${NP ? '' : `<td class="ra">${THV ? thHMS(now.d.get(id) || 0) : now.d.get(id) || 0}</td>`}<td class="ra">${delta(id, dNow, dWas)}</td></tr>`; }).join('');
   const tTab = teNow.slice(0, 6).map((id, i) => { const tm = G.teams[id]; return `<tr class="${id === G.player ? 'me' : ''}"><td>${i + 1}</td><td class="l"><i class="tsw" style="background:${tm.color}"></i>${esc(tm.name)}</td><td class="ra">${now.t.get(id) || 0}</td><td class="ra">${delta(id, teNow, teWas)}</td></tr>`; }).join('');
   const env = dkEnv(0, 0.5, t, k), fl = o.fastest, leaders = o.leaders;
   return `<div class="dk-reshead">${dkFlag(t.cc, 'lg')}<div><h1>${sprint ? 'Sprint' : 'Race'} Results - ${esc(t.short)}</h1><div class="dk-mut">${esc(t.name)} | Round ${k + 1} of ${G.cal.length} | 🌡 Avg ${Math.round(env.air + 3)}°C${lead.laps ? ` | ${lead.laps} Laps` : ''}${fl ? ` | ⏱ Fastest lap ${esc(fl.code)} ${fmtTime(fl.t)}` : ''}${G.timeline && t.realWin >= 0 && !sprint ? ` | 📜 Real winner: ${esc(histDriverName(t.realWin))}` : ''}</div></div>${o.headExtra || ''}</div>
@@ -7554,20 +7557,20 @@ deskStandings = function () {
   const AC = !!S.acad;
   const LDS = S.cur && !AC && typeof ldOn === 'function' && ldOn() && G.ladder && G.ladder.year === S.year ? G.ladder : (S.cur && !AC && typeof thStandLD === 'function' ? thStandLD(S) : null);
   const ldH = LDS ? new Map(LDS.hist.filter(h => h.st !== 5).map(h => [h.round, new Map(h.rows.map(r => [r.id, Math.round((r.after - r.before) * 10) / 10]))])) : null;
-  const ldDc = (k, id) => { const m = ldH.get(k + 1); if (!m) return '<td class="ldd"></td>'; const v = m.get(id); if (v == null) return '<td class="ldd dim">—</td>'; return `<td class="ldd ${v > 0 ? 'up' : v < 0 ? 'dn' : ''}">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}</td>`; };
-  const flags = LDS ? (LDS.v === 2 ? '' : '<th class="ldp0" title="Ladder seeding points (P₀)">P₀</th>') + S.cal.map((c, i) => `<th class="fl ${i < done ? '' : 'todo'}" title="R${i + 1} ${esc(c[0])}">${dkFlag(c[1])}</th><th class="ldd ${i < done ? '' : 'todo'}" title="R${i + 1}: ${LDS.isTH ? 'Time gained or lost (minutes)' : 'Ladder points gained or lost'}">±</th>`).join('') : S.cal.map((c, i) => AC ? `<th class="fl ac1 ${i < done ? '' : 'todo'}" title="R${i + 1} ${esc(c[0])} · Reverse Grid Race">${dkFlag(c[1])}<small>RG</small></th><th class="fl ac2 ${i < done ? '' : 'todo'}" title="R${i + 1} ${esc(c[0])} · Feature Race">${dkFlag(c[1])}<small>FR</small></th>` : `<th class="fl ${i < done ? '' : 'todo'}" title="R${i + 1} ${esc(c[0])}">${dkFlag(c[1])}</th>`).join('');
+  const ldDc = (k, id) => { const m = ldH.get(k + 1); if (!m) return '<td class="ldd"></td>'; const v = m.get(id); if (v == null) return '<td class="ldd dim">—</td>'; return `<td class="ldd ${v > 0 ? 'up' : v < 0 ? 'dn' : ''}">${v > 0 ? '+' : v < 0 ? '−' : ''}${LDS && LDS.isTH ? thHMS(Math.abs(v)) : Math.abs(v)}</td>`; };
+  const flags = LDS ? (LDS.v === 2 ? '' : '<th class="ldp0" title="Ladder seeding points (P₀)">P₀</th>') + S.cal.map((c, i) => `<th class="fl ${i < done ? '' : 'todo'}" title="R${i + 1} ${esc(c[0])}">${dkFlag(c[1])}</th><th class="ldd ${i < done ? '' : 'todo'}" title="R${i + 1}: ${LDS.isTH ? 'Time gained or lost (hh:mm:ss)' : 'Ladder points gained or lost'}">±</th>`).join('') : S.cal.map((c, i) => AC ? `<th class="fl ac1 ${i < done ? '' : 'todo'}" title="R${i + 1} ${esc(c[0])} · Reverse Grid Race">${dkFlag(c[1])}<small>RG</small></th><th class="fl ac2 ${i < done ? '' : 'todo'}" title="R${i + 1} ${esc(c[0])} · Feature Race">${dkFlag(c[1])}<small>FR</small></th>` : `<th class="fl ${i < done ? '' : 'todo'}" title="R${i + 1} ${esc(c[0])}">${dkFlag(c[1])}</th>`).join('');
   const nosp = res => Object.assign({}, res, { sprint: null }), rgRes = res => ({ fastest: null, sprint: null });
   const isMe = (team, id) => S.cur && (G.player ? team === G.player : id === G.follow);
   let body;
   if (DK2.panel === 'graph') body = S.cur ? dkPointsGraph(mode) : dkPointsGraphS(S, mode);
   else if (DK2.panel === 'hist') body = dkHistory();
   else if (mode === 'd') {
-    body = `<div class="dk-h"><b>Driver Championship ${S.year}</b>${S.cur ? '' : '<span class="dk-mut">final standings</span>'}</div><div class="dk-scroll"><table class="dkst ${DK2.modern ? 'modern' : 'classic'}"><thead><tr><th class="stk0">Pos</th><th class="l stk1">Driver</th><th></th><th class="l">Team</th>${flags}<th class="pts">${LDS && LDS.isTH ? 'Clock' : 'Pts'}</th></tr></thead><tbody>${S.drivers.map((d, i) => {
+    body = `<div class="dk-h"><b>Driver Championship ${S.year}</b>${S.cur ? '' : '<span class="dk-mut">final standings</span>'}</div><div class="dk-scroll"><table class="dkst ${DK2.modern ? 'modern' : 'classic'}"><thead><tr><th class="stk0">Pos</th><th class="l stk1">Driver</th><th></th><th class="l">Team</th>${LDS && LDS.isTH ? '<th class="pts" title="The Time Hotel clock">Clock</th>' : ''}${flags}${LDS && LDS.isTH ? '' : '<th class="pts">Pts</th>'}</tr></thead><tbody>${S.drivers.map((d, i) => {
       const cells = S.cal.map((_, k) => { const res = S.results[k]; const r = res && res.rows.find(x => x.id === d.id);
         if (AC) { const s = res && res.sprint && res.sprint.find(x => x.id === d.id); return `<td class="rc ac1 ${dkResCls(s)}">${s ? dkResTxt(s, rgRes(res)) : ''}</td><td class="rc ac2 ${dkResCls(r)}">${r ? dkResTxt(r, nosp(res)) : ''}</td>`; }
         return `<td class="rc ${dkResCls(r)}">${r ? dkResTxt(r, res) : ''}</td>` + (LDS ? ldDc(k, d.id) : ''); }).join('');
       const p0 = LDS && LDS.v !== 2 ? `<td class="ldp0">${LDS.P0[d.id] != null ? LDS.P0[d.id] : '—'}</td>` : '';
-      const tid = teamOf(d), t = tmOf(tid); return `<tr class="${isMe(d.team, d.id) ? 'me' : ''}" data-prof="${d.id}"><td class="pos" style="border-left:3px solid ${t ? t.color : '#444'}">${i + 1}</td><td class="l nm">${esc(d.name)}</td><td class="flc">${dkFlag(d.nat)}</td>${tid ? tcell(tid) : '<td class="l dim">—</td>'}${p0}${cells}<td class="pts">${LDS && LDS.isTH ? thHM(G.hotel.T[d.id] || 0) : d.pts}</td></tr>`; }).join('')}</tbody></table></div>`;
+      const tid = teamOf(d), t = tmOf(tid); return `<tr class="${isMe(d.team, d.id) ? 'me' : ''}" data-prof="${d.id}"><td class="pos" style="border-left:3px solid ${t ? t.color : '#444'}">${i + 1}</td><td class="l nm">${esc(d.name)}</td><td class="flc">${dkFlag(d.nat)}</td>${tid ? tcell(tid) : '<td class="l dim">—</td>'}${LDS && LDS.isTH ? `<td class="pts">${thHMS(G.hotel.T[d.id] || 0)}</td>` : ''}${p0}${cells}${LDS && LDS.isTH ? '' : `<td class="pts">${d.pts}</td>`}</tr>`; }).join('')}</tbody></table></div>`;
   } else {
     body = `<div class="dk-h"><b>Constructor Championship ${S.year}</b>${S.cur ? '' : '<span class="dk-mut">final standings</span>'}</div><div class="dk-scroll"><table class="dkst cons ${DK2.modern ? 'modern' : 'classic'}"><thead><tr><th class="stk0">Pos</th><th class="l stk1">Team</th><th class="l">Engine</th>${flags}<th class="pts">Pts</th></tr></thead><tbody>${S.teams.map((t, i) => {
       const srt = rs => rs.filter(x => x.team === t.id).sort((a, b) => (a.out ? 99 : a.pos) - (b.out ? 99 : b.pos));
@@ -12580,7 +12583,7 @@ dkDrawMap = function (cv, kind, S, mini) {
   });
   // the safety car runs just ahead of the leader while it's deployed
   let scPt = null;
-  const rfSC = kind === 'race' && RACE.red && RACE.red.phase === 'form' && typeof rfHasSC === 'function' && rfHasSC(RACE);
+  const rfSC = kind === 'race' && RACE.red && RACE.red.phase === 'form' && !RACE.red.lights && typeof rfHasSC === 'function' && rfHasSC(RACE);
   if (kind === 'race' && ((RACE.sc && RACE.started && !RACE.red) || rfSC)) { const lead = ord.find(c => !c.out && !c.finished && !(c.pitT > 0)); if (lead) { const ld = rfSC ? ((rfMapPos(RACE, lead) || {}).frac || 0) * RACE.L : lead.dist; const p = pointAt(g, (ld + Math.min(90, RACE.L * 0.02)) / RACE.L); scPt = [X(p), Y(p)]; } }
   if (threeD) { m3Cars(ctx, w, h, list, kind, r0); if (scPt) mapDrawSC(ctx, scPt[0], scPt[1], false); return; }
   const tags = [];
@@ -21615,6 +21618,12 @@ standingsDrivers = (function (prev) { return function (G0, upto, ptsOf) {
   const ord = ldOrder(), idx = new Map(ord.map((id, i) => [id, i]));
   return prev.call(this, G0, upto, d => idx.has(d.id) ? 1e7 - idx.get(d.id) : -1e7 + (d.pts || 0));
 }; })(standingsDrivers);
+// the HQ home page: the Ladder's own standings in place of the title fight and the championship tables
+function ldHqCard(n, me) {
+  const L = G.ladder; if (!L || L.year !== G.year) return '';
+  const ord = ldOrder(), rows = ord.slice(0, n).map((id, i) => { const d = ldD(id); if (!d) return ''; return `<tr class="${me(d) ? 'me' : ''}" style="${L.st[id] === 'in' || (L.fin && L.fin.includes(id)) ? '' : 'opacity:.5'}"><td>${i + 1}</td><td>${tbar(d.team)}${esc(d.name)}</td><td style="text-align:right">${L.st[id] === 'in' ? ldR1(L.P[id] || 0) + ' pts' : L.fin && L.fin[0] === id ? '🏆 Champion' : L.fin && L.fin.includes(id) ? 'finalist' : 'out'}</td></tr>`; }).join('');
+  return `<div class="card"><h3>🪜 The Ladder</h3><div class="mut small">${ldActive().length} drivers still on the Ladder</div><table>${rows}</table>${ord.length > n ? `<div class="small mut">+ ${ord.length - n} more in the Standings tab</div>` : ''}</div>`;
+}
 // a driver's strength on paper (driver + car): AI choices and tie-breaks
 function ldProjS(id) { const d = ldD(id); if (!d) return 0; const t = G.teams[d.team] || (WK && (WK.entries.find(e => e.d.id === id) || {}).t) || {}; return (d.pace || 75) * 0.6 + ldCarAvg(t) * 0.4; }
 // ---------- the season planner: a whole-season toggle ----------
@@ -22421,8 +22430,8 @@ docPaper = (function (prev) { return function (doc) {
   return docCover(doc, D) + `<div class="fd-page fd-wide">${docSheetHead(doc, D, B.label)}<table class="fd-tab fd-time fd-rt ld-ses"><thead><tr><th></th><th>NO</th><th class="l">DRIVER</th><th>NAT</th><th>AVERAGE</th><th>GAP</th><th class="l">RESULT</th><th colspan="${PER}" class="fd-lapsh">TIMED LAPS 1-${nT}${lines > 1 ? ` (${PER} A LINE)` : ''}</th></tr></thead><tbody>${B.rows.map(tr).join('')}</tbody></table><div class="fd-pens"><h4>RULES</h4><div>${esc(B.rule || '')} The standing-start lap is not timed. Laps with a pit stop (P) and laps deleted for track limits (D) do not count towards the average; a retirement (DNF) is classified last.</div></div><div class="fd-sigs fd-sigs2"><b>Clerk of the Course</b></div><div class="fd-foot">Simulated in Chequered Decades — The Ladder.</div></div>`;
 }; })(docPaper);
 // ===================== The Time Hotel (a season-long championship format, switched on in the Season Planner) =====================
-// No points, only Time. Everyone checks in with 24:00:00. Each weekend: the Saturday Time Trial (an out lap and one flying
-// lap; pole takes the Master Key), the Paddock Menu (buy upgrades with Time), the Sunday Time Race (pit-lane time, the
+// No points, only Time. Everyone checks in with 24:00:00. Each weekend: the Saturday Time Trial (an out lap and three timed
+// laps, classified by the best average; pole takes the Master Key), the Paddock Menu (buy upgrades with Time), the Sunday Time Race (pit-lane time, the
 // Backmarker Bleed and DNFs drain the clock live; the finish pays out), then the Secret Ledger and the Check-Out: the Daily
 // Room Charge is paid, anyone at 00:00:00 checks out, and if nobody does, the two lowest clocks (Master Key excepted) fight a
 // 3-lap Sudden-Death Duel. In the last round the top 4 clocks race the Final Check-Out with head starts from their Time.
@@ -22555,18 +22564,24 @@ function thStandLD(S) {
   return { v: 2, isTH: true, hist: H.hist.filter(h => !h.final).map(h => ({ round: h.round, st: 0, rows: h.rows.map(r => ({ id: r.id, before: r.before, after: r.after })) })) };
 }
 
+// the HQ home page: the hotel's clocks in place of the title fight and the championship tables
+function thHqCard(n, me) {
+  const H = G.hotel; if (!H || H.year !== G.year) return '';
+  const ord = thOrder(), rows = ord.slice(0, Math.max(n, TH_FINALISTS + 6)).map((id, i) => { const d = thD(id); if (!d) return ''; return `<tr class="${me(d) ? 'me' : ''}" style="${H.st[id] === 'in' ? '' : 'opacity:.5'}"><td>${i + 1}</td><td>${tbar(d.team)}${esc(d.name)}</td><td style="text-align:right">${H.fin && H.fin[0] === id ? '🏆 ' : ''}${thHMS(H.T[id] || 0)}</td></tr>`; }).join('');
+  return `<div class="card"><h3>🏨 The Time Hotel</h3><div class="mut small">${H.fin ? '🏆 ' + esc(thNm(H.fin[0])) + ' is the champion.' : `${thActive().length} guests checked in · ${G.round < G.cal.length - 1 ? 'Daily Room Charge after Round ' + (G.round + 1) + ': ' + thCharge(G.round + 1) + ' min' : 'next: the Final Check-Out'}`}</div><table>${rows}</table>${ord.length > Math.max(n, TH_FINALISTS + 6) ? `<div class="small mut">+ ${ord.length - Math.max(n, TH_FINALISTS + 6)} more in the Standings tab</div>` : ''}</div>`;
+}
 // ---------- the season planner ----------
 viewSprintPlanner = (function (prev) { return function () {
   let h = prev.apply(this, arguments);
   if (!G || !G.timeline) return h;
   if (SPRP.th == null) SPRP.th = !!(G.cr && (G.cr.hotel === G.year || G.cr.hotel === G.year - 1));
-  const N = G.cal.length, card = `<div class="ld-plan th-plan ${SPRP.th ? 'on' : ''}"><div class="ld-ph"><b>🏨 The Time Hotel</b><span class="dk-mut">a championship of Time instead of points</span><span class="sp"></span><button class="${SPRP.th ? 'pri' : ''}" data-a="thtog">${SPRP.th ? '✓ The Time Hotel is ON' : 'Turn The Time Hotel on'}</button></div>${SPRP.th ? `<div class="dk-mut small">Everyone checks in with 24:00:00. Each weekend: a 1-lap Time Trial (pole wins the Master Key), the Paddock Menu (upgrades bought with Time), the Time Race (pit time, the Backmarker Bleed and DNFs drain the clock; the finish pays out), then the Secret Ledger and the Check-Out: a Daily Room Charge of 60 + 3 × the round number (63 minutes after Round 1, ${60 + 3 * N} by Round ${N}), and 3-lap Sudden-Death Duels whenever the field is above the Elimination Target Curve, which narrows it to ${TH_FINALISTS} by Round ${Math.max(1, N - 1)}. The last round is the Final Check-Out for the top ${TH_FINALISTS} clocks. Checked-out drivers keep racing as Guests.</div>` : ''}</div>`;
+  const N = G.cal.length, card = `<div class="ld-plan th-plan ${SPRP.th ? 'on' : ''}"><div class="ld-ph"><b>🏨 The Time Hotel</b><span class="dk-mut">a championship of Time instead of points</span><span class="sp"></span><button class="${SPRP.th ? 'pri' : ''}" data-a="thtog">${SPRP.th ? '✓ The Time Hotel is ON' : 'Turn The Time Hotel on'}</button></div>${SPRP.th ? `<div class="dk-mut small">Everyone checks in with 24:00:00. Each weekend: a Time Trial of 3 timed laps, classified by the best average (pole wins the Master Key), the Paddock Menu (upgrades bought with Time), the Time Race (pit time, the Backmarker Bleed and DNFs drain the clock; the finish pays out), then the Secret Ledger and the Check-Out: a Daily Room Charge of 60 + 3 × the round number (63 minutes after Round 1, ${60 + 3 * N} by Round ${N}), and 3-lap Sudden-Death Duels whenever the field is above the Elimination Target Curve, which narrows it to ${TH_FINALISTS} by Round ${Math.max(1, N - 1)}. The last round is the Final Check-Out for the top ${TH_FINALISTS} clocks. Checked-out drivers keep racing as Guests.</div>` : ''}</div>`;
   const i = h.indexOf('<div class="row spp-tools">');
   h = i >= 0 ? h.slice(0, i) + card + h.slice(i) : card + h;
   if (!SPRP.th) return h;
   const a = h.indexOf('<div class="row spp-tools">'), b = h.lastIndexOf('<div class="row" style="margin-top:14px">');
   if (a < 0 || b < a) return h;
-  return h.slice(0, a) + `<div class="ld-lockn">🔒 While The Time Hotel is on, The Ladder and the sprint, Head To Head, World Cup, Constructor's Challenge, Amazing Race and Class Wars weekends are off, qualifying is the 1-lap Time Trial, and the Lottery Draw is paused for the season.</div><div class="ld-lock">` + h.slice(a, b) + '</div>' + h.slice(b);
+  return h.slice(0, a) + `<div class="ld-lockn">🔒 While The Time Hotel is on, The Ladder and the sprint, Head To Head, World Cup, Constructor's Challenge, Amazing Race and Class Wars weekends are off, qualifying is the 3-lap best-average Time Trial, and the Lottery Draw is paused for the season.</div><div class="ld-lock">` + h.slice(a, b) + '</div>' + h.slice(b);
 }; })(viewSprintPlanner);
 A.thtog = () => { SPRP.th = !SPRP.th; if (SPRP.th) { SPRP.ld = false; [sprPlanSet, sprH2Set, sprWCSet, sprCCSet, sprARSet, sprCWSet].forEach(f => { try { f().clear(); } catch (e) { } }); } render(); };
 A.ldtog = (function (prev) { return function () { prev.apply(this, arguments); if (SPRP.ld) { SPRP.th = false; render(); } }; })(A.ldtog);
@@ -22687,7 +22702,8 @@ A.startrace = (function (prev) { return function (q) {
 hxChain('raceInit', race => {
   if (race.sprint || race.wk !== WK || !WK || !WK.th || !WK.th.cur) return;
   const W = WK.th, t = W.cur; race.th = { sess: t, wet: 0 };
-  if (t === 'tt') { race.laps = 2; race.th.timed = true; race.cars.forEach(c => { if (c.out) { c.out = null; c.dnfLap = null; } }); race.msg(`🏨 The Time Hotel · Saturday Time Trial ("Check-In Sprint") · an out lap and one flying lap, no upgrades. Pole: +60 min and the Master Key; P2–P3 +40; top half +20; bottom three −15 and locked out of the Paddock Menu.`, true); thSay('intro', {}, { race, i: 1 }); }
+  if (t === 'tt' || t === 'duel') race.rules = Object.assign({}, race.rules, { twoCompound: false });   // no pit stops in a Time Trial or a duel, so no two-compound rule
+  if (t === 'tt') { race.laps = 4; race.th.timed = true; race.cars.forEach(c => { if (c.out) { c.out = null; c.dnfLap = null; } }); race.msg(`🏨 The Time Hotel · Saturday Time Trial ("Check-In Sprint") · an out lap and three timed laps, classified by the best average of the three, no upgrades. Pole: +60 min and the Master Key; P2–P3 +40; top half +20; bottom three −15 and locked out of the Paddock Menu.`, true); thSay('intro', {}, { race, i: 1 }); }
   if (t === 'duel') { const D = thDuelNext(W); race.laps = 3; race.th.duel = [D.a, D.b]; race.th.dk = W.duels.indexOf(D); race.cars.forEach(c => { if (c.out) { c.out = null; c.dnfLap = null; } }); race.msg(`⚔️ The Time Hotel · Sudden-Death Check-Out Duel${W.duels.length > 1 ? ' ' + (race.th.dk + 1) + ' of ' + W.duels.length : ''} · ${thCd(D.a)} v ${thCd(D.b)} · 3 laps in equalized spec cars. The loser checks out.`, true); }
   if (t === 'gp') {
     race.th.fin = W.final && W.fin ? W.fin : null;
@@ -22801,8 +22817,7 @@ finishRace = (function (prev) { return function () {
   const t = R.th.sess;
   if (t === 'tt') {
     cancelAnimationFrame(raf);
-    const rows = R.cars.map(c => { const s = cwStat(R, c), lap = s.laps.length ? s.laps[s.laps.length - 1] : null; return { id: c.d.id, time: lap && !lap.del && !lap.pit ? lap.t : null, del: !!(lap && lap.del), out: c.out || null }; });
-    rows.sort((a, b) => (a.time == null ? 1e9 : a.time) - (b.time == null ? 1e9 : b.time));
+    const rows = thTTRows(R);
     W.sres.tt = rows; thTTSettle(W, rows, R);
     W.k++; W.cur = null; WK.stage = 'wbreak'; RACE = null; autosave(); render(); window.scrollTo(0, 0); return;
   }
@@ -22819,6 +22834,12 @@ finishRace = (function (prev) { return function () {
   return prev.apply(this, arguments);
 }; })(finishRace);
 let TH_GP = null;
+// the Time Trial: three timed laps after the out lap; the best average wins (a driver with a deleted lap ranks behind every full set of three)
+function thTTRows(R) {
+  const rows = R.cars.map(c => { const s = cwStat(R, c); return { id: c.d.id, time: s.avg, cnt: s.valid, done: s.done, del: s.laps.some(x => x.del), out: c.out || null, tl: s.laps.map(x => x.t), tf: s.laps.map(x => x.del ? 'd' : '') }; });
+  const k = r => (r.out ? 1e8 : 0) + (r.time == null ? 1e7 : 0) - (r.cnt || 0) * 1e4 + (r.time || 0);
+  return rows.sort((a, b) => k(a) - k(b));
+}
 function thTTSettle(W, rows, race) {
   const ids = rows.map(r => r.id).filter(thIn), n = ids.length, half = Math.ceil(n / 2);
   ids.forEach((id, i) => {
@@ -22926,7 +22947,6 @@ function thCheckout() {
 A.thco = () => { thCheckout(); wcKeepScroll(render); };
 A.thduel = el => {
   const W = WK.th; if (!thDuelNext(W)) return;
-  if (el && el.dataset && el.dataset.v === 'sim') { thSimDuel(); wcKeepScroll(render); return; }
   W.duelFrom = WK.stage; WK.stage = 'wbreak'; A.startrace();
 };
 function thSimDuel() {
@@ -22937,7 +22957,8 @@ function thSimDuel() {
   finishRace();
 }
 A.tohq = (function (prev) { return function () {
-  if (WK && WK.th && WK.stage === 'results' && !WK.th.final) { if (!WK.th.co) thCheckout(); let g = 0; while (thDuelNext(WK.th) && g++ < 12) thSimDuel(); }
+  // the Check-Out, then every Sudden-Death Duel is raced in full before the weekend can close
+  if (WK && WK.th && WK.stage === 'results' && !WK.th.final) { if (!WK.th.co) { thCheckout(); render(); window.scrollTo(0, 0); return; } if (thDuelNext(WK.th)) return A.thduel(); }
   return prev.apply(this, arguments);
 }; })(A.tohq);
 // sim the whole weekend from the session screen
@@ -22965,11 +22986,11 @@ function thMenuHtml(W) {
 function thTTHtml(W) {
   const r = W.sres.tt; if (!r) return '';
   const p1 = r.find(x => x.time != null);
-  return `<div class="ld-res"><h3 class="grp-h">⏱ Saturday Time Trial — classification <span class="dk-mut small">🔑 Master Key: ${W.key ? esc(thNm(W.key)) : '—'}</span></h3><div class="ld-pairs">${r.map((x, i) => `<span class="cw-chip ${i === 0 ? 'w' : ''} ${W.lockout.includes(x.id) ? 'th-lo' : ''}">${i + 1}. ${esc(thCd(x.id))} ${x.time != null ? fmtTime(x.time) + (i && p1 ? ' <small>+' + (x.time - p1.time).toFixed(3) + '</small>' : '') : x.del ? 'deleted' : 'no time'}${thIn(x.id) ? '' : ' <small>guest</small>'}</span>`).join('')}</div></div>`;
+  return `<div class="ld-res"><h3 class="grp-h">⏱ Saturday Time Trial — classification <span class="dk-mut small">🔑 Master Key: ${W.key ? esc(thNm(W.key)) : '—'}</span></h3><div class="ld-pairs">${r.map((x, i) => `<span class="cw-chip ${i === 0 ? 'w' : ''} ${W.lockout.includes(x.id) ? 'th-lo' : ''}">${i + 1}. ${esc(thCd(x.id))} ${x.time != null ? 'avg ' + fmtTime(x.time) + (x.cnt != null && x.cnt < 3 ? ' <small>(' + x.cnt + '/3 laps)</small>' : '') + (i && p1 ? ' <small>+' + (x.time - p1.time).toFixed(3) + '</small>' : '') : x.del ? 'deleted' : 'no time'}${thIn(x.id) ? '' : ' <small>guest</small>'}</span>`).join('')}</div></div>`;
 }
 function thHub() {
   const W = WK.th, it = thNext(W), t = WK.track, H = G.hotel;
-  const items = W.seq.map((x, i) => { const st = i < W.k ? 'done' : i === W.k ? 'now' : ''; return `<span class="${st === 'now' ? 'on' : ''} ${st}">${x.t === 'tt' ? '⏱ Saturday Time Trial' : W.final ? '🏁 The Final Check-Out' : '🏨 The Time Race'}<small>${x.t === 'tt' ? 'out lap + 1 flying lap' : (t.laps || '') + ' laps'}${st === 'done' ? ' · done' : ''}</small></span>`; }).join('') + (W.final ? '' : `<span>🧾 Secret Ledger &amp; Check-Out<small>after the race</small></span>`);
+  const items = W.seq.map((x, i) => { const st = i < W.k ? 'done' : i === W.k ? 'now' : ''; return `<span class="${st === 'now' ? 'on' : ''} ${st}">${x.t === 'tt' ? '⏱ Saturday Time Trial' : W.final ? '🏁 The Final Check-Out' : '🏨 The Time Race'}<small>${x.t === 'tt' ? 'out lap + 3 timed laps · best average' : (t.laps || '') + ' laps'}${st === 'done' ? ' · done' : ''}</small></span>`; }).join('') + (W.final ? '' : `<span>🧾 Secret Ledger &amp; Check-Out<small>after the race</small></span>`);
   const fin = W.final ? `<div class="dk-mut small">The Final Check-Out: the top ${TH_FINALISTS} clocks after the Paddock Menu are the finalists. Every 10 minutes over the 4th finalist is a 0.5 s head start (and grid priority). The first finalist across the line is champion.${W.fin ? ' ' + W.fin.map(x => `${esc(thCd(x.id))} ${thHM(H.T[x.id])}${x.hs ? ' (+' + x.hs.toFixed(1) + ' s)' : ''}`).join(' · ') : ' Projected: ' + thRank().filter(thEntered).slice(0, TH_FINALISTS).map(id => esc(thCd(id)) + ' ' + thHM(H.T[id])).join(' · ')}</div>` : '';
   const step = it ? `Next: <b>${it.t === 'tt' ? 'the Saturday Time Trial' : W.final ? 'the Final Check-Out' : 'the Time Race'}</b>${it.t === 'gp' && !W.lock ? ' · the Paddock Menu closes when the race forms up' : ''}` : '';
   const btn = it ? `<button data-a="thsim" data-v="one">Sim this session</button><button data-a="thsim" data-v="all">⏭ Sim to the flag</button><button class="pri" data-a="startrace" data-enter="1">Form up →</button>` : '';
@@ -22983,6 +23004,10 @@ function thClockTable(lim) {
   return `<table class="dkfp ld-tab th-tab"><thead><tr><th>#</th><th class="l">Driver</th><th class="l hm">Team</th><th class="ra">Clock</th><th class="l">Status</th></tr></thead><tbody>${show.map((id, i) => { const d = thD(id), t = G.teams[d.team] || { color: '#555', name: '' }; return `<tr class="${G.player && d.team === G.player ? 'me' : ''} ${H.st[id] === 'in' ? '' : 'ar-gone'}" style="--tc:${t.color};--ti:${dkInk(t.color)}"><td class="pos">${i + 1}</td><td class="l">${dkFlag(d.nat)} ${esc(d.name)}</td><td class="l hm">${esc(t.name)}</td><td class="ra"><b>${thHMS(H.T[id] || 0)}</b></td><td class="l small">${H.fin && H.fin[0] === id ? '🏆 Champion' : H.st[id] === 'in' ? (W && W.key === id ? '🔑 Master Key' : 'Checked in') + (W && W.menu[id] && thCost(W.menu[id]) && W.lock ? ' · ' + TH_ITEMS.filter(it => W.menu[id][it.k]).map(it => it.ic).join('') : '') : `Checked out · R${(H.outAt[id] || {}).round}: ${esc((H.outAt[id] || {}).how || '')}`}</td></tr>`; }).join('')}</tbody></table>${lim && ord.length > lim ? `<div class="dk-mut small">+ ${ord.length - lim} more in the HQ Time Hotel tab</div>` : ''}`;
 }
 viewWeekend = (function (prev) { return function () {
+  if (WK && WK.th && WK.stage === 'results' && !WK.th.final && (!WK.th.co || thDuelNext(WK.th))) {
+    const lab = !WK.th.co ? 'Continue to the Check-Out →' : 'Race the Check-Out Duel →';
+    return prev.apply(this, arguments).replace(/(data-a="tohq" data-enter="1">)Continue</, '$1' + lab + '<');
+  }
   if (WK && WK.th && (WK.stage === 'grid' || WK.stage === 'wbreak') && thNext(WK.th) && !(thDuelNext(WK.th) && WK.th.co)) return thHub();
   let h = prev.apply(this, arguments);
   if (WK && WK.th && WK.stage === 'fp') h = h.replace('Continue to Qualifying', 'Continue to the Time Trial').replace('Go to Qualifying →', 'On to the Time Trial →').replace('On to Grand Prix qualifying →', 'On to the Time Trial →').replace('>Skip to the race<', '>Skip to the Time Trial<');
@@ -23013,7 +23038,7 @@ function thPostHtml() {
   if (!co) tail = `<div class="ld-res"><h3 class="grp-h">🧾 The Secret Ledger <span class="dk-mut small">move Time between your drivers before the Check-Out; the AI teams make their own transfers</span></h3>${thLedgerHtml(W)}<div class="row"><button class="pri" data-a="thco">🛎️ Close the ledger and run the Check-Out (Daily Room Charge ${ch} min)</button></div></div>`;
   else {
     const ds = W.duels || [], nx = thDuelNext(W);
-    tail = `<div class="ld-res"><h3 class="grp-h">🛎️ The Check-Out <span class="dk-mut small">Daily Room Charge ${co.charge} min paid by every guest</span></h3>${thLedgerHtml(W)}${co.outs.length || W.outNow.length || (W.forfeit || []).length ? `<div class="ld-elim">❌ Checked out: ${co.outs.concat(W.outNow, W.forfeit || []).map(id => `<b>${esc(thNm(id))}</b>`).join(', ')}</div>` : ''}${ds.length ? `<div class="ld-res th-duel"><b>⚔️ Sudden-Death Check-Out Duel${ds.length > 1 ? 's' : ''}</b> <span class="dk-mut">${co.target} guests may stay after this round (Elimination Target Curve) · 3 laps, equalized spec cars, the loser checks out${W.key ? ` · ${esc(thNm(W.key))} is safe with the Master Key` : ''}</span>${ds.map((d, j) => `<div class="${d.done ? 'ld-elim' : 'th-dl'}">${j + 1}. ${esc(thNm(d.a))} v ${esc(thNm(d.b))}${d.done ? ` — ✅ ${esc(thNm(d.w))} survives (by ${esc(d.gap)}) · ❌ ${esc(thNm(d.l))} checks out` : d === nx ? ' — next' : ''}</div>`).join('')}${nx ? `<div class="row"><button data-a="thduel" data-v="sim">Sim this duel</button><button class="pri" data-a="thduel">Watch the duel →</button></div>` : ''}</div>` : `<div class="dk-mut small">${co.target} guests may stay after this round, and ${thActive().length} are checked in: no duel this round.</div>`}</div>`;
+    tail = `<div class="ld-res"><h3 class="grp-h">🛎️ The Check-Out <span class="dk-mut small">Daily Room Charge ${co.charge} min paid by every guest</span></h3>${thLedgerHtml(W)}${co.outs.length || W.outNow.length || (W.forfeit || []).length ? `<div class="ld-elim">❌ Checked out: ${co.outs.concat(W.outNow, W.forfeit || []).map(id => `<b>${esc(thNm(id))}</b>`).join(', ')}</div>` : ''}${ds.length ? `<div class="ld-res th-duel"><b>⚔️ Sudden-Death Check-Out Duel${ds.length > 1 ? 's' : ''}</b> <span class="dk-mut">${co.target} guests may stay after this round (Elimination Target Curve) · 3 laps, equalized spec cars, the loser checks out${W.key ? ` · ${esc(thNm(W.key))} is safe with the Master Key` : ''}</span>${ds.map((d, j) => `<div class="${d.done ? 'ld-elim' : 'th-dl'}">${j + 1}. ${esc(thNm(d.a))} v ${esc(thNm(d.b))}${d.done ? ` — ✅ ${esc(thNm(d.w))} survives (by ${esc(d.gap)}) · ❌ ${esc(thNm(d.l))} checks out` : d === nx ? ' — next' : ''}</div>`).join('')}${nx ? `<div class="row"><button class="pri" data-a="thduel">Race the duel →</button></div>` : ''}</div>` : `<div class="dk-mut small">${co.target} guests may stay after this round, and ${thActive().length} are checked in: no duel this round.</div>`}</div>`;
   }
   return `<div class="ld-res"><h3 class="grp-h">🏨 The Time Hotel — the weekend's Time account</h3>${thAccount(h)}</div>` + tail;
 }
@@ -23045,14 +23070,14 @@ function thBoard() {
   let el = document.getElementById('thsb'); if (!el) { el = document.createElement('div'); el.id = 'thsb'; el.className = 'ar-sb ld-sb th-sb'; host.appendChild(el); }
   const R = RACE, W = WK.th, H = G.hotel, t = R.th.sess;
   let ord = R.order(), tt = null;
-  if (t === 'tt') { tt = new Map(R.cars.map(c => { const s = cwStat(R, c), l = s.laps.length && c.laps >= 2 ? s.laps[s.laps.length - 1] : null; return [c, l && !l.del ? l.t : null]; })); ord = R.cars.slice().sort((a, b) => (tt.get(a) ?? 1e9) - (tt.get(b) ?? 1e9)); }
+  if (t === 'tt') { const rr = thTTRows(R); tt = new Map(rr.map(r => [r.id, r])); ord = rr.map(r => R.cars.find(c => c.d.id === r.id)); }
   const run = ord.filter(c => !c.out), cut = Math.ceil(run.length * 0.6), wet = (R.wet || 0) > 0.4;
-  const sub = t === 'tt' ? 'Saturday Time Trial · 1 flying lap' : t === 'duel' ? `Check-Out Duel${W.duels.length > 1 ? ' ' + (R.th.dk + 1) + '/' + W.duels.length : ''} · ${R.th.duel.map(thCd).join(' v ')} · equalized` : R.th.fin ? `Final Check-Out · finalists ${R.th.fin.map(x => thCd(x.id)).join(', ')}` : `Time Race · ${wet ? '🌧 Time Freeze: no Bleed, +5 a wet overtake' : 'Bleed zone: P' + (cut + 1) + ' and below'}${R.sc ? ' · 🍸 Happy Hour' : ''}`;
+  const sub = t === 'tt' ? 'Saturday Time Trial · 3 timed laps · best average' : t === 'duel' ? `Check-Out Duel${W.duels.length > 1 ? ' ' + (R.th.dk + 1) + '/' + W.duels.length : ''} · ${R.th.duel.map(thCd).join(' v ')} · equalized` : R.th.fin ? `Final Check-Out · finalists ${R.th.fin.map(x => thCd(x.id)).join(', ')}` : `Time Race · ${wet ? '🌧 Time Freeze: no Bleed, +5 a wet overtake' : 'Bleed zone: P' + (cut + 1) + ' and below'}${R.sc ? ' · 🍸 Happy Hour' : ''}`;
   const rows = ord.map((c, i) => {
     const id = c.d.id, on = thIn(id) || (R.th.fin && R.th.fin.some(x => x.id === id)), fin = R.th.fin && R.th.fin.find(x => x.id === id), m = W.menu[id] || {};
     let st = '';
     if (!on) st = '<small class="ld-sp">GUEST</small>';
-    else if (t === 'tt') st = `<small>${tt.get(c) != null ? fmtTime(tt.get(c)) : c.laps < 1 ? 'out lap' : 'flying'}</small>`;
+    else if (t === 'tt') { const r = tt.get(id); st = `<small>${c.laps < 1 ? 'out lap' : r && r.time != null ? 'avg ' + fmtTime(r.time) + ` · ${r.done}/3${r.del ? ' · lap deleted' : ''}` : 'timed lap 1'}</small>`; }
     else if (t === 'duel') st = '<small>DUEL</small>';
     else if (fin) st = `<small>🏁 finalist${fin.hs ? ' +' + fin.hs.toFixed(1) + 's' : ''}</small>`;
     else { const icons = TH_ITEMS.filter(it => m[it.k]).map(it => it.ic).join(''), pay = !c.out ? TH_PAY(run.indexOf(c) + 1) : 0, bleed = !c.out && !wet && run.indexOf(c) >= cut; st = `<small>${W.key === id ? '🔑' : ''}${icons}${bleed ? ' ⚠️bleed' : ''} <b class="ld-up">+${pay}</b></small>`; }
@@ -23086,7 +23111,7 @@ function thDocs() {
   const sc = docSched(WK), q = sc.q || [1, 960], race = sc.race, E = id => (thD(id) || {});
   if (W.sres.tt && !have('thtt')) {
     const r = W.sres.tt, p1 = r.find(x => x.time != null);
-    docAdd('thtt', 'The Time Hotel - Saturday Time Trial Classification', 'Timing Sheet', q[0], q[1] + 30, { kind: 'thtab', title: 'Saturday Time Trial ("Check-In Sprint") - Classification', head: ['POS', 'DRIVER', 'LAP TIME', 'GAP', 'TIME AWARDED'], rows: r.map((x, i) => [i + 1, E(x.id).name || x.id, x.time != null ? fmtTime(x.time) : x.del ? 'DELETED' : 'NO TIME', x.time != null && i && p1 ? '+' + (x.time - p1.time).toFixed(3) : '', thIn(x.id) || (W.before[x.id] != null) ? (((W.parts[x.id] || []).find(p => /^Time Trial/.test(p[0])) || [])[1] != null ? thDelta((W.parts[x.id].find(p => /^Time Trial/.test(p[0])))[1]) + ' MIN' + (W.key === x.id ? ' + MASTER KEY' : '') + (W.lockout.includes(x.id) ? ' · LOCKED OUT' : '') : '') : 'GUEST']), notes: ['One flying lap after an out lap, with no Paddock Menu upgrades. Pole: +60 minutes and the Master Key (immunity from this round\'s Check-Out). P2-P3: +40. Top half of the Time Hotel guests: +20. Bottom three: -15 minutes and locked out of the Paddock Menu. Guests (checked-out drivers) race but earn nothing.'] });
+    docAdd('thtt', 'The Time Hotel - Saturday Time Trial Classification', 'Timing Sheet', q[0], q[1] + 30, { kind: 'thtab', title: 'Saturday Time Trial ("Check-In Sprint") - Classification', head: ['POS', 'DRIVER', 'LAP 1', 'LAP 2', 'LAP 3', 'AVERAGE', 'GAP', 'TIME AWARDED'], rows: r.map((x, i) => [i + 1, E(x.id).name || x.id, ...[0, 1, 2].map(j => x.tl && x.tl[j] != null ? fmtTime(x.tl[j]) + (x.tf && x.tf[j] === 'd' ? ' DEL' : '') : '-'), x.time != null ? fmtTime(x.time) : 'NO TIME', x.time != null && i && p1 ? '+' + (x.time - p1.time).toFixed(3) : '', thIn(x.id) || (W.before[x.id] != null) ? (((W.parts[x.id] || []).find(p => /^Time Trial/.test(p[0])) || [])[1] != null ? thDelta((W.parts[x.id].find(p => /^Time Trial/.test(p[0])))[1]) + ' MIN' + (W.key === x.id ? ' + MASTER KEY' : '') + (W.lockout.includes(x.id) ? ' · LOCKED OUT' : '') : '') : 'GUEST']), notes: ['An out lap, then three timed laps with no Paddock Menu upgrades, classified by the average of the three. A lap deleted for track limits does not count, and a driver without three valid laps ranks behind every full set of three. Pole: +60 minutes and the Master Key (immunity from this round\'s Check-Out). P2-P3: +40. Top half of the Time Hotel guests: +20. Bottom three: -15 minutes and locked out of the Paddock Menu. Guests (checked-out drivers) race but earn nothing.'] });
   }
   if (W.lock && !have('thmenu')) {
     const ids = thActive().concat(Object.keys(W.spent)).filter((x, i, a) => a.indexOf(x) === i && thEntered(x));
@@ -23122,19 +23147,19 @@ docPaper = (function (prev) { return function (doc) {
 // On a red flag every car drives slowly back to the pit lane and waits at its team's box (a free tyre change is allowed).
 // The restart order is the order at the red flag. Race control confirms the resumption time with at least 10 minutes'
 // notice, then gives the 5, 3 and 1 minute and 15 second signals. At resumption the FIA's call is:
-//   · standing restart: the cars follow the Safety Car (before 1993, a formation lap) round to the grid, then a standing start;
-//   · rolling restart: the cars leave the pits behind the Safety Car, which comes in to release the race.
-// Rolling is used from 2005 to 2021 and whenever the track is wet; otherwise (and always before the Safety Car) standing.
+//   · standing restart: the Safety Car leads the cars round to the grid and pulls in, the cars line up on the grid and
+//     start again from a standstill with the 5 lights, exactly like the start of the race;
+//   · rolling restart: the cars are released from behind the Safety Car while still moving — only when a standing start
+//     is judged unsafe, which in practice means a wet track.
+// The same FIA procedure is used in every era (the Safety Car leads it even in years before it raced).
 const RF_SIGNALS = [[600, '10 MINUTE SIGNAL'], [300, '5 MINUTE SIGNAL'], [180, '3 MINUTE SIGNAL'], [60, '1 MINUTE SIGNAL'], [15, '15 SECOND SIGNAL']];
 const RF_LEAD = 180;                       // time for the cars to get back to the pit lane before the 10-minute signal can come
 const rfClock = (race, t) => typeof p3HMS === 'function' ? p3HMS(p3Wall('race', race, t)) : fmtClock(t);
 const rfRC = (race, tag, txt) => race.msg(`🚦[${tag}] ${txt}`, true);
-const rfHasSC = race => !(race.rules && race.rules.sc === false) && (race.G ? race.G.year : G.year) >= 1993;
+const rfHasSC = race => !race.endu && !(typeof xr === 'function' && race.G && xr(race.G, 'scr') === 'none');   // every era; only a custom 'no Safety Car' rule set swaps the lap to the grid for a formation lap
 function rfMode(race) {
-  const y = race.G ? race.G.year : G.year;
   if (!rfHasSC(race)) return 'standing';
-  if ((race.wet || 0) > 0.45 || (race.red && race.red.kind === 'weather')) return 'rolling';
-  return y >= 2005 && y <= 2021 ? 'rolling' : 'standing';
+  return (race.wet || 0) > 0.45 || (race.red && race.red.kind === 'weather') ? 'rolling' : 'standing';   // a standing start is judged unsafe in the wet
 }
 // a new red flag: note the restart order, send everyone to the pits, set a resumption time that leaves room for the 10-minute notice
 function rfBegin(race) {
@@ -23142,6 +23167,7 @@ function rfBegin(race) {
   R.t0 = race.t; R.sig = {};
   const run = race.order().filter(c => !c.out && !c.finished);
   R.order = run.map(c => c.d.id);
+  const lead = run[0]; R.down = {}; run.forEach(c => { R.down[c.d.id] = lead ? Math.max(0, Math.floor((lead.dist - c.dist) / race.L + 1e-6)) : 0; });   // laps behind the leader at the red flag
   const base = race.track.base || 90;
   run.forEach(c => { const left = Math.ceil(c.dist / race.L + 1e-6) * race.L - c.dist; c.rfRet = Math.max(8, left / race.L * base * 1.7); c.rfIn = false; c.pitReq = null; });
   R.until = Math.max(R.until || 0, race.t + RF_LEAD + 600);
@@ -23173,6 +23199,9 @@ hxChain('onStep', (race, dt) => {
 function rfGrid(race) {
   const R = race.red, ids = (R.order || []).concat(race.cars.map(c => c.d.id).filter(id => !(R.order || []).includes(id)));
   const run = ids.map(id => race.cars.find(c => c.d.id === id)).filter(c => c && !c.out && !c.finished), n = run.length;
+  // a car on the leader's lap that had not yet reached the line when the red flag came restarts on the leader's lap, not a lap down
+  const ll = run.length ? Math.max(...run.map(c => c.laps)) : 0;
+  run.forEach(c => { const want = ll - ((R.down || {})[c.d.id] || 0); if (c.laps < want) c.laps = want; });
   run.forEach((c, i) => { c.dist = c.laps * race.L + 2 + (n - 1 - i) * 8; c.pitT = 0; c.spin = 0; c.pitInfo = null; });
   return run;
 }
@@ -23186,9 +23215,16 @@ function rfGo(race, run) {
 const _rf2_restart = simRestart;
 simRestart = function (race) {
   const R = race.red; if (!R) return;
-  if (R.phase === 'form') {                                   // the cars are on the grid: lights out
+  if (R.phase === 'form' && !R.lights) {                      // the Safety Car pulls in, the cars line up on the grid: the 5 lights
+    R.lights = { t0: race.t, hold: Math.round(rnd(0.2, 3) * 10) / 10, n: 0 };
+    R.until = race.t + 4 + R.lights.hold;
+    rfRC(race, 'GRN', rfHasSC(race) ? 'SAFETY CAR IN — CARS LINE UP ON THE GRID FOR A STANDING START' : 'CARS LINE UP ON THE GRID FOR A STANDING START');
+    rfGantry(race, 0);
+    return;
+  }
+  if (R.phase === 'form') {                                   // lights out
     const run = race.order().filter(c => !c.out && !c.finished);
-    R.kind = 'done';
+    R.kind = 'done'; rfGantry(race, -1);
     _rf2_restart.apply(this, arguments);
     if (!race.red) rfGo(race, run);
     return;
@@ -23211,9 +23247,24 @@ simRestart = function (race) {
   R.phase = 'form'; R.formT0 = race.t; R.until = race.t + Math.max(45, (race.track.base || 90) * 1.35);
   rfRC(race, 'GRN', rfHasSC(race) ? 'PIT EXIT OPEN — CARS FOLLOW THE SAFETY CAR TO THE GRID' : 'PIT EXIT OPEN — FORMATION LAP');
 };
+// the start gantry on the broadcast view, driven by race time: n lamps lit, -1 = lights out
+function rfGantry(race, n) {
+  if (typeof document === 'undefined' || race !== RACE) return;
+  const gy = document.getElementById('gantry'); if (!gy) return;
+  if (n >= 0) { gy.classList.remove('gone'); gy.querySelectorAll('.glamp').forEach((el, i) => el.classList.toggle('on', i < n)); if (n > 0) try { SND.light(); } catch (e) { } return; }
+  gy.querySelectorAll('.glamp').forEach(el => el.classList.remove('on')); try { SND.go(); } catch (e) { }
+  const m = document.getElementById('lomsg'); if (m) { m.textContent = 'LIGHTS OUT — THE RACE RESUMES!'; m.classList.add('show'); }
+  setTimeout(() => { const g = document.getElementById('gantry'); if (g && !(RACE && RACE.red)) g.classList.add('gone'); const mm = document.getElementById('lomsg'); if (mm) mm.classList.remove('show'); }, 2200);
+}
+hxChain('onStep', race => {
+  const R = race.red; if (!R || !R.lights) return;
+  const n = Math.min(5, Math.floor(race.t - R.lights.t0) + 1);
+  if (n !== R.lights.n) { R.lights.n = n; rfGantry(race, n); }
+});
 // where to draw a car during the suspension: driving back to the pit lane, at its box, or on the lap to the grid
 function rfMapPos(race, c) {
   const R = race.red; if (!R || R.t0 == null || c.out || c.finished) return null;
+  if (R.lights) return { frac: ((c.dist / race.L % 1) + 1) % 1 };
   if (R.phase === 'form') { const p = Math.max(0, Math.min(1, (race.t - R.formT0) / Math.max(1, R.until - R.formT0))), f = c.dist / race.L - (1 - p); return { frac: ((f % 1) + 1) % 1 }; }
   const el = race.t - R.t0, ret = c.rfRet || 30, f0 = c.dist / race.L, f1 = Math.ceil(f0 + 1e-6);
   if (el < ret) return { frac: f0 + (f1 - f0) * (el / ret) };
@@ -23222,6 +23273,7 @@ function rfMapPos(race, c) {
 }
 // the flag panel: the lap to the grid runs under the Safety Car (or as a formation lap before it existed)
 dkFlagState = (function (prev) { return function (kind) {
+  if (kind === 'race' && RACE && RACE.red && RACE.red.lights) return ['STANDING START · LIGHTS ' + RACE.red.lights.n + '/5', 'red'];
   if (kind === 'race' && RACE && RACE.red && RACE.red.phase === 'form') return rfHasSC(RACE) ? ['SAFETY CAR · TO THE GRID', 'yellow'] : ['FORMATION LAP', 'grey'];
   return prev.apply(this, arguments);
 }; })(dkFlagState);
