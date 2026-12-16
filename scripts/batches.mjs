@@ -12,7 +12,8 @@
 //
 // Output: data/batches.json
 //   { updated, cols: [[artist, season, member, coll, cls, color, copies]],
-//     rows: [[from, to, serialFrom (0 = unknown), col# (-1 = unknown), time, anchorTokenId (worked out from) | 0]] }
+//     rows: [[from, to, serialFrom (0 = unknown), col# (-1 = unknown), time, anchorTokenId (worked out from) | 0, serialTo, [from1, to1, from2, to2…] when minted in several parts | 0]] }
+//   One row per collection (per member): its first token to its last, serials 1 to the number of copies.
 // State:  data/batches-state.json  { times, polyEnd, baseCursor, anchors: { id: key }, extraCols: { key: [...] }, sampled: { from: ms } }
 import { readFile, writeFile, readdir } from "node:fs/promises";
 import { CHAINS, TRANSFER, ZERO32, rpcOn, logsWindowed, baseStartBlockNo, abstractMaxTokenId } from "./chains.mjs";
@@ -141,9 +142,18 @@ for (const g of gaps) {
     items.push({ a: from, b: to, k, by: id }); from = to + 1;
   });
 }
+// one row per collection (per member): from its first token to its last, every copy counted
+const counted = new Map(), merged = new Map();
+for (const it of items) {
+  if (!it.k) continue;
+  counted.set(it.k, (counted.get(it.k) || 0) + (it.b - it.a + 1));
+  const m = merged.get(it.k);
+  if (!m) merged.set(it.k, { ...it, parts: [[it.a, it.b]] });
+  else { m.a = Math.min(m.a, it.a); m.b = Math.max(m.b, it.b); m.by ||= it.by; m.parts.push([it.a, it.b]); }
+}
+items.splice(0, items.length, ...merged.values(), ...items.filter(i => !i.k));
 items.sort((x, y) => x.a - y.a);
-const counted = new Map();
-for (const it of items) if (it.k) { it.s = (counted.get(it.k) || 0) + 1; counted.set(it.k, it.s - 1 + (it.b - it.a + 1)); }
+for (const it of items) if (it.k) it.s = 1;
 log(`${items.length.toLocaleString()} rows (${items.filter(i => !i.k).length.toLocaleString()} unknown, ${items.filter(i => i.by).length} worked out from one copy)`);
 
 /* ---- 4. when each batch was minted ---- */
@@ -198,7 +208,7 @@ const colIdx = new Map(usedKeys.map((k, i) => [k, i]));
 await writeFile(OUT, JSON.stringify({
   updated: new Date().toISOString(),
   cols: usedKeys.map(k => [...colByKey.get(k), counted.get(k)]),
-  rows: items.map(i => [i.a, i.b, i.s || 0, i.k ? colIdx.get(i.k) : -1, state.times[i.a] || 0, i.by]),
+  rows: items.map(i => [i.a, i.b, i.s || 0, i.k ? colIdx.get(i.k) : -1, state.times[i.a] || 0, i.by, i.k ? counted.get(i.k) : 0, i.parts?.length > 1 ? i.parts.flat() : 0]),
 }));
 await writeFile(STATE, JSON.stringify(state));
 log(`Saved ${OUT}`);
