@@ -14,7 +14,7 @@
 
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { rpcOn, logsWindowed, TRANSFER, ZERO32, baseStartBlockNo } from "./chains.mjs";
+import { CHAINS, rpcOn, logsWindowed, TRANSFER, ZERO32, baseStartBlockNo } from "./chains.mjs";
 
 const META_URL = "https://api.cosmo.fans/bff/v3/objekts/nft-metadata/";
 
@@ -127,21 +127,42 @@ export async function crawl() {
   let target = null;
   try { target = await latestTokenId(); } catch (e) { log(`Couldn't read the newest token from the chain: ${e.message}`); }
 
-  /* Late mints: some token numbers are handed out (reserved) long before the objekt is actually minted, e.g. a
-     block of physical objekts. When the crawl passed them COSMO had nothing yet, so they were saved as unknown.
-     Read Base's mints since last time, and look up again any token behind the crawl that's still unknown. */
+  /* Late reveals: physical objekts are minted in blocks long before anyone owns them, and COSMO only gives their
+     details once a copy is claimed. When the crawl passed them they were saved as unknown. Read every Base
+     transfer since last time (mints and claims alike), and look up again any token behind the crawl that's
+     still unknown. With an Alchemy URL among BASE_RPC_URLS this uses Alchemy's transfer list, which is much
+     faster than reading logs in the small windows free endpoints allow. */
   try {
     const head = Number(await rpcOn.base("eth_blockNumber", []));
     state.lateCursor ??= await baseStartBlockNo();
     // most of the run when the crawl is caught up (little else to do), a quarter while it's behind
     const lateDeadline = t0 + BUDGET_MS * (target != null && state.next > target ? 0.6 : 0.25);
     let found = 0, checked = 0;
+    const alchemy = CHAINS.base.rpcs.find(u => /alchemy\.com/.test(u));
+    let useAlchemy = !!alchemy;
+    const movedIn = async (from, to) => {   // token numbers transferred (or minted) in these blocks
+      if (useAlchemy) {
+        try {
+          const ids = [];
+          let pageKey;
+          do {
+            const r = await (await fetch(alchemy, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1,
+              method: "alchemy_getAssetTransfers", params: [{ fromBlock: "0x" + from.toString(16), toBlock: "0x" + to.toString(16), contractAddresses: [CHAINS.base.contract],
+                category: ["erc721"], excludeZeroValue: false, maxCount: "0x3e8", ...(pageKey ? { pageKey } : {}) }] }) })).json();
+            if (r.error) throw new Error(r.error.message);
+            for (const t of r.result.transfers) ids.push(Number(BigInt(t.erc721TokenId ?? t.tokenId)));
+            pageKey = r.result.pageKey;
+          } while (pageKey);
+          return ids;
+        } catch (e) { log(`Alchemy transfer list unavailable (${e.message}) — reading logs instead`); useAlchemy = false; }
+      }
+      return (await logsWindowed("base", [TRANSFER], from, to, { start: 2000 })).filter(l => l.topics.length > 3).map(l => Number(BigInt(l.topics[3])));
+    };
     while (state.lateCursor <= head && Date.now() < lateDeadline) {
-      const to = Math.min(head, state.lateCursor + 1999);
-      const logs = await logsWindowed("base", [TRANSFER, ZERO32], state.lateCursor, to, { start: 2000 });
+      const to = Math.min(head, state.lateCursor + (useAlchemy ? 19999 : 1999));
+      const ids = [...new Set(await movedIn(state.lateCursor, to))];
       const late = [];
-      for (const l of logs) {
-        const id = Number(BigInt(l.topics[3]));
+      for (const id of ids) {
         if (id >= state.next) continue;
         if ((await chunkOf(Math.floor(id / CHUNK)))[id % CHUNK] === 0) late.push(id);
       }
@@ -158,7 +179,7 @@ export async function crawl() {
       });
       state.lateCursor = to + 1;
     }
-    log(`Late mints: ${checked} earlier token(s) minted since last time · ${found} identified · ${state.lateCursor > head ? "up to date" : `${(head - state.lateCursor + 1).toLocaleString()} blocks still to read`}`);
+    log(`Late reveals: ${checked} unknown earlier token(s) moved since last time · ${found} identified · ${state.lateCursor > head ? "up to date" : `${(head - state.lateCursor + 1).toLocaleString()} blocks still to read`}`);
     if (found) await save();
   } catch (e) { log(`Couldn't check late mints: ${e.message}`); }
   log(`Crawl from #${state.next.toLocaleString()} to ${target ? "#" + target.toLocaleString() : "(unknown end — will stop at a run of missing tokens)"} · ${RPS}/s`);
