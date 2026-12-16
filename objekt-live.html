@@ -807,10 +807,10 @@
 
 <section id="batches">
   <div class="slHead">
-    <h2>Physical collections</h2>
+    <h2>Physical batches</h2>
     <span class="slTz" role="group" aria-label="Order"><button type="button" data-bo="asc" class="on">Oldest first</button><button type="button" data-bo="desc">Newest first</button></span>
   </div>
-  <p class="slIntro">Every physical objekt collection, one row per member, in token order: from its first token to its last, serial 1 to the number of copies, and when its first copy appeared on the blockchain.</p>
+  <p class="slIntro">Every batch of physical objekts, in token order: the block of token numbers set aside for each member, the serials it covers and when its first copy appeared on the blockchain. Copies are minted into a block over time, so a block can hold token numbers that aren't minted yet.</p>
   <div class="btFilters">
     <label>Group <select id="btGroup"><option value="">All</option></select></label>
     <label>Season <select id="btSeason"><option value="">All</option></select></label>
@@ -3235,7 +3235,7 @@ function btFilter() {
   });
   if (tq) {   // jump to the batch holding this token
     const t = Number(tq);
-    const holds = r => { if (!r[7]) return t >= r[0] && t <= r[1]; for (let i = 0; i < r[7].length; i += 2) if (t >= r[7][i] && t <= r[7][i + 1]) return true; return false; };
+    const holds = r => t >= r[0] && t <= r[1];
     const k = rows.findIndex(holds);
     if (k >= 0) { BT.hit = rows[k]; if (BT.order === "desc") rows.reverse(); BT.page = Math.floor(rows.indexOf(BT.hit) / BT_PAGE); BT.rows = rows; return btDraw(); }
   }
@@ -3270,7 +3270,7 @@ function btDraw() {
     const bg = /^#[0-9a-f]{6}$/i.test(c[5] || "") ? c[5] : "#f4c6d7";
     const ink = (() => { const h = bg.slice(1); const L = (0.299 * parseInt(h.slice(0, 2), 16) + 0.587 * parseInt(h.slice(2, 4), 16) + 0.114 * parseInt(h.slice(4, 6), 16)); return L > 150 ? "#111" : "#fff"; })();
     return `<tr${r === BT.hit ? ' class="hit" id="btHit"' : ""}>${when}<td class="num">${r[0]}</td><td class="num">${r[2].toLocaleString()}</td><td class="num">${r[1]}</td><td class="num">${(r[6] || r[2] + n - 1).toLocaleString()}</td>` +
-      `<td>${esc(c[0])}</td><td class="coll" style="background:${bg};color:${ink}"${r[5] ? ` title="Worked out from copy #${r[5]}: the only readable copy in this range so far"` : ""}>${esc(btLabel(c[1], c[3]))}${r[5] ? " *" : ""}</td><td>${esc(c[2])}</td><td class="num">${Number(r[6] || c[6]).toLocaleString()}</td></tr>`;
+      `<td>${esc(c[0])}</td><td class="coll" style="background:${bg};color:${ink}"${r[5] ? ` title="Worked out from copy #${r[5]}: the only readable copy in this range so far"` : ""}>${esc(btLabel(c[1], c[3]))}${r[5] ? " *" : ""}</td><td>${esc(c[2])}</td><td class="num">${Number(r[7] || n).toLocaleString()}</td></tr>`;
   }).join("");
   $("btTable").innerHTML = `<thead><tr><th>First Seen Date/Time<br>(into Blockchain) [Local]</th><th>First Seen Date/Time<br>(into Blockchain) [KST]</th>` +
     `<th>From<br>(Token ID)</th><th>Objekt<br>Serial</th><th>To<br>(Token ID)</th><th>Objekt<br>Serial</th><th>Group</th><th>Collection</th><th>Member</th><th>Copies</th></tr></thead><tbody>${body || `<tr><td colspan="10" style="padding:24px;color:#777">No batches match.</td></tr>`}</tbody>`;
