@@ -150,6 +150,25 @@
   body:not([data-view="contest"]) #contest { display: none !important; }
   body:not([data-view="sales"]) #sales { display: none !important; }
   body:not([data-view="wallets"]) #wallets { display: none !important; }
+  body:not([data-view="batches"]) #batches { display: none !important; }
+  #batches { max-width: 1232px; margin: 20px auto 60px; background: var(--cream); border: 12px solid #ffffff; border-radius: 28px;
+    padding: 22px 24px; color: var(--ink); --text: #111111; --dim: #5d5a52; --line: #d6d2c4; }
+  #batches h2 { font-family: var(--disp); font-weight: 800; font-size: 26px; margin: 0; }
+  #batches .slTz button.on { background: var(--ink); color: #fff; }
+  .btFilters { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 14px 0 10px; }
+  .btFilters label { display: flex; flex-direction: column; font-size: 12px; font-weight: 600; color: var(--dim); gap: 3px; }
+  .btFilters input, .btFilters select { background: #fff; border: 1.5px solid var(--ink); border-radius: 10px; color: var(--ink); padding: 7px 10px; font: 600 14px var(--body, inherit); min-width: 120px; }
+  .btWrap { overflow-x: auto; border-radius: 10px; border: 1px solid #bdb9ad; background: #fff; }
+  table.bt { border-collapse: collapse; width: 100%; font-family: "Inter Tight", var(--body, sans-serif); font-size: 13.5px; color: #111; }
+  table.bt th { background: #2e2e2e; color: #fff; font-weight: 700; padding: 8px 10px; border: 1px solid #555; text-align: center; white-space: nowrap; line-height: 1.25; }
+  table.bt td { border: 1px solid #d4d1c7; padding: 5px 10px; text-align: center; white-space: nowrap; }
+  table.bt td.when { font-variant-numeric: tabular-nums; }
+  table.bt td.num { font-variant-numeric: tabular-nums; }
+  table.bt td.coll { font-weight: 800; }
+  table.bt tr.hit td { background: #fff4c2; }
+  .btPager { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 12px 0 0; font-size: 14px; }
+  .btPager button { background: #fff; border: 1.5px solid var(--ink); border-radius: 999px; padding: 5px 14px; font: 600 13px inherit; cursor: pointer; color: var(--ink); }
+  .btPager button:disabled { opacity: .35; cursor: default; }
   #wallets { max-width: 1232px; margin: 20px auto 60px; background: var(--cream); border: 12px solid #ffffff; border-radius: 28px;
     padding: 22px 24px; color: var(--ink); --text: #111111; --dim: #5d5a52; --line: #d6d2c4; }
   #wBWrap[hidden] { display: none; }
@@ -676,6 +695,7 @@
           <button class="vt" data-view="contest">Contest</button>
           <button class="vt" data-view="sales">Sales</button>
           <button class="vt" data-view="wallets">Wallets</button>
+          <button class="vt" data-view="batches">Batches</button>
         </nav>
       </div>
       <div class="rule"><span class="lbl">SECTION</span><h1 id="secTitle">Collections</h1></div>
@@ -781,6 +801,24 @@
   <div id="slNote" class="note"></div>
   <div id="slEditions"></div>
   <div id="slAdmin" hidden></div>
+</section>
+
+<section id="batches">
+  <div class="slHead">
+    <h2>Physical batches</h2>
+    <span class="slTz" role="group" aria-label="Order"><button type="button" data-bo="asc" class="on">Oldest first</button><button type="button" data-bo="desc">Newest first</button></span>
+  </div>
+  <p class="slIntro">Every block of physical objekts minted together, in token order: the token range, the serial range it covers and when it first appeared on the blockchain.</p>
+  <div class="btFilters">
+    <label>Group <select id="btGroup"><option value="">All</option></select></label>
+    <label>Season <select id="btSeason"><option value="">All</option></select></label>
+    <label>Member <select id="btMember"><option value="">All</option></select></label>
+    <label>Collection <input id="btColl" placeholder="e.g. A207 or 207" autocomplete="off" spellcheck="false" size="10"></label>
+    <label>Token ID <input id="btToken" placeholder="Find a token" inputmode="numeric" autocomplete="off" size="11"></label>
+  </div>
+  <div id="btNote" class="note"></div>
+  <div class="btWrap"><table class="bt" id="btTable"></table></div>
+  <div class="btPager" id="btPager"></div>
 </section>
 
 <section id="wallets">
@@ -3130,6 +3168,105 @@ $("brReset").onclick = () => { for (const [id] of BR_FIELDS) $(id).value = ""; $
 let brTimer;
 $("brQ").oninput = () => { clearTimeout(brTimer); brTimer = setTimeout(brChanged, 150); };
 
+
+/* ----- Batches: blocks of physical objekts minted together (data/batches.json, built by the crawler) ----- */
+const BT = { data: null, rows: [], page: 0, order: "asc", hit: null };
+const BT_PAGE = 200;
+// collection label the COSMO way: season letter (doubled for 02 seasons…) + number, e.g. Atom01 207A → A207, Binary02 301A → BB301
+function btLabel(season, coll) {
+  const num = String(coll).replace(/[a-z]$/i, "");
+  const m = /^([A-Za-z])[A-Za-z]*0?(\d+)$/.exec(season || "");
+  if (m && /^(Atom|Binary|Cream|Divine|Ever)/i.test(season)) return m[1].toUpperCase().repeat(Number(m[2])) + num;
+  return `${season} ${num}`;
+}
+const btFmt = (sec, kst) => {
+  if (!sec) return "—";
+  const d = new Date(sec * 1000);
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: kst ? "Asia/Seoul" : undefined, month: "short", day: "2-digit", year: "numeric",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(d).reduce((o, p) => (o[p.type] = p.value, o), {});
+  return `${parts.month}-${parts.day}-${parts.year} ${parts.hour}:${parts.minute}:${parts.second}`;
+};
+async function openBatches() {
+  if (!BT.data) {
+    $("btNote").textContent = "Loading…";
+    try {
+      const r = await fetch("data/batches.json", { cache: "no-cache" });
+      if (!r.ok) throw new Error(r.status === 404 ? "none" : "HTTP " + r.status);
+      BT.data = await r.json();
+    } catch (e) {
+      $("btNote").textContent = e.message === "none" ? "The batch list hasn't been built yet. It appears after the crawler's next run." : "Couldn't load the batch list: " + e.message;
+      return;
+    }
+    const d = BT.data, opt = (el, list) => list.forEach(v => el.insertAdjacentHTML("beforeend", `<option>${esc(v)}</option>`));
+    const order = (key) => [...new Map(d.cols.map(c => [key(c), 1])).keys()];
+    opt($("btGroup"), order(c => c[0]));
+    opt($("btSeason"), order(c => c[1]));
+    opt($("btMember"), order(c => c[2]).sort((a, b) => a.localeCompare(b)));
+    ["btGroup", "btSeason", "btMember"].forEach(id => $(id).onchange = () => { BT.page = 0; btFilter(); });
+    let tm; ["btColl", "btToken"].forEach(id => $(id).oninput = () => { clearTimeout(tm); tm = setTimeout(() => { BT.page = 0; btFilter(); }, 250); });
+    $("batches").querySelectorAll("[data-bo]").forEach(b => b.onclick = () => {
+      BT.order = b.dataset.bo; BT.page = 0;
+      $("batches").querySelectorAll("[data-bo]").forEach(x => x.classList.toggle("on", x === b));
+      btFilter();
+    });
+  }
+  btFilter();
+}
+function btFilter() {
+  const d = BT.data; if (!d) return;
+  const g = $("btGroup").value, se = $("btSeason").value, me = $("btMember").value;
+  const cq = $("btColl").value.trim().toUpperCase().replace(/\s+/g, "");
+  const tq = $("btToken").value.replace(/[^\d]/g, "");
+  BT.hit = null;
+  let rows = d.rows.filter(r => {
+    const c = d.cols[r[3]];
+    if (g && c[0] !== g) return false;
+    if (se && c[1] !== se) return false;
+    if (me && c[2] !== me) return false;
+    if (cq) { const lab = btLabel(c[1], c[3]).toUpperCase().replace(/\s+/g, ""); if (!lab.includes(cq) && String(c[3]).toUpperCase() !== cq) return false; }
+    return true;
+  });
+  if (tq) {   // jump to the batch holding this token
+    const t = Number(tq);
+    const k = rows.findIndex(r => t >= r[0] && t <= r[1]);
+    if (k >= 0) { BT.hit = rows[k]; if (BT.order === "desc") rows.reverse(); BT.page = Math.floor(rows.indexOf(BT.hit) / BT_PAGE); BT.rows = rows; return btDraw(); }
+  }
+  if (BT.order === "desc") rows = rows.slice().reverse();
+  BT.rows = rows; btDraw();
+}
+function btDraw() {
+  const d = BT.data, rows = BT.rows, pages = Math.max(1, Math.ceil(rows.length / BT_PAGE));
+  BT.page = Math.min(BT.page, pages - 1);
+  const part = rows.slice(BT.page * BT_PAGE, (BT.page + 1) * BT_PAGE);
+  const timed = d.rows.filter(r => r[4]).length;
+  const tq = $("btToken").value.replace(/[^\d]/g, "");
+  $("btNote").textContent = `${rows.length.toLocaleString()} batch${rows.length === 1 ? "" : "es"}` +
+    (tq && !BT.hit ? ` · token #${Number(tq).toLocaleString()} isn't in a physical batch${rows.length ? "" : ""}` : "") +
+    (timed < d.rows.length ? ` · dates found so far for ${timed.toLocaleString()} of ${d.rows.length.toLocaleString()} (the rest are filled in over the next few crawler runs)` : "") +
+    ` · updated ${new Date(d.updated).toLocaleString()}`;
+  // rows minted at the same moment share their date cells, like a spreadsheet's merged cells
+  const span = part.map(() => 0);
+  for (let i = 0; i < part.length; ) {
+    let j = i + 1;
+    while (j < part.length && part[j][4] && part[j][4] === part[i][4]) j++;
+    span[i] = j - i; i = j;
+  }
+  const body = part.map((r, i) => {
+    const c = d.cols[r[3]], n = r[1] - r[0] + 1;
+    const when = span[i] ? `<td class="when" rowspan="${span[i]}">${btFmt(r[4])}</td><td class="when" rowspan="${span[i]}">${btFmt(r[4], true)}</td>` : "";
+    const bg = /^#[0-9a-f]{6}$/i.test(c[5] || "") ? c[5] : "#f4c6d7";
+    const ink = (() => { const h = bg.slice(1); const L = (0.299 * parseInt(h.slice(0, 2), 16) + 0.587 * parseInt(h.slice(2, 4), 16) + 0.114 * parseInt(h.slice(4, 6), 16)); return L > 150 ? "#111" : "#fff"; })();
+    return `<tr${r === BT.hit ? ' class="hit" id="btHit"' : ""}>${when}<td class="num">${r[0]}</td><td class="num">${r[2].toLocaleString()}</td><td class="num">${r[1]}</td><td class="num">${(r[2] + n - 1).toLocaleString()}</td>` +
+      `<td>${esc(c[0])}</td><td class="coll" style="background:${bg};color:${ink}">${esc(btLabel(c[1], c[3]))}</td><td>${esc(c[2])}</td><td class="num">${Number(c[6]).toLocaleString()}</td></tr>`;
+  }).join("");
+  $("btTable").innerHTML = `<thead><tr><th>First Seen Date/Time<br>(into Blockchain) [Local]</th><th>First Seen Date/Time<br>(into Blockchain) [KST]</th>` +
+    `<th>From<br>(Token ID)</th><th>Objekt<br>Serial</th><th>To<br>(Token ID)</th><th>Objekt<br>Serial</th><th>Group</th><th>Collection</th><th>Member</th><th>Copies</th></tr></thead><tbody>${body || `<tr><td colspan="10" style="padding:24px;color:#777">No batches match.</td></tr>`}</tbody>`;
+  $("btPager").innerHTML = pages > 1 ? `<button type="button" data-p="0" ${BT.page ? "" : "disabled"}>⏮</button><button type="button" data-p="${BT.page - 1}" ${BT.page ? "" : "disabled"}>‹ Prev</button>` +
+    `<span>Page ${BT.page + 1} of ${pages}</span><button type="button" data-p="${BT.page + 1}" ${BT.page < pages - 1 ? "" : "disabled"}>Next ›</button><button type="button" data-p="${pages - 1}" ${BT.page < pages - 1 ? "" : "disabled"}>⏭</button>` : "";
+  $("btPager").querySelectorAll("[data-p]").forEach(b => b.onclick = () => { BT.page = +b.dataset.p; btDraw(); $("batches").scrollIntoView({ block: "start" }); });
+  $("btHit")?.scrollIntoView({ block: "center" });
+}
+
 /* ----- New copies since the last crawl, read live by this page (the crawl runs about hourly) ----- */
 // Mints with a token number at or past the crawl's end are read from the chain (Alchemy's Transfers API), and COSMO
 // says what each one is. They're added to the counts and copy lists on screen; nothing is saved to the site.
@@ -3249,17 +3386,18 @@ window.addEventListener("scroll", () => { if (document.body.dataset.view) viewSc
 document.addEventListener("visibilitychange", () => { if (document.hidden) saveScroll(); });
 window.addEventListener("pagehide", saveScroll);
 function setView(v, { push = true, toTop = false } = {}) {
-  if (!["collections", "live", "contest", "sales", "wallets"].includes(v)) v = "collections";
+  if (!["collections", "live", "contest", "sales", "wallets", "batches"].includes(v)) v = "collections";
   const prev = document.body.dataset.view;
   if (prev && prev !== v) viewScroll[prev] = window.scrollY;
   const backTo = viewScroll[v] || 0;   // read now: redrawing the section below can briefly shorten the page
   document.body.dataset.view = v;
   document.querySelectorAll(".vt").forEach(b => b.classList.toggle("on", b.dataset.view === v));
-  $("secTitle").textContent = { collections: "Collections", live: "Live activity", contest: "Contest", sales: "Sales", wallets: "Wallets" }[v];
+  $("secTitle").textContent = { collections: "Collections", live: "Live activity", contest: "Contest", sales: "Sales", wallets: "Wallets", batches: "Batches" }[v];
   if (v === "collections") openBrowse();
   if (v === "contest") openContest();
   if (v === "sales") openSales();
   if (v === "wallets") openWallets();
+  if (v === "batches") openBatches();
   if (v === "live") { liveUnseen = 0; $("liveBadge").hidden = true; }
   if (push && !location.hash.startsWith("#c=") && !(v === "wallets" && location.hash.startsWith("#w="))) try { history.replaceState(null, "", v === "collections" ? location.pathname + location.search : `#${v}`); } catch {}
   if (toTop) { viewScroll[v] = 0; stopRestore(); window.scrollTo({ top: 0 }); }
@@ -3275,14 +3413,14 @@ function noteLiveActivity() {
 document.querySelectorAll(".vt").forEach(b => b.onclick = () => setView(b.dataset.view, { toTop: b.dataset.view === document.body.dataset.view }));
 window.addEventListener("hashchange", () => {
   const h = location.hash.slice(1);
-  if (["live", "contest", "collections", "sales", "wallets"].includes(h)) setView(h, { push: false });
+  if (["live", "contest", "collections", "sales", "wallets", "batches"].includes(h)) setView(h, { push: false });
   else if (h.startsWith("w=")) setView("wallets", { push: false });
   else if (!h) setView("collections", { push: false });
 });
 setTimeout(() => loadOverrides(), 0);   // after the whole script has loaded
 { // open the first section once the whole script has loaded (helpers defined further down are needed)
   const h0 = location.hash.slice(1);
-  const v0 = ["live", "contest", "sales", "wallets"].includes(h0) ? h0 : h0.startsWith("w=") ? "wallets" : "collections";
+  const v0 = ["live", "contest", "sales", "wallets", "batches"].includes(h0) ? h0 : h0.startsWith("w=") ? "wallets" : "collections";
   setTimeout(() => setView(v0, { push: false }), 0);
 }
 
