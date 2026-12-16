@@ -18,7 +18,7 @@ const OUT = process.env.SITE_DIR || "_site";
 const DATA_DIR = process.env.DATA_DIR || "data";
 // Repo folders/files that are not part of the website
 const SKIP = new Set([".git", ".github", "scripts", "node_modules", "_site", "store",
-  "data/meta", "data/contest-state.json", "data/nicks/state.json", "data/polyspun/state.json", "data/sales-state.json"]);
+  "data/meta", "data/contest-state.json", "data/nicks/state.json", "data/polyspun/state.json", "data/sales-state.json", "data/batches-state.json"]);
 const exists = p => stat(p).then(() => true, () => false);
 // nickname-index file for a nickname: its first character if it's a-z / 0-9, otherwise "_" (the page uses the same rule)
 export const nameShard = nick => /^[a-z0-9]/.test(nick) ? nick[0] : "_";
@@ -91,6 +91,7 @@ export async function build() {
     await mkdir(`${OUT}/data/nicks`, { recursive: true });
     if (await exists(`${DATA_DIR}/contest.json`)) await cp(`${DATA_DIR}/contest.json`, `${OUT}/data/contest.json`);
     if (await exists(`${DATA_DIR}/sales.json`)) await cp(`${DATA_DIR}/sales.json`, `${OUT}/data/sales.json`);
+    if (await exists(`${DATA_DIR}/batches.json`)) await cp(`${DATA_DIR}/batches.json`, `${OUT}/data/batches.json`);
     // Polygon-era spins (from the one-off polygon-spun workflow)
     if (await exists(`${DATA_DIR}/polyspun`)) {
       await mkdir(`${OUT}/data/polyspun`, { recursive: true });
