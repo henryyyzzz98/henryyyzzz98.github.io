@@ -146,6 +146,7 @@ export async function build() {
     tokenChunk: CHUNK,
     updated: new Date().toISOString(),
     crawledUpTo: state.next - 1,
+    lateBlock: state.lateCursor ?? null,   // Base block the crawler has checked late mints up to
     latest: state.latest || null,
     collections: index,
   }));

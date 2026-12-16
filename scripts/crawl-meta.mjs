@@ -133,7 +133,8 @@ export async function crawl() {
   try {
     const head = Number(await rpcOn.base("eth_blockNumber", []));
     state.lateCursor ??= await baseStartBlockNo();
-    const lateDeadline = t0 + BUDGET_MS * 0.25;
+    // most of the run when the crawl is caught up (little else to do), a quarter while it's behind
+    const lateDeadline = t0 + BUDGET_MS * (target != null && state.next > target ? 0.6 : 0.25);
     let found = 0, checked = 0;
     while (state.lateCursor <= head && Date.now() < lateDeadline) {
       const to = Math.min(head, state.lateCursor + 1999);
