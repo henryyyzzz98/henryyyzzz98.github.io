@@ -14,7 +14,7 @@
 
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { rpcOn, logsWindowed, TRANSFER, ZERO32 } from "./chains.mjs";
+import { rpcOn, logsWindowed, TRANSFER, ZERO32, baseStartBlockNo } from "./chains.mjs";
 
 const META_URL = "https://api.cosmo.fans/bff/v3/objekts/nft-metadata/";
 
@@ -126,6 +126,40 @@ export async function crawl() {
 
   let target = null;
   try { target = await latestTokenId(); } catch (e) { log(`Couldn't read the newest token from the chain: ${e.message}`); }
+
+  /* Late mints: some token numbers are handed out (reserved) long before the objekt is actually minted, e.g. a
+     block of physical objekts. When the crawl passed them COSMO had nothing yet, so they were saved as unknown.
+     Read Base's mints since last time, and look up again any token behind the crawl that's still unknown. */
+  try {
+    const head = Number(await rpcOn.base("eth_blockNumber", []));
+    state.lateCursor ??= await baseStartBlockNo();
+    const lateDeadline = t0 + BUDGET_MS * 0.25;
+    let found = 0, checked = 0;
+    while (state.lateCursor <= head && Date.now() < lateDeadline) {
+      const to = Math.min(head, state.lateCursor + 1999);
+      const logs = await logsWindowed("base", [TRANSFER, ZERO32], state.lateCursor, to, { start: 2000 });
+      const late = [];
+      for (const l of logs) {
+        const id = Number(BigInt(l.topics[3]));
+        if (id >= state.next) continue;
+        if ((await chunkOf(Math.floor(id / CHUNK)))[id % CHUNK] === 0) late.push(id);
+      }
+      const metas = late.length ? await runBatch(late) : [];
+      if (metas.some(m => m === undefined)) break;   // COSMO trouble: try this window again next run
+      late.forEach((id, k) => {
+        const m = metas[k]; checked++;
+        if (!m) return;
+        const key = collectionKey(m.artist, m.season, m.member, m.coll);
+        let v = index.get(key);
+        if (!v) { collections.push([m.artist, m.season, m.member, m.coll, m.cls, m.color, m.image]); v = collections.length; index.set(key, v); newCollections++; }
+        const n = Math.floor(id / CHUNK);
+        chunks.get(n)[id % CHUNK] = v; dirty.add(n); found++;
+      });
+      state.lateCursor = to + 1;
+    }
+    log(`Late mints: ${checked} earlier token(s) minted since last time · ${found} identified · ${state.lateCursor > head ? "up to date" : `${(head - state.lateCursor + 1).toLocaleString()} blocks still to read`}`);
+    if (found) await save();
+  } catch (e) { log(`Couldn't check late mints: ${e.message}`); }
   log(`Crawl from #${state.next.toLocaleString()} to ${target ? "#" + target.toLocaleString() : "(unknown end — will stop at a run of missing tokens)"} · ${RPS}/s`);
   if (target && state.next > target) { log("Already up to date."); state.latest = target; await save(); return { done: 0, upToDate: true }; }
 
