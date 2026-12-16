@@ -71,5 +71,52 @@
   }
  },
  "current": "Divine02",
- "updated": "2026-12-01T07:45:27.358Z"
+ "updated": "2026-12-16T23:29:56.492Z",
+ "custom": {
+  "triples-winter-hope-j9qk": {
+   "name": "tripleS Winter Hope",
+   "artist": "tripleS",
+   "season": "Divine02",
+   "colls": [
+    "311Z",
+    "312Z",
+    "313Z"
+   ],
+   "members": [
+    "SeoYeon",
+    "ChaeYeon",
+    "YooYeon",
+    "YeonJi",
+    "HaYeon",
+    "JiYeon"
+   ],
+   "windows": {
+    "SeoYeon": {
+     "start": "2026-12-17T01:00:00.000Z",
+     "end": "2026-12-18T02:15:00.000Z"
+    },
+    "ChaeYeon": {
+     "start": "2026-12-17T01:00:00.000Z",
+     "end": "2026-12-18T02:15:00.000Z"
+    },
+    "YooYeon": {
+     "start": "2026-12-17T01:00:00.000Z",
+     "end": "2026-12-18T02:15:00.000Z"
+    },
+    "YeonJi": {
+     "start": "2026-12-17T01:00:00.000Z",
+     "end": "2026-12-18T02:15:00.000Z"
+    },
+    "HaYeon": {
+     "start": "2026-12-17T01:00:00.000Z",
+     "end": "2026-12-18T02:15:00.000Z"
+    },
+    "JiYeon": {
+     "start": "2026-12-17T01:00:00.000Z",
+     "end": "2026-12-18T02:15:00.000Z"
+    }
+   },
+   "colour": "#b400ff"
+  }
+ }
 }
