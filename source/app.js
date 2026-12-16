@@ -181,7 +181,7 @@ function specHome(seasonOver, t) {
 }
 // a season run in another championship format (The Ladder, The Time Hotel): no title-fight maths and no constructors' table,
 // just that format's own standings (the formats add their card through hqFmtCard)
-function hqFmtCard(n, me) { try { if (typeof thHqCard === 'function' && thOn()) return thHqCard(n, me); if (typeof ldHqCard === 'function' && ldOn()) return ldHqCard(n, me); } catch (e) { } return ''; }
+function hqFmtCard(n, me) { try { if (typeof thHqCard === 'function' && thOn()) return thHqCard(n, me); if (typeof kosHqCard === 'function' && kosOn()) return kosHqCard(n, me); if (typeof ldHqCard === 'function' && ldOn()) return ldHqCard(n, me); } catch (e) { } return ''; }
 const lvl = v => v > 0.7 ? 'High' : v > 0.4 ? 'Med' : 'Low';
 function hqCalendar() {
   const rows = G.cal.map((id, i) => {
