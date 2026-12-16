@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import { CHAINS, rpcOn, logsWindowed, TRANSFER, ZERO32, baseStartBlockNo } from "./chains.mjs";
 
 const META_URL = "https://api.cosmo.fans/bff/v3/objekts/nft-metadata/";
+const META_V1_URL = "https://api.cosmo.fans/objekt/v1/token/";
 
 export const DIR = process.env.META_DIR || "data/meta";
 export const CHUNK = 10_000;
@@ -61,13 +62,25 @@ export function memberOf(m) {
 // → { artist, season, member, coll, cls, color, image } | null (not found) ; throws on temporary errors
 export async function fetchMeta(id) {
   const r = await fetch(META_URL + id, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(20_000) });
-  if (r.status === 404 || r.status === 400) return null;
+  if (r.status === 404 || r.status === 400) return fetchMetaV1(id);
   if (!r.ok) throw Object.assign(new Error(`HTTP ${r.status}`), { status: r.status });
   const m = await r.json();
   const a = k => (m.attributes || []).find(x => x.trait_type === k)?.value;
   const season = a("Season"), member = memberOf(m), coll = a("Collection");
-  if (!season || !member || !coll) return null;
-  return { artist: a("Artist") || "", season, member, coll, cls: a("Class") || "", color: m.background_color || "", image: m.image || "" };
+  if (!season || !member || !coll) return fetchMetaV1(id);
+  return { artist: a("Artist") || "", season, member, coll, cls: a("Class") || a("Type") || "", color: m.background_color || "", image: m.image || "" };
+}
+// COSMO's older metadata address: it sometimes has a token the newer one doesn't (yet)
+const ARTIST_NAME = { triples: "tripleS", artms: "ARTMS", idntt: "idntt" };
+async function fetchMetaV1(id) {
+  const r = await fetch(META_V1_URL + id, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(20_000) });
+  if (r.status === 404 || r.status === 400) return null;
+  if (!r.ok) throw Object.assign(new Error(`HTTP ${r.status}`), { status: r.status });
+  const o = (await r.json())?.objekt;
+  if (!o?.season || !o.member || !o.collectionNo) return null;
+  const artist = String(o.artists?.[0] || "");
+  return { artist: ARTIST_NAME[artist.toLowerCase()] || artist, season: o.season, member: o.member, coll: o.collectionNo, cls: o.class || "",
+    color: o.backgroundColor || "", image: o.frontImage || o.thumbnailImage || "" };
 }
 
 /* ---------- rate-limited pool ---------- */
@@ -138,6 +151,25 @@ export async function crawl() {
     // most of the run when the crawl is caught up (little else to do), a quarter while it's behind
     const lateDeadline = t0 + BUDGET_MS * (target != null && state.next > target ? 0.6 : 0.25);
     let found = 0, checked = 0;
+    // tokens that moved but COSMO had nothing for yet: asked again every run for two days
+    state.latePending ||= {};
+    const keep = (id, m) => {
+      const key = collectionKey(m.artist, m.season, m.member, m.coll);
+      let v = index.get(key);
+      if (!v) { collections.push([m.artist, m.season, m.member, m.coll, m.cls, m.color, m.image]); v = collections.length; index.set(key, v); newCollections++; }
+      const n = Math.floor(id / CHUNK);
+      chunks.get(n)[id % CHUNK] = v; dirty.add(n); found++;
+      delete state.latePending[id];
+    };
+    const pend = Object.keys(state.latePending).map(Number).filter(id => Date.now() - state.latePending[id] < 2 * 86400_000);
+    for (const id of Object.keys(state.latePending)) if (!pend.includes(+id)) delete state.latePending[id];
+    if (pend.length) {
+      const still = [];
+      for (const id of pend) if ((await chunkOf(Math.floor(id / CHUNK)))[id % CHUNK] === 0) still.push(id); else delete state.latePending[id];
+      const metas = still.length ? await runBatch(still) : [];
+      still.forEach((id, k) => { if (metas[k]) keep(id, metas[k]); });
+      log(`Late reveals: ${pend.length} waiting token(s) asked again · ${still.filter((id, k) => metas[k]).length} identified`);
+    }
     const alchemy = CHAINS.base.rpcs.find(u => /alchemy\.com/.test(u));
     let useAlchemy = !!alchemy;
     const movedIn = async (from, to) => {   // token numbers transferred (or minted) in these blocks
@@ -170,12 +202,7 @@ export async function crawl() {
       if (metas.some(m => m === undefined)) break;   // COSMO trouble: try this window again next run
       late.forEach((id, k) => {
         const m = metas[k]; checked++;
-        if (!m) return;
-        const key = collectionKey(m.artist, m.season, m.member, m.coll);
-        let v = index.get(key);
-        if (!v) { collections.push([m.artist, m.season, m.member, m.coll, m.cls, m.color, m.image]); v = collections.length; index.set(key, v); newCollections++; }
-        const n = Math.floor(id / CHUNK);
-        chunks.get(n)[id % CHUNK] = v; dirty.add(n); found++;
+        if (m) keep(id, m); else state.latePending[id] ||= Date.now();
       });
       state.lateCursor = to + 1;
     }
