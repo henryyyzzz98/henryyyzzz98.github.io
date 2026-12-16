@@ -2093,7 +2093,7 @@ function renderSales() {
     const id = salesSeason.slice(2), colls = (custom.colls || []).map(String);
     const rows = saleRows(custom.windows, salesOut?.custom?.[id]?.members, custom.adjust);
     $("slEditions").innerHTML = rows.length ? salesSheet({ key: salesSeason, title: custom.name, sub: collsText(colls), colls, season: custom.season,
-      artist: custom.artist, colour: custom.colour, members: custom.members, bonus: custom.bonus || [], rows })
+      artist: custom.artist, colour: custom.colour, members: custom.members, bonus: custom.bonus || [], noTeams: !!custom.noTeams, rows })
       : `<p class="slIntro">No sale times set for this sale yet.</p>`;
     $("slEditions").innerHTML += notesHtml(custom.notes, custom.colour || seasonColour(custom.season), artistGroup(custom.artist));
   } else {
@@ -2182,7 +2182,7 @@ function salesSheet(o) {
   const bonusList = o.bonus === null ? [...premColls] : o.bonus;
   const hasBonus = o.bonus === null || o.bonus.length > 0;
   const premHead = bonusList.length === 1 ? head(bonusList[0]) : o.bonus === null ? "Premier" : "Bonus";
-  const unitCol = tri && rows.some(r => unitOf(r.member));
+  const unitCol = tri && !o.noTeams && rows.some(r => unitOf(r.member));   // a custom sale can hide the teams
   const tot = { coll: Object.fromEntries(colls.map(c => [c, 0])), sold: 0, prem: 0 };
   const pct = (p, t) => t ? (p / t * 100).toFixed(2) + "%" : "0.00%";
   const status = r => { const st = saleStatus(r.start, r.end);
@@ -2212,7 +2212,7 @@ function salesSheet(o) {
   const ordered = salesBySNo ? [...started, ...waiting].sort((a, b) => mIdx(a.member) - mIdx(b.member)) : [...started, ...waiting];
   const body = ordered.map(r => rowHtml.get(r)).join("");
   // teams (tripleS only): each unit's members with their copies, the unit total and its rank
-  const teams = !tri ? [] : UNITS.map(u => {
+  const teams = !tri || o.noTeams ? [] : UNITS.map(u => {
     const mem = u.members.map(m => rows.find(r => r.member.toLowerCase() === m.toLowerCase())).filter(Boolean);
     return { u, mem, total: mem.reduce((a, r) => a + (started.includes(r) ? r.got.sold || 0 : 0), 0) };
   }).filter(t => t.mem.length);
@@ -2556,6 +2556,7 @@ function renderCustomAdmin(box, tabs) {
         <input id="slcColls" value="${esc(collsText(c.colls || []))}" placeholder="e.g. 101Z-108Z  or  301Z, 302Z"></label>
       <label style="min-width:160px">Bonus collection (optional)
         <input id="slcBonus" value="${esc((c.bonus || []).join(", "))}" placeholder="e.g. 402Z"></label>
+      <label style="flex-direction:row;align-items:center;gap:8px;align-self:end;cursor:pointer"><input type="checkbox" id="slcNoTeams" ${c.noTeams ? "checked" : ""} style="width:18px;height:18px"> Hide teams</label>
     </div>
     <div class="slAdRow" style="align-items:stretch"><label style="flex:1">Members, in order (comma-separated)
       <textarea id="slMembers" rows="2" placeholder="e.g. HeeJin, HaSeul, KimLip, JinSoul, Choerry">${esc(members.join(", "))}</textarea></label>
@@ -2576,7 +2577,7 @@ function renderCustomAdmin(box, tabs) {
   // keep what's typed when the form redraws (e.g. after changing the members)
   const readForm = () => ({ ...c, name: $("slcName").value.trim(), artist: $("slcArtist").value.trim(), season: $("slcSeason").value.trim(),
     colls: parseColls($("slcColls").value), bonus: parseColls($("slcBonus").value), colour: $("slColour").value.toLowerCase(),
-    members: $("slMembers").value.split(/[,\n]/).map(x => x.trim()).filter(Boolean), windows: readTimes(box) });
+    members: $("slMembers").value.split(/[,\n]/).map(x => x.trim()).filter(Boolean), windows: readTimes(box), noTeams: $("slcNoTeams").checked });
   const syncColour = v => { if (/^#?[0-9a-f]{6}$/i.test(v)) { v = "#" + v.replace("#", "").toLowerCase(); $("slColour").value = v; $("slColourHex").value = v.toUpperCase(); } };
   $("slColour").oninput = e => syncColour(e.target.value);
   $("slColourHex").oninput = e => syncColour(e.target.value.trim());
@@ -2618,6 +2619,7 @@ function renderCustomAdmin(box, tabs) {
     if (!Object.keys(f.windows).length) { msg("Enter at least one member's start time."); return; }
     f.name ||= `${f.artist} ${f.season} ${collsText(f.colls)}`;
     if (!f.bonus.length) delete f.bonus;
+    if (!f.noTeams) delete f.noTeams;
     const next = JSON.parse(JSON.stringify(salesCfg || { seasons: {} }));
     next.custom ||= {};
     const key = id || (f.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "sale") + "-" + Date.now().toString(36).slice(-4);
