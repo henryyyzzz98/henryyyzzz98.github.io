@@ -1133,7 +1133,7 @@ function render(ev) {
   while ($("feed").children.length > MAX_CARDS) $("feed").lastElementChild.remove();
 
   getMeta(ev.id).then(m => {
-    if (ev.type === "mint") freshFromLive(ev.id, m);
+    freshFromLive(ev.id, m);   // a new mint, or a copy the crawl saw before COSMO revealed it
     const nameEl = card.querySelector(".name");
     nameEl.textContent = m.name;
     nameEl.title = "Open this Objekt's details";
@@ -3345,12 +3345,17 @@ function loadFresh() {
     for (const [id, v] of Object.entries(freshStore.items)) if (await notInCrawl(ix, id)) addFresh(ix, id, { artist: v[0], season: v[1], member: v[2], coll: v[3], cls: v[4], color: v[5], image: v[6] });
     // mints since a little before the site was last built
     const since = (Date.parse(ix.updated) || Date.now() - 3 * 3600_000) - 3 * 3600_000;
-    let from = await blockAtTime(since, "base");
-    // the crawler re-checks older token numbers minted late (e.g. physical copies in a block set aside earlier);
-    // anything it hasn't reached yet is read here, up to a day back
-    if (ix.lateBlock) from = Math.min(from, Math.max(ix.lateBlock, await blockAtTime(Date.now() - 24 * 3600_000, "base")));
-    const mints = await alchemyTransfers({ fromAddress: ZERO, fromBlock: hex(from), order: "desc" }, { maxPages: 60 });   // newest first
-    const cand = [...new Set(mints.map(t => t.id.toString()))].filter(id => !freshSeen.has(id));
+    const from = await blockAtTime(since, "base");
+    const mints = await alchemyTransfers({ fromAddress: ZERO, fromBlock: hex(from), order: "desc" }, { maxPages: 30 });   // newest first
+    // Physical objekts are minted in blocks long before anyone owns them, and COSMO only gives their details once a
+    // copy is claimed, so the crawl saved them as unknown. Every copy that moved since the crawler last re-checked
+    // (up to 6 hours back) is checked here too, so a newly claimed one shows up straight away.
+    let moves = [];
+    if (ix.lateBlock) {
+      const lateFrom = Math.max(ix.lateBlock, await blockAtTime(Date.now() - 6 * 3600_000, "base"));
+      moves = await alchemyTransfers({ fromBlock: hex(lateFrom), order: "desc" }, { maxPages: 25 }).catch(() => []);
+    }
+    const cand = [...new Set([...mints, ...moves].map(t => t.id.toString()))].filter(id => !freshSeen.has(id));
     const todo = [];
     for (const id of cand) if (await notInCrawl(ix, id)) todo.push(id);
     let done = 0, i = 0;
