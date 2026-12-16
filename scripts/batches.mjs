@@ -1,15 +1,22 @@
 // Builds the "Batches" table: every block of physical Objekts (collections ending in "A") minted together,
 // with the token range, serial range, collection, member and when the block was first minted.
 //
-// The token → collection map comes from the crawl (data/meta). Tokens the crawl couldn't read (mostly burned
-// ones) are bridged when the same collection carries on after them, so a batch keeps its full range.
-// Mint times: Polygon and Abstract through the Etherscan API (one lookup per batch, saved so it's only done
-// once), Base by reading Base's mint logs. A batch whose time hasn't been found yet shows no date until it is.
+// The token → collection map comes from the crawl (data/meta). Tokens the crawl couldn't read (burned, or not
+// revealed by COSMO yet) are bridged when the same collection carries on after them. A long stretch of them
+// with no known collection around it is listed as an "Unknown" batch. As soon as any one copy in an Unknown
+// stretch can be read, the whole stretch is shown as that copy's collection (marked as worked out from it).
+// Copies are found by re-asking COSMO about tokens that move on Base, and by checking a few sample tokens.
 //
-// Output: data/batches.json   { updated, cols: [[artist, season, member, coll, cls, color]], rows: [[from, to, serialFrom, coll#, time]] }
-// State:  data/batches-state.json   { times: { firstTokenId: unixSeconds | 0 (not found) }, polyEnd, absEnd, baseCursor }
+// Mint times: Polygon and Abstract through the Etherscan API (one lookup per batch, saved so it's only done
+// once), Base by reading Base's logs. A batch whose time hasn't been found yet shows no date until it is.
+//
+// Output: data/batches.json
+//   { updated, cols: [[artist, season, member, coll, cls, color, copies]],
+//     rows: [[from, to, serialFrom (0 = unknown), col# (-1 = unknown), time, anchorTokenId (worked out from) | 0]] }
+// State:  data/batches-state.json  { times, polyEnd, baseCursor, anchors: { id: key }, extraCols: { key: [...] }, sampled: { from: ms } }
 import { readFile, writeFile, readdir } from "node:fs/promises";
 import { CHAINS, TRANSFER, ZERO32, rpcOn, logsWindowed, baseStartBlockNo, abstractMaxTokenId } from "./chains.mjs";
+import { fetchMeta, collectionKey } from "./crawl-meta.mjs";
 
 const META = process.env.META_DIR || "data/meta";
 const OUT = process.env.BATCH_FILE || "data/batches.json";
@@ -17,7 +24,9 @@ const STATE = process.env.BATCH_STATE || "data/batches-state.json";
 const KEY = process.env.ETHERSCAN_KEY;
 const BUDGET_MS = Number(process.env.TIME_BUDGET_MIN || 10) * 60_000;
 const CHUNK = 10_000;
-const MAX_GAP = 200;   // a longer stretch of unreadable tokens is treated as a separate (unknown) block
+const MAX_GAP = 2000;       // a longer stretch of unreadable tokens between copies of one collection is not bridged
+const UNKNOWN_MIN = 100;    // unreadable stretches at least this long are listed as Unknown batches
+const RECENT = 300_000;     // Unknown stretches among the newest this many tokens are sampled every run, older ones weekly
 const POLY_CONTRACT = "0xa4b37be40f7b231ee9574c4b16b7ddb7eacdc99b";
 const started = Date.now();
 const outOfTime = (margin = 30_000) => Date.now() - started > BUDGET_MS - margin;
@@ -25,35 +34,119 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const log = (...a) => console.log(...a);
 const readJSON = async (f, d) => { try { return JSON.parse(await readFile(f, "utf8")); } catch { return d; } };
 
-/* ---- 1. batches from the crawl ---- */
-const cols = await readJSON(`${META}/collections.json`, []);
-const physical = cols.map(c => /a$/i.test(String(c[3])));
+const state = await readJSON(STATE, {});
+state.times ||= {}; state.anchors ||= {}; state.extraCols ||= {}; state.sampled ||= {};
+
+/* ---- 1. the crawl's token → collection map ---- */
+const crawlCols = await readJSON(`${META}/collections.json`, []);
+const colByKey = new Map();   // key → [artist, season, member, coll, cls, color]
+const keyOfIdx = crawlCols.map(c => { const k = collectionKey(c[0], c[1], c[2], c[3]); colByKey.set(k, c.slice(0, 6)); return k; });
+for (const [k, c] of Object.entries(state.extraCols)) if (!colByKey.has(k)) colByKey.set(k, c);
+const isPhysical = k => /a$/i.test(String(colByKey.get(k)?.[3] || ""));
+
 const chunkFiles = (await readdir(`${META}/chunks`)).map(f => Number(f.replace(".json", ""))).filter(Number.isFinite).sort((a, b) => a - b);
-const runs = [];   // [from, to, collection# (1-based)]
-let cur = 0, start = 0, last = -1;
-const close = () => { if (cur && physical[cur - 1]) runs.push([start, last, cur]); };
+const runs = [], unknowns = [];   // runs: [from, to, key] · unknowns: [from, to]
+let cur = null, start = 0, last = -1, zStart = null;
+const close = () => { if (cur && isPhysical(cur)) runs.push([start, last, cur]); };
 for (const n of chunkFiles) {
   const arr = await readJSON(`${META}/chunks/${n}.json`, []);
   for (let j = 0; j < arr.length; j++) {
-    const v = arr[j]; if (!v) continue;          // unreadable token: bridged if the same collection carries on
-    const t = n * CHUNK + j;
-    if (v !== cur || t - last - 1 > MAX_GAP) { close(); cur = v; start = t; }
+    const v = arr[j], t = n * CHUNK + j;
+    if (!v) { if (zStart == null) zStart = t; continue; }
+    if (zStart != null) { if (t - zStart >= UNKNOWN_MIN) unknowns.push([zStart, t - 1]); zStart = null; }
+    const k = keyOfIdx[v - 1];
+    if (k !== cur || t - last - 1 > MAX_GAP) { close(); cur = k; start = t; }
     last = t;
   }
 }
 close();
-// serials: counted per collection in token order
-const seen = new Map(), copies = new Map();
-const rows = runs.map(([a, b, c]) => {
-  const s = (seen.get(c) || 0) + 1; seen.set(c, s - 1 + (b - a + 1));
-  return [a, b, s, c];
-});
-for (const [c, n] of seen) copies.set(c, n);
-log(`${rows.length.toLocaleString()} physical batches in ${copies.size.toLocaleString()} collections`);
+// an unreadable stretch inside a bridged batch belongs to that batch
+const inRun = ([a, b]) => { let lo = 0, hi = runs.length - 1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (runs[m][1] < a) lo = m + 1; else if (runs[m][0] > b) hi = m - 1; else return runs[m][0] < a && runs[m][1] > b; }
+  return false; };
+const gaps = unknowns.filter(u => !inRun(u));
+log(`${runs.length.toLocaleString()} physical batches · ${gaps.length.toLocaleString()} unknown stretches of ${UNKNOWN_MIN}+ tokens`);
 
-/* ---- 2. when each batch was minted ---- */
-const state = await readJSON(STATE, { times: {} });
-state.times ||= {};
+/* ---- 2. find a readable copy in the Unknown stretches ---- */
+const gapOf = id => { let lo = 0, hi = gaps.length - 1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (gaps[m][1] < id) lo = m + 1; else if (gaps[m][0] > id) hi = m - 1; else return gaps[m]; }
+  return null; };
+const anchored = g => Object.keys(state.anchors).some(id => +id >= g[0] && +id <= g[1]);
+let cosmoSlot = 0;
+async function readCopy(id) {   // ask COSMO about one token; note it if it can be read now
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const at = Math.max(Date.now(), cosmoSlot); cosmoSlot = at + 60; if (at > Date.now()) await sleep(at - Date.now());
+    try {
+      const m = await fetchMeta(id);
+      if (!m) return false;
+      const k = collectionKey(m.artist, m.season, m.member, m.coll);
+      if (!colByKey.has(k)) { const c = [m.artist, m.season, m.member, m.coll, m.cls, m.color]; colByKey.set(k, c); state.extraCols[k] = c; }
+      state.anchors[id] = k;
+      return true;
+    } catch (e) { await sleep(e.status === 429 ? 5000 : 1000); }
+  }
+  return false;
+}
+
+// Base logs since last time: mint times for new batches, and any copy from an Unknown stretch that moved
+const absMax = await abstractMaxTokenId().catch(() => null);
+const baseWant = new Set(runs.map(r => r[0]).concat(gaps.map(g => g[0])).filter(a => absMax != null && a > absMax && state.times[a] == null));
+const moved = new Set();
+try {
+  const head = Number(await rpcOn.base("eth_blockNumber", []));
+  state.baseCursor ??= await baseStartBlockNo();
+  const blockTime = new Map();
+  while (state.baseCursor <= head && !outOfTime(BUDGET_MS * 0.6)) {
+    const to = Math.min(head, state.baseCursor + 1999);
+    const logs = await logsWindowed("base", [TRANSFER], state.baseCursor, to, { start: 2000 });
+    for (const l of logs) {
+      if (l.topics.length < 4) continue;
+      const id = Number(BigInt(l.topics[3]));
+      if (gapOf(id) && !state.anchors[id]) moved.add(id);
+      if (l.topics[1] === ZERO32 && baseWant.has(id)) {
+        const bn = Number(l.blockNumber);
+        if (!blockTime.has(bn)) blockTime.set(bn, Number((await rpcOn.base("eth_getBlockByNumber", [l.blockNumber, false])).timestamp));
+        state.times[id] = blockTime.get(bn); baseWant.delete(id);
+      }
+    }
+    state.baseCursor = to + 1;
+  }
+} catch (e) { log(`Couldn't read Base logs: ${e.message}`); }
+let newAnchors = 0;
+for (const id of moved) { if (outOfTime(BUDGET_MS * 0.5)) break; if (!anchored(gapOf(id)) && await readCopy(id)) newAnchors++; }
+// samples: first, middle and last token of each Unknown stretch without a known copy (recent ones every run, older weekly)
+const newest = runs.length ? runs[runs.length - 1][1] : 0;
+for (const g of [...gaps].reverse()) {
+  if (outOfTime(BUDGET_MS * 0.45)) break;
+  if (anchored(g)) continue;
+  const due = g[1] > newest - RECENT ? 0 : 7 * 86400_000;
+  if (Date.now() - (state.sampled[g[0]] || 0) < due) continue;
+  state.sampled[g[0]] = Date.now();
+  for (const id of [g[0], Math.floor((g[0] + g[1]) / 2), g[1]]) if (await readCopy(id)) { newAnchors++; break; }
+}
+for (const k of Object.keys(state.sampled)) if (!gaps.some(g => String(g[0]) === k)) delete state.sampled[k];
+log(`Unknown stretches: ${moved.size} moved copies checked · ${newAnchors} newly identified`);
+
+/* ---- 3. rows: batches + Unknown stretches (named after a known copy when there is one) ---- */
+const items = runs.map(([a, b, k]) => ({ a, b, k, by: 0 }));
+for (const g of gaps) {
+  const ids = Object.keys(state.anchors).map(Number).filter(id => id >= g[0] && id <= g[1]).sort((x, y) => x - y);
+  if (!ids.length) { items.push({ a: g[0], b: g[1], k: null, by: 0 }); continue; }
+  // one known copy names the whole stretch; copies of different collections split it halfway between them
+  let from = g[0];
+  ids.forEach((id, i) => {
+    const k = state.anchors[id];
+    if (i + 1 < ids.length && state.anchors[ids[i + 1]] === k) return;
+    const to = i + 1 < ids.length ? Math.floor((id + ids[i + 1]) / 2) : g[1];
+    items.push({ a: from, b: to, k, by: id }); from = to + 1;
+  });
+}
+items.sort((x, y) => x.a - y.a);
+const counted = new Map();
+for (const it of items) if (it.k) { it.s = (counted.get(it.k) || 0) + 1; counted.set(it.k, it.s - 1 + (it.b - it.a + 1)); }
+log(`${items.length.toLocaleString()} rows (${items.filter(i => !i.k).length.toLocaleString()} unknown, ${items.filter(i => i.by).length} worked out from one copy)`);
+
+/* ---- 4. when each batch was minted ---- */
 async function etherscanMint(chainid, contract, id) {   // → unix seconds, 0 if there's no mint, throws if the API fails
   const u = new URL("https://api.etherscan.io/v2/api");
   Object.entries({ chainid, module: "logs", action: "getLogs", address: contract, fromBlock: "0", toBlock: "latest",
@@ -76,13 +169,12 @@ async function etherscanMint(chainid, contract, id) {   // → unix seconds, 0 i
   }
 }
 let found = 0;
-const failed = {};   // chains whose lookups errored this run
-const absMax = await abstractMaxTokenId().catch(() => null);
+const failed = {};
 if (KEY) {
-  for (const [a] of rows) {
-    if (outOfTime(3 * 60_000)) break;
+  for (const { a } of items) {
+    if (outOfTime(60_000)) break;
     if (state.times[a] != null) continue;
-    if (absMax != null && a > absMax) continue;   // first minted on Base: read below
+    if (absMax != null && a > absMax) continue;   // first minted on Base: read above
     let t = 0, chain = "polygon";
     try {
       if (state.polyEnd == null || a <= state.polyEnd) {
@@ -98,38 +190,15 @@ if (KEY) {
     }
   }
 } else log("No ETHERSCAN_KEY: skipping Polygon/Abstract times");
+log(`Found ${found} mint times this run · ${items.filter(i => !state.times[i.a]).length.toLocaleString()} rows still without a time`);
 
-// Base: read Base's mint logs from where we stopped, and note the time of any batch's first token
-const baseWant = new Set(rows.map(r => r[0]).filter(a => absMax != null && a > absMax && state.times[a] == null));
-if (baseWant.size && !outOfTime(2 * 60_000)) {
-  try {
-    const head = Number(await rpcOn.base("eth_blockNumber", []));
-    state.baseCursor ??= await baseStartBlockNo();
-    const blockTime = new Map();
-    while (state.baseCursor <= head && baseWant.size && !outOfTime(60_000)) {
-      const to = Math.min(head, state.baseCursor + 4999);
-      const logs = await logsWindowed("base", [TRANSFER, ZERO32], state.baseCursor, to, { start: 5000 });
-      for (const l of logs) {
-        const id = Number(BigInt(l.topics[3]));
-        if (!baseWant.has(id)) continue;
-        const bn = Number(l.blockNumber);
-        if (!blockTime.has(bn)) blockTime.set(bn, Number((await rpcOn.base("eth_getBlockByNumber", [l.blockNumber, false])).timestamp));
-        state.times[id] = blockTime.get(bn); baseWant.delete(id); found++;
-      }
-      state.baseCursor = to + 1;
-    }
-  } catch (e) { log(`Couldn't read Base mints: ${e.message}`); }
-}
-const missing = rows.filter(r => !state.times[r[0]]).length;
-log(`Found ${found} mint times this run · ${missing.toLocaleString()} batches still without a time`);
-
-/* ---- 3. save ---- */
-const usedCols = [...new Set(rows.map(r => r[3]))].sort((a, b) => a - b);
-const colIdx = new Map(usedCols.map((c, i) => [c, i]));
+/* ---- 5. save ---- */
+const usedKeys = [...new Set(items.map(i => i.k).filter(Boolean))];
+const colIdx = new Map(usedKeys.map((k, i) => [k, i]));
 await writeFile(OUT, JSON.stringify({
   updated: new Date().toISOString(),
-  cols: usedCols.map(c => { const x = cols[c - 1]; return [x[0], x[1], x[2], x[3], x[4], x[5], copies.get(c)]; }),
-  rows: rows.map(([a, b, s, c]) => [a, b, s, colIdx.get(c), state.times[a] || 0]),
+  cols: usedKeys.map(k => [...colByKey.get(k), counted.get(k)]),
+  rows: items.map(i => [i.a, i.b, i.s || 0, i.k ? colIdx.get(i.k) : -1, state.times[i.a] || 0, i.by]),
 }));
 await writeFile(STATE, JSON.stringify(state));
 log(`Saved ${OUT}`);
