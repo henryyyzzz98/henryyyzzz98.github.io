@@ -73,6 +73,17 @@ jobs:
           NICK_RPS: "3"
         run: node scripts/nicknames.mjs
 
+      - name: Update the physical batches table
+        continue-on-error: true
+        timeout-minutes: 14
+        env:
+          TIME_BUDGET_MIN: "10"
+          META_DIR: store/data/meta
+          BATCH_FILE: store/data/batches.json
+          BATCH_STATE: store/data/batches-state.json
+          ETHERSCAN_KEY: ${{ secrets.ETHERSCAN_KEY || '6ECSPQV6KX4BBNSY94KVI391ENKIJ4MWYH' }}
+        run: node scripts/batches.mjs
+
       - name: Save to the data branch
         if: always()
         timeout-minutes: 10
