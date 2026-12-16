@@ -14,7 +14,7 @@
 
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { CHAINS, rpcOn, logsWindowed, TRANSFER, ZERO32, baseStartBlockNo } from "./chains.mjs";
+import { CHAINS, rpcOn, logsWindowed, TRANSFER, ZERO32, baseStartBlockNo, blockAtOn } from "./chains.mjs";
 
 const META_URL = "https://api.cosmo.fans/bff/v3/objekts/nft-metadata/";
 const META_V1_URL = "https://api.cosmo.fans/objekt/v1/token/";
@@ -190,23 +190,39 @@ export async function crawl() {
       }
       return (await logsWindowed("base", [TRANSFER], from, to, { start: 2000 })).filter(l => l.topics.length > 3).map(l => Number(BigInt(l.topics[3])));
     };
-    while (state.lateCursor <= head && Date.now() < lateDeadline) {
-      const to = Math.min(head, state.lateCursor + (useAlchemy ? 19999 : 1999));
-      const ids = [...new Set(await movedIn(state.lateCursor, to))];
-      const late = [];
-      for (const id of ids) {
-        if (id >= state.next) continue;
-        if ((await chunkOf(Math.floor(id / CHUNK)))[id % CHUNK] === 0) late.push(id);
+    // read [from, to] in windows; → the next block still to read
+    const scan = async (from, to, until) => {
+      while (from <= to && Date.now() < until) {
+        const end = Math.min(to, from + (useAlchemy ? 19999 : 1999));
+        const ids = [...new Set(await movedIn(from, end))];
+        const late = [];
+        for (const id of ids) {
+          if (id >= state.next) continue;
+          if ((await chunkOf(Math.floor(id / CHUNK)))[id % CHUNK] === 0) late.push(id);
+        }
+        const metas = late.length ? await runBatch(late) : [];
+        if (metas.some(m => m === undefined)) break;   // COSMO trouble: try this window again next run
+        late.forEach((id, k) => {
+          const m = metas[k]; checked++;
+          if (m) keep(id, m); else state.latePending[id] ||= Date.now();
+        });
+        from = end + 1;
       }
-      const metas = late.length ? await runBatch(late) : [];
-      if (metas.some(m => m === undefined)) break;   // COSMO trouble: try this window again next run
-      late.forEach((id, k) => {
-        const m = metas[k]; checked++;
-        if (m) keep(id, m); else state.latePending[id] ||= Date.now();
-      });
-      state.lateCursor = to + 1;
-    }
-    log(`Late reveals: ${checked} unknown earlier token(s) moved since last time · ${found} identified · ${state.lateCursor > head ? "up to date" : `${(head - state.lateCursor + 1).toLocaleString()} blocks still to read`}`);
+      return from;
+    };
+    // Base makes several blocks a second, so the backlog since the move can be millions of blocks. The newest
+    // blocks come first (state.lateLive keeps up with the chain from a couple of hours back), and the backlog
+    // (state.lateCursor, from the move onwards) uses whatever time is left until it meets them.
+    // first run: start a day back with Alchemy's fast transfer list (so today's claims are covered), 3 hours without
+    if (state.lateLiveFrom == null && useAlchemy) { try { await movedIn(head - 10, head); } catch {} }
+    state.lateLiveFrom ??= await blockAtOn("base", Date.now() - (useAlchemy ? 24 : 3) * 3600_000, head);
+    state.lateLive ??= state.lateLiveFrom;
+    state.lateLive = await scan(state.lateLive, head, lateDeadline);
+    if (state.lateCursor < state.lateLiveFrom) state.lateCursor = await scan(state.lateCursor, state.lateLiveFrom - 1, lateDeadline);
+    const backlog = Math.max(0, state.lateLiveFrom - state.lateCursor);
+    log(`Late reveals: ${checked} unknown earlier token(s) moved since last time · ${found} identified · ` +
+      `${state.lateLive > head ? "up to date" : `${(head - state.lateLive + 1).toLocaleString()} new blocks still to read`}` +
+      (backlog ? ` · older backlog: ${backlog.toLocaleString()} blocks` : ""));
     if (found) await save();
   } catch (e) { log(`Couldn't check late mints: ${e.message}`); }
   log(`Crawl from #${state.next.toLocaleString()} to ${target ? "#" + target.toLocaleString() : "(unknown end — will stop at a run of missing tokens)"} · ${RPS}/s`);
