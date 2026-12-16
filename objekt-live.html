@@ -3345,8 +3345,11 @@ function loadFresh() {
     for (const [id, v] of Object.entries(freshStore.items)) if (await notInCrawl(ix, id)) addFresh(ix, id, { artist: v[0], season: v[1], member: v[2], coll: v[3], cls: v[4], color: v[5], image: v[6] });
     // mints since a little before the site was last built
     const since = (Date.parse(ix.updated) || Date.now() - 3 * 3600_000) - 3 * 3600_000;
-    const from = await blockAtTime(since, "base");
-    const mints = await alchemyTransfers({ fromAddress: ZERO, fromBlock: hex(from) }, { maxPages: 30 });
+    let from = await blockAtTime(since, "base");
+    // the crawler re-checks older token numbers minted late (e.g. physical copies in a block set aside earlier);
+    // anything it hasn't reached yet is read here, up to a day back
+    if (ix.lateBlock) from = Math.min(from, Math.max(ix.lateBlock, await blockAtTime(Date.now() - 24 * 3600_000, "base")));
+    const mints = await alchemyTransfers({ fromAddress: ZERO, fromBlock: hex(from), order: "desc" }, { maxPages: 60 });   // newest first
     const cand = [...new Set(mints.map(t => t.id.toString()))].filter(id => !freshSeen.has(id));
     const todo = [];
     for (const id of cand) if (await notInCrawl(ix, id)) todo.push(id);
