@@ -3342,12 +3342,14 @@ function loadFresh() {
     if (ix.latest && ix.latest - ix.crawledUpTo > FRESH_MAX_BEHIND) return;
     freshStore = freshCache(ix);
     // what this browser already looked up on an earlier visit
-    for (const [id, v] of Object.entries(freshStore.items)) addFresh(ix, id, { artist: v[0], season: v[1], member: v[2], coll: v[3], cls: v[4], color: v[5], image: v[6] });
+    for (const [id, v] of Object.entries(freshStore.items)) if (await notInCrawl(ix, id)) addFresh(ix, id, { artist: v[0], season: v[1], member: v[2], coll: v[3], cls: v[4], color: v[5], image: v[6] });
     // mints since a little before the site was last built
     const since = (Date.parse(ix.updated) || Date.now() - 3 * 3600_000) - 3 * 3600_000;
     const from = await blockAtTime(since, "base");
     const mints = await alchemyTransfers({ fromAddress: ZERO, fromBlock: hex(from) }, { maxPages: 30 });
-    const todo = [...new Set(mints.filter(t => t.id >= BigInt(ix.crawledUpTo)).map(t => t.id.toString()))].filter(id => !freshSeen.has(id));
+    const cand = [...new Set(mints.map(t => t.id.toString()))].filter(id => !freshSeen.has(id));
+    const todo = [];
+    for (const id of cand) if (await notInCrawl(ix, id)) todo.push(id);
     let done = 0, i = 0;
     const step = () => freshNote(todo.length - done > 0 ? ` · checking ${(todo.length - done).toLocaleString()} more…` : "");
     step();
@@ -3365,10 +3367,16 @@ function loadFresh() {
     freshNote();
   })().catch(e => { console.warn("New copies since the crawl:", e.message); freshNote(); });
 }
+// newer than the crawl, or an older token number the crawl saw before it was minted (saved as unknown)
+async function notInCrawl(ix, id) {
+  if (BigInt(id) >= BigInt(ix.crawledUpTo)) return true;
+  const chunk = ix.tokenChunk || 10000, n = Number(BigInt(id) / BigInt(chunk));
+  return !((await tokenChunk(n))[Number(BigInt(id) % BigInt(chunk))]);
+}
 // a mint seen in Live activity while the page is open
-function freshFromLive(id, m) {
+async function freshFromLive(id, m) {
   const ix = objIndex;
-  if (!ix || !m?.season || !m.member || !m.coll || BigInt(id) < BigInt(ix.crawledUpTo)) return;
+  if (!ix || !m?.season || !m.member || !m.coll || !(await notInCrawl(ix, String(id)))) return;
   if (freshStore) { freshStore.items[id] = [m.artist || "", m.season, m.member, m.coll, m.cls || "", m.color || "", m.image || ""]; saveFresh(); }
   addFresh(ix, String(id), m);
 }
