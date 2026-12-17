@@ -71,7 +71,7 @@
   }
  },
  "current": "Divine02",
- "updated": "2026-12-16T23:59:16.386Z",
+ "updated": "2026-12-17T01:19:27.450Z",
  "custom": {
   "triples-winter-hope-j9qk": {
    "name": "tripleS Winter Hope",
@@ -91,30 +91,12 @@
     "JiYeon"
    ],
    "windows": {
-    "SeoYeon": {
-     "start": "2026-12-17T01:00:00.000Z",
-     "end": "2026-12-18T02:15:00.000Z"
-    },
-    "ChaeYeon": {
-     "start": "2026-12-17T01:00:00.000Z",
-     "end": "2026-12-18T02:15:00.000Z"
-    },
-    "YooYeon": {
-     "start": "2026-12-17T01:00:00.000Z",
-     "end": "2026-12-18T02:15:00.000Z"
-    },
-    "YeonJi": {
-     "start": "2026-12-17T01:00:00.000Z",
-     "end": "2026-12-18T02:15:00.000Z"
-    },
-    "HaYeon": {
-     "start": "2026-12-17T01:00:00.000Z",
-     "end": "2026-12-18T02:15:00.000Z"
-    },
-    "JiYeon": {
-     "start": "2026-12-17T01:00:00.000Z",
-     "end": "2026-12-18T02:15:00.000Z"
-    }
+    "SeoYeon": "2026-12-17T01:00:00.000Z",
+    "ChaeYeon": "2026-12-17T01:15:00.000Z",
+    "YooYeon": "2026-12-17T01:30:00.000Z",
+    "YeonJi": "2026-12-17T01:45:00.000Z",
+    "HaYeon": "2026-12-17T02:00:00.000Z",
+    "JiYeon": "2026-12-17T02:15:00.000Z"
    },
    "colour": "#b400ff",
    "notes": "tripleS Winter Hope Double Class Objekt\n\nEVENT 01\n\"Who Will Be Your Yeon in 2027?\" Offline Event (2027 New Year Fortune Offline Event)\n\nWho would you like to welcome the new year with? Boost your luck with the 6 Yeons and make all your wishes come true in 2027!\n\nPurchasers of the Winter Hope DCO collection will be entered into a draw to be invited to the \"Who Will Be Your Yeon in 2027? : 2027 New Year Fortune\" offline event.\nEach Objekt from the collection earns 1 entry.\n\nCheck the COSMO event entry form for details on the event!\n\nEVENT 02\nCollect all 3 types of Objekt(311Z, 312Z, 313Z) for each Yeon to receive a selfie Objekt (314Z)!\n\nTo receive the reward Objekt, you must hold all 3 types of Objekts without transferring them during the data collection window: 2026.12.19 10:30~11:00 (KST).\n\nTransferring any Objekt during this period may result in disqualification.\n\nIf the above conditions are not met, additional issuance through CS will not be available.",
