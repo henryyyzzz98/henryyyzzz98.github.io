@@ -151,6 +151,77 @@
   body:not([data-view="sales"]) #sales { display: none !important; }
   body:not([data-view="wallets"]) #wallets { display: none !important; }
   body:not([data-view="batches"]) #batches { display: none !important; }
+  body:not([data-view="fansigns"]) #fansigns { display: none !important; }
+  #fansigns { max-width: 1232px; margin: 20px auto 60px; background: var(--cream); border: 12px solid #ffffff; border-radius: 28px;
+    padding: 22px 24px; color: var(--ink); --text: #111111; --dim: #5d5a52; --line: #d6d2c4; }
+  #fansigns h2 { font-family: var(--disp); font-weight: 800; font-size: 26px; margin: 0; }
+  #fansigns h3 { font-family: var(--disp); font-weight: 800; font-size: 19px; margin: 0 0 10px; }
+  .fsAdmin { border: 1.5px solid var(--ink); border-radius: 18px; padding: 16px 18px; margin: 0 0 18px; background: #fbfaf6; }
+  .fsGrid { display: grid; grid-template-columns: repeat(4, minmax(150px, 1fr)); gap: 10px 14px; }
+  .fsGrid label, .fsMembersEdit label { display: flex; flex-direction: column; font-size: 12px; font-weight: 600; color: var(--dim); gap: 3px; }
+  #fansigns input, #fansigns select, #fansigns textarea { background: #fff; border: 1.5px solid var(--ink); border-radius: 10px; color: var(--ink); padding: 7px 10px; font: 600 14px var(--body, inherit); }
+  #fansigns .auto { background: #efece3; border: 1.5px dashed #b9b4a6; border-radius: 10px; padding: 7px 10px; font: 700 14px var(--body, inherit); min-height: 20px; }
+  #fansigns .filled { background: #fff4c2 !important; }
+  .fsMembers { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+  .fsMembers label { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--ink); border-radius: 999px; padding: 4px 11px 4px 8px; font: 600 13px var(--body, inherit); cursor: pointer; background: #fff; }
+  .fsMembers label:has(input:checked) { background: var(--mc, #111); color: var(--mi, #fff); border-color: var(--mc, #111); }
+  .fsMembers input { width: 15px; height: 15px; margin: 0; padding: 0; }
+  .fsPoster { border: 1.5px dashed #9c978a; border-radius: 14px; padding: 12px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+  .fsPoster.drag { background: #fff4c2; }
+  .fsThumbs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .fsThumbs div { position: relative; }
+  .fsThumbs img { width: 54px; height: 54px; object-fit: cover; border-radius: 8px; border: 1px solid #ccc; display: block; }
+  .fsThumbs button { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border-radius: 50%; border: 0; background: #111; color: #fff; cursor: pointer; font-size: 12px; line-height: 1; padding: 0; }
+  .fsBtns { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 0; }
+  table.fs { border-collapse: collapse; width: 100%; font-family: "Inter Tight", var(--body, sans-serif); font-size: 13.5px; color: #111; }
+  table.fs th { padding: 8px 9px; border: 1px solid #555; text-align: center; white-space: nowrap; font-weight: 800; line-height: 1.25; }
+  table.fs td { border: 1px solid #d4d1c7; padding: 5px 9px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  table.fs td.ck { font-weight: 800; }
+  table.fs td.org { text-align: left; }
+  table.fs a.x { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: #111; color: #fff; text-decoration: none; font-weight: 800; }
+  table.fs tr.editing td { background: #fff4c2; }
+  table.fs .rowBtns { display: flex; gap: 4px; }
+  table.fs .rowBtns button { border: 1.5px solid #111; background: #fff; border-radius: 999px; padding: 2px 10px; font: 700 12px inherit; cursor: pointer; }
+  .fsList { display: flex; flex-direction: column; gap: 14px; }
+  .fsRound { background: #fff; border: 1.5px solid var(--ink); border-radius: 20px; overflow: hidden; }
+  .fsRound.next { box-shadow: 0 0 0 3px #f6d83c; }
+  .fsRoundHead { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 12px 18px; background: #f6d83c; border-bottom: 1.5px solid var(--ink); }
+  .fsRoundHead b { font-family: var(--disp); font-weight: 800; font-size: 20px; }
+  .fsRoundHead span { font-weight: 600; font-size: 14px; }
+  .fsRoundHead .tag { margin-left: auto; background: #111; color: #f6d83c; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 800; }
+  .fsSess { display: grid; grid-template-columns: 150px 1fr auto; gap: 6px 16px; padding: 14px 18px; align-items: start; }
+  .fsSess + .fsSess { border-top: 1px dashed #c9c4b6; }
+  .fsSess.editing { background: #fff4c2; }
+  .fsType { display: inline-flex; flex-direction: column; gap: 2px; }
+  .fsType em { font-style: normal; font-weight: 800; font-size: 13px; border-radius: 8px; padding: 3px 9px; width: max-content; }
+  .fsType em.ip { background: #67ed4f; } .fsType em.vc { background: #ff777d; }
+  .fsType small { color: var(--dim); font-weight: 600; font-size: 12px; }
+  .fsWhen { font-weight: 800; font-size: 16px; }
+  .fsWhen small { font-weight: 600; color: var(--dim); font-size: 13px; margin-left: 6px; }
+  .fsOrg { font-weight: 700; font-size: 14.5px; margin-top: 2px; }
+  .fsNums { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--dim); font-weight: 600; margin-top: 4px; }
+  .fsNums b { color: var(--ink); }
+  .fsChips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .fsChips span { border-radius: 999px; padding: 2px 10px; font: 700 12.5px var(--body, inherit); }
+  .fsSide { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+  .fsSide a.x { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: #111; color: #fff; text-decoration: none; font-weight: 800; }
+  .fsSide button { border: 1.5px solid #111; background: #fff; border-radius: 999px; padding: 2px 10px; font: 700 12px inherit; cursor: pointer; }
+  .fsDls { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+  .fsDl { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13.5px; }
+  .fsDl b { font-weight: 800; min-width: 74px; }
+  .fsDl span { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .fsCd { font-style: normal; font-weight: 800; font-size: 12px; border-radius: 999px; padding: 2px 9px; }
+  .fsCd:empty { display: none; }
+  .fsCd.open { background: #67ed4f; color: #111; } .fsCd.wait { background: #e3e8ff; color: #1b2a8a; }
+  .fsCd.done { background: #e6e3da; color: #6d695e; } .fsCd.hurry { background: #e11d48; color: #fff; animation: fsFlash 1s steps(2, start) infinite; }
+  .fsSess.closing { animation: fsGlow 1.2s ease-in-out infinite; }
+  .fsHurry { background: #e11d48; color: #fff; border-radius: 999px; padding: 2px 10px; font-size: 12px !important; font-weight: 800 !important; animation: fsFlash 1s steps(2, start) infinite; }
+  @keyframes fsFlash { to { opacity: .25; } }
+  @keyframes fsGlow { 0%, 100% { background: #fff; } 50% { background: #ffe1e7; } }
+  @media (prefers-reduced-motion: reduce) { .fsCd.hurry, .fsHurry, .fsSess.closing { animation: none; } .fsSess.closing { background: #ffe1e7; } }
+  .fsSoon { background: #111; color: #fff; border-radius: 999px; padding: 1px 8px; font-size: 11px; font-weight: 800; margin-left: 6px; vertical-align: 2px; }
+  @media (max-width: 760px) { .fsGrid { grid-template-columns: 1fr 1fr; } #fansigns { padding: 16px 14px; }
+    .fsSess { grid-template-columns: 1fr auto; } .fsSess .fsType { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 8px; } }
   #batches { max-width: 1232px; margin: 20px auto 60px; background: var(--cream); border: 12px solid #ffffff; border-radius: 28px;
     padding: 22px 24px; color: var(--ink); --text: #111111; --dim: #5d5a52; --line: #d6d2c4; }
   #batches h2 { font-family: var(--disp); font-weight: 800; font-size: 26px; margin: 0; }
@@ -698,6 +769,7 @@
           <button class="vt" data-view="sales">Sales</button>
           <button class="vt" data-view="wallets">Wallets</button>
           <button class="vt" data-view="batches">Batches</button>
+          <button class="vt" data-view="fansigns">Fansigns</button>
         </nav>
       </div>
       <div class="rule"><span class="lbl">SECTION</span><h1 id="secTitle">Collections</h1></div>
@@ -823,6 +895,67 @@
   <p class="slIntro" style="margin:4px 0 10px;font-size:13px"><b>Unknown</b> = a range where no copy can be read yet (burned, or not revealed by COSMO yet). Once any one copy in it can be read, the whole range takes that copy's collection, marked with <b>*</b>.</p>
   <div class="btWrap"><table class="bt" id="btTable"></table></div>
   <div class="btPager" id="btPager"></div>
+</section>
+
+<section id="fansigns">
+  <div class="slHead"><h2>Fansign events</h2></div>
+  <p class="slIntro">Every fansign round (팬싸회차) with its sessions: in-person (대면팬싸) and video call (영상통화) counts, when, the organizer, winners, signed polaroids and which members take part.</p>
+  <div class="fsAdmin" id="fsAdmin" hidden>
+    <h3 id="fsFormTitle">Add an event</h3>
+    <div class="fsPoster" id="fsPoster">
+      <div class="fsThumbs" id="fsThumbs"></div>
+      <div style="flex:1;min-width:220px;font-size:13.5px"><b>Fill in from the poster</b> — add, drag in or paste (Ctrl+V) the organizer's poster images, then press Read. Check the highlighted fields before saving.
+        <div class="fsBtns" id="fsChoices" style="margin-top:6px"></div></div>
+      <input type="file" id="fsFile" accept="image/*" multiple hidden>
+      <div class="fsBtns" style="margin:0"><button class="chip" id="fsPick" type="button">📷 Add images</button><button class="chip run" id="fsRead" type="button" disabled>Read poster</button><button class="chip" id="fsClearImgs" type="button" hidden>Clear images</button></div>
+    </div>
+    <div class="fsGrid">
+      <label>Date <input type="date" id="fsDate"></label>
+      <label>Time <input type="time" id="fsTime"></label>
+      <label>Event type <select id="fsType"><option value="대면팬싸">대면팬싸 · In-person</option><option value="단체영통">단체영통 · Group video call</option><option value="개인영통">개인영통 · 1:1 video call</option></select></label>
+      <label>Organizer / store <input id="fsOrg" list="fsOrgs" autocomplete="off"><datalist id="fsOrgs"></datalist></label>
+      <label>Fansign round <select id="fsGroup"></select></label>
+      <label>팬싸회차 <div class="auto" id="fsOverall">—</div></label>
+      <label>대면팬싸 <div class="auto" id="fsPerson">—</div></label>
+      <label>영상통화 <div class="auto" id="fsVideo">—</div></label>
+      <label>Winners (당첨인원) <input type="number" min="0" id="fsWinners" value="0"></label>
+      <label>Signed polaroids (사인폴라) <input type="number" min="0" id="fsPola" value="0"></label>
+      <label style="grid-column:span 2">𝕏 event link <input type="url" id="fsX" placeholder="https://x.com/…"></label>
+      <label>응모 기간 opens (KST) <input type="datetime-local" id="fsEntryStart"></label>
+      <label>응모 기간 closes (KST) <input type="datetime-local" id="fsEntryEnd"></label>
+      <label>당첨자 발표 (KST) <input type="datetime-local" id="fsAnnounce"></label>
+    </div>
+    <div style="font-size:12px;font-weight:600;color:var(--dim);margin-top:12px">Members</div>
+    <div class="fsMembers" id="fsMembers"></div>
+    <div class="fsBtns">
+      <button class="chip run" id="fsSave" type="button">Add event</button>
+      <button class="chip" id="fsCancel" type="button" hidden>Cancel edit</button>
+      <button class="chip" id="fsReset" type="button">Clear form</button>
+    </div>
+    <div class="note" id="fsMsg"></div>
+    <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">Members list, import and backup</summary>
+      <div class="fsMembersEdit" style="margin-top:10px">
+        <label>Claude API key for poster reading (kept only in this browser, never saved to the site)
+          <span style="display:flex;gap:8px;flex-wrap:wrap"><input type="password" id="fsKey" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" style="flex:1;min-width:220px">
+          <button class="chip" id="fsKeySave" type="button">Save key</button><button class="chip" id="fsKeyClear" type="button">Remove key</button></span></label>
+        <label style="margin-top:10px">Members, in table order (comma-separated) <textarea id="fsMemberList" rows="2"></textarea></label>
+        <div class="fsBtns"><button class="chip" id="fsMembersSave" type="button">Save members list</button>
+          <button class="chip" id="fsImport" type="button">Import from the Google Sheet</button>
+          <button class="chip" id="fsUpload" type="button">Restore from a JSON file</button><input type="file" id="fsUploadFile" accept=".json,application/json" hidden></div>
+        <p class="slIntro" style="font-size:12.5px;margin:8px 0 0">Import copies every event from your old Google Sheet into this site (once is enough; it needs the old Apps Script, so do it before you delete that). Events are saved in this site's <code>fansigns.json</code>.</p>
+      </div>
+    </details>
+  </div>
+  <div class="btFilters">
+    <label>Event type <select id="fsfType"><option value="">All</option><option value="대면팬싸">대면팬싸 · In-person</option><option value="video">영상통화 · Video calls</option></select></label>
+    <label>Member <select id="fsfMember"><option value="">All</option></select></label>
+    <label>Organizer <select id="fsfOrg"><option value="">All</option></select></label>
+    <label>Year <select id="fsfYear"><option value="">All</option></select></label>
+    <label>Order <select id="fsfOrder"><option value="desc">Newest first</option><option value="asc">Oldest first</option></select></label>
+    <button class="chip" id="fsJson" type="button" style="align-self:end">Download JSON</button>
+  </div>
+  <div class="note" id="fsNote"></div>
+  <div class="fsList" id="fsList"></div>
 </section>
 
 <section id="wallets">
@@ -3189,6 +3322,400 @@ let brTimer;
 $("brQ").oninput = () => { clearTimeout(brTimer); brTimer = setTimeout(brChanged, 150); };
 
 
+
+/* ----- Fansigns: the fansign event table, saved in this site's fansigns.json (admin edits through GitHub) -----
+   fansigns.json: { updated, members: [...], organizers: [...], events: [{ id, g (round), date, time, event, organizer, xlink, winners, polaroid, members }] }
+   The round numbers are worked out from the dates, so adding an earlier event renumbers the later ones:
+   팬싸회차 = rounds in order of their first event · 대면팬싸 / 영상통화 = in-person / video-call events in date order. */
+const FS_PATH = "fansigns.json";
+// the old Google Sheet's Apps Script: only used by the one-off "Import from the Google Sheet" button
+const FS_SHEET_API = "https://script.google.com/macros/s/AKfycbwLR_RPmBxdf4VTPlcS6zO50YjYW889CkOiwZ8BFGhhGgicgFJU3X7d4ll8dMUHWDG_/exec";
+// poster reading: the admin's own browser asks Claude directly, with an Anthropic API key kept only in this browser
+const FS_MODEL = "claude-sonnet-5-5";
+const FS = { data: null, editing: null, imgs: [], busy: false, sha: null };
+const fsKey = e => `${e.date || "9999-12-31"} ${e.time || "00:00"}`;
+const KO_DAYS = ["일", "월", "화", "수", "목", "금", "토"];
+const fsDay = d => { const t = Date.parse(d + "T00:00:00Z"); return Number.isFinite(t) ? KO_DAYS[new Date(t).getUTCDay()] : ""; };
+function fsNormDate(v) {
+  const t = String(v || "").trim();
+  let m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+  m = t.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})/); if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  const d = new Date(t); return isNaN(d) ? "" : new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+function fsNormTime(v) {
+  const t = String(v || "").trim(), m = t.match(/(\d{1,2}):(\d{2})/);
+  if (m && !/T/.test(t)) return `${m[1].padStart(2, "0")}:${m[2]}`;
+  const d = new Date(t); return isNaN(d) ? (m ? `${m[1].padStart(2, "0")}:${m[2]}` : "") : `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+// round numbers for every event (and a would-be new one)
+function fsRounds(events) {
+  const sorted = events.slice().sort((a, b) => fsKey(a).localeCompare(fsKey(b)));
+  const first = new Map();
+  sorted.forEach(e => { if (!first.has(e.g)) first.set(e.g, fsKey(e)); });
+  const order = [...first.entries()].sort((a, b) => a[1].localeCompare(b[1])).map(x => x[0]);
+  const out = new Map();
+  let p = 0, v = 0;
+  sorted.forEach(e => {
+    const inPerson = e.event === "대면팬싸";
+    out.set(e.id, { overall: order.indexOf(e.g) + 1, person: inPerson ? ++p : "", video: inPerson ? "" : ++v, day: fsDay(e.date) });
+  });
+  return out;
+}
+async function fsLoad(force) {
+  if (FS.data && !force) return FS.data;
+  let d = null;
+  // admins read the saved file straight from GitHub (newest, even before the site republishes)
+  if (isAdmin()) {
+    const r = await gh(`/contents/${FS_PATH}?ref=${encodeURIComponent(ls.get("ghBranch") || "main")}`).catch(() => null);
+    if (r?.ok) { d = JSON.parse(b64dec(r.j.content)); FS.sha = r.j.sha; } else if (r?.status === 404) FS.sha = null;
+  }
+  if (!d) { try { const r = await fetch(FS_PATH + "?t=" + Date.now(), { cache: "no-store" }); if (r.ok) d = await r.json(); } catch {} }
+  FS.data = d || { members: [...TRIPLES_MEMBERS], organizers: [], events: [] };
+  FS.data.members ||= []; FS.data.organizers ||= []; FS.data.events ||= [];
+  return FS.data;
+}
+async function fsSave(message) {
+  const d = FS.data; d.updated = new Date().toISOString();
+  const orgs = new Set([...(d.organizers || []), ...d.events.map(e => e.organizer).filter(Boolean)]);
+  d.organizers = [...orgs].sort((a, b) => a.localeCompare(b));
+  const branch = ls.get("ghBranch") || "main";
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const put = await gh(`/contents/${FS_PATH}`, { method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ branch, message, content: b64enc(JSON.stringify(d, null, 1) + "\n"), ...(FS.sha ? { sha: FS.sha } : {}) }) });
+    if (put.ok) { FS.sha = put.j.content?.sha || null; return; }
+    if (put.status === 409 || put.status === 422) { const cur = await gh(`/contents/${FS_PATH}?ref=${encodeURIComponent(branch)}`); FS.sha = cur.ok ? cur.j.sha : null; continue; }
+    throw new Error(`GitHub ${put.status}: ${put.j.message || "save failed"}`);
+  }
+  throw new Error("GitHub kept refusing the save — try again.");
+}
+const fsOrgList = () => [...new Set([...(FS.data?.organizers || []), ...(FS.data?.events || []).map(e => e.organizer).filter(Boolean)])];
+const fsMsg = (t, bad) => { $("fsMsg").textContent = t; $("fsMsg").style.color = bad ? "#c0392b" : ""; };
+const fsMemberColour = m => Object.values(GROUPS).map(g => ciGet(g.colours, m)).find(Boolean);
+async function openFansigns() {
+  $("fsAdmin").hidden = !isAdmin();
+  if (!FS.data) $("fsNote").textContent = "Loading…";
+  await fsLoad();
+  if (!FS.wired) fsWire();
+  fsFillForm(); fsFilters(); fsDraw();
+}
+function fsFilters() {
+  const d = FS.data, keep = id => $(id).value;
+  const set = (id, list) => { const v = keep(id); $(id).innerHTML = `<option value="">All</option>` + list.map(x => `<option>${esc(x)}</option>`).join(""); if (list.includes(v)) $(id).value = v; };
+  set("fsfMember", d.members);
+  set("fsfOrg", [...new Set(d.events.map(e => e.organizer).filter(Boolean))].sort((a, b) => a.localeCompare(b)));
+  set("fsfYear", [...new Set(d.events.map(e => (e.date || "").slice(0, 4)).filter(Boolean))].sort().reverse());
+}
+function fsDraw() {
+  const d = FS.data, rounds = fsRounds(d.events), admin = isAdmin();
+  const ty = $("fsfType").value, mem = $("fsfMember").value, org = $("fsfOrg").value, yr = $("fsfYear").value;
+  let rows = d.events.filter(e => (!ty || (ty === "video" ? e.event !== "대면팬싸" : e.event === ty)) && (!mem || (e.members || []).includes(mem))
+    && (!org || e.organizer === org) && (!yr || (e.date || "").startsWith(yr)));
+  rows.sort((a, b) => rounds.get(a.id).overall - rounds.get(b.id).overall || fsKey(a).localeCompare(fsKey(b)));
+  if ($("fsfOrder").value === "desc") rows.reverse();
+  $("fsNote").textContent = d.events.length ? `${rows.length.toLocaleString()} event${rows.length === 1 ? "" : "s"}` + (rows.length !== d.events.length ? ` of ${d.events.length.toLocaleString()}` : "") +
+    ` · ${new Set(d.events.map(e => e.g)).size} fansign rounds` + (d.updated ? ` · updated ${new Date(d.updated).toLocaleString()}` : "")
+    : admin ? "No events yet. Add one above, or import them from the Google Sheet (under “Members list, import and backup”)." : "No fansign events yet.";
+  // one card per fansign round, its sessions inside in time order
+  const fmtDay = d => { const t = Date.parse(d + "T00:00:00Z"); return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }) : esc(d); };
+  const now = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 16).replace("T", " ");   // Korean time, like the events
+  const byRound = new Map();
+  rows.forEach(e => { if (!byRound.has(e.g)) byRound.set(e.g, []); byRound.get(e.g).push(e); });
+  const nextRound = [...byRound.values()].map(l => l.slice().sort((a, b) => fsKey(a).localeCompare(fsKey(b)))).filter(l => fsKey(l[l.length - 1]) >= now)
+    .sort((a, b) => fsKey(a[0]).localeCompare(fsKey(b[0])))[0]?.[0]?.g;
+  const cards = [...byRound.values()].map(list => {
+    list.sort((a, b) => fsKey(a).localeCompare(fsKey(b)));
+    const r0 = rounds.get(list[0].id), d0 = list[0].date, d1 = list[list.length - 1].date;
+    const upcoming = fsKey(list[list.length - 1]) >= now;
+    const sess = list.map(e => { const r = rounds.get(e.id), ip = e.event === "대면팬싸";
+      const chips = (e.members || []).map(m => { const c = fsMemberColour(m) || "#e9e6dc"; return `<span style="background:${c};color:${inkOn(c)}">${esc(m)}</span>`; }).join("");
+      return `<div class="fsSess${FS.editing === e.id ? " editing" : ""}" data-close="${esc(e.entryEnd || "")}" data-open="${esc(e.entryStart || "")}">
+        <div class="fsType"><em class="${ip ? "ip" : "vc"}">${esc(e.event)}</em><small>${ip ? `대면팬싸 #${r.person}` : `영상통화 #${r.video}`}</small></div>
+        <div><div class="fsWhen">${fmtDay(e.date)} (${r.day}) · ${esc(e.time)}${fsKey(e) >= now ? `<span class="fsSoon">Upcoming</span>` : ""}</div>
+          <div class="fsOrg">${esc(e.organizer)}</div>
+          <div class="fsNums">${Number(e.winners) ? `<span><b>${Number(e.winners)}</b> winners</span>` : ""}${Number(e.polaroid) ? `<span><b>${Number(e.polaroid)}</b> signed polaroids</span>` : ""}<span>${(e.members || []).length} member${(e.members || []).length === 1 ? "" : "s"}</span></div>
+          ${fsDeadlines(e)}
+          ${chips ? `<div class="fsChips">${chips}</div>` : ""}</div>
+        <div class="fsSide">${e.xlink ? `<a class="x" href="${esc(e.xlink)}" target="_blank" rel="noopener noreferrer" title="Event details on X">𝕏</a>` : ""}
+          ${admin ? `<button type="button" data-fe="${esc(e.id)}">Edit</button><button type="button" data-fd="${esc(e.id)}">Delete</button>` : ""}</div>
+      </div>`; }).join("");
+    return `<article class="fsRound${list[0].g === nextRound ? " next" : ""}"><div class="fsRoundHead"><b>팬싸회차 ${r0.overall}</b><span class="fsHurry" hidden>⏰ Entry closing soon</span><span>${fmtDay(d0)}${d1 !== d0 ? ` – ${fmtDay(d1)}` : ""} · ${list.length} session${list.length === 1 ? "" : "s"}</span>${list[0].g === nextRound ? `<span class="tag">NEXT</span>` : upcoming ? `<span class="tag">UPCOMING</span>` : ""}</div>${sess}</article>`;
+  }).join("");
+  $("fsList").innerHTML = cards || `<p class="slIntro" style="text-align:center;padding:20px">No events match.</p>`;
+  fsTick(); clearInterval(FS.timer);
+  FS.timer = setInterval(() => { if (document.body.dataset.view === "fansigns") fsTick(); }, 20_000);
+  $("fsList").querySelectorAll("[data-fe]").forEach(b => b.onclick = () => fsEdit(b.dataset.fe));
+  $("fsList").querySelectorAll("[data-fd]").forEach(b => b.onclick = () => fsDelete(b.dataset.fd));
+}
+// 응모 기간 (entry period) and 당첨자 발표 (winner announcement), with live countdowns; times are Korean time
+const fsKst = v => { const m = String(v || "").match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/); return m ? Date.parse(`${m[1]}T${m[2]}:00+09:00`) : NaN; };
+const fsShort = v => { const t = fsKst(v); if (!Number.isFinite(t)) return ""; const d = new Date(t + 9 * 3600_000);
+  return `${d.getUTCMonth() + 1}/${d.getUTCDate()} (${KO_DAYS[d.getUTCDay()]}) ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
+const fsLeft = ms => { const m = Math.max(0, Math.floor(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mi = m % 60;
+  return d ? `${d}d ${h}h` : h ? `${h}h ${mi}m` : `${mi}m`; };
+function fsDeadlines(e) {
+  const rows = [];
+  if (e.entryStart || e.entryEnd) rows.push(`<div class="fsDl"><b>응모 기간</b><span>${fsShort(e.entryStart) || "?"} – ${fsShort(e.entryEnd) || "?"}</span><i class="fsCd" data-cd="entry" data-open="${esc(e.entryStart || "")}" data-close="${esc(e.entryEnd || "")}"></i></div>`);
+  if (e.announce) rows.push(`<div class="fsDl"><b>당첨자 발표</b><span>${fsShort(e.announce)}</span><i class="fsCd" data-cd="ann" data-at="${esc(e.announce)}"></i></div>`);
+  return rows.length ? `<div class="fsDls">${rows.join("")}</div>` : "";
+}
+// updates every countdown, and flashes sessions whose entry closes within 12 hours
+function fsTick() {
+  const now = Date.now();
+  document.querySelectorAll("#fsList .fsCd").forEach(el => {
+    let txt = "", cls = "";
+    if (el.dataset.cd === "entry") {
+      const o = fsKst(el.dataset.open), c = fsKst(el.dataset.close);
+      if (Number.isFinite(o) && now < o) { txt = `opens in ${fsLeft(o - now)}`; cls = "wait"; }
+      else if (Number.isFinite(c) && now < c) { txt = `closes in ${fsLeft(c - now)}`; cls = c - now <= 12 * 3600_000 ? "hurry" : "open"; }
+      else if (Number.isFinite(c)) { txt = "closed"; cls = "done"; }
+    } else {
+      const a = fsKst(el.dataset.at);
+      if (Number.isFinite(a)) { if (now < a) { txt = `in ${fsLeft(a - now)}`; cls = "wait"; } else { txt = "announced"; cls = "done"; } }
+    }
+    el.textContent = txt; el.className = "fsCd " + cls;
+  });
+  document.querySelectorAll("#fsList .fsSess").forEach(el => {
+    const c = fsKst(el.dataset.close), o = fsKst(el.dataset.open);
+    el.classList.toggle("closing", Number.isFinite(c) && now < c && c - now <= 12 * 3600_000 && !(Number.isFinite(o) && now < o));
+  });
+  document.querySelectorAll("#fsList .fsRound").forEach(r => { const h = r.querySelector(".fsHurry"); if (h) h.hidden = !r.querySelector(".fsSess.closing"); });
+}
+// the form: members, organizers, round choices and the round numbers this event would get
+function fsFillForm() {
+  if (!isAdmin()) return;
+  const d = FS.data;
+  if (!$("fsDate").value) $("fsDate").value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const checked = new Set([...$("fsMembers").querySelectorAll("input:checked")].map(i => i.value));
+  $("fsMembers").innerHTML = d.members.map(m => { const c = fsMemberColour(m) || "#111";
+    return `<label style="--mc:${c};--mi:${inkOn(c)}"><input type="checkbox" value="${esc(m)}" ${checked.has(m) ? "checked" : ""}>${esc(m)}</label>`; }).join("");
+  $("fsOrgs").innerHTML = [...new Set([...d.organizers, ...d.events.map(e => e.organizer).filter(Boolean)])].map(o => `<option value="${esc(o)}">`).join("");
+  $("fsMemberList").value = d.members.join(", ");
+  fsGroups(); fsPreview();
+}
+function fsGroups() {
+  const d = FS.data, rounds = fsRounds(d.events), cur = $("fsGroup").value;
+  const groups = [...new Map(d.events.slice().sort((a, b) => fsKey(b).localeCompare(fsKey(a))).map(e => [e.g, e])).values()].slice(0, 30);
+  $("fsGroup").innerHTML = `<option value="">New round</option>` + groups.map(e => `<option value="${esc(e.g)}">Same as round ${rounds.get(e.id).overall} (${esc(e.date)} ${esc(e.organizer || "")})</option>`).join("");
+  if ([...$("fsGroup").options].some(o => o.value === cur)) $("fsGroup").value = cur;
+}
+function fsFormEvent() {
+  return { id: FS.editing || "new", g: $("fsGroup").value || (FS.editing ? FS.data.events.find(e => e.id === FS.editing)?.g : null) || "new",
+    date: $("fsDate").value, time: $("fsTime").value, event: $("fsType").value, organizer: $("fsOrg").value.trim(), xlink: $("fsX").value.trim(),
+    winners: Number($("fsWinners").value) || 0, polaroid: Number($("fsPola").value) || 0, members: [...$("fsMembers").querySelectorAll("input:checked")].map(i => i.value),
+    entryStart: $("fsEntryStart").value, entryEnd: $("fsEntryEnd").value, announce: $("fsAnnounce").value };
+}
+function fsPreview() {
+  const e = fsFormEvent(), list = FS.data.events.filter(x => x.id !== FS.editing).concat([{ ...e, id: "__preview" }]);
+  const r = fsRounds(list).get("__preview");
+  $("fsOverall").textContent = r?.overall ?? "—"; $("fsPerson").textContent = r?.person || "—"; $("fsVideo").textContent = r?.video || "—";
+}
+function fsReset() {
+  FS.editing = null;
+  ["fsTime", "fsOrg", "fsX", "fsEntryStart", "fsEntryEnd", "fsAnnounce"].forEach(id => $(id).value = "");
+  $("fsWinners").value = 0; $("fsPola").value = 0; $("fsGroup").value = ""; $("fsType").value = "대면팬싸";
+  $("fsMembers").querySelectorAll("input").forEach(i => i.checked = false);
+  document.querySelectorAll("#fansigns .filled").forEach(x => x.classList.remove("filled"));
+  $("fsSave").textContent = "Add event"; $("fsCancel").hidden = true; $("fsFormTitle").textContent = "Add an event";
+  fsPreview(); fsDraw();
+}
+function fsEdit(id) {
+  const e = FS.data.events.find(x => x.id === id); if (!e) return;
+  FS.editing = id;
+  $("fsDate").value = e.date || ""; $("fsTime").value = e.time || ""; $("fsType").value = e.event || "대면팬싸"; $("fsOrg").value = e.organizer || "";
+  $("fsX").value = e.xlink || ""; $("fsWinners").value = e.winners || 0; $("fsPola").value = e.polaroid || 0;
+  $("fsEntryStart").value = e.entryStart || ""; $("fsEntryEnd").value = e.entryEnd || ""; $("fsAnnounce").value = e.announce || "";
+  fsGroups(); $("fsGroup").value = [...$("fsGroup").options].some(o => o.value === e.g) ? e.g : "";
+  $("fsMembers").querySelectorAll("input").forEach(i => i.checked = (e.members || []).includes(i.value));
+  $("fsSave").textContent = "Save changes"; $("fsCancel").hidden = false; $("fsFormTitle").textContent = "Edit event";
+  fsPreview(); fsDraw(); fsMsg("Editing — change what you need, then Save changes.");
+  $("fsAdmin").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+async function fsDelete(id) {
+  const e = FS.data.events.find(x => x.id === id); if (!e) return;
+  if (!confirm(`Delete the ${e.event} on ${e.date} ${e.time} (${e.organizer})? This can't be undone.`)) return;
+  const before = FS.data.events;
+  FS.data.events = before.filter(x => x.id !== id);
+  try { fsMsg("Deleting…"); await fsSave(`Fansigns: delete ${e.date} ${e.event}`); fsMsg("Deleted."); if (FS.editing === id) fsReset(); }
+  catch (err) { FS.data.events = before; fsMsg(err.message, true); }
+  fsFilters(); fsGroups(); fsDraw();
+}
+async function fsSubmit() {
+  const e = fsFormEvent();
+  if (!e.date) return fsMsg("Pick the date.", true);
+  if (!e.time) return fsMsg("Pick the time.", true);
+  if (!e.organizer) return fsMsg("Enter the organizer.", true);
+  if (e.g === "new") e.g = "r" + Date.now().toString(36);
+  const before = FS.data.events.slice();
+  if (FS.editing) FS.data.events = FS.data.events.map(x => x.id === FS.editing ? { ...e, id: x.id } : x);
+  else FS.data.events.push({ ...e, id: "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) });
+  $("fsSave").disabled = true; fsMsg("Saving…");
+  try {
+    await fsSave(`Fansigns: ${FS.editing ? "edit" : "add"} ${e.date} ${e.event} (${e.organizer})`);
+    const r = fsRounds(FS.data.events), saved = FS.data.events.find(x => x.date === e.date && x.time === e.time && x.organizer === e.organizer && x.event === e.event);
+    const n = saved && r.get(saved.id);
+    fsMsg(`${FS.editing ? "Saved changes" : "Added"}${n ? `: 팬싸회차 ${n.overall}${n.person ? ` · 대면팬싸 ${n.person}` : ""}${n.video ? ` · 영상통화 ${n.video}` : ""}` : ""}. Visitors see it once the site republishes (about a minute).`);
+    fsReset(); fsFilters(); fsGroups(); fsDraw();
+  } catch (err) { FS.data.events = before; fsMsg(err.message, true); }
+  $("fsSave").disabled = false;
+}
+// poster reading: the images go to the poster reader (Apps Script), which sends back the event details it finds
+function fsThumbs() {
+  $("fsThumbs").innerHTML = FS.imgs.map((im, i) => `<div><img src="${im.preview}" alt=""><button type="button" data-i="${i}" title="Remove">×</button></div>`).join("");
+  $("fsThumbs").querySelectorAll("button").forEach(b => b.onclick = () => { FS.imgs.splice(+b.dataset.i, 1); fsThumbs(); });
+  $("fsRead").disabled = FS.busy || !FS.imgs.length; $("fsRead").textContent = FS.imgs.length > 1 ? `Read ${FS.imgs.length} images` : "Read poster";
+  $("fsClearImgs").hidden = !FS.imgs.length;
+}
+const fsShrink = (file, maxSide = 1568) => new Promise((ok, bad) => {
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => { const k = Math.min(1, maxSide / Math.max(img.width, img.height)), c = document.createElement("canvas");
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+    x.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); const du = c.toDataURL("image/jpeg", 0.9); ok({ data: du.split(",")[1], preview: du }); };
+  img.onerror = () => { URL.revokeObjectURL(url); bad(new Error("Couldn't read that image.")); };
+  img.src = url;
+});
+async function fsAddImgs(files) {
+  const imgs = [...(files || [])].filter(f => f.type.startsWith("image/")).slice(0, 10 - FS.imgs.length);
+  for (const f of imgs) { try { FS.imgs.push(await fsShrink(f)); } catch (e) { fsMsg(e.message, true); } }
+  fsThumbs(); if (imgs.length) fsMsg(`${FS.imgs.length} image${FS.imgs.length === 1 ? "" : "s"} ready — press Read.`);
+}
+function fsApply(ev) {
+  document.querySelectorAll("#fansigns .filled").forEach(x => x.classList.remove("filled"));
+  const set = (id, v) => { if (v === "" || v == null) return; $(id).value = v; $(id).classList.add("filled"); };
+  if (/^\d{4}-\d{2}-\d{2}$/.test(ev.date || "")) set("fsDate", ev.date);
+  if (/^\d{1,2}:\d{2}$/.test(ev.time || "")) set("fsTime", ev.time.padStart(5, "0"));
+  if (["대면팬싸", "단체영통", "개인영통"].includes(ev.event)) set("fsType", ev.event);
+  if (ev.organizer) set("fsOrg", fsOrgList().find(o => o.toLowerCase() === ev.organizer.trim().toLowerCase()) || ev.organizer.trim());
+  const dt = v => { const m = String(v || "").match(/^(\d{4}-\d{2}-\d{2})[T ](\d{1,2}):(\d{2})/); return m ? `${m[1]}T${m[2].padStart(2, "0")}:${m[3]}` : ""; };
+  set("fsEntryStart", dt(ev.entryStart)); set("fsEntryEnd", dt(ev.entryEnd)); set("fsAnnounce", dt(ev.announce));
+  if (Number(ev.winners) > 0) set("fsWinners", Number(ev.winners));
+  if (Number(ev.polaroid) > 0) set("fsPola", Number(ev.polaroid));
+  const picked = (ev.members || []).map(n => FS.data.members.find(m => m.toLowerCase() === String(n).trim().toLowerCase())).filter(Boolean);
+  if (picked.length) $("fsMembers").querySelectorAll("input").forEach(i => i.checked = picked.includes(i.value));
+  fsPreview();
+  fsMsg("Filled in from the poster — check the highlighted fields, add the 𝕏 link, then Add event." + (ev.notes ? ` (Note: ${ev.notes})` : ""));
+}
+async function fsReadPoster() {
+  if (!FS.imgs.length || FS.busy) return;
+  FS.busy = true; fsThumbs(); $("fsChoices").innerHTML = "";
+  fsMsg(`Reading ${FS.imgs.length} image${FS.imgs.length === 1 ? "" : "s"}… (10–40 seconds)`);
+  try {
+    const key = ls.get("anthropicKey");
+    if (!key) throw new Error("add your Claude API key first (under “Members list, import and backup”)");
+    const prompt = `These images are a K-pop fansign event announcement (one poster, possibly split over several images). Read them together and list every fansign session they announce.
+Reply with JSON only, no other text, in exactly this shape:
+{"events":[{"date":"YYYY-MM-DD","time":"HH:MM","event":"대면팬싸 | 단체영통 | 개인영통","organizer":"","winners":0,"polaroid":0,"members":[],"entryStart":"YYYY-MM-DD HH:MM","entryEnd":"YYYY-MM-DD HH:MM","announce":"YYYY-MM-DD HH:MM","notes":""}]}
+Rules:
+- date and time: when the fansign itself takes place (not the sales or application period), in Korean time, 24-hour.
+- event: 대면팬싸 for an in-person fansign, 단체영통 for a group video call, 개인영통 for a 1:1 video call.
+- organizer: the store or company running it. Use one of these names when it's the same organizer: ${fsOrgList().join(", ") || "(none yet)"}.
+- winners: number of winners (당첨인원); polaroid: number of signed polaroids (사인폴라), 0 if not mentioned.
+- members: who takes part, using these exact spellings: ${FS.data.members.join(", ")}. If it says all members, list them all.
+- entryStart / entryEnd: the entry or purchase period (응모 기간 / 판매 기간) for this session, Korean time; "" if not given. If only a closing day is given without a time, use 23:59.
+- announce: when winners are announced (당첨자 발표), Korean time; "" if not given. If only a day is given, use that day at 00:00.
+- notes: anything unclear, in one short English sentence, or "".
+- One entry per separate session (different date, time or type). If nothing is about a fansign, reply {"events":[]}.`;
+    const res = await fetch("https://api.anthropic.com/v1/messages", { method: "POST",
+      headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
+      body: JSON.stringify({ model: ls.get("anthropicModel") || FS_MODEL, max_tokens: 2000,
+        messages: [{ role: "user", content: [...FS.imgs.map(i => ({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: i.data } })), { type: "text", text: prompt }] }] }) });
+    const r = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(r.error?.message ? `${r.error.message}${res.status === 401 ? " (check the API key)" : ""}` : `Claude returned HTTP ${res.status}`);
+    const text = (r.content || []).filter(c => c.type === "text").map(c => c.text).join("");
+    const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
+    let evs = [];
+    try { evs = JSON.parse(json).events || []; } catch { throw new Error("Claude's answer wasn't in the expected format — try again"); }
+    if (!evs.length) { fsMsg("No event details found in those images — fill the form in yourself.", true); return; }
+    fsApply(evs[0]);
+    if (evs.length > 1) {
+      $("fsChoices").innerHTML = evs.map((ev, i) => `<button class="chip" type="button" data-k="${i}">${i + 1}. ${esc(ev.event || "Event")} ${esc(ev.date || "")} ${esc(ev.time || "")}</button>`).join("");
+      $("fsChoices").querySelectorAll("button").forEach(b => b.onclick = () => fsApply(evs[+b.dataset.k]));
+      fsMsg(`The poster lists ${evs.length} sessions — #1 is filled in. Add it, then pick the next one above.`);
+    }
+  } catch (err) { fsMsg("Couldn't read the poster: " + err.message, true); }
+  finally { FS.busy = false; fsThumbs(); }
+}
+// one-off: copy the events from the old Google Sheet (through its Apps Script) into fansigns.json
+async function fsImport() {
+  if (!confirm("Copy every event from the Google Sheet into this site? Events already here with the same date, time, type and organizer are skipped.")) return;
+  fsMsg("Reading the Google Sheet…");
+  try {
+    const r = await (await fetch(FS_SHEET_API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "getInitialData" }) })).json();
+    if (!r.ok) throw new Error(r.error || "the sheet returned an error");
+    const d = FS.data, have = new Set(d.events.map(e => `${e.date}|${e.time}|${e.event}|${e.organizer}`));
+    let added = 0;
+    for (const x of r.events || []) {
+      const e = { id: "e" + String(x.id ?? Date.now().toString(36) + added), g: "s" + String(x.overall ?? "x"), date: fsNormDate(x.date), time: fsNormTime(x.time), event: String(x.event || ""),
+        organizer: String(x.organizer || "").trim(), xlink: String(x.xlink || "").trim(), winners: Number(x.winners) || 0, polaroid: Number(x.polaroid) || 0,
+        members: Array.isArray(x.members) ? x.members : String(x.members || "").split(/[,\n]/).map(s => s.trim()).filter(Boolean) };
+      const k = `${e.date}|${e.time}|${e.event}|${e.organizer}`;
+      if (have.has(k)) continue;
+      have.add(k); d.events.push(e); added++;
+    }
+    if (r.members?.length) d.members = r.members.map(String);
+    for (const o of r.organizers || []) if (!d.organizers.includes(o)) d.organizers.push(o);
+    await fsSave(`Fansigns: import ${added} events from the Google Sheet`);
+    fsFillForm(); fsFilters(); fsDraw();
+    fsMsg(`Imported ${added} event${added === 1 ? "" : "s"} from the Google Sheet. Check the round numbers in the table match.`);
+  } catch (err) { fsMsg("Import failed: " + err.message, true); }
+}
+function fsWire() {
+  FS.wired = true;
+  ["fsfType", "fsfMember", "fsfOrg", "fsfYear", "fsfOrder"].forEach(id => $(id).onchange = fsDraw);
+  $("fsJson").onclick = () => {
+    const d = FS.data, r = fsRounds(d.events);
+    const out = { ...d, events: d.events.map(e => ({ ...e, ...r.get(e.id) })) };
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" }));
+    a.download = "fansign_events.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  if (!isAdmin()) return;
+  ["fsDate", "fsTime", "fsType", "fsGroup"].forEach(id => $(id).addEventListener("input", fsPreview));
+  $("fsGroup").addEventListener("change", fsPreview);
+  $("fsSave").onclick = fsSubmit;
+  $("fsCancel").onclick = () => { fsReset(); fsMsg("Edit cancelled."); };
+  $("fsReset").onclick = () => { fsReset(); FS.imgs = []; fsThumbs(); $("fsChoices").innerHTML = ""; fsMsg(""); };
+  $("fsPick").onclick = () => $("fsFile").click();
+  $("fsFile").onchange = async e => { await fsAddImgs(e.target.files); e.target.value = ""; };
+  $("fsRead").onclick = fsReadPoster;
+  $("fsClearImgs").onclick = () => { FS.imgs = []; fsThumbs(); $("fsChoices").innerHTML = ""; };
+  const box = $("fsPoster");
+  box.addEventListener("dragover", e => { e.preventDefault(); box.classList.add("drag"); });
+  box.addEventListener("dragleave", () => box.classList.remove("drag"));
+  box.addEventListener("drop", e => { e.preventDefault(); box.classList.remove("drag"); if (!FS.busy) fsAddImgs(e.dataTransfer.files); });
+  document.addEventListener("paste", e => {
+    if (document.body.dataset.view !== "fansigns" || FS.busy) return;
+    const files = [...(e.clipboardData?.items || [])].filter(x => x.type.startsWith("image/")).map(x => x.getAsFile());
+    if (files.length) fsAddImgs(files);
+  });
+  $("fsMembersSave").onclick = async () => {
+    const list = $("fsMemberList").value.split(/[,\n]/).map(x => x.trim()).filter(Boolean);
+    if (!list.length) return fsMsg("Enter at least one member.", true);
+    const before = FS.data.members; FS.data.members = list;
+    try { fsMsg("Saving…"); await fsSave("Fansigns: members list"); fsFillForm(); fsFilters(); fsDraw(); fsMsg("Members list saved."); }
+    catch (err) { FS.data.members = before; fsMsg(err.message, true); }
+  };
+  $("fsImport").onclick = fsImport;
+  const keyState = () => { $("fsKey").value = ""; $("fsKey").placeholder = ls.get("anthropicKey") ? "Key saved in this browser ✓ (type a new one to replace it)" : "sk-ant-…"; };
+  keyState();
+  $("fsKeySave").onclick = () => { const k = $("fsKey").value.trim(); if (!/^sk-ant-/.test(k)) return fsMsg("That doesn't look like a Claude API key (it starts with sk-ant-).", true);
+    try { localStorage.setItem("anthropicKey", k); } catch {} keyState(); fsMsg("Claude API key saved in this browser."); };
+  $("fsKeyClear").onclick = () => { try { localStorage.removeItem("anthropicKey"); } catch {} keyState(); fsMsg("Key removed from this browser."); };
+  $("fsUpload").onclick = () => $("fsUploadFile").click();
+  $("fsUploadFile").onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    try {
+      const j = JSON.parse(await f.text()), evs = Array.isArray(j) ? j : j.events;
+      if (!Array.isArray(evs)) throw new Error("that file has no events list");
+      if (!confirm(`Replace the ${FS.data.events.length} saved events with the ${evs.length} in this file?`)) return;
+      FS.data.events = evs.map((x, i) => ({ id: String(x.id || "e" + i), g: String(x.g || "s" + (x.overall ?? i)), date: fsNormDate(x.date), time: fsNormTime(x.time), event: x.event || "",
+        organizer: x.organizer || "", xlink: x.xlink || "", winners: Number(x.winners) || 0, polaroid: Number(x.polaroid) || 0, members: x.members || [],
+        entryStart: x.entryStart || "", entryEnd: x.entryEnd || "", announce: x.announce || "" }));
+      if (!Array.isArray(j) && j.members?.length) FS.data.members = j.members;
+      await fsSave(`Fansigns: restore ${evs.length} events from a file`);
+      fsFillForm(); fsFilters(); fsDraw(); fsMsg(`Restored ${evs.length} events.`);
+    } catch (err) { fsMsg("Couldn't restore: " + err.message, true); }
+  };
+}
+
 /* ----- Batches: blocks of physical objekts minted together (data/batches.json, built by the crawler) ----- */
 const BT = { data: null, rows: [], page: 0, order: "asc", hit: null };
 const BT_PAGE = 200;
@@ -3433,18 +3960,19 @@ window.addEventListener("scroll", () => { if (document.body.dataset.view) viewSc
 document.addEventListener("visibilitychange", () => { if (document.hidden) saveScroll(); });
 window.addEventListener("pagehide", saveScroll);
 function setView(v, { push = true, toTop = false } = {}) {
-  if (!["collections", "live", "contest", "sales", "wallets", "batches"].includes(v)) v = "collections";
+  if (!["collections", "live", "contest", "sales", "wallets", "batches", "fansigns"].includes(v)) v = "collections";
   const prev = document.body.dataset.view;
   if (prev && prev !== v) viewScroll[prev] = window.scrollY;
   const backTo = viewScroll[v] || 0;   // read now: redrawing the section below can briefly shorten the page
   document.body.dataset.view = v;
   document.querySelectorAll(".vt").forEach(b => b.classList.toggle("on", b.dataset.view === v));
-  $("secTitle").textContent = { collections: "Collections", live: "Live activity", contest: "Contest", sales: "Sales", wallets: "Wallets", batches: "Batches" }[v];
+  $("secTitle").textContent = { collections: "Collections", live: "Live activity", contest: "Contest", sales: "Sales", wallets: "Wallets", batches: "Batches", fansigns: "Fansigns" }[v];
   if (v === "collections") openBrowse();
   if (v === "contest") openContest();
   if (v === "sales") openSales();
   if (v === "wallets") openWallets();
   if (v === "batches") openBatches();
+  if (v === "fansigns") openFansigns();
   if (v === "live") { liveUnseen = 0; $("liveBadge").hidden = true; }
   if (push && !location.hash.startsWith("#c=") && !(v === "wallets" && location.hash.startsWith("#w="))) try { history.replaceState(null, "", v === "collections" ? location.pathname + location.search : `#${v}`); } catch {}
   if (toTop) { viewScroll[v] = 0; stopRestore(); window.scrollTo({ top: 0 }); }
@@ -3460,14 +3988,14 @@ function noteLiveActivity() {
 document.querySelectorAll(".vt").forEach(b => b.onclick = () => setView(b.dataset.view, { toTop: b.dataset.view === document.body.dataset.view }));
 window.addEventListener("hashchange", () => {
   const h = location.hash.slice(1);
-  if (["live", "contest", "collections", "sales", "wallets", "batches"].includes(h)) setView(h, { push: false });
+  if (["live", "contest", "collections", "sales", "wallets", "batches", "fansigns"].includes(h)) setView(h, { push: false });
   else if (h.startsWith("w=")) setView("wallets", { push: false });
   else if (!h) setView("collections", { push: false });
 });
 setTimeout(() => loadOverrides(), 0);   // after the whole script has loaded
 { // open the first section once the whole script has loaded (helpers defined further down are needed)
   const h0 = location.hash.slice(1);
-  const v0 = ["live", "contest", "sales", "wallets", "batches"].includes(h0) ? h0 : h0.startsWith("w=") ? "wallets" : "collections";
+  const v0 = ["live", "contest", "sales", "wallets", "batches", "fansigns"].includes(h0) ? h0 : h0.startsWith("w=") ? "wallets" : "collections";
   setTimeout(() => setView(v0, { push: false }), 0);
 }
 
