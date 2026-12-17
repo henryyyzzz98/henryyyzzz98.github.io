@@ -155,6 +155,7 @@
   body:not([data-view="fansigns"]) #fansigns { display: none !important; }
   #fansigns { --fsFont: "Inter Tight", "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; font-family: var(--fsFont); max-width: 1232px; margin: 20px auto 60px; background: var(--cream); border: 12px solid #ffffff; border-radius: 28px;
     padding: 22px 24px; color: var(--ink); --text: #111111; --dim: #5d5a52; --line: #d6d2c4; }
+  #fansigns .slTz button.on { background: var(--ink); color: #fff; }
   #fansigns h2 { font-family: var(--fsFont); font-weight: 800; font-size: 26px; margin: 0; }
   #fansigns h3 { font-family: var(--fsFont); font-weight: 800; font-size: 19px; margin: 0 0 10px; }
   .fsAdmin { border: 1.5px solid var(--ink); border-radius: 18px; padding: 16px 18px; margin: 0 0 18px; background: #fbfaf6; }
@@ -904,7 +905,8 @@
 </section>
 
 <section id="fansigns">
-  <div class="slHead"><h2>Fansign events</h2></div>
+  <div class="slHead"><h2>Fansign events</h2>
+    <span class="slTz" role="group" aria-label="Language"><button type="button" data-fl="en">English</button><button type="button" data-fl="ko">한국어</button></span></div>
   <p class="slIntro">Every fansign round (팬싸회차) with its sessions: in-person (대면팬싸) and video call (영상통화) counts, when, the organizer, winners, signed polaroids and which members take part.</p>
   <div class="fsAdmin" id="fsAdmin" hidden>
     <h3 id="fsFormTitle">Add an event</h3>
@@ -953,7 +955,7 @@
     </details>
   </div>
   <div class="btFilters">
-    <label>Event type <select id="fsfType"><option value="">All</option><option value="대면팬싸">대면팬싸 · In-person</option><option value="video">영상통화 · Video calls</option></select></label>
+    <label>Event type <select id="fsfType"><option value="">All</option><option value="대면팬싸">In-person · 대면팬싸</option><option value="video">Video calls · 영상통화</option></select></label>
     <label>Member <select id="fsfMember"><option value="">All</option></select></label>
     <label>Organizer <select id="fsfOrg"><option value="">All</option></select></label>
     <label>Year <select id="fsfYear"><option value="">All</option></select></label>
@@ -3412,7 +3414,7 @@ async function openFansigns() {
 function fsFilters() {
   const d = FS.data, keep = id => $(id).value;
   const set = (id, list) => { const v = keep(id); $(id).innerHTML = `<option value="">All</option>` + list.map(x => `<option>${esc(x)}</option>`).join(""); if (list.includes(v)) $(id).value = v; };
-  set("fsfMember", d.members);
+  { const v = keep("fsfMember"); $("fsfMember").innerHTML = `<option value="">All</option>` + d.members.map(m => `<option value="${esc(m)}">${esc(fsMemT(m))}</option>`).join(""); if (d.members.includes(v)) $("fsfMember").value = v; }
   set("fsfOrg", [...new Set(d.events.map(e => e.organizer).filter(Boolean))].sort((a, b) => a.localeCompare(b)));
   set("fsfYear", [...new Set(d.events.map(e => (e.date || "").slice(0, 4)).filter(Boolean))].sort().reverse());
 }
@@ -3452,10 +3454,10 @@ function fsDraw() {
     const r0 = rounds.get(list[0].id), d0 = list[0].date, d1 = list[list.length - 1].date;
     const upcoming = fsKey(list[list.length - 1]) >= now;
     const sess = list.map(e => { const r = rounds.get(e.id), ip = e.event === "대면팬싸";
-      const chips = (e.members || []).map(m => { const c = fsMemberColour(m) || "#e9e6dc"; return `<span style="background:${c};color:${inkOn(c)}">${esc(m)}</span>`; }).join("");
+      const chips = (e.members || []).map(m => { const c = fsMemberColour(m) || "#e9e6dc"; return `<span style="background:${c};color:${inkOn(c)}">${esc(fsMemT(m))}</span>`; }).join("");
       return `<div class="fsSess${FS.editing === e.id ? " editing" : ""}" data-close="${esc(e.entryEnd || "")}" data-open="${esc(e.entryStart || "")}">
-        <div class="fsType"><em class="${ip ? "ip" : "vc"}">${esc(e.event)}</em><small>${ip ? `대면팬싸 #${r.person}` : `영상통화 #${r.video}`}</small></div>
-        <div><div class="fsWhen">${fmtDay(e.date)} (${r.day}) · ${esc(e.time)}${fsKey(e) >= now ? `<span class="fsSoon">Upcoming</span>` : ""}</div>
+        <div class="fsType"><em class="${ip ? "ip" : "vc"}">${esc(fsT(e.event))}</em><small>${ip ? `${fsT("대면팬싸")} #${r.person}` : `${fsT("영상통화")} #${r.video}`}</small></div>
+        <div><div class="fsWhen">${fmtDay(e.date)} (${fsDayT(r.day)}) · ${esc(e.time)}${fsKey(e) >= now ? `<span class="fsSoon">Upcoming</span>` : ""}</div>
           <div class="fsOrg">${esc(e.organizer)}</div>
           <div class="fsNums">${Number(e.winners) ? `<span><b>${Number(e.winners)}</b> winners</span>` : ""}${Number(e.polaroid) ? `<span><b>${Number(e.polaroid)}</b> signed polaroids</span>` : ""}<span>${(e.members || []).length} member${(e.members || []).length === 1 ? "" : "s"}</span></div>
           ${fsDeadlines(e)}
@@ -3463,7 +3465,7 @@ function fsDraw() {
         <div class="fsSide">${e.xlink ? `<a class="x" href="${esc(e.xlink)}" target="_blank" rel="noopener noreferrer" title="Event details on X">𝕏</a>` : ""}
           ${admin ? `<button type="button" data-fe="${esc(e.id)}">Edit</button><button type="button" data-fd="${esc(e.id)}">Delete</button>` : ""}</div>
       </div>`; }).join("");
-    return `<article class="fsRound${list[0].g === nextRound ? " next" : ""}"><div class="fsRoundHead"><b>팬싸회차 ${r0.overall}</b><span class="fsHurry" hidden>⏰ Entry closing soon</span><span>${fmtDay(d0)}${d1 !== d0 ? ` – ${fmtDay(d1)}` : ""} · ${list.length} session${list.length === 1 ? "" : "s"}</span>${list[0].g === nextRound ? `<span class="tag">NEXT</span>` : upcoming ? `<span class="tag">UPCOMING</span>` : ""}</div>${sess}</article>`;
+    return `<article class="fsRound${list[0].g === nextRound ? " next" : ""}"><div class="fsRoundHead"><b>${fsT("팬싸회차")} ${r0.overall}</b><span class="fsHurry" hidden>⏰ Entry closing soon</span><span>${fmtDay(d0)}${d1 !== d0 ? ` – ${fmtDay(d1)}` : ""} · ${list.length} session${list.length === 1 ? "" : "s"}</span>${list[0].g === nextRound ? `<span class="tag">NEXT</span>` : upcoming ? `<span class="tag">UPCOMING</span>` : ""}</div>${sess}</article>`;
   }).join("");
   $("fsList").innerHTML = cards || `<p class="slIntro" style="text-align:center;padding:20px">No events match.</p>`;
   fsTick(); clearInterval(FS.timer);
@@ -3471,16 +3473,24 @@ function fsDraw() {
   $("fsList").querySelectorAll("[data-fe]").forEach(b => b.onclick = () => fsEdit(b.dataset.fe));
   $("fsList").querySelectorAll("[data-fd]").forEach(b => b.onclick = () => fsDelete(b.dataset.fd));
 }
+// labels in English or Korean (visitor's choice, remembered; Korean by default only for Korean-language browsers)
+FS.lang = (() => { try { return localStorage.getItem("fsLang"); } catch { return null; } })() || (/^ko/i.test(navigator.language || "") ? "ko" : "en");
+const FS_EN = { "팬싸회차": "Fansign round", "대면팬싸": "In-person fansign", "단체영통": "Group video call", "개인영통": "1:1 video call", "영상통화": "Video call",
+  "응모 기간": "Entry period", "당첨자 발표": "Winners announced" };
+const EN_DAYS = { "일": "Sun", "월": "Mon", "화": "Tue", "수": "Wed", "목": "Thu", "금": "Fri", "토": "Sat" };
+const fsT = k => FS.lang === "en" ? FS_EN[k] || k : k;
+const fsDayT = d => FS.lang === "en" ? EN_DAYS[d] || d : d;
+const fsMemT = m => FS.lang === "en" ? KO_NAMES[String(m).trim()] || m : m;
 // 응모 기간 (entry period) and 당첨자 발표 (winner announcement), with live countdowns; times are Korean time
 const fsKst = v => { const m = String(v || "").match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/); return m ? Date.parse(`${m[1]}T${m[2]}:00+09:00`) : NaN; };
 const fsShort = v => { const t = fsKst(v); if (!Number.isFinite(t)) return ""; const d = new Date(t + 9 * 3600_000);
-  return `${d.getUTCMonth() + 1}/${d.getUTCDate()} (${KO_DAYS[d.getUTCDay()]}) ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
+  return `${d.getUTCMonth() + 1}/${d.getUTCDate()} (${fsDayT(KO_DAYS[d.getUTCDay()])}) ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
 const fsLeft = ms => { const m = Math.max(0, Math.floor(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mi = m % 60;
   return d ? `${d}d ${h}h` : h ? `${h}h ${mi}m` : `${mi}m`; };
 function fsDeadlines(e) {
   const rows = [];
-  if (e.entryStart || e.entryEnd) rows.push(`<div class="fsDl"><b>응모 기간</b><span>${fsShort(e.entryStart) || "?"} – ${fsShort(e.entryEnd) || "?"}</span><i class="fsCd" data-cd="entry" data-open="${esc(e.entryStart || "")}" data-close="${esc(e.entryEnd || "")}"></i></div>`);
-  if (e.announce) rows.push(`<div class="fsDl"><b>당첨자 발표</b><span>${fsShort(e.announce)}</span><i class="fsCd" data-cd="ann" data-at="${esc(e.announce)}"></i></div>`);
+  if (e.entryStart || e.entryEnd) rows.push(`<div class="fsDl"><b>${fsT("응모 기간")}</b><span>${fsShort(e.entryStart) || "?"} – ${fsShort(e.entryEnd) || "?"}</span><i class="fsCd" data-cd="entry" data-open="${esc(e.entryStart || "")}" data-close="${esc(e.entryEnd || "")}"></i></div>`);
+  if (e.announce) rows.push(`<div class="fsDl"><b>${fsT("당첨자 발표")}</b><span>${fsShort(e.announce)}</span><i class="fsCd" data-cd="ann" data-at="${esc(e.announce)}"></i></div>`);
   return rows.length ? `<div class="fsDls">${rows.join("")}</div>` : "";
 }
 // updates every countdown, and flashes sessions whose entry closes within 12 hours
@@ -3686,6 +3696,12 @@ async function fsImport() {
 function fsWire() {
   FS.wired = true;
   ["fsfType", "fsfMember", "fsfOrg", "fsfYear", "fsfOrder", "fsfPast"].forEach(id => $(id).onchange = fsDraw);
+  const langBtns = () => $("fansigns").querySelectorAll("[data-fl]").forEach(b => b.classList.toggle("on", b.dataset.fl === FS.lang));
+  langBtns();
+  $("fansigns").querySelectorAll("[data-fl]").forEach(b => b.onclick = () => {
+    FS.lang = b.dataset.fl; try { localStorage.setItem("fsLang", FS.lang); } catch {}
+    langBtns(); fsFilters(); fsDraw();
+  });
   $("fsJson").onclick = () => {
     const d = FS.data, r = fsRounds(d.events);
     const out = { ...d, events: d.events.map(e => ({ ...e, ...r.get(e.id) })) };
