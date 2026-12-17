@@ -16,7 +16,7 @@
 
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { rpcOn, blockAtOn, blockTimeOn, chainSpans, CHAINS, TRANSFER, ZERO32, BASE_START } from "./chains.mjs";
+import { rpcOn, blockAtOn, blockTimeOn, chainSpans, CHAINS, TRANSFER, ZERO32, BASE_START, logsWindowed } from "./chains.mjs";
 import { fetchMeta } from "./crawl-meta.mjs";
 
 export const EDITIONS = {
@@ -114,7 +114,8 @@ async function scanMints(st, sales, toBlock, chain) {
     if (!open.length || outOfTime(4 * 60_000)) break;
     const a = Math.min(...open.map(cur)), b = Math.min(toBlock, a + step - 1);
     let logs;
-    try { logs = await rpc("eth_getLogs", [{ address: CONTRACT, fromBlock: "0x" + a.toString(16), toBlock: "0x" + b.toString(16), topics: [TRANSFER, ZERO32] }]); }
+    // logsWindowed uses Alchemy's transfer list when there's an Alchemy URL, otherwise shrinks to what the endpoints take
+    try { logs = await logsWindowed(chain, [TRANSFER, ZERO32], a, b, { start: step }); }
     catch (e) { if (step > 50) { step = Math.floor(step / 2); continue; } throw e; }
     const mints = logs.map(l => [BigInt(l.topics[3]).toString(), { ch: chain, to: "0x" + l.topics[2].slice(26), block: Number(l.blockNumber), li: Number(l.logIndex), tx: l.transactionHash }])
       .filter(([id]) => !st.mints[id] && !st.retry?.[id]);   // already found: no need to ask COSMO again
@@ -127,7 +128,7 @@ async function scanMints(st, sales, toBlock, chain) {
     }
     for (const x of open) if (cur(x) >= a && cur(x) <= b + 1) st.cur[x.key] = b + 1;
     seen += mints.length;
-    if (logs.length < 300 && step < 20000) step *= 2;   // quiet stretch: take bigger steps
+    if (logs.length < 300 && step < 50000) step *= 2;   // quiet stretch: take bigger steps
   }
   log(`  ${CHAINS[chain].name}: checked ${seen.toLocaleString()} new mints, kept ${kept} for the sales being counted`);
 }

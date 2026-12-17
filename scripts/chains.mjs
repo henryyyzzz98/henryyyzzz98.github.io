@@ -31,12 +31,22 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // JSON-RPC for one chain: throttled, retried, rotating through its endpoints.
 // Errors like "too many results / range too large" are thrown straight away so the caller can shrink the range;
 // any other error (e.g. a free endpoint that won't serve older blocks) moves on to the next endpoint.
+// Free endpoints cap how many blocks one log search may cover (some only 50): each endpoint's cap is learned from
+// its error, searches go to an endpoint that allows their size, and only when none does is the caller told to shrink.
+export const logCaps = { abstract: new Map(), base: new Map() };
+const capFrom = msg => { const m = String(msg).match(/(\d[\d,]*)\s*(?:-|to|–)\s*(\d[\d,]*)\s*blocks?/i) || String(msg).match(/(\d[\d,]*)\s*blocks?/i);
+  return m ? Number((m[2] || m[1]).replace(/,/g, "")) : null; };
 export function makeRpc(chain, gapMs = Number(process.env.RPC_GAP_MS || 250)) {
-  const urls = CHAINS[chain].rpcs;
+  const urls = CHAINS[chain].rpcs, caps = logCaps[chain];
   let idx = 0, last = 0, id = 1;
   return async function rpc(method, params) {
     let lastErr;
-    for (let attempt = 0; attempt < 5; attempt++) {
+    const f = method === "eth_getLogs" ? params?.[0] || {} : null;
+    const span = f ? (parseInt(f.toBlock, 16) - parseInt(f.fromBlock, 16) + 1) || Infinity : 0;
+    const fits = u => !span || !caps.has(u) || caps.get(u) >= span;
+    for (let attempt = 0; attempt < Math.max(5, urls.length + 1); attempt++) {
+      if (span && !urls.some(fits)) { const e = new Error(`log search too big for every endpoint (max ${Math.max(...urls.map(u => caps.get(u) || 0))} blocks)`); e.fatal = true; throw e; }
+      for (let k = 0; k < urls.length && !fits(urls[idx]); k++) idx = (idx + 1) % urls.length;
       const wait = last + gapMs - Date.now();
       if (wait > 0) await sleep(wait);
       last = Date.now();
@@ -46,7 +56,10 @@ export function makeRpc(chain, gapMs = Number(process.env.RPC_GAP_MS || 250)) {
         if (r.status === 429 || r.status >= 500) throw new Error(`HTTP ${r.status}`);
         const j = await r.json();
         if (j.error) {
-          const e = new Error(j.error.message || "RPC error");
+          const msg = j.error.message || "RPC error", cap = span && /block|range/i.test(msg) ? capFrom(msg) : null;
+          if (cap != null && cap < span) { caps.set(urls[idx], cap); throw new Error(msg); }   // another endpoint may take it
+          if (span && /archive|personal token|api key|not supported|unauthori[sz]ed|forbidden/i.test(msg)) { caps.set(urls[idx], 0); throw new Error(msg); }
+          const e = new Error(msg);
           if (/range|too many|limit|exceed|results/i.test(e.message)) { e.fatal = true; throw e; }   // caller shrinks
           throw e;
         }
@@ -93,7 +106,44 @@ export function chainSpans(from, to) {
 }
 
 // getLogs over a block range on one chain, in windows that grow while the node allows and shrink when it refuses
+// Transfer logs through Alchemy's transfer list (alchemy_getAssetTransfers): thousands of blocks per request, where
+// Alchemy's free plan only allows eth_getLogs over 10 blocks. Used for Transfer / mint searches when one of the
+// endpoints is an Alchemy URL; returns logs in the usual shape (topics, blockNumber, transactionHash, logIndex).
+const alchemyOff = {};
+const pad = h => "0x" + String(h).replace(/^0x/, "").toLowerCase().padStart(64, "0");
+async function alchemyLogs(chain, topics, from, to) {
+  const url = CHAINS[chain].rpcs.find(u => /alchemy\.com/.test(u));
+  if (!url || alchemyOff[chain] || topics[0] !== TRANSFER || topics.length > 2 || (topics[1] && topics[1] !== ZERO32)) return null;
+  const out = [];
+  let pageKey;
+  try {
+    do {
+      const body = { jsonrpc: "2.0", id: 1, method: "alchemy_getAssetTransfers", params: [{ fromBlock: "0x" + from.toString(16), toBlock: "0x" + to.toString(16),
+        contractAddresses: [CHAINS[chain].contract], category: ["erc721"], excludeZeroValue: false, maxCount: "0x3e8",
+        ...(topics[1] === ZERO32 ? { fromAddress: "0x0000000000000000000000000000000000000000" } : {}), ...(pageKey ? { pageKey } : {}) }] };
+      let j;
+      for (let attempt = 0; ; attempt++) {
+        j = await (await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(30_000) })).json();
+        if (!j.error || attempt >= 4 || !/rate|limit|capacity|429|timeout/i.test(j.error.message || "")) break;
+        await sleep(1500 * (attempt + 1));
+      }
+      if (j.error) throw new Error(j.error.message);
+      for (const t of j.result.transfers) {
+        const li = Number(String(t.uniqueId || "").split(":log:")[1] ?? 0);
+        out.push({ topics: [TRANSFER, pad(t.from), pad(t.to), pad(t.erc721TokenId ?? t.tokenId)], blockNumber: t.blockNum, transactionHash: t.hash, logIndex: "0x" + li.toString(16) });
+      }
+      pageKey = j.result.pageKey;
+    } while (pageKey);
+    return out;
+  } catch (e) {
+    console.log(`Alchemy transfer list unavailable on ${chain} (${e.message}) — reading logs instead`);
+    alchemyOff[chain] = true;
+    return null;
+  }
+}
 export async function logsWindowed(chain, topics, from, to, { start = 100_000, max = 2_000_000 } = {}) {
+  const fast = await alchemyLogs(chain, topics, from, to);
+  if (fast) return fast;
   const rpc = rpcOn[chain], address = CHAINS[chain].contract, out = [];
   let size = start;
   for (let a = from; a <= to; ) {
@@ -101,10 +151,12 @@ export async function logsWindowed(chain, topics, from, to, { start = 100_000, m
     try {
       const logs = await rpc("eth_getLogs", [{ address, fromBlock: "0x" + a.toString(16), toBlock: "0x" + b.toString(16), topics }]);
       out.push(...logs); a = b + 1;
-      if (logs.length < 1000 && size < max) size *= 2;
+      const known = CHAINS[chain].rpcs.every(u => logCaps[chain].has(u)) ? Math.max(1, ...logCaps[chain].values()) : Infinity;
+      if (logs.length < 1000 && size < max) size = Math.min(size * 2, known);
     } catch (e) {
       if (size <= 1) throw e;
-      size = Math.max(1, Math.floor(size / 4));
+      const best = Math.max(0, ...logCaps[chain].values());
+      size = Math.max(1, best && best < size ? best : Math.floor(size / 4));   // straight to the biggest size an endpoint takes
     }
   }
   return out;
