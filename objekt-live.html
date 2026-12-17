@@ -157,7 +157,10 @@
   #fansigns h2 { font-family: var(--disp); font-weight: 800; font-size: 26px; margin: 0; }
   #fansigns h3 { font-family: var(--disp); font-weight: 800; font-size: 19px; margin: 0 0 10px; }
   .fsAdmin { border: 1.5px solid var(--ink); border-radius: 18px; padding: 16px 18px; margin: 0 0 18px; background: #fbfaf6; }
-  .fsGrid { display: grid; grid-template-columns: repeat(4, minmax(150px, 1fr)); gap: 10px 14px; }
+  .fsGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 14px; }
+  .fsGrid > label { min-width: 0; }
+  .fsGrid input, .fsGrid select, .fsGrid .auto, .fsMembersEdit input, .fsMembersEdit textarea { width: 100%; min-width: 0; box-sizing: border-box; }
+  .fsGrid input[type="date"], .fsGrid input[type="time"], .fsGrid input[type="datetime-local"] { -webkit-appearance: none; appearance: none; min-height: 38px; }
   .fsGrid label, .fsMembersEdit label { display: flex; flex-direction: column; font-size: 12px; font-weight: 600; color: var(--dim); gap: 3px; }
   #fansigns input, #fansigns select, #fansigns textarea { background: #fff; border: 1.5px solid var(--ink); border-radius: 10px; color: var(--ink); padding: 7px 10px; font: 600 14px var(--body, inherit); }
   #fansigns .auto { background: #efece3; border: 1.5px dashed #b9b4a6; border-radius: 10px; padding: 7px 10px; font: 700 14px var(--body, inherit); min-height: 20px; }
@@ -216,11 +219,13 @@
   .fsCd.done { background: #e6e3da; color: #6d695e; } .fsCd.hurry { background: #e11d48; color: #fff; animation: fsFlash 1s steps(2, start) infinite; }
   .fsSess.closing { animation: fsGlow 1.2s ease-in-out infinite; }
   .fsHurry { background: #e11d48; color: #fff; border-radius: 999px; padding: 2px 10px; font-size: 12px !important; font-weight: 800 !important; animation: fsFlash 1s steps(2, start) infinite; }
+  @media (max-width: 520px) { .fsGrid { grid-template-columns: minmax(0, 1fr) !important; } .fsGrid > label[style*="span 2"] { grid-column: auto !important; } }
   @keyframes fsFlash { to { opacity: .25; } }
   @keyframes fsGlow { 0%, 100% { background: #fff; } 50% { background: #ffe1e7; } }
   @media (prefers-reduced-motion: reduce) { .fsCd.hurry, .fsHurry, .fsSess.closing { animation: none; } .fsSess.closing { background: #ffe1e7; } }
   .fsSoon { background: #111; color: #fff; border-radius: 999px; padding: 1px 8px; font-size: 11px; font-weight: 800; margin-left: 6px; vertical-align: 2px; }
-  @media (max-width: 760px) { .fsGrid { grid-template-columns: 1fr 1fr; } #fansigns { padding: 16px 14px; }
+  @media (max-width: 760px) { .fsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } #fansigns { padding: 16px 14px; }
+    .fsAdmin { padding: 14px 12px; } .fsPoster { padding: 10px; }
     .fsSess { grid-template-columns: 1fr auto; } .fsSess .fsType { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 8px; } }
   #batches { max-width: 1232px; margin: 20px auto 60px; background: var(--cream); border: 12px solid #ffffff; border-radius: 28px;
     padding: 22px 24px; color: var(--ink); --text: #111111; --dim: #5d5a52; --line: #d6d2c4; }
