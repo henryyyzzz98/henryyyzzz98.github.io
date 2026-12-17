@@ -6,6 +6,7 @@
 <title>Objekt Live by jyuubin318</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -152,21 +153,21 @@
   body:not([data-view="wallets"]) #wallets { display: none !important; }
   body:not([data-view="batches"]) #batches { display: none !important; }
   body:not([data-view="fansigns"]) #fansigns { display: none !important; }
-  #fansigns { max-width: 1232px; margin: 20px auto 60px; background: var(--cream); border: 12px solid #ffffff; border-radius: 28px;
+  #fansigns { --fsFont: "Inter Tight", "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; font-family: var(--fsFont); max-width: 1232px; margin: 20px auto 60px; background: var(--cream); border: 12px solid #ffffff; border-radius: 28px;
     padding: 22px 24px; color: var(--ink); --text: #111111; --dim: #5d5a52; --line: #d6d2c4; }
-  #fansigns h2 { font-family: var(--disp); font-weight: 800; font-size: 26px; margin: 0; }
-  #fansigns h3 { font-family: var(--disp); font-weight: 800; font-size: 19px; margin: 0 0 10px; }
+  #fansigns h2 { font-family: var(--fsFont); font-weight: 800; font-size: 26px; margin: 0; }
+  #fansigns h3 { font-family: var(--fsFont); font-weight: 800; font-size: 19px; margin: 0 0 10px; }
   .fsAdmin { border: 1.5px solid var(--ink); border-radius: 18px; padding: 16px 18px; margin: 0 0 18px; background: #fbfaf6; }
   .fsGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 14px; }
   .fsGrid > label { min-width: 0; }
   .fsGrid input, .fsGrid select, .fsGrid .auto, .fsMembersEdit input, .fsMembersEdit textarea { width: 100%; min-width: 0; box-sizing: border-box; }
   .fsGrid input[type="date"], .fsGrid input[type="time"], .fsGrid input[type="datetime-local"] { -webkit-appearance: none; appearance: none; min-height: 38px; }
   .fsGrid label, .fsMembersEdit label { display: flex; flex-direction: column; font-size: 12px; font-weight: 600; color: var(--dim); gap: 3px; }
-  #fansigns input, #fansigns select, #fansigns textarea { background: #fff; border: 1.5px solid var(--ink); border-radius: 10px; color: var(--ink); padding: 7px 10px; font: 600 14px var(--body, inherit); }
-  #fansigns .auto { background: #efece3; border: 1.5px dashed #b9b4a6; border-radius: 10px; padding: 7px 10px; font: 700 14px var(--body, inherit); min-height: 20px; }
+  #fansigns input, #fansigns select, #fansigns textarea { background: #fff; border: 1.5px solid var(--ink); border-radius: 10px; color: var(--ink); padding: 7px 10px; font: 600 14px var(--fsFont, inherit); }
+  #fansigns .auto { background: #efece3; border: 1.5px dashed #b9b4a6; border-radius: 10px; padding: 7px 10px; font: 700 14px var(--fsFont, inherit); min-height: 20px; }
   #fansigns .filled { background: #fff4c2 !important; }
   .fsMembers { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
-  .fsMembers label { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--ink); border-radius: 999px; padding: 4px 11px 4px 8px; font: 600 13px var(--body, inherit); cursor: pointer; background: #fff; }
+  .fsMembers label { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--ink); border-radius: 999px; padding: 4px 11px 4px 8px; font: 600 13px var(--fsFont, inherit); cursor: pointer; background: #fff; }
   .fsMembers label:has(input:checked) { background: var(--mc, #111); color: var(--mi, #fff); border-color: var(--mc, #111); }
   .fsMembers input { width: 15px; height: 15px; margin: 0; padding: 0; }
   .fsPoster { border: 1.5px dashed #9c978a; border-radius: 14px; padding: 12px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
@@ -176,7 +177,7 @@
   .fsThumbs img { width: 54px; height: 54px; object-fit: cover; border-radius: 8px; border: 1px solid #ccc; display: block; }
   .fsThumbs button { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border-radius: 50%; border: 0; background: #111; color: #fff; cursor: pointer; font-size: 12px; line-height: 1; padding: 0; }
   .fsBtns { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 0; }
-  table.fs { border-collapse: collapse; width: 100%; font-family: "Inter Tight", var(--body, sans-serif); font-size: 13.5px; color: #111; }
+  table.fs { border-collapse: collapse; width: 100%; font-family: var(--fsFont); font-size: 13.5px; color: #111; }
   table.fs th { padding: 8px 9px; border: 1px solid #555; text-align: center; white-space: nowrap; font-weight: 800; line-height: 1.25; }
   table.fs td { border: 1px solid #d4d1c7; padding: 5px 9px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
   table.fs td.ck { font-weight: 800; }
@@ -189,7 +190,7 @@
   .fsRound { background: #fff; border: 1.5px solid var(--ink); border-radius: 20px; overflow: hidden; }
   .fsRound.next { box-shadow: 0 0 0 3px #f6d83c; }
   .fsRoundHead { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 12px 18px; background: #f6d83c; border-bottom: 1.5px solid var(--ink); }
-  .fsRoundHead b { font-family: var(--disp); font-weight: 800; font-size: 20px; }
+  .fsRoundHead b { font-family: var(--fsFont); font-weight: 800; font-size: 20px; }
   .fsRoundHead span { font-weight: 600; font-size: 14px; }
   .fsRoundHead .tag { margin-left: auto; background: #111; color: #f6d83c; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 800; }
   .fsSess { display: grid; grid-template-columns: 150px 1fr auto; gap: 6px 16px; padding: 14px 18px; align-items: start; }
@@ -205,7 +206,7 @@
   .fsNums { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--dim); font-weight: 600; margin-top: 4px; }
   .fsNums b { color: var(--ink); }
   .fsChips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
-  .fsChips span { border-radius: 999px; padding: 2px 10px; font: 700 12.5px var(--body, inherit); }
+  .fsChips span { border-radius: 999px; padding: 2px 10px; font: 700 12.5px var(--fsFont, inherit); }
   .fsSide { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
   .fsSide a.x { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: #111; color: #fff; text-decoration: none; font-weight: 800; }
   .fsSide button { border: 1.5px solid #111; background: #fff; border-radius: 999px; padding: 2px 10px; font: 700 12px inherit; cursor: pointer; }
@@ -233,7 +234,7 @@
   #batches .slTz button.on { background: var(--ink); color: #fff; }
   .btFilters { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 14px 0 10px; }
   .btFilters label { display: flex; flex-direction: column; font-size: 12px; font-weight: 600; color: var(--dim); gap: 3px; }
-  .btFilters input, .btFilters select { background: #fff; border: 1.5px solid var(--ink); border-radius: 10px; color: var(--ink); padding: 7px 10px; font: 600 14px var(--body, inherit); min-width: 120px; }
+  .btFilters input, .btFilters select { background: #fff; border: 1.5px solid var(--ink); border-radius: 10px; color: var(--ink); padding: 7px 10px; font: 600 14px var(--fsFont, inherit); min-width: 120px; }
   .btWrap { overflow-x: auto; border-radius: 10px; border: 1px solid #bdb9ad; background: #fff; }
   table.bt { border-collapse: collapse; width: 100%; font-family: "Inter Tight", var(--body, sans-serif); font-size: 13.5px; color: #111; }
   table.bt th { background: #2e2e2e; color: #fff; font-weight: 700; padding: 8px 10px; border: 1px solid #555; text-align: center; white-space: nowrap; line-height: 1.25; }
@@ -258,7 +259,7 @@
   .wGrid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); margin-top: 8px; }
   .wGrid .wCount { grid-column: 1 / -1; margin: 0; color: var(--dim); font-size: 13px; }
   .wTabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 4px; }
-  .wTabs button { border: 1.5px solid var(--ink); background: transparent; color: var(--ink); border-radius: 999px; padding: 7px 14px; font: 600 13px var(--body, inherit); cursor: pointer; }
+  .wTabs button { border: 1.5px solid var(--ink); background: transparent; color: var(--ink); border-radius: 999px; padding: 7px 14px; font: 600 13px var(--fsFont, inherit); cursor: pointer; }
   .wTabs button.on { background: var(--ink); color: #fff; }
   .wCheck { margin-top: 26px; border-top: 1px solid var(--line); padding-top: 14px; }
   .wCheck summary { font-family: var(--disp); font-weight: 800; font-size: 18px; cursor: pointer; }
@@ -508,7 +509,7 @@
   .slHead select, #slAdmin input, #slAdmin select, #slAdmin textarea { background: #fff; color: var(--ink); border: 1.5px solid #b9b5a8; border-radius: 10px; padding: 7px 10px; font: inherit; }
   .slOpts { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
   .slTz { display: inline-flex; border: 1.5px solid var(--ink); border-radius: 999px; overflow: hidden; }
-  .slTz button { background: transparent; color: var(--ink); border: 0; padding: 6px 12px; font: 600 13px var(--body, inherit); cursor: pointer; }
+  .slTz button { background: transparent; color: var(--ink); border: 0; padding: 6px 12px; font: 600 13px var(--fsFont, inherit); cursor: pointer; }
   .slTz button + button { border-left: 1.5px solid var(--ink); }
   .slTz button.on { background: var(--ink); color: var(--accent); }
   .slSort { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); border-radius: 999px; padding: 6px 12px; font: 700 13px var(--disp); cursor: pointer; }
@@ -722,7 +723,7 @@
   .bePickChip { font-size: 12px; padding: 4px 8px; border-radius: 999px; background: rgba(0,0,0,.08); }
   .bePickChip button { border: 0; background: none; cursor: pointer; font-size: 14px; line-height: 1; padding: 0 0 0 2px; }
   .beLib { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin: 6px 0 10px; max-height: 320px; overflow: auto; padding: 2px; }
-  .beLibItem { display: flex; flex-direction: column; gap: 4px; padding: 4px; border: 1.5px solid #d8d4c8; border-radius: 10px; background: #fff; cursor: pointer; font: 600 10px var(--body, inherit); color: var(--ink); text-align: left; min-width: 0; }
+  .beLibItem { display: flex; flex-direction: column; gap: 4px; padding: 4px; border: 1.5px solid #d8d4c8; border-radius: 10px; background: #fff; cursor: pointer; font: 600 10px var(--fsFont, inherit); color: var(--ink); text-align: left; min-width: 0; }
   .beLibItem img { width: 100%; aspect-ratio: 55 / 85; object-fit: cover; border-radius: 6px; background: #eee; }
   .beLibItem span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .beLibItem.on { border-color: var(--ink); box-shadow: 0 0 0 2px var(--ink); }
@@ -3396,7 +3397,11 @@ async function fsSave(message) {
 }
 const fsOrgList = () => [...new Set([...(FS.data?.organizers || []), ...(FS.data?.events || []).map(e => e.organizer).filter(Boolean)])];
 const fsMsg = (t, bad) => { $("fsMsg").textContent = t; $("fsMsg").style.color = bad ? "#c0392b" : ""; };
-const fsMemberColour = m => Object.values(GROUPS).map(g => ciGet(g.colours, m)).find(Boolean);
+// members can be written in Korean too (서연, 혜린 …): matched to their English names for the official colours
+const KO_NAMES = Object.fromEntries([
+  ...["서연", "혜린", "지우", "채연", "유연", "수민", "나경", "유빈", "카에데", "다현", "코토네", "연지", "니엔", "소현", "신위", "마유", "린", "주빈", "하연", "시온", "채원", "설린", "서아", "지연"].map((k, i) => [k, TRIPLES_MEMBERS[i]]),
+  ["희진", "HeeJin"], ["하슬", "HaSeul"], ["김립", "KimLip"], ["진솔", "JinSoul"], ["최리", "Choerry"]]);
+const fsMemberColour = m => { const n = KO_NAMES[String(m).trim()] || m; return Object.values(GROUPS).map(g => ciGet(g.colours, n)).find(Boolean); };
 async function openFansigns() {
   $("fsAdmin").hidden = !isAdmin();
   if (!FS.data) $("fsNote").textContent = "Loading…";
