@@ -3467,16 +3467,16 @@ function fsDraw() {
       const chips = (e.members || []).map(m => { const c = fsMemberColour(m) || "#e9e6dc"; return `<span style="background:${c};color:${inkOn(c)}">${esc(fsMemT(m))}</span>`; }).join("");
       return `<div class="fsSess${FS.editing === e.id ? " editing" : ""}" data-close="${esc(e.entryEnd || "")}" data-open="${esc(e.entryStart || "")}">
         <div class="fsType"><em class="${ip ? "ip" : "vc"}">${esc(fsT(e.event))}</em></div>
-        <div><div class="fsWhen">${fmtDay(e.date)} (${fsDayT(r.day)}) · ${esc(e.time)}${fsKey(e) >= now ? `<span class="fsSoon">Upcoming</span>` : ""}</div>
+        <div><div class="fsWhen">${fmtDay(e.date)} (${fsDayT(r.day)}) · ${esc(e.time)}${fsKey(e) >= now ? `<span class="fsSoon">${fsSay("upcoming")}</span>` : ""}</div>
           <div class="fsOrg">${esc(e.organizer)}</div>
-          <div class="fsNums">${Number(e.winners) ? `<span><b>${Number(e.winners)}</b> winners</span>` : ""}${Number(e.polaroid) ? `<span><b>${Number(e.polaroid)}</b> signed polaroids</span>` : ""}</div>
+          <div class="fsNums">${Number(e.winners) ? `<span>${fsSay("winners", Number(e.winners))}</span>` : ""}${Number(e.polaroid) ? `<span>${fsSay("polas", Number(e.polaroid))}</span>` : ""}</div>
           ${(e.versions || []).length ? `<div class="fsDl" style="margin-top:8px"><b>${fsT("앨범 버전")}</b><span>${e.versions.map(v => esc(fsVer(v))).join(", ")}</span></div>` : ""}
           ${fsDeadlines(e)}
           ${chips ? `<div class="fsChips">${chips}</div>` : ""}</div>
         <div class="fsSide">${e.xlink ? `<a class="x" href="${esc(e.xlink)}" target="_blank" rel="noopener noreferrer" title="Event details on X">𝕏</a>` : ""}
           ${admin ? `<button type="button" data-fe="${esc(e.id)}">Edit</button><button type="button" data-fd="${esc(e.id)}">Delete</button>` : ""}</div>
       </div>`; }).join("");
-    return `<article class="fsRound${list[0].g === nextRound ? " next" : ""}"><div class="fsRoundHead"><b>${fmtDay(d0)}${d1 !== d0 ? ` – ${fmtDay(d1)}` : ""}</b><span class="fsHurry" hidden>⏰ Entry closing soon</span>${list[0].g === nextRound ? `<span class="tag">NEXT</span>` : upcoming ? `<span class="tag">UPCOMING</span>` : ""}</div>${sess}</article>`;
+    return `<article class="fsRound${list[0].g === nextRound ? " next" : ""}"><div class="fsRoundHead"><b>${fmtDay(d0)}${d1 !== d0 ? ` – ${fmtDay(d1)}` : ""}</b><span class="fsHurry" hidden>${fsSay("hurry")}</span>${list[0].g === nextRound ? `<span class="tag">${fsSay("next")}</span>` : upcoming ? `<span class="tag">${fsSay("soon")}</span>` : ""}</div>${sess}</article>`;
   }).join("");
   $("fsList").innerHTML = cards || `<p class="slIntro" style="text-align:center;padding:20px">No events match.</p>`;
   fsTick(); clearInterval(FS.timer);
@@ -3499,7 +3499,14 @@ const fsKst = v => { const m = String(v || "").match(/^(\d{4}-\d{2}-\d{2})[T ](\
 const fsShort = v => { const t = fsKst(v); if (!Number.isFinite(t)) return ""; const d = new Date(t + 9 * 3600_000);
   return `${d.getUTCMonth() + 1}/${d.getUTCDate()} (${fsDayT(KO_DAYS[d.getUTCDay()])}) ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
 const fsLeft = ms => { const m = Math.max(0, Math.floor(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mi = m % 60;
+  if (FS.lang === "ko") return d ? `${d}일 ${h}시간` : h ? `${h}시간 ${mi}분` : `${mi}분`;
   return d ? `${d}d ${h}h` : h ? `${h}h ${mi}m` : `${mi}m`; };
+// countdown / status wording in the chosen language
+const fsSay = (k, t = "") => FS.lang === "ko"
+  ? { opens: `${t} 후 응모 시작`, closes: `종료까지 ${t} 남음`, closed: "응모 마감", annIn: `${t} 후 공지 공개`, announced: "발표 완료",
+      winners: `당첨자 <b>${t}</b>명`, polas: `사인 폴라로이드 <b>${t}</b>장`, upcoming: "예정 이벤트", hurry: "⏰ 응모 마감 임박", next: "다음", soon: "예정 이벤트" }[k]
+  : { opens: `opens in ${t}`, closes: `closes in ${t}`, closed: "closed", annIn: `in ${t}`, announced: "announced",
+      winners: `<b>${t}</b> winners`, polas: `<b>${t}</b> signed polaroids`, upcoming: "Upcoming", hurry: "⏰ Entry closing soon", next: "NEXT", soon: "UPCOMING" }[k];
 function fsDeadlines(e) {
   const rows = [];
   if (e.entryStart || e.entryEnd) rows.push(`<div class="fsDl"><b>${fsT("응모 기간")}</b><span>${fsShort(e.entryStart) || "?"} – ${fsShort(e.entryEnd) || "?"}</span><i class="fsCd" data-cd="entry" data-open="${esc(e.entryStart || "")}" data-close="${esc(e.entryEnd || "")}"></i></div>`);
@@ -3513,12 +3520,12 @@ function fsTick() {
     let txt = "", cls = "";
     if (el.dataset.cd === "entry") {
       const o = fsKst(el.dataset.open), c = fsKst(el.dataset.close);
-      if (Number.isFinite(o) && now < o) { txt = `opens in ${fsLeft(o - now)}`; cls = "wait"; }
-      else if (Number.isFinite(c) && now < c) { txt = `closes in ${fsLeft(c - now)}`; cls = c - now <= 12 * 3600_000 ? "hurry" : "open"; }
-      else if (Number.isFinite(c)) { txt = "closed"; cls = "done"; }
+      if (Number.isFinite(o) && now < o) { txt = fsSay("opens", fsLeft(o - now)); cls = "wait"; }
+      else if (Number.isFinite(c) && now < c) { txt = fsSay("closes", fsLeft(c - now)); cls = c - now <= 12 * 3600_000 ? "hurry" : "open"; }
+      else if (Number.isFinite(c)) { txt = fsSay("closed"); cls = "done"; }
     } else {
       const a = fsKst(el.dataset.at);
-      if (Number.isFinite(a)) { if (now < a) { txt = `in ${fsLeft(a - now)}`; cls = "wait"; } else { txt = "announced"; cls = "done"; } }
+      if (Number.isFinite(a)) { if (now < a) { txt = fsSay("annIn", fsLeft(a - now)); cls = "wait"; } else { txt = fsSay("announced"); cls = "done"; } }
     }
     el.textContent = txt; el.className = "fsCd " + cls;
   });
