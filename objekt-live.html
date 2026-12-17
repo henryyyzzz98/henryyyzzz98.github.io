@@ -958,7 +958,7 @@
     <label>Organizer <select id="fsfOrg"><option value="">All</option></select></label>
     <label>Year <select id="fsfYear"><option value="">All</option></select></label>
     <label>Show <select id="fsfPast"><option value="">Upcoming &amp; last day</option><option value="all">All, including past</option></select></label>
-    <label>Order <select id="fsfOrder"><option value="desc">Newest first</option><option value="asc">Oldest first</option></select></label>
+    <label>Order <select id="fsfOrder"><option value="soon">Upcoming first</option><option value="desc">Newest first</option><option value="asc">Oldest first</option></select></label>
     <button class="chip" id="fsJson" type="button" style="align-self:end">Download JSON</button>
   </div>
   <div class="note" id="fsNote"></div>
@@ -3437,7 +3437,17 @@ function fsDraw() {
   rows.forEach(e => { if (!byRound.has(e.g)) byRound.set(e.g, []); byRound.get(e.g).push(e); });
   const nextRound = [...byRound.values()].map(l => l.slice().sort((a, b) => fsKey(a).localeCompare(fsKey(b)))).filter(l => fsKey(l[l.length - 1]) >= now)
     .sort((a, b) => fsKey(a[0]).localeCompare(fsKey(b[0])))[0]?.[0]?.g;
-  const cards = [...byRound.values()].map(list => {
+  let lists = [...byRound.values()];
+  if ($("fsfOrder").value === "soon") {
+    // rounds still to come first, soonest at the top; then the ones already held, most recent first
+    const nextKey = l => l.map(fsKey).filter(k => k >= now).sort()[0];
+    const lastKey = l => l.map(fsKey).sort().pop();
+    lists.sort((a, b) => { const na = nextKey(a), nb = nextKey(b);
+      if (na && nb) return na.localeCompare(nb);
+      if (na || nb) return na ? -1 : 1;
+      return lastKey(b).localeCompare(lastKey(a)); });
+  }
+  const cards = lists.map(list => {
     list.sort((a, b) => fsKey(a).localeCompare(fsKey(b)));
     const r0 = rounds.get(list[0].id), d0 = list[0].date, d1 = list[list.length - 1].date;
     const upcoming = fsKey(list[list.length - 1]) >= now;
@@ -3684,7 +3694,18 @@ function fsWire() {
   };
   if (!isAdmin()) return;
   ["fsDate", "fsTime", "fsType", "fsGroup"].forEach(id => $(id).addEventListener("input", fsPreview));
-  $("fsGroup").addEventListener("change", fsPreview);
+  $("fsGroup").addEventListener("change", () => {
+    // joining an existing round: tick the members of that round's latest session (they're usually the same line-up)
+    const g = $("fsGroup").value;
+    if (g) {
+      const last = FS.data.events.filter(e => e.g === g && e.id !== FS.editing).sort((a, b) => fsKey(b).localeCompare(fsKey(a)))[0];
+      if (last?.members?.length) {
+        $("fsMembers").querySelectorAll("input").forEach(i => i.checked = last.members.includes(i.value));
+        fsMsg(`Members filled in from this round's latest session (${last.date} ${last.event}) — change any that differ.`);
+      }
+    }
+    fsPreview();
+  });
   $("fsSave").onclick = fsSubmit;
   $("fsCancel").onclick = () => { fsReset(); fsMsg("Edit cancelled."); };
   $("fsReset").onclick = () => { fsReset(); FS.imgs = []; fsThumbs(); $("fsChoices").innerHTML = ""; fsMsg(""); };
