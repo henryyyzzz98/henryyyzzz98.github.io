@@ -553,7 +553,35 @@
    "entryStart": "2026-12-17T15:00",
    "entryEnd": "2026-12-19T23:59",
    "announce": "2026-12-22T12:00"
+  },
+  {
+   "id": "emxr6jn1pfnc",
+   "g": "rmxr6esh2",
+   "date": "2026-12-29",
+   "time": "19:00",
+   "event": "개인영통",
+   "organizer": "BSTAGE",
+   "xlink": "https://x.com/bstageplus/status/2133442076658237598",
+   "winners": 60,
+   "polaroid": 12,
+   "members": [
+    "혜린",
+    "채연",
+    "유연",
+    "수민",
+    "카에데",
+    "다현",
+    "코토네",
+    "니엔",
+    "마유",
+    "린",
+    "하연",
+    "시온"
+   ],
+   "entryStart": "2026-12-17T15:00",
+   "entryEnd": "2026-12-19T23:59",
+   "announce": "2026-12-22T12:00"
   }
  ],
- "updated": "2026-12-17T06:26:21.735Z"
+ "updated": "2026-12-17T06:30:07.984Z"
 }
