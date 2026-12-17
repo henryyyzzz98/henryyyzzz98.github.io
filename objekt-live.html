@@ -929,6 +929,8 @@
       <label>Winners (당첨인원) <input type="number" min="0" id="fsWinners" value="0"></label>
       <label>Signed polaroids (사인폴라) <input type="number" min="0" id="fsPola" value="0"></label>
       <label style="grid-column:span 2">𝕏 event link <input type="url" id="fsX" placeholder="https://x.com/…"></label>
+      <div style="grid-column:1 / -1"><div style="font-size:12px;font-weight:600;color:var(--dim)">Album version</div>
+        <div class="fsMembers" id="fsVersions"></div></div>
       <label>응모 기간 opens (KST) <input type="datetime-local" id="fsEntryStart"></label>
       <label>응모 기간 closes (KST) <input type="datetime-local" id="fsEntryEnd"></label>
       <label>당첨자 발표 (KST) <input type="datetime-local" id="fsAnnounce"></label>
@@ -3460,6 +3462,7 @@ function fsDraw() {
         <div><div class="fsWhen">${fmtDay(e.date)} (${fsDayT(r.day)}) · ${esc(e.time)}${fsKey(e) >= now ? `<span class="fsSoon">Upcoming</span>` : ""}</div>
           <div class="fsOrg">${esc(e.organizer)}</div>
           <div class="fsNums">${Number(e.winners) ? `<span><b>${Number(e.winners)}</b> winners</span>` : ""}${Number(e.polaroid) ? `<span><b>${Number(e.polaroid)}</b> signed polaroids</span>` : ""}<span>${(e.members || []).length} member${(e.members || []).length === 1 ? "" : "s"}</span></div>
+          ${(e.versions || []).length ? `<div class="fsDl" style="margin-top:8px"><b>${fsT("앨범 버전")}</b><span>${e.versions.map(v => esc(fsVer(v))).join(", ")}</span></div>` : ""}
           ${fsDeadlines(e)}
           ${chips ? `<div class="fsChips">${chips}</div>` : ""}</div>
         <div class="fsSide">${e.xlink ? `<a class="x" href="${esc(e.xlink)}" target="_blank" rel="noopener noreferrer" title="Event details on X">𝕏</a>` : ""}
@@ -3475,7 +3478,9 @@ function fsDraw() {
 }
 // labels in English or Korean (visitor's choice, remembered; Korean by default only for Korean-language browsers)
 FS.lang = (() => { try { return localStorage.getItem("fsLang"); } catch { return null; } })() || (/^ko/i.test(navigator.language || "") ? "ko" : "en");
-const FS_EN = { "팬싸회차": "Fansign round", "대면팬싸": "In-person fansign", "단체영통": "Group video call", "개인영통": "1:1 video call", "영상통화": "Video call",
+const FS_VERSIONS = ["Regular", "OMA", "Wappen", "QR"];
+const fsVer = v => String(v).trim().replace(/\s*version$/i, "");   // events saved as "QR Version" earlier read as "QR"
+const FS_EN = { "앨범 버전": "Album", "팬싸회차": "Fansign round", "대면팬싸": "In-person fansign", "단체영통": "Group video call", "개인영통": "1:1 video call", "영상통화": "Video call",
   "응모 기간": "Entry period", "당첨자 발표": "Winners announced" };
 const EN_DAYS = { "일": "Sun", "월": "Mon", "화": "Tue", "수": "Wed", "목": "Thu", "금": "Fri", "토": "Sat" };
 const fsT = k => FS.lang === "en" ? FS_EN[k] || k : k;
@@ -3525,6 +3530,8 @@ function fsFillForm() {
     return `<label style="--mc:${c};--mi:${inkOn(c)}"><input type="checkbox" value="${esc(m)}" ${checked.has(m) ? "checked" : ""}>${esc(m)}</label>`; }).join("");
   $("fsOrgs").innerHTML = [...new Set([...d.organizers, ...d.events.map(e => e.organizer).filter(Boolean)])].map(o => `<option value="${esc(o)}">`).join("");
   $("fsMemberList").value = d.members.join(", ");
+  const vChecked = new Set([...$("fsVersions").querySelectorAll("input:checked")].map(i => i.value));
+  $("fsVersions").innerHTML = FS_VERSIONS.map(v => `<label><input type="checkbox" value="${esc(v)}" ${vChecked.has(v) ? "checked" : ""}>${esc(v)}</label>`).join("");
   fsGroups(); fsPreview();
 }
 function fsGroups() {
@@ -3537,7 +3544,8 @@ function fsFormEvent() {
   return { id: FS.editing || "new", g: $("fsGroup").value || (FS.editing ? FS.data.events.find(e => e.id === FS.editing)?.g : null) || "new",
     date: $("fsDate").value, time: $("fsTime").value, event: $("fsType").value, organizer: $("fsOrg").value.trim(), xlink: $("fsX").value.trim(),
     winners: Number($("fsWinners").value) || 0, polaroid: Number($("fsPola").value) || 0, members: [...$("fsMembers").querySelectorAll("input:checked")].map(i => i.value),
-    entryStart: $("fsEntryStart").value, entryEnd: $("fsEntryEnd").value, announce: $("fsAnnounce").value };
+    entryStart: $("fsEntryStart").value, entryEnd: $("fsEntryEnd").value, announce: $("fsAnnounce").value,
+    versions: [...$("fsVersions").querySelectorAll("input:checked")].map(i => i.value) };
 }
 function fsPreview() {
   const e = fsFormEvent(), list = FS.data.events.filter(x => x.id !== FS.editing).concat([{ ...e, id: "__preview" }]);
@@ -3549,6 +3557,7 @@ function fsReset() {
   ["fsTime", "fsOrg", "fsX", "fsEntryStart", "fsEntryEnd", "fsAnnounce"].forEach(id => $(id).value = "");
   $("fsWinners").value = 0; $("fsPola").value = 0; $("fsGroup").value = ""; $("fsType").value = "대면팬싸";
   $("fsMembers").querySelectorAll("input").forEach(i => i.checked = false);
+  $("fsVersions").querySelectorAll("input").forEach(i => i.checked = false);
   document.querySelectorAll("#fansigns .filled").forEach(x => x.classList.remove("filled"));
   $("fsSave").textContent = "Add event"; $("fsCancel").hidden = true; $("fsFormTitle").textContent = "Add an event";
   fsPreview(); fsDraw();
@@ -3559,6 +3568,7 @@ function fsEdit(id) {
   $("fsDate").value = e.date || ""; $("fsTime").value = e.time || ""; $("fsType").value = e.event || "대면팬싸"; $("fsOrg").value = e.organizer || "";
   $("fsX").value = e.xlink || ""; $("fsWinners").value = e.winners || 0; $("fsPola").value = e.polaroid || 0;
   $("fsEntryStart").value = e.entryStart || ""; $("fsEntryEnd").value = e.entryEnd || ""; $("fsAnnounce").value = e.announce || "";
+  $("fsVersions").querySelectorAll("input").forEach(i => i.checked = (e.versions || []).map(fsVer).includes(i.value));
   fsGroups(); $("fsGroup").value = [...$("fsGroup").options].some(o => o.value === e.g) ? e.g : "";
   $("fsMembers").querySelectorAll("input").forEach(i => i.checked = (e.members || []).includes(i.value));
   $("fsSave").textContent = "Save changes"; $("fsCancel").hidden = false; $("fsFormTitle").textContent = "Edit event";
@@ -3621,6 +3631,8 @@ function fsApply(ev) {
   if (["대면팬싸", "단체영통", "개인영통"].includes(ev.event)) set("fsType", ev.event);
   if (ev.organizer) set("fsOrg", fsOrgList().find(o => o.toLowerCase() === ev.organizer.trim().toLowerCase()) || ev.organizer.trim());
   const dt = v => { const m = String(v || "").match(/^(\d{4}-\d{2}-\d{2})[T ](\d{1,2}):(\d{2})/); return m ? `${m[1]}T${m[2].padStart(2, "0")}:${m[3]}` : ""; };
+  const vs = (ev.versions || []).map(v => FS_VERSIONS.find(x => x.toLowerCase().startsWith(String(v).trim().toLowerCase().split(" ")[0]))).filter(Boolean);
+  if (vs.length) $("fsVersions").querySelectorAll("input").forEach(i => i.checked = vs.includes(i.value));
   set("fsEntryStart", dt(ev.entryStart)); set("fsEntryEnd", dt(ev.entryEnd)); set("fsAnnounce", dt(ev.announce));
   if (Number(ev.winners) > 0) set("fsWinners", Number(ev.winners));
   if (Number(ev.polaroid) > 0) set("fsPola", Number(ev.polaroid));
@@ -3638,13 +3650,14 @@ async function fsReadPoster() {
     if (!key) throw new Error("add your Claude API key first (under “Members list, import and backup”)");
     const prompt = `These images are a K-pop fansign event announcement (one poster, possibly split over several images). Read them together and list every fansign session they announce.
 Reply with JSON only, no other text, in exactly this shape:
-{"events":[{"date":"YYYY-MM-DD","time":"HH:MM","event":"대면팬싸 | 단체영통 | 개인영통","organizer":"","winners":0,"polaroid":0,"members":[],"entryStart":"YYYY-MM-DD HH:MM","entryEnd":"YYYY-MM-DD HH:MM","announce":"YYYY-MM-DD HH:MM","notes":""}]}
+{"events":[{"date":"YYYY-MM-DD","time":"HH:MM","event":"대면팬싸 | 단체영통 | 개인영통","organizer":"","winners":0,"polaroid":0,"members":[],"versions":[],"entryStart":"YYYY-MM-DD HH:MM","entryEnd":"YYYY-MM-DD HH:MM","announce":"YYYY-MM-DD HH:MM","notes":""}]}
 Rules:
 - date and time: when the fansign itself takes place (not the sales or application period), in Korean time, 24-hour.
 - event: 대면팬싸 for an in-person fansign, 단체영통 for a group video call, 개인영통 for a 1:1 video call.
 - organizer: the store or company running it. Use one of these names when it's the same organizer: ${fsOrgList().join(", ") || "(none yet)"}.
 - winners: number of winners (당첨인원); polaroid: number of signed polaroids (사인폴라), 0 if not mentioned.
 - members: who takes part, using these exact spellings: ${FS.data.members.join(", ")}. If it says all members, list them all.
+- versions: which album versions count for this session, from: ${FS_VERSIONS.join(", ")} (일반반 = Regular, 와펜 = Wappen). [] if not stated.
 - entryStart / entryEnd: the entry or purchase period (응모 기간 / 판매 기간) for this session, Korean time; "" if not given. If only a closing day is given without a time, use 23:59.
 - announce: when winners are announced (당첨자 발표), Korean time; "" if not given. If only a day is given, use that day at 00:00.
 - notes: anything unclear, in one short English sentence, or "".
@@ -3760,7 +3773,7 @@ function fsWire() {
       if (!confirm(`Replace the ${FS.data.events.length} saved events with the ${evs.length} in this file?`)) return;
       FS.data.events = evs.map((x, i) => ({ id: String(x.id || "e" + i), g: String(x.g || "s" + (x.overall ?? i)), date: fsNormDate(x.date), time: fsNormTime(x.time), event: x.event || "",
         organizer: x.organizer || "", xlink: x.xlink || "", winners: Number(x.winners) || 0, polaroid: Number(x.polaroid) || 0, members: x.members || [],
-        entryStart: x.entryStart || "", entryEnd: x.entryEnd || "", announce: x.announce || "" }));
+        entryStart: x.entryStart || "", entryEnd: x.entryEnd || "", announce: x.announce || "", versions: x.versions || [] }));
       if (!Array.isArray(j) && j.members?.length) FS.data.members = j.members;
       await fsSave(`Fansigns: restore ${evs.length} events from a file`);
       fsFillForm(); fsFilters(); fsDraw(); fsMsg(`Restored ${evs.length} events.`);
