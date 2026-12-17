@@ -3458,10 +3458,10 @@ function fsDraw() {
     const sess = list.map(e => { const r = rounds.get(e.id), ip = e.event === "대면팬싸";
       const chips = (e.members || []).map(m => { const c = fsMemberColour(m) || "#e9e6dc"; return `<span style="background:${c};color:${inkOn(c)}">${esc(fsMemT(m))}</span>`; }).join("");
       return `<div class="fsSess${FS.editing === e.id ? " editing" : ""}" data-close="${esc(e.entryEnd || "")}" data-open="${esc(e.entryStart || "")}">
-        <div class="fsType"><em class="${ip ? "ip" : "vc"}">${esc(fsT(e.event))}</em><small>${ip ? `${fsT("대면팬싸")} #${r.person}` : `${fsT("영상통화")} #${r.video}`}</small></div>
+        <div class="fsType"><em class="${ip ? "ip" : "vc"}">${esc(fsT(e.event))}</em></div>
         <div><div class="fsWhen">${fmtDay(e.date)} (${fsDayT(r.day)}) · ${esc(e.time)}${fsKey(e) >= now ? `<span class="fsSoon">Upcoming</span>` : ""}</div>
           <div class="fsOrg">${esc(e.organizer)}</div>
-          <div class="fsNums">${Number(e.winners) ? `<span><b>${Number(e.winners)}</b> winners</span>` : ""}${Number(e.polaroid) ? `<span><b>${Number(e.polaroid)}</b> signed polaroids</span>` : ""}<span>${(e.members || []).length} member${(e.members || []).length === 1 ? "" : "s"}</span></div>
+          <div class="fsNums">${Number(e.winners) ? `<span><b>${Number(e.winners)}</b> winners</span>` : ""}${Number(e.polaroid) ? `<span><b>${Number(e.polaroid)}</b> signed polaroids</span>` : ""}</div>
           ${(e.versions || []).length ? `<div class="fsDl" style="margin-top:8px"><b>${fsT("앨범 버전")}</b><span>${e.versions.map(v => esc(fsVer(v))).join(", ")}</span></div>` : ""}
           ${fsDeadlines(e)}
           ${chips ? `<div class="fsChips">${chips}</div>` : ""}</div>
