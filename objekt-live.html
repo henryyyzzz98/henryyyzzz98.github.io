@@ -956,6 +956,7 @@
     <label>Member <select id="fsfMember"><option value="">All</option></select></label>
     <label>Organizer <select id="fsfOrg"><option value="">All</option></select></label>
     <label>Year <select id="fsfYear"><option value="">All</option></select></label>
+    <label>Show <select id="fsfPast"><option value="">Upcoming &amp; last day</option><option value="all">All, including past</option></select></label>
     <label>Order <select id="fsfOrder"><option value="desc">Newest first</option><option value="asc">Oldest first</option></select></label>
     <button class="chip" id="fsJson" type="button" style="align-self:end">Download JSON</button>
   </div>
@@ -3413,12 +3414,16 @@ function fsFilters() {
 function fsDraw() {
   const d = FS.data, rounds = fsRounds(d.events), admin = isAdmin();
   const ty = $("fsfType").value, mem = $("fsfMember").value, org = $("fsfOrg").value, yr = $("fsfYear").value;
-  let rows = d.events.filter(e => (!ty || (ty === "video" ? e.event !== "대면팬싸" : e.event === ty)) && (!mem || (e.members || []).includes(mem))
+  // a session drops out of the default view one day after it took place (it stays saved, so the round numbers don't change)
+  const gone = e => { const t = fsKst(`${e.date}T${e.time || "23:59"}`); return Number.isFinite(t) && Date.now() > t + 24 * 3600_000; };
+  const showPast = $("fsfPast").value === "all";
+  const pastCount = d.events.filter(gone).length;
+  let rows = d.events.filter(e => (showPast || !gone(e)) && (!ty || (ty === "video" ? e.event !== "대면팬싸" : e.event === ty)) && (!mem || (e.members || []).includes(mem))
     && (!org || e.organizer === org) && (!yr || (e.date || "").startsWith(yr)));
   rows.sort((a, b) => rounds.get(a.id).overall - rounds.get(b.id).overall || fsKey(a).localeCompare(fsKey(b)));
   if ($("fsfOrder").value === "desc") rows.reverse();
   $("fsNote").textContent = d.events.length ? `${rows.length.toLocaleString()} event${rows.length === 1 ? "" : "s"}` + (rows.length !== d.events.length ? ` of ${d.events.length.toLocaleString()}` : "") +
-    ` · ${new Set(d.events.map(e => e.g)).size} fansign rounds` + (d.updated ? ` · updated ${new Date(d.updated).toLocaleString()}` : "")
+    ` · ${new Set(d.events.map(e => e.g)).size} fansign rounds` + (!showPast && pastCount ? ` · ${pastCount} past event${pastCount === 1 ? "" : "s"} hidden (Show → All to see them)` : "") + (d.updated ? ` · updated ${new Date(d.updated).toLocaleString()}` : "")
     : admin ? "No events yet. Add one above, or import them from the Google Sheet (under “Members list, import and backup”)." : "No fansign events yet.";
   // one card per fansign round, its sessions inside in time order
   const fmtDay = d => { const t = Date.parse(d + "T00:00:00Z"); return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }) : esc(d); };
@@ -3665,7 +3670,7 @@ async function fsImport() {
 }
 function fsWire() {
   FS.wired = true;
-  ["fsfType", "fsfMember", "fsfOrg", "fsfYear", "fsfOrder"].forEach(id => $(id).onchange = fsDraw);
+  ["fsfType", "fsfMember", "fsfOrg", "fsfYear", "fsfOrder", "fsfPast"].forEach(id => $(id).onchange = fsDraw);
   $("fsJson").onclick = () => {
     const d = FS.data, r = fsRounds(d.events);
     const out = { ...d, events: d.events.map(e => ({ ...e, ...r.get(e.id) })) };
