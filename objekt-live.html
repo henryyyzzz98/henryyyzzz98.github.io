@@ -191,6 +191,7 @@
   .fsRound { background: #fff; border: 1.5px solid var(--ink); border-radius: 20px; overflow: hidden; }
   .fsRound.next { box-shadow: 0 0 0 3px #f6d83c; }
   .fsRoundHead { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 12px 18px; background: #f6d83c; border-bottom: 1.5px solid var(--ink); }
+  .fsRound.entryOpen .fsRoundHead { background: #bfe3ff; }
   .fsRoundHead b { font-family: var(--fsFont); font-weight: 800; font-size: 20px; }
   .fsRoundHead span { font-weight: 600; font-size: 14px; }
   .fsRoundHead .tag { margin-left: auto; background: #111; color: #f6d83c; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 800; }
@@ -3525,7 +3526,14 @@ function fsTick() {
     const c = fsKst(el.dataset.close), o = fsKst(el.dataset.open);
     el.classList.toggle("closing", Number.isFinite(c) && now < c && c - now <= 12 * 3600_000 && !(Number.isFinite(o) && now < o));
   });
-  document.querySelectorAll("#fsList .fsRound").forEach(r => { const h = r.querySelector(".fsHurry"); if (h) h.hidden = !r.querySelector(".fsSess.closing"); });
+  document.querySelectorAll("#fsList .fsSess").forEach(el => {
+    const c = fsKst(el.dataset.close), o = fsKst(el.dataset.open);
+    el.classList.toggle("entryOpen", Number.isFinite(c) && now < c && !(Number.isFinite(o) && now < o));
+  });
+  document.querySelectorAll("#fsList .fsRound").forEach(r => {
+    const h = r.querySelector(".fsHurry"); if (h) h.hidden = !r.querySelector(".fsSess.closing");
+    r.classList.toggle("entryOpen", !!r.querySelector(".fsSess.entryOpen"));   // light blue header while entry is open
+  });
 }
 // the form: members, organizers, round choices and the round numbers this event would get
 function fsFillForm() {
