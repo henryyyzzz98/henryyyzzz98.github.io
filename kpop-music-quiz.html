@@ -226,6 +226,15 @@ body.host{overflow:auto;background:#0b0c22}
 .hc .jr button{flex:1;padding:18px;border-radius:12px;font-size:20px;font-weight:800;color:#fff}
 .hc .jr .ok{background:#14663e;border:2px solid var(--ok)} .hc .jr .bad{background:#6d1528;border:2px solid var(--bad)}
 
+/* ---------- reduced effects ---------- */
+body.lowfx .cf{display:none}
+body.lowfx .beam{animation:none;filter:none}
+body.lowfx .led{animation:none}
+body.lowfx .overlay{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(5,6,20,.95)}
+body.lowfx .truss,body.lowfx .pole{filter:none}
+body.lowfx #qview,body.lowfx .qtype.big,body.lowfx .verdict,body.lowfx .timeup{animation:none}
+body.lowfx .tile{transition:none}
+
 /* ---------- phones & touch ---------- */
 @media (hover:none){ #toolbar{opacity:.9} }
 body{height:100dvh}
@@ -1162,6 +1171,11 @@ function admSettings(body) {
   body.innerHTML = `<h4>Game title</h4>
     <div class="a-row"><input class="a-in" id="gT" value="${esc(v.title)}" style="width:320px"><button class="a-btn p" id="gTs">Save</button></div>
 
+    <h4>Visual effects</h4>
+    <div class="a-row"><label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" id="fxOff" ${lowFx() ? 'checked' : ''} style="width:20px;height:20px">
+      Reduce effects (turns off confetti, moving light beams, pulsing lights and background blur)</label></div>
+    <p class="note">Helps on slower laptops and phones. This setting is saved per device.</p>
+
     <h4>Answer time</h4>
     <div class="a-row"><input class="a-in" id="aSec" type="number" min="3" max="120" style="width:90px" value="${ansSecs()}"> seconds to type and submit an answer
       <button class="a-btn p" id="aSecS">Save</button></div>
@@ -1200,6 +1214,7 @@ function admSettings(body) {
     try { if (!SP.ctl) await spLoad(spUri(s.spotify)); $('#sp-host').classList.add('visible'); $('#spState').textContent = 'Player shown bottom-right.'; }
     catch (e) { toast('⚠ ' + e.message); }
   };
+  $('#fxOff').onchange = e => { localStorage.setItem(FX_KEY, e.target.checked ? '1' : '0'); applyFx(); toast(e.target.checked ? 'Effects reduced.' : 'Effects back on.'); };
   $('#aSecS').onclick = () => { v.answerSecs = Math.max(3, Math.min(120, parseInt($('#aSec').value) || 15)); $('#aSec').value = v.answerSecs; save(); toast(`Answer time set to ${v.answerSecs} seconds.`); };
   $('#spHide').onclick = hideSpotify;
   $('#spSave').onclick = async () => {
@@ -1258,6 +1273,9 @@ function hostConsole() {
 }
 
 /* ------------------------------ boot ------------------------------ */
+const FX_KEY = 'kmq_lowfx';
+function lowFx() { const v = localStorage.getItem(FX_KEY); return v == null ? matchMedia('(prefers-reduced-motion: reduce)').matches : v === '1'; }
+function applyFx() { document.body.classList.toggle('lowfx', lowFx()); }
 function confetti() {
   const bg = $('#bg'), cols = ['#5ee0ff', '#ffffff', '#ff6fb1', '#8fb8ff', '#3fd0ff'];
   for (let i = 0; i < 46; i++) {
@@ -1268,7 +1286,7 @@ function confetti() {
 }
 async function boot() {
   if (location.hash === '#host') return hostConsole();
-  confetti(); renderBoard();
+  applyFx(); confetti(); renderBoard();
   if (localStorage.getItem(LS_KEY)) return showLock('unlock');
   // Brand-new game setup only when the host opens the page with ?setup in the address.
   const wantsSetup = new URLSearchParams(location.search).has('setup');
