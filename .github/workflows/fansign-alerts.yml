@@ -1,0 +1,64 @@
+name: Fansign alerts
+
+# Posts to Discord when a fansign's entry period (응모 기간) closes in 12, 6 or 2 hours.
+# Reads fansigns.json from the main branch; remembers which alerts were sent in the data branch.
+# Needs the repository secret DISCORD_WEBHOOK_URL (the channel's webhook URL).
+# Run it by hand with "test" ticked to post one test alert and check the channel.
+on:
+  schedule:
+    - cron: "*/15 * * * *"   # about every 15 minutes (GitHub may start it late; cron-job.org can start it on time)
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Post a test alert"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # save which alerts were sent to the data branch
+
+concurrency:
+  group: fansign-alerts
+  cancel-in-progress: false
+
+jobs:
+  alerts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4      # main branch: the script and fansigns.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Get the data branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git clone --quiet --depth 1 --branch data "$url" store
+          mkdir -p store/data
+
+      - name: Post alerts
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          FANSIGNS: fansigns.json
+          STATE_FILE: store/data/fansign-alerts-state.json
+          TEST_POST: ${{ inputs.test && '1' || '' }}
+        run: node scripts/fansign-alerts.mjs
+
+      - name: Remember what was sent
+        run: |
+          cd store
+          git config user.name "objekt-bot"
+          git config user.email "objekt-bot@users.noreply.github.com"
+          git add data/fansign-alerts-state.json 2>/dev/null || true
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit --quiet -m "Fansign alerts sent"
+          for i in 1 2 3 4 5; do
+            git push --quiet origin data && exit 0
+            git pull --quiet --rebase -X theirs origin data || true
+            sleep $((i * 5))
+          done
+          exit 1
