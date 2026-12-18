@@ -3393,16 +3393,24 @@ async function fsLoad(force) {
   FS.data.members ||= []; FS.data.organizers ||= []; FS.data.events ||= [];
   return FS.data;
 }
-async function fsSave(message) {
-  const d = FS.data; d.updated = new Date().toISOString();
-  const orgs = new Set([...(d.organizers || []), ...d.events.map(e => e.organizer).filter(Boolean)]);
-  d.organizers = [...orgs].sort((a, b) => a.localeCompare(b));
+// Every save starts from the copy on GitHub right now and applies just this one change to it (mutate), so a page
+// that was opened earlier (another tab, phone or computer) can never overwrite events saved since.
+async function fsSave(message, mutate) {
   const branch = ls.get("ghBranch") || "main";
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const cur = await gh(`/contents/${FS_PATH}?ref=${encodeURIComponent(branch)}`);
+    let d, sha = null;
+    if (cur.ok) { d = JSON.parse(b64dec(cur.j.content)); sha = cur.j.sha; }
+    else if (cur.status === 404) d = { members: [...(FS.data?.members || [])], organizers: [], events: [] };
+    else throw new Error(`Couldn't read the saved events from GitHub (${cur.status}${cur.j.message ? ": " + cur.j.message : ""}) — nothing was changed.`);
+    d.members ||= []; d.organizers ||= []; d.events ||= [];
+    mutate(d);
+    d.updated = new Date().toISOString();
+    d.organizers = [...new Set([...d.organizers, ...d.events.map(e => e.organizer).filter(Boolean)])].sort((a, b) => a.localeCompare(b));
     const put = await gh(`/contents/${FS_PATH}`, { method: "PUT", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ branch, message, content: b64enc(JSON.stringify(d, null, 1) + "\n"), ...(FS.sha ? { sha: FS.sha } : {}) }) });
-    if (put.ok) { FS.sha = put.j.content?.sha || null; return; }
-    if (put.status === 409 || put.status === 422) { const cur = await gh(`/contents/${FS_PATH}?ref=${encodeURIComponent(branch)}`); FS.sha = cur.ok ? cur.j.sha : null; continue; }
+      body: JSON.stringify({ branch, message, content: b64enc(JSON.stringify(d, null, 1) + "\n"), ...(sha ? { sha } : {}) }) });
+    if (put.ok) { FS.sha = put.j.content?.sha || null; FS.data = d; return d; }
+    if (put.status === 409 || put.status === 422) continue;   // saved from somewhere else in the meantime: read it again and redo the change
     throw new Error(`GitHub ${put.status}: ${put.j.message || "save failed"}`);
   }
   throw new Error("GitHub kept refusing the save — try again.");
@@ -3600,10 +3608,8 @@ function fsEdit(id) {
 async function fsDelete(id) {
   const e = FS.data.events.find(x => x.id === id); if (!e) return;
   if (!confirm(`Delete the ${e.event} on ${e.date} ${e.time} (${e.organizer})? This can't be undone.`)) return;
-  const before = FS.data.events;
-  FS.data.events = before.filter(x => x.id !== id);
-  try { fsMsg("Deleting…"); await fsSave(`Fansigns: delete ${e.date} ${e.event}`); fsMsg("Deleted."); if (FS.editing === id) fsReset(); }
-  catch (err) { FS.data.events = before; fsMsg(err.message, true); }
+  try { fsMsg("Deleting…"); await fsSave(`Fansigns: delete ${e.date} ${e.event}`, d => { d.events = d.events.filter(x => x.id !== id); }); fsMsg("Deleted."); if (FS.editing === id) fsReset(); }
+  catch (err) { fsMsg(err.message, true); }
   fsFilters(); fsGroups(); fsDraw();
 }
 async function fsSubmit() {
@@ -3612,17 +3618,18 @@ async function fsSubmit() {
   if (!e.time) return fsMsg("Pick the time.", true);
   if (!e.organizer) return fsMsg("Enter the organizer.", true);
   if (e.g === "new") e.g = "r" + Date.now().toString(36);
-  const before = FS.data.events.slice();
-  if (FS.editing) FS.data.events = FS.data.events.map(x => x.id === FS.editing ? { ...e, id: x.id } : x);
-  else FS.data.events.push({ ...e, id: "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) });
+  const editId = FS.editing, newId = "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   $("fsSave").disabled = true; fsMsg("Saving…");
   try {
-    await fsSave(`Fansigns: ${FS.editing ? "edit" : "add"} ${e.date} ${e.event} (${e.organizer})`);
-    const r = fsRounds(FS.data.events), saved = FS.data.events.find(x => x.date === e.date && x.time === e.time && x.organizer === e.organizer && x.event === e.event);
+    await fsSave(`Fansigns: ${editId ? "edit" : "add"} ${e.date} ${e.event} (${e.organizer})`, d => {
+      if (editId && d.events.some(x => x.id === editId)) d.events = d.events.map(x => x.id === editId ? { ...e, id: x.id } : x);
+      else d.events.push({ ...e, id: editId || newId });
+    });
+    const r = fsRounds(FS.data.events), saved = FS.data.events.find(x => x.id === (editId || newId));
     const n = saved && r.get(saved.id);
     fsMsg(`${FS.editing ? "Saved changes" : "Added"}${n ? `: 팬싸회차 ${n.overall}${n.person ? ` · 대면팬싸 ${n.person}` : ""}${n.video ? ` · 영상통화 ${n.video}` : ""}` : ""}. Visitors see it once the site republishes (about a minute).`);
     fsReset(); fsFilters(); fsGroups(); fsDraw();
-  } catch (err) { FS.data.events = before; fsMsg(err.message, true); }
+  } catch (err) { fsMsg(err.message, true); }
   $("fsSave").disabled = false;
 }
 // poster reading: the images go to the poster reader (Apps Script), which sends back the event details it finds
@@ -3711,19 +3718,20 @@ async function fsImport() {
   try {
     const r = await (await fetch(FS_SHEET_API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "getInitialData" }) })).json();
     if (!r.ok) throw new Error(r.error || "the sheet returned an error");
-    const d = FS.data, have = new Set(d.events.map(e => `${e.date}|${e.time}|${e.event}|${e.organizer}`));
+    const incoming = [];
     let added = 0;
     for (const x of r.events || []) {
       const e = { id: "e" + String(x.id ?? Date.now().toString(36) + added), g: "s" + String(x.overall ?? "x"), date: fsNormDate(x.date), time: fsNormTime(x.time), event: String(x.event || ""),
         organizer: String(x.organizer || "").trim(), xlink: String(x.xlink || "").trim(), winners: Number(x.winners) || 0, polaroid: Number(x.polaroid) || 0,
         members: Array.isArray(x.members) ? x.members : String(x.members || "").split(/[,\n]/).map(s => s.trim()).filter(Boolean) };
-      const k = `${e.date}|${e.time}|${e.event}|${e.organizer}`;
-      if (have.has(k)) continue;
-      have.add(k); d.events.push(e); added++;
+      incoming.push(e);
     }
-    if (r.members?.length) d.members = r.members.map(String);
-    for (const o of r.organizers || []) if (!d.organizers.includes(o)) d.organizers.push(o);
-    await fsSave(`Fansigns: import ${added} events from the Google Sheet`);
+    await fsSave(`Fansigns: import from the Google Sheet`, d => {
+      const have = new Set(d.events.map(e => `${e.date}|${e.time}|${e.event}|${e.organizer}`));
+      for (const e of incoming) { const k = `${e.date}|${e.time}|${e.event}|${e.organizer}`; if (have.has(k)) continue; have.add(k); d.events.push(e); added++; }
+      if (r.members?.length) d.members = r.members.map(String);
+      for (const o of r.organizers || []) if (!d.organizers.includes(o)) d.organizers.push(o);
+    });
     fsFillForm(); fsFilters(); fsDraw();
     fsMsg(`Imported ${added} event${added === 1 ? "" : "s"} from the Google Sheet. Check the round numbers in the table match.`);
   } catch (err) { fsMsg("Import failed: " + err.message, true); }
@@ -3776,9 +3784,8 @@ function fsWire() {
   $("fsMembersSave").onclick = async () => {
     const list = $("fsMemberList").value.split(/[,\n]/).map(x => x.trim()).filter(Boolean);
     if (!list.length) return fsMsg("Enter at least one member.", true);
-    const before = FS.data.members; FS.data.members = list;
-    try { fsMsg("Saving…"); await fsSave("Fansigns: members list"); fsFillForm(); fsFilters(); fsDraw(); fsMsg("Members list saved."); }
-    catch (err) { FS.data.members = before; fsMsg(err.message, true); }
+    try { fsMsg("Saving…"); await fsSave("Fansigns: members list", d => { d.members = list; }); fsFillForm(); fsFilters(); fsDraw(); fsMsg("Members list saved."); }
+    catch (err) { fsMsg(err.message, true); }
   };
   $("fsImport").onclick = fsImport;
   const keyState = () => { $("fsKey").value = ""; $("fsKey").placeholder = ls.get("anthropicKey") ? "Key saved in this browser ✓ (type a new one to replace it)" : "sk-ant-…"; };
@@ -3793,11 +3800,10 @@ function fsWire() {
       const j = JSON.parse(await f.text()), evs = Array.isArray(j) ? j : j.events;
       if (!Array.isArray(evs)) throw new Error("that file has no events list");
       if (!confirm(`Replace the ${FS.data.events.length} saved events with the ${evs.length} in this file?`)) return;
-      FS.data.events = evs.map((x, i) => ({ id: String(x.id || "e" + i), g: String(x.g || "s" + (x.overall ?? i)), date: fsNormDate(x.date), time: fsNormTime(x.time), event: x.event || "",
+      const restored = evs.map((x, i) => ({ id: String(x.id || "e" + i), g: String(x.g || "s" + (x.overall ?? i)), date: fsNormDate(x.date), time: fsNormTime(x.time), event: x.event || "",
         organizer: x.organizer || "", xlink: x.xlink || "", winners: Number(x.winners) || 0, polaroid: Number(x.polaroid) || 0, members: x.members || [],
         entryStart: x.entryStart || "", entryEnd: x.entryEnd || "", announce: x.announce || "", versions: x.versions || [] }));
-      if (!Array.isArray(j) && j.members?.length) FS.data.members = j.members;
-      await fsSave(`Fansigns: restore ${evs.length} events from a file`);
+      await fsSave(`Fansigns: restore ${evs.length} events from a file`, d => { d.events = restored; if (!Array.isArray(j) && j.members?.length) d.members = j.members; });
       fsFillForm(); fsFilters(); fsDraw(); fsMsg(`Restored ${evs.length} events.`);
     } catch (err) { fsMsg("Couldn't restore: " + err.message, true); }
   };
