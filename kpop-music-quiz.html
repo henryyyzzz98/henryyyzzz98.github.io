@@ -336,6 +336,7 @@ body{height:100dvh}
     <input type="password" id="pw2" placeholder="Confirm password" autocomplete="new-password" hidden>
     <button class="go" id="lockBtn">Unlock</button>
     <div class="e" id="lockErr"></div>
+    <label class="go" id="impLock" hidden style="display:block;text-align:center;cursor:pointer">⬆ Import backup file<input type="file" id="impLockF" accept=".json,application/json" hidden></label>
     <details id="resetBox"><summary>Forgot the password?</summary>
       There is no way to recover it. Everything is encrypted with it.<br>
       <button id="resetAll">Erase everything on this device and start over</button>
@@ -792,11 +793,15 @@ if (CH) CH.onmessage = e => { const m = e.data || {}; if (m.kind === 'hello') br
 let lockMode = 'unlock', pendingEnvelope = null;
 function showLock(mode) {
   lockMode = mode; $('#lock').hidden = false; $('#lockErr').textContent = ''; $('#pw1').value = ''; $('#pw2').value = '';
-  $('#pw2').hidden = mode !== 'create'; $('#resetBox').hidden = mode === 'create';
+  const nodata = mode === 'nodata';
+  $('#pw2').hidden = mode !== 'create'; $('#resetBox').hidden = mode !== 'unlock';
+  $('#pw1').hidden = nodata; $('#lockBtn').hidden = nodata; $('#impLock').hidden = !nodata;
   $('#lockTitle').textContent = mode === 'create' ? '✨ Set up Music Quiz' : '🔒 Music Quiz';
   $('#lockMsg').textContent = mode === 'create'
     ? 'Create an admin password. All songs, lyrics and boards are encrypted with it. If you forget it, the data cannot be recovered.'
+    : nodata ? 'This game is locked. Only the host can open it on this device by importing their backup file and entering the password.'
     : 'Enter the admin password to unlock the game.';
+  if (nodata) return;
   $('#lockBtn').textContent = mode === 'create' ? 'Create & start' : 'Unlock';
   setTimeout(() => $('#pw1').focus(), 50);
 }
@@ -822,12 +827,17 @@ async function doLock() {
   $('#lockBtn').disabled = false; $('#lockBtn').textContent = lockMode === 'create' ? 'Create & start' : 'Unlock';
 }
 $('#lockBtn').onclick = doLock;
+$('#impLockF').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const env = JSON.parse(await f.text()); if (!env || env.app !== 'kmq') throw 0; pendingEnvelope = env; showLock('unlock'); $('#lockMsg').textContent = 'Backup loaded. Enter its password to unlock.'; }
+  catch { $('#lockErr').textContent = 'That isn\'t a Music Quiz backup file.'; }
+};
 $$('#pw1,#pw2').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') doLock(); }));
 $('#resetAll').onclick = async () => {
   if (!confirm('Erase ALL quiz data (groups, songs, boards, audio) on this device?')) return;
   if (prompt('Type ERASE to confirm') !== 'ERASE') return;
   localStorage.removeItem(LS_KEY); pendingEnvelope = null; try { await IDB.run('readwrite', st => st.clear()); } catch {}
-  showLock('create');
+  showLock(new URLSearchParams(location.search).has('setup') ? 'create' : 'nodata');
 };
 function lockNow() {
   if (Q) closeQ();
@@ -1260,11 +1270,13 @@ async function boot() {
   if (location.hash === '#host') return hostConsole();
   confetti(); renderBoard();
   if (localStorage.getItem(LS_KEY)) return showLock('unlock');
+  // Brand-new game setup only when the host opens the page with ?setup in the address.
+  const wantsSetup = new URLSearchParams(location.search).has('setup');
   try {
     const r = await fetch(DATA_FILE, { cache: 'no-store' });
     if (r.ok) { const env = await r.json(); if (env && env.app === 'kmq') { pendingEnvelope = env; return showLock('unlock'); } }
   } catch {}
-  showLock('create');
+  showLock(wantsSetup ? 'create' : 'nodata');
 }
 boot();
 </script>
