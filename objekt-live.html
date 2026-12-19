@@ -188,9 +188,25 @@
   table.fs .rowBtns { display: flex; gap: 4px; }
   table.fs .rowBtns button { border: 1.5px solid #111; background: #fff; border-radius: 999px; padding: 2px 10px; font: 700 12px inherit; cursor: pointer; }
   .fsList { display: flex; flex-direction: column; gap: 14px; }
-  .fsRound { background: #fff; border: 1.5px solid var(--ink); border-radius: 20px; overflow: hidden; }
+  .fsRound { background: #fff; border: 1.5px solid var(--ink); border-radius: 20px; overflow: hidden; scroll-margin-top: 16px; }
   .fsRound.next { box-shadow: 0 0 0 3px #f6d83c; }
   .fsRoundHead { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 12px 18px; background: #f6d83c; border-bottom: 1.5px solid var(--ink); }
+  .fsBars { display: flex; flex-direction: column; gap: 8px; margin: 0 0 16px; }
+  .fsBar { display: flex; align-items: center; gap: 12px; justify-content: space-between; background: #fff; border: 2px solid var(--ink);
+    border-radius: 999px; padding: 8px 8px 8px 20px; }
+  .fsBar span { font-weight: 800; font-size: 15.5px; line-height: 1.3; min-width: 0; }
+  .fsBar q { quotes: "“" "”"; }
+  .fsBar i { font-style: normal; } .fsBar b { white-space: nowrap; }
+  .fsBar small { display: inline-block; margin-left: 8px; font-size: 12px; font-weight: 800; background: #67ed4f; border-radius: 999px; padding: 2px 9px; vertical-align: 2px; }
+  .fsBar.hurry small { background: #e11d48; color: #fff; animation: fsFlash 1s steps(2, start) infinite; }
+  .fsBar.hurry { border-color: #e11d48; animation: fsBarFlash 1.2s ease-in-out infinite; }
+  @keyframes fsBarFlash { 0%, 100% { background: #fff; box-shadow: 0 0 0 0 rgba(225,29,72,0); } 50% { background: #ffe1e7; box-shadow: 0 0 0 4px rgba(225,29,72,.35); } }
+  @media (prefers-reduced-motion: reduce) { .fsBar.hurry, .fsBar.hurry small { animation: none; } .fsBar.hurry { background: #ffe1e7; } }
+  .fsBar button { flex: none; background: #111; color: #fff; border: 0; border-radius: 10px; padding: 9px 18px; font: 800 14px var(--fsFont); cursor: pointer; }
+  .fsRound.flash { animation: fsPing 1.6s ease-out; }
+  @keyframes fsPing { 0% { box-shadow: 0 0 0 0 rgba(17,17,17,.55); } 100% { box-shadow: 0 0 0 14px rgba(17,17,17,0); } }
+  @media (max-width: 520px) { .fsBar { border-radius: 18px; padding: 10px 10px 10px 14px; } .fsBar span { font-size: 14px; } .fsBar i { display: block; font-size: 12px; color: var(--dim); }
+    .fsBar small { margin-left: 0; margin-top: 4px; } .fsBar button { padding: 8px 12px; font-size: 13px; } }
   .fsRound.entryOpen .fsRoundHead { background: #bfe3ff; }
   .fsRoundHead b { font-family: var(--fsFont); font-weight: 800; font-size: 20px; }
   .fsRoundHead span { font-weight: 600; font-size: 14px; }
@@ -916,6 +932,7 @@
   <div class="slHead"><h2>Fansign events</h2>
     <span class="slTz" role="group" aria-label="Language"><button type="button" data-fl="en">English</button><button type="button" data-fl="ko">한국어</button></span></div>
   <p class="slIntro">Every fansign round (팬싸회차) with its sessions: in-person (대면팬싸) and video call (영상통화) counts, when, the organizer, winners, signed polaroids and which members take part.</p>
+  <div class="fsBars" id="fsBars"></div>
   <div class="fsAdmin" id="fsAdmin" hidden>
     <h3 id="fsFormTitle">Add an event</h3>
     <div class="fsPoster" id="fsPoster">
@@ -3484,7 +3501,7 @@ function fsDraw() {
         <div class="fsSide">${e.xlink ? `<a class="x" href="${esc(e.xlink)}" target="_blank" rel="noopener noreferrer" title="Event details on X">𝕏</a>` : ""}
           ${admin ? `<button type="button" data-fe="${esc(e.id)}">Edit</button><button type="button" data-fd="${esc(e.id)}">Delete</button>` : ""}</div>
       </div>`; }).join("");
-    return `<article class="fsRound${list[0].g === nextRound ? " next" : ""}"><div class="fsRoundHead"><b>${fmtDay(d0)}${d1 !== d0 ? ` – ${fmtDay(d1)}` : ""}</b><span class="fsHurry" hidden>${fsSay("hurry")}</span>${list[0].g === nextRound ? `<span class="tag">${fsSay("next")}</span>` : upcoming ? `<span class="tag">${fsSay("soon")}</span>` : ""}</div>${sess}</article>`;
+    return `<article class="fsRound${list[0].g === nextRound ? " next" : ""}" data-g="${esc(list[0].g)}"><div class="fsRoundHead"><b>${fmtDay(d0)}${d1 !== d0 ? ` – ${fmtDay(d1)}` : ""}</b><span class="fsHurry" hidden>${fsSay("hurry")}</span>${list[0].g === nextRound ? `<span class="tag">${fsSay("next")}</span>` : upcoming ? `<span class="tag">${fsSay("soon")}</span>` : ""}</div>${sess}</article>`;
   }).join("");
   $("fsList").innerHTML = cards || `<p class="slIntro" style="text-align:center;padding:20px">No events match.</p>`;
   fsTick(); clearInterval(FS.timer);
@@ -3522,8 +3539,40 @@ function fsDeadlines(e) {
   return rows.length ? `<div class="fsDls">${rows.join("")}</div>` : "";
 }
 // updates every countdown, and flashes sessions whose entry closes within 12 hours
+// bars at the top for every fansign whose entry is open right now, soonest closing first, with a Jump To button
+function fsBars() {
+  const box = $("fsBars"); if (!box || !FS.data) return;
+  const now = Date.now(), seen = new Map();
+  for (const e of FS.data.events) {
+    const c = fsKst(e.entryEnd), o = fsKst(e.entryStart);
+    if (!Number.isFinite(c) || c <= now || (Number.isFinite(o) && o > now)) continue;
+    if (c - now > 12 * 3600_000) continue;   // only entries closing within 12 hours
+    const k = `${e.organizer}|${e.entryEnd}`;
+    if (!seen.has(k)) seen.set(k, { e, c });
+  }
+  const list = [...seen.values()].sort((a, b) => a.c - b.c);
+  const fmt = c => { const d = new Date(c + 9 * 3600_000); return `${String(d.getUTCDate()).padStart(2, "0")} ${d.toLocaleString("en-GB", { month: "short", timeZone: "UTC" })} ${d.getUTCFullYear()}`; };
+  const html = list.map(({ e, c }) => `<div class="fsBar hurry"><span><i>${fsLang("barTitle")}:</i> <b>${fmt(c)} <q>${esc(e.organizer)}</q></b>
+      <small>${fsSay("closes", fsLeft(c - now))}</small></span><button type="button" data-jump="${esc(e.g)}">${fsLang("jump")}</button></div>`).join("");
+  if (box.innerHTML !== html) {
+    box.innerHTML = html;
+    box.querySelectorAll("[data-jump]").forEach(b => b.onclick = () => fsJump(b.dataset.jump));
+  }
+}
+const fsLang = k => (FS.lang === "ko" ? { barTitle: "응모 마감", jump: "바로가기" } : { barTitle: "Event Application Closing", jump: "Jump To" })[k];
+function fsJump(g) {
+  let card = $("fsList").querySelector(`.fsRound[data-g="${CSS.escape(g)}"]`);
+  if (!card) {   // hidden by a filter: clear the filters and look again
+    ["fsfType", "fsfMember", "fsfOrg", "fsfYear"].forEach(id => $(id).value = "");
+    fsDraw(); card = $("fsList").querySelector(`.fsRound[data-g="${CSS.escape(g)}"]`);
+  }
+  if (!card) return;
+  card.scrollIntoView({ behavior: "smooth", block: "start" });
+  card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash");
+}
 function fsTick() {
   const now = Date.now();
+  fsBars();
   document.querySelectorAll("#fsList .fsCd").forEach(el => {
     let txt = "", cls = "";
     if (el.dataset.cd === "entry") {
