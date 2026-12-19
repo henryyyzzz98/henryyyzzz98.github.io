@@ -629,7 +629,37 @@
    "versions": [
     "OMA"
    ]
+  },
+  {
+   "id": "emxu1cw4vfhp",
+   "g": "rmxu1c456",
+   "date": "2026-12-26",
+   "time": "13:00",
+   "event": "개인영통",
+   "organizer": "JUMPUP",
+   "xlink": "https://x.com/JumpUp_ent/status/2134166849084354569",
+   "winners": 55,
+   "polaroid": 11,
+   "members": [
+    "서연",
+    "지우",
+    "수민",
+    "나경",
+    "유빈",
+    "카에데",
+    "니엔",
+    "신위",
+    "마유",
+    "시온",
+    "설린"
+   ],
+   "entryStart": "2026-12-19T15:00",
+   "entryEnd": "2026-12-21T23:59",
+   "announce": "2026-12-22T15:00",
+   "versions": [
+    "OMA"
+   ]
   }
  ],
- "updated": "2026-12-19T06:27:38.000Z"
+ "updated": "2026-12-19T06:28:14.272Z"
 }
