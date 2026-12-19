@@ -2240,6 +2240,10 @@ span.wc-jk{cursor:default}
 .dice-tab td .dt{font-weight:600}
 @keyframes dzin{0%{opacity:0;transform:rotate(-200deg) scale(.4)}70%{opacity:1;transform:rotate(15deg) scale(1.15)}100%{transform:none}}
 .dice-screen h4,.dice-hq h4{margin:12px 0 4px}
+/* results tables: centred columns, the 107% line */
+.dkfp th.c,.dkfp td.c{text-align:center}
+.dkqr tr.q107 td{background:#000!important;padding:3px 8px;border-top:2px dashed #e10600;border-bottom:2px dashed #e10600;text-align:center;color:#ff8a80;font-weight:700;letter-spacing:.08em;font-size:11px}
+.dkqr tr.o107 td{opacity:.8}
 </style></head><body><div id="app"></div><script>
 // ===== DATA: teams, drivers, tracks =====
 const ENGINES = {
@@ -6652,7 +6656,7 @@ function deskLive(kind) {
   return `<div class="dk" id="dk">
   <div class="dk-topbar">
     <div class="dk-loc">${dkFlag(t.cc, 'lg')}<div><b>${esc(t.short.toUpperCase())}</b><small>LIVE SESSION</small></div></div>
-    <div class="dk-sess"><i></i><div><b>${kind === 'race' ? (RACE.sprint ? 'SPRINT' : 'RACE') : (S.h2h && WK && WK.h2gp ? 'HEAD TO HEAD GP' : S.h2h ? 'HEAD TO HEAD' : /^SQ/.test(S.label) ? 'SPRINT QUALIFYING' : 'QUALIFYING')}</b><small id="dksess"></small></div></div>
+    <div class="dk-sess"><i></i><div><b>${kind === 'race' ? (RACE.sprint ? 'SPRINT' : 'RACE') : (S.h2h && WK && WK.h2gp ? 'HEAD TO HEAD GP' : S.h2h ? 'HEAD TO HEAD' : S.fp ? (WK.sprint ? 'PRACTICE' : 'FREE PRACTICE') : /^SQ/.test(S.label) ? 'SPRINT QUALIFYING' : 'QUALIFYING')}</b><small id="dksess"></small></div></div>
     <div class="dk-stat dk-clk"><span class="ic">🕒</span><div><b id="dkclk">--:--:--</b><small>SESSION TIME</small></div></div>
     <div class="dk-btns"><button data-a="dkmodal" data-v="${kind === 'race' ? 'gps' : 'trap'}">${kind === 'race' ? '📍 GPS Data' : '📶 Speed Trap'}</button><button data-a="dkmodal" data-v="weather">⛅ Weather Forecast</button><button data-a="dkview" data-v="tele">📊 Telemetry <kbd>T</kbd></button><button class="ico" data-a="dkmodal" data-v="settings" title="Settings">⚙</button></div>
   </div>
@@ -6671,7 +6675,7 @@ function dkOrderTable(kind, S, ord) {
   const leader = ord[0];
   if (DK.tab === 'tyres') {
     return `<table class="dkt"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th class="l">Tyre history</th><th>Age</th></tr></thead><tbody>${ord.map((c, i) => {
-      const st = kind === 'race' ? (c.stints || [{ tyre: c.tyre }]).map(s => s.tyre) : (c.laps ? ['S'] : []);
+      const st = kind === 'race' ? (c.stints || [{ tyre: c.tyre }]).map(s => s.tyre) : S.fp ? (c.tyHist || []) : (c.laps ? ['S'] : []);
       return `<tr class="${c.player || c.fav ? 'me' : ''} ${c.out ? 'out' : ''}" style="--tc:${c.t.color};--ti:${dkInk(c.t.color)}" data-a="follow" data-v="${c.d.id}"><td>${i + 1}</td><td class="l">${esc(dkShort(c.d))}</td><td class="l hm">${esc(c.t.name)}</td><td class="l">${st.map(x => `<span class="dkchip" style="--c:${TYRES[x].col}">${x}</span>`).join('<span class="dkarr">›</span>')}</td><td>${kind === 'race' ? c.age : c.laps}</td></tr>`; }).join('')}</tbody></table>`;
   }
   if (DK.tab === 'sectors') {
@@ -6692,7 +6696,7 @@ function dkOrderTable(kind, S, ord) {
       const purple = S.best && S.best.c === c;
       const st = c.out ? '✕' : c.phase === 'flying' ? '<span class="dkfly">●</span>' : c.phase === 'out' ? '↗' : c.phase === 'in' ? '↘' : '▪';
       return `<tr class="${c.player || c.fav ? 'me' : ''} ${c.out ? 'out' : ''} ${cut != null && i >= cut ? 'elim' : ''} ${cut === i ? 'cut' : ''}" style="--tc:${c.t.color};--ti:${dkInk(c.t.color)}" data-a="follow" data-v="${c.d.id}">
-      <td>${i + 1}</td><td>${st}</td><td class="l">${esc(dkShort(c.d))}</td><td class="l hm">${esc(c.t.name)}</td><td class="${purple ? 'pu' : ''}">${dkT(c.best)}</td><td>${S.cu ? (i === 0 ? '—' : cuInt(ord, i, S)) : c.best == null || i === 0 ? '—' : '+' + (c.best - leader.best).toFixed(3)}</td><td>${dkT(c.last)}</td><td>${c.laps || c.phase !== 'garage' ? dkTy(S.wet > 0.65 ? 'W' : S.wet > 0.25 ? 'I' : 'S') : '-'}</td><td>${S.cu ? (c.cuL || 0) : c.laps}</td></tr>`; }).join('')}</tbody></table>`;
+      <td>${i + 1}</td><td>${st}</td><td class="l">${esc(dkShort(c.d))}</td><td class="l hm">${esc(c.t.name)}</td><td class="${purple ? 'pu' : ''}">${dkT(c.best)}</td><td>${S.cu ? (i === 0 ? '—' : cuInt(ord, i, S)) : c.best == null || i === 0 ? '—' : '+' + (c.best - leader.best).toFixed(3)}</td><td>${dkT(c.last)}</td><td>${c.laps || c.phase !== 'garage' ? dkTy(S.fp && c.tyre ? c.tyre : S.wet > 0.65 ? 'W' : S.wet > 0.25 ? 'I' : 'S') : '-'}</td><td>${S.cu ? (c.cuL || 0) : c.laps}</td></tr>`; }).join('')}</tbody></table>`;
   }
   const gapOf = (c, i) => {
     if (isElimCar(c)) return 'ELIM'; if (c.out) return 'OUT'; if (RACE && RACE.red && kind === 'race' && !c.finished) return RACE.red.phase === 'form' ? (i === 0 ? 'GRID P1' : 'GRID P' + (i + 1)) : c.rfIn ? 'PIT LANE' : 'TO PITS'; if (i === 0) return 'Leader'; if (c.parked) return c.fly ? 'FLY LAP' : 'GARAGE'; if (c.pitT > 0) return 'PIT';
@@ -6725,7 +6729,7 @@ function deskTele(kind) {
     <section class="dk-status"><div class="dk-h"><b>STATUS</b></div><div id="dkstatus" class="dk-scroll"></div></section></div>
   ${kind === 'race' ? dkP3('pace', 'Race Pace', 'Lap time vs the median of each lap', 'dk-pace') : `<section class="dk-pace"><div class="dk-h"><b>${kind === 'race' ? 'RACE PACE' : 'LAP TIMES'}</b><span class="dk-filt">${[['median', 'MEDIAN'], ['leader', 'VS LEADER'], ['pb', 'VS PB']].map(([k, v]) => `<button class="${DK.pace === k ? 'on' : ''}" data-a="dkpace" data-v="${k}">${v}</button>`).join('')}</span><span class="dk-mut"><i class="kf"></i>faster <i class="ks"></i>±0.5s <i class="kl"></i>slower <i class="kb"></i>best</span></div><div id="dkpace" class="dk-scroll"></div></section>`}
   <div class="dk-tbot${kind === 'race' && myEntries().length ? ' mgr' : ''}">
-    <section class="dk-gps"><div class="dk-h"><b>TRACK GPS</b><span class="dk-flagst sm" id="dkflag"></span><span class="dk-mut" id="dklapc"></span></div><div class="dk-gpsinfo"><b>${kind === 'race' ? (RACE.sprint ? 'SPRINT' : (G.rules && G.rules.heats ? 'GRAND PRIX · 3 RACES' : G.rules && G.rules.elimRace ? 'ELIMINATION GRAND PRIX' : G.rules && G.rules.endu ? 'ENDURANCE GRAND PRIX' : 'GRAND PRIX')) : (/^SQ/.test(S.label) ? 'SPRINT QUALIFYING' : 'QUALIFYING')}</b><span id="dksess"></span></div><div class="dk-gpsbox"><canvas id="tgps"></canvas></div></section>
+    <section class="dk-gps"><div class="dk-h"><b>TRACK GPS</b><span class="dk-flagst sm" id="dkflag"></span><span class="dk-mut" id="dklapc"></span></div><div class="dk-gpsinfo"><b>${kind === 'race' ? (RACE.sprint ? 'SPRINT' : (G.rules && G.rules.heats ? 'GRAND PRIX · 3 RACES' : G.rules && G.rules.elimRace ? 'ELIMINATION GRAND PRIX' : G.rules && G.rules.endu ? 'ENDURANCE GRAND PRIX' : 'GRAND PRIX')) : (S.fp ? (WK.sprint ? 'PRACTICE' : 'FREE PRACTICE') : /^SQ/.test(S.label) ? 'SPRINT QUALIFYING' : 'QUALIFYING')}</b><span id="dksess"></span></div><div class="dk-gpsbox"><canvas id="tgps"></canvas></div></section>
     ${dkP3('rc', 'Race Control Feed', 'Session time')}${kind === 'race' && myEntries().length ? '<section class="dk-cmd"><div class="dk-h"><b>PIT WALL COMMAND</b></div><div id="dkwall" class="dk-wallb"></div></section>' : ''}
   </div></div>`;
 }
@@ -7104,10 +7108,26 @@ function deskQualiRes(key) {
   const tyre = TYRES[WK.weather.quali > 0.65 ? 'W' : WK.weather.quali > 0.25 ? 'I' : 'S'].name;
   const lead = rows && rows.find(r => r.best && r.best.t != null);
   const fmt = x => !x ? '' : x.crash || x.t == null ? 'NO TIME' : fmtTime(x.t);
-  const table = rows ? `<table class="dkfp"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th class="l hm">Engine</th><th class="l">Tyre</th>${cols3 ? '<th class="ra">Q1</th><th class="ra">Q2</th><th class="ra">Q3</th>' : '<th class="ra">Lap</th>'}<th class="ra">Gap</th></tr></thead><tbody>${rows.map((r, i) => {
-    const e = r.e, gap = i === 0 || !r.best || r.best.t == null || !lead ? '--' : cols3 && i >= 10 ? '' : '+' + (r.best.t - lead.best.t).toFixed(3);
-    return `<tr class="${isMine(e) ? 'me' : ''} ${cut != null && i >= cut ? 'elim' : ''} ${cut === i ? 'cut' : ''}" data-prof="${e.d.id}" style="--tc:${e.t.color};--ti:${dkInk(e.t.color)}"><td class="pos">P${String(i + 1).padStart(2, '0')}</td><td class="l">${dkFlag(e.d.nat)} ${dkNm(e.d.name)}</td><td class="l hm">${esc(e.t.name)}</td><td class="l hm">${esc(dkEngine(e.t))}</td><td class="l">${tyre}</td>
-    ${cols3 ? r.q.map(x => `<td class="ra">${fmt(x)}</td>`).join('') : `<td class="ra">${fmt(r.best)}</td>`}<td class="ra">${gap}</td></tr>`; }).join('')}</tbody></table>` : '';
+  // Pos. | No. | Driver | Constructor | Q1 | Q2 | Q3 (knockout formats; one Time column otherwise) | Final Grid
+  const pre = I.sprint ? 'SQ' : 'Q', nq = done ? (cols3 ? 3 : 1) : (I.single ? 1 : QS.rounds.length), gridL = done ? (I.sprint && !(typeof dkAcad === 'function' && dkAcad()) ? WK.sgrid : WK.grid) : null;
+  if (rows && done) {   // classified in qualifying order (the grid can differ after penalties)
+    const ord = []; const add = e => { if (e && !ord.includes(e)) ord.push(e); };
+    if (I.single || !QS.top) (last.res || []).forEach(x => add(x.e)); else { (QS.top || []).forEach(x => add(x.e)); (QS.out2 || []).forEach(x => add(x.e)); (QS.out1 || []).forEach(x => add(x.e)); }
+    (gridL || []).forEach(add);
+    rows = ord.map(e => rows.find(r => r.e === e) || { e, q: [null, null, null], best: null });
+  }
+  const qcell = (r, k) => { if (done && cols3) return fmt(r.q[k]); if (done) return fmt(r.best); const R = QS.rounds[k]; const x = R && R.res.find(y => y.e === r.e); return fmt(x); };
+  // the 107% rule: a driver whose best time in the first session is slower than 107% of the fastest is listed below the line
+  const q1Of = r => { if (done && cols3) return r.q[0]; if (done) return r.best; const R = QS.rounds[0]; return R && R.res.find(y => y.e === r.e); };
+  const q1t = rows ? rows.map(q1Of).filter(x => x && x.t != null && !x.crash).map(x => x.t) : [], lim107 = q1t.length ? Math.min(...q1t) * 1.07 : null;
+  const outside = r => { const x = q1Of(r); return lim107 != null && (!x || x.t == null || x.crash || x.t > lim107); };
+  let cut107 = -1;
+  if (rows && lim107 != null) { const ins = rows.filter(r => !outside(r)), outs = rows.filter(outside); if (outs.length) { rows = ins.concat(outs); cut107 = ins.length; } else cut107 = rows.length; }
+  const span = 4 + nq + (done ? 1 : 0), row107 = `<tr class="q107"><td colspan="${span}"><span>107% TIME · ${lim107 != null ? fmtTime(lim107) : ''}</span></td></tr>`;
+  const table = rows ? `<table class="dkfp dkqr"><thead><tr><th class="c">Pos.</th><th class="c">No.</th><th class="l">Driver</th><th class="l hm">Constructor</th>${Array.from({ length: nq }, (_, k) => `<th class="c">${nq === 1 ? (I.single ? 'Time' : pre + (done ? 1 : QS.rounds[0].stage)) : pre + (k + 1)}</th>`).join('')}${done ? '<th class="c">Final Grid</th>' : ''}</tr></thead><tbody>${rows.map((r, i) => {
+    const e = r.e, gp = gridL ? gridL.indexOf(e) : -1;
+    return `${i === cut107 ? row107 : ''}<tr class="${isMine(e) ? 'me' : ''} ${cut != null && i >= cut ? 'elim' : ''} ${cut === i ? 'cut' : ''} ${cut107 >= 0 && i >= cut107 ? 'o107' : ''}" data-prof="${e.d.id}" style="--tc:${e.t.color};--ti:${dkInk(e.t.color)}"><td class="pos c">${i + 1}</td><td class="c">${e.d.num != null ? e.d.num : ''}</td><td class="l">${dkFlag(e.d.nat)} ${dkNm(e.d.name)}</td><td class="l hm">${esc(dkConsName(e.t))}</td>
+    ${Array.from({ length: nq }, (_, k) => `<td class="c">${qcell(r, k)}</td>`).join('')}${done ? `<td class="c">${gp >= 0 ? gp + 1 : WK.pitStart && WK.pitStart.includes && WK.pitStart.includes(e.d.id) ? 'PL' : '—'}</td>` : ''}</tr>`; }).join('')}${cut107 === rows.length ? row107 : ''}</tbody></table>` : '';
   const riskBtns = e => [['safe', 'Safe'], ['normal', 'Normal'], ['all', 'All-out']].map(([k, v]) => `<button class="${(WK.risks[e.d.id] || 'normal') === k ? 'on' : ''}" data-a="risk" data-d="${e.d.id}" data-v="${k}">${v}</button>`).join('');
   const alive = QS.alive || WK.entries;
   const plan = !done && !G.spectator && mine.length ? `<div class="dk-fpplan">${mine.map(e => alive.includes(e) ? `<div class="dk-fpd" style="--tc:${e.t.color}"><b>${esc(e.d.name)}</b><span class="dk-seg">${riskBtns(e)}</span></div>` : `<div class="dk-fpd" style="--tc:${e.t.color}"><b>${esc(e.d.name)}</b><span class="dk-mut">knocked out</span></div>`).join('')}</div>` : '';
@@ -7128,6 +7148,8 @@ function dkRank(map, upto, isTeam) {
   return [...ids].filter(id => isTeam ? G.teams[id] : G.drivers[id]).sort((a, b) => (map.get(b) || 0) - (map.get(a) || 0) || cbOf(a) && cbCompare(cbOf(a), cbOf(b)) || name(a).localeCompare(name(b)));
 }
 // one results screen used for the live race / sprint and for past rounds from the calendar
+// the constructor as the official results name it (chassis + engine where they differ)
+function dkConsName(t) { try { return typeof docCons === 'function' ? docCons({ t }) : t.name; } catch (e) { return t.name; } }
 function dkRaceView(o) {
   const { rows, sprint, k, track: t } = o, lead = rows[0];
   const prev = G.results.slice(0, k).flatMap(r => [r.rows, r.sprint]);
@@ -7136,8 +7158,10 @@ function dkRaceView(o) {
   const upNow = sprint ? k : k + 1, upWas = k;
   const timeOf = r => r.ldHow ? r.ldHow : r.elimLap != null && typeof elimTimeTxt === 'function' ? elimTimeTxt(r) : r.edist != null && typeof enduTimeTxt === 'function' ? enduTimeTxt(r, lead) : r.time == null && !r.out ? (r.pos === 1 ? 'Winner' : 'Finished') : r.out ? `DNF (${r.out.length > 14 ? r.out.split(/[ (]/)[0] : r.out})` : r.pos === 1 ? fmtTime(r.time) : r.laps < lead.laps ? '+' + (lead.laps - r.laps) + ' Lap' + (lead.laps - r.laps > 1 ? 's' : '') : '+' + (r.time - lead.time).toFixed(3);
   const ord = rows.filter(r => !r.out).concat(rows.filter(r => r.out)), NP = !sprint && typeof ldNoPts === 'function' && ldNoPts(k), THV = !sprint && typeof thRaceStand === 'function' ? thRaceStand(k) : null;   // the Ladder's Grand Finale scores no points; The Time Hotel has Time, not points
-  const table = `<table class="dkfp dkrr"><thead><tr><th>Pos</th><th>Grid</th><th class="l">Driver</th><th class="l hm">Team</th><th class="l hm">Engine</th><th class="hm">Stp</th><th class="hm">Laps</th><th class="ra">Time/Gap</th>${NP ? '' : THV ? '<th class="ra" title="Time gained or lost this weekend">Time Δ</th>' : '<th class="ra">Pts</th>'}</tr></thead><tbody>${ord.map(r => { const tm = G.teams[r.team] || { color: '#444', name: '' }; const d = G.drivers[r.id];
-    return `<tr class="${dkMine(r) ? 'me' : ''} ${r.out ? 'dnf' : ''}" data-prof="${r.id}" style="--tc:${tm.color};--ti:${dkInk(tm.color)}"><td class="pos">${r.out ? '' : String(r.pos).padStart(2, '0')}</td><td>${r.grid || ''}</td><td class="l">${d ? dkFlag(d.nat) : ''} ${dkNm(r.name)}${r.shared ? ` <small class="dkx-sh">shared with ${esc(r.shared.join(', '))}</small>` : ''}</td><td class="l hm">${esc(tm.name)}</td><td class="l hm">${esc(dkEngine(tm))}</td><td class="hm">${r.stops ?? ''}</td><td class="hm">${r.laps ?? ''}</td><td class="ra plain">${timeOf(r)}</td>${NP ? '' : `<td class="ra plain">${THV ? (THV.dl.has(r.id) ? thDM(THV.dl.get(r.id)) : '<span class="dim">guest</span>') : r.pts || 0}</td>`}</tr>`; }).join('')}</tbody></table>`;
+  // Pos. | No. | Driver | Constructor | Laps | Time/Retired | Grid | Points
+  const retTxt = r => r.ldHow ? r.ldHow : r.out ? esc(String(r.out)) : timeOf(r);
+  const table = `<table class="dkfp dkrr"><thead><tr><th>Pos.</th><th>No.</th><th class="l">Driver</th><th class="l hm">Constructor</th><th>Laps</th><th class="ra">Time/Retired</th><th>Grid</th>${NP ? '' : THV ? '<th class="c" title="Time gained or lost this weekend">Time Δ</th>' : '<th class="c">Points</th>'}</tr></thead><tbody>${ord.map(r => { const tm = G.teams[r.team] || { color: '#444', name: '' }; const d = G.drivers[r.id];
+    return `<tr class="${dkMine(r) ? 'me' : ''} ${r.out ? 'dnf' : ''}" data-prof="${r.id}" style="--tc:${tm.color};--ti:${dkInk(tm.color)}"><td class="pos">${r.out ? (/disq|dsq/i.test(String(r.out)) ? 'DQ' : 'NC') : r.pos}</td><td>${d && d.num != null ? d.num : ''}</td><td class="l">${d ? dkFlag(d.nat) : ''} ${dkNm(r.name)}${r.shared ? ` <small class="dkx-sh">shared with ${esc(r.shared.join(', '))}</small>` : ''}</td><td class="l hm">${esc(dkConsName(tm))}</td><td>${r.laps ?? ''}</td><td class="ra">${retTxt(r)}</td><td>${r.grid ? r.grid : r.grid === 0 ? 'PL' : ''}</td>${NP ? '' : `<td class="c">${THV ? (THV.dl.has(r.id) ? thDM(THV.dl.get(r.id)) : '<span class="dim">guest</span>') : r.pts || 0}</td>`}</tr>`; }).join('')}</tbody></table>`;
   const pod = [rows[1], rows[0], rows[2]].map((r, j) => { if (!r) return '<div></div>'; const tm = G.teams[r.team] || {}; const d = G.drivers[r.id]; const p = [2, 1, 3][j];
     return `<div class="dkpod p${p}" style="--tc:${tm.color}"><div class="n">${p}</div><div class="f">${d ? dkFlag(d.nat, 'lg') : ''}</div><b>${esc(dkShort(r))}</b><span>${esc(tm.name || '')}</span><em>${p === 1 && r.time != null && r.edist == null ? fmtTime(r.time) : timeOf(r)}</em></div>`; }).join('');
   let dNow = dkRank(now.d, upNow, false), dWas = dkRank(was.d, upWas, false);
@@ -11548,7 +11572,8 @@ function docModal() {
   <div class="doc-view">${cur ? docPaper(cur) : ''}</div></div></div>`;
 }
 Object.assign(A, {
-  docopen(el) { if (!docSets().length) return; const v = el && el.dataset && el.dataset.v; if (v) DOCV.key = v; else if (!el || el.id === 'doc-tab') { DOCV.set = null; DOCV.key = null; } const t = document.getElementById('doc-toast'); if (t) t.className = ''; const L0 = document.querySelector('.doc-mod .doc-list'), keep = L0 && el && el.closest && el.closest('.doc-list') ? { x: L0.scrollLeft, y: L0.scrollTop } : null;
+  docopen(el) { if (!docSets().length) return; const v = el && el.dataset && el.dataset.v; if (v && el.closest && el.closest('#doc-toast') && WK && WK.docs) DOCV.set = WK.docs;   /* a new-document notification opens this weekend's documents */
+    if (v) DOCV.key = v; else if (!el || el.id === 'doc-tab') { DOCV.set = null; DOCV.key = null; } const t = document.getElementById('doc-toast'); if (t) t.className = ''; const L0 = document.querySelector('.doc-mod .doc-list'), keep = L0 && el && el.closest && el.closest('.doc-list') ? { x: L0.scrollLeft, y: L0.scrollTop } : null;
     hxOpen(docModal()); const vw = document.querySelector('.doc-view'); if (vw) vw.scrollTop = 0;
     // keep the document list where it was (tapping a card) or bring the open document into view (opening the window)
     const L = document.querySelector('.doc-mod .doc-list'), on = L && L.querySelector('button.on');
@@ -14561,7 +14586,7 @@ function deskTele3(kind) {
   if (sc.sq) tabs.push(['SQ', sc.sq[0], sc.sq[1], 'squali']);
   if (sc.sprint) tabs.push(['SPRINT', sc.sprint[0], sc.sprint[1], 'sprint']);
   tabs.push(['QUALI', sc.q[0], sc.q[1], 'quali'], ['RACE', sc.race[0], sc.race[1], 'race']);
-  const cur = race ? (RACE.sprint ? 'sprint' : 'race') : WK.stage, ci = tabs.findIndex(x => x[3] === cur);
+  const cur = race ? (RACE.sprint ? 'sprint' : 'race') : WK.stage, ci = cur === 'fp' ? Math.min(tabs.filter(x => x[3] === 'fp').length, WK.session) - 1 : tabs.findIndex(x => x[3] === cur);
   const tabH = tabs.map(([nm, d, m], i) => { const w = p3At(d, m); return `<span class="p3tab ${i === ci ? 'on' : i < ci ? 'past' : ''}"><b>${nm}</b><small>${p3Day(w)} ${w.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}</small></span>`; }).join('');
   const rd = WK.round, prevT = rd > 0 && typeof roundTrack === 'function' ? roundTrack(G, rd - 1) : null;
   const prev = prevT ? `<span class="p3prev" title="Previous round">‹ R${rd} · ${esc(dkGpName(G, rd - 1, prevT).toUpperCase())}</span>` : '';
@@ -24253,58 +24278,72 @@ dkFlagState = (function (prev) { return function (kind) {
   if (kind === 'race' && RACE && RACE.red && RACE.red.phase === 'form') return rfHasSC(RACE) ? ['SAFETY CAR · TO THE GRID', 'yellow'] : ['FORMATION LAP', 'grey'];
   return prev.apply(this, arguments);
 }; })(dkFlagState);
-// ===================== Background music: plays while a qualifying session or a race is running =====================
-// The track (audio/race.m4a, "Race" by ultracomfy) sits next to index.html. It fades in when a session goes live,
-// fades out on pause, at the flag or when you leave the session, and loops. A 🎵 button toggles it (remembered).
-const MUS = { el: null, on: true, vol: 0.4, cur: 0, failed: false, unlocked: false, btn: null };
+// ===================== Background music: plays while a practice, qualifying session or race is running =====================
+// Two tracks sit next to index.html: audio/qualifying.m4a ("Qualifying" by Popikaz) for practice and qualifying, and
+// audio/race.m4a ("Race" by ultracomfy) for sprints and races. The right one fades in when a session goes live, fades
+// out on pause, at the flag or when you leave the session, and loops. A 🎵 button toggles the music (remembered).
+const MUS_TRK = { q: { srcs: ['audio/qualifying.m4a', 'audio/qualifying.mp4'], credit: '"Qualifying" by Popikaz' }, r: { srcs: ['audio/race.m4a', 'audio/race.mp4'], credit: '"Race" by ultracomfy' } };
+const MUS = { el: null, els: {}, curs: { q: 0, r: 0 }, on: true, vol: 0.4, cur: 0, failed: false, fail: {}, unlocked: false, btn: null };
 try { const v = localStorage.getItem('cdMusic'); if (v === 'off') MUS.on = false; } catch (e) { }
-function musEl() {
-  if (MUS.el || MUS.failed) return MUS.el;
-  const a = new Audio(), srcs = ['audio/race.m4a', 'audio/race.mp4']; let si = 0;   // the .mp4 copy is the same AAC audio (some hosts don't serve .m4a)
+function musEl(k) {
+  k = k || 'r'; if (MUS.els[k] || MUS.fail[k]) return MUS.els[k] || null;
+  const a = new Audio(), srcs = MUS_TRK[k].srcs; let si = 0;   // the .mp4 copy is the same AAC audio (some hosts don't serve .m4a)
   a.src = srcs[0]; a.loop = true; a.preload = 'auto'; a.volume = 0;
-  a.addEventListener('error', () => { if (++si < srcs.length) { a.src = srcs[si]; a.load(); if (MUS.cur > 0) { const p = a.play(); if (p && p.catch) p.catch(() => { }); } } else { MUS.failed = true; musBtn(); } });
-  MUS.el = a; return a;
+  a.addEventListener('error', () => { if (++si < srcs.length) { a.src = srcs[si]; a.load(); if (MUS.curs[k] > 0) { const p = a.play(); if (p && p.catch) p.catch(() => { }); } } else { MUS.fail[k] = true; musBtn(); } });
+  MUS.els[k] = a; if (k === 'r') MUS.el = a; return a;
+}
+// which track belongs to the session on screen: 'q' (practice, qualifying) or 'r' (sprint, race)
+function musKind() {
+  if (!WK) return null;
+  if (['fp', 'quali', 'squali'].includes(WK.stage)) return 'q';
+  if (RACE && RACE.wk === WK) return 'r';
+  return null;
 }
 // is a session running right now (and not paused)?
 function musLive() {
   if (!WK || VIEW !== 'weekend' || document.hidden) return false;
   try {
-    if ((WK.stage === 'quali' || WK.stage === 'squali') && typeof curQS === 'function') { const Q = curQS(); return !!(Q && Q.live && !Q.live.done && !PAUSED); }
+    if (['fp', 'quali', 'squali'].includes(WK.stage) && typeof curQS === 'function') { const Q = curQS(); return !!(Q && Q.live && !Q.live.done && !PAUSED); }
     if (RACE && RACE.wk === WK && RACE.started && !RACE.done && !PAUSED) return true;
   } catch (e) { }
   return false;
 }
 function musShown() {
   if (!WK || VIEW !== 'weekend') return false;
-  try { if ((WK.stage === 'quali' || WK.stage === 'squali') && curQS() && curQS().live) return true; if (RACE && RACE.wk === WK && !RACE.done && ['race', 'sprint'].includes(WK.stage)) return true; } catch (e) { }
+  try { if (['fp', 'quali', 'squali'].includes(WK.stage) && curQS() && curQS().live) return true; if (RACE && RACE.wk === WK && !RACE.done && ['race', 'sprint'].includes(WK.stage)) return true; } catch (e) { }
   return !!(RACE && RACE.wk === WK && RACE.started && !RACE.done);
 }
 function musBtn() {
   let b = MUS.btn;
   if (!b) { b = document.createElement('button'); b.className = 'mus-btn'; b.type = 'button'; b.onclick = e => { e.stopPropagation(); MUS.on = !MUS.on; try { localStorage.setItem('cdMusic', MUS.on ? 'on' : 'off'); } catch (x) { } musBtn(); musTick(); }; document.body.appendChild(b); MUS.btn = b; }
-  const show = musShown() && !MUS.failed;
+  const k = musKind() || 'r', show = musShown() && !MUS.fail[k];
   b.style.display = show ? '' : 'none';
   b.textContent = MUS.on ? '🎵 Music on' : '🔇 Music off';
-  b.title = MUS.on ? 'Background music: "Race" by ultracomfy. Click to mute.' : 'Click to turn the background music on';
+  b.title = MUS.on ? `Background music: ${MUS_TRK[k].credit}. Click to mute.` : 'Click to turn the background music on';
   b.classList.toggle('off', !MUS.on);
 }
 function musTick() {
-  const want = MUS.on && musLive() ? MUS.vol : 0, a = want > 0 || MUS.cur > 0 ? musEl() : MUS.el;
-  if (!a) { musBtn(); return; }
-  const step = 0.04;                                         // ~2.5 s fade in, quicker fade out
-  MUS.cur = want > MUS.cur ? Math.min(want, MUS.cur + step) : Math.max(want, MUS.cur - step * 2);
-  try { a.volume = Math.max(0, Math.min(1, MUS.cur)); } catch (e) { }
-  if (MUS.cur > 0 && a.paused) { const p = a.play(); if (p && p.catch) p.catch(() => { }); }
-  if (MUS.cur <= 0 && !a.paused) a.pause();
+  const live = MUS.on && musLive(), kind = live ? musKind() : null, step = 0.04;   // ~2.5 s fade in, quicker fade out
+  ['q', 'r'].forEach(k => {
+    const want = kind === k ? MUS.vol : 0, a = want > 0 || MUS.curs[k] > 0 ? musEl(k) : MUS.els[k];
+    if (!a) return;
+    MUS.curs[k] = want > MUS.curs[k] ? Math.min(want, MUS.curs[k] + step) : Math.max(want, MUS.curs[k] - step * 2);
+    try { a.volume = Math.max(0, Math.min(1, MUS.curs[k])); } catch (e) { }
+    if (MUS.curs[k] > 0 && a.paused) { const p = a.play(); if (p && p.catch) p.catch(() => { }); }
+    if (MUS.curs[k] <= 0 && !a.paused) a.pause();
+  });
+  MUS.cur = Math.max(MUS.curs.q, MUS.curs.r);
   musBtn();
 }
 setInterval(musTick, 100);
 // some browsers (iPhone Safari) only allow sound after a tap: unlock on the first one
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => {
-  if (MUS.unlocked || MUS.failed) return; MUS.unlocked = true;
-  const a = musEl(); if (!a) return; if (MUS.cur > 0) return;
-  a.muted = true; const p = a.play(); const done = () => { if (MUS.cur <= 0) a.pause(); a.muted = false; };
-  if (p && p.then) p.then(done, () => { a.muted = false; MUS.unlocked = false; }); else done();
+  if (MUS.unlocked) return; MUS.unlocked = true;
+  ['q', 'r'].forEach(k => {
+    const a = musEl(k); if (!a || MUS.curs[k] > 0) return;
+    a.muted = true; const p = a.play(); const done = () => { if (MUS.curs[k] <= 0) a.pause(); a.muted = false; };
+    if (p && p.then) p.then(done, () => { a.muted = false; MUS.unlocked = false; }); else done();
+  });
 }, { capture: true }));
 // ===================== The session clock across split race sessions =====================
 // The race clock counts up from 00:00:00. When a weekend runs its race as several sessions (The Ladder, Class Wars,
@@ -24466,4 +24505,166 @@ dkUpdate = (function (prev) { return function () {
   try { saved.forEach(([sel, i, x, y]) => { const el = document.querySelectorAll(sel)[i]; if (el) { if (el.scrollLeft !== x) el.scrollLeft = x; if (el.scrollTop !== y) el.scrollTop = y; } }); } catch (e) { }
   return r;
 }; })(dkUpdate);
+// ===================== Free Practice, simulated in full =====================
+// Every practice session is now a real timed session, run lap by lap like qualifying: the era's session length, cars going
+// out on run plans (installation laps, set-up runs, qualifying simulations, long runs on race fuel), the clock, red flags
+// for crashes (the clock keeps running in practice, nothing is added back), the chequered flag. You can watch it live on
+// the broadcast view (with the Practice & Qualifying music) or skip it; skipping simulates exactly the same session.
+// Session lengths by era (minutes, FP1 / FP2 / FP3):
+//   2021+ 60/60/60 · 2007–2020 90/90/60 · 2006 60/60/60 · 1996–2005 60/60/45 · before 1996 90/90/90
+function fpRegs(y) {
+  if (y >= 2021) return [60, 60, 60];
+  if (y >= 2007) return [90, 90, 60];
+  if (y === 2006) return [60, 60, 60];
+  if (y >= 1996) return [60, 60, 45];
+  return [90, 90, 90];
+}
+const fpMins = (wk, i) => { const r = fpRegs(G.year); return wk && wk.sprint ? r[0] : (r[i] || r[r.length - 1]); };
+const fpLabel = (wk, n) => wk && wk.sprint ? 'Practice' : 'FP' + n;
+// the timetable and the session tabs follow the era's session lengths
+docSched = (function (prev) { return function (wk) {
+  const s = prev.apply(this, arguments); try { if (s && s.fp) s.fp = s.fp.map((f, i) => [f[0], f[1], fpMins(wk, i)]); } catch (e) { } return s;
+}; })(docSched);
+
+// ---------- the session ----------
+const FP_BASE = typeof _q16_QualiLive !== 'undefined' ? _q16_QualiLive : QualiLive;
+class FPLive extends FP_BASE {
+  constructor(G0, wk, list, opts) {
+    super(G0, wk, list, { dur: opts.dur, label: opts.label, cut: 0, runs: 1, windows: [[0, 1e-6]], risks: {} });
+    this.fp = true; this.session = opts.session; this.progs = {};
+    this.wet = Math.max(0, Math.min(1, opts.wet != null ? opts.wet : wk.weather.quali));
+    this.log = []; this.events = [];
+    this.cars.forEach(c => { const p = (opts.programs && opts.programs[c.d.id]) || pick(['setup', 'setup', 'long', 'quali']); this.progs[c.d.id] = p; c.prog = p; c.runs = this.fpPlan(c, p); c.tyre = c.runs[0] ? c.runs[0].ty : 'M'; });
+    this.msg(`🟢 ${this.label} is under way — ${Math.round(this.dur / 60)} minutes on the clock${this.wet > 0.25 ? ' · the track is wet' : ''}`);
+  }
+  fpLap(e, kind, ty, i, t0) {
+    const evo = Math.min(0.6, t0 / this.dur * 0.45) + this.session * 0.08;
+    if (kind === 'quali') { const q = qualiLap(this.G, e, this.track, this.wet, 'normal'); return { t: (q.t != null ? q.t : this.base) + rnd(0.15, 0.55) + (ty !== 'S' && this.wet <= 0.25 ? 0.6 : 0) - evo, crash: q.crash && Math.random() < 0.4 }; }
+    const c0 = { d: e.d, t: e.t, tyre: ty, wear: Math.min(0.85, i * (kind === 'long' ? 0.03 : 0.02)), mode: 'std', setup: e.setup };
+    const lt = lapTimeFor(this.G, c0, this.track, { lap: kind === 'long' ? i : this.track.laps * 0.7, wet: this.wet, quali: false }) - evo - (kind === 'long' ? 0 : 0.4);
+    const crash = Math.random() < 0.0012 * (1 + this.wet * 3) * (1 + Math.max(0, 100 - e.d.cons) / 60) ;
+    return { t: lt, crash };
+  }
+  fpPlan(c, prog) {
+    const D = this.dur, base = this.base, e = c.e, runs = [], wetTy = this.wet > 0.65 ? 'W' : this.wet > 0.25 ? 'I' : null;
+    let t = rnd(0.005, 0.1) * D, k = 0;
+    const want = prog === 'quali' ? rint(4, 6) : prog === 'long' ? rint(4, 5) : rint(5, 8);
+    for (; k < want; k++) {
+      let kind = prog;
+      if (k === 0) kind = 'inst';                                                     // installation run
+      else if (prog === 'setup' && k === want - 1 && Math.random() < 0.5) kind = 'quali';
+      else if (prog === 'quali' && k === want - 1 && Math.random() < 0.5) kind = 'long';
+      else if (prog === 'long' && k === 1 && Math.random() < 0.6) kind = 'setup';
+      const n = kind === 'inst' ? 1 : kind === 'long' ? rint(10, 18) : kind === 'quali' ? rint(2, 3) : rint(3, 6);
+      const ty = wetTy || (kind === 'quali' ? 'S' : kind === 'long' ? pick(['M', 'H', 'M', 'S']) : pick(['M', 'S', 'H', 'M']));
+      const OL0 = base * 1.4 * rnd(0.97, 1.05), IL0 = base * 1.45 * rnd(0.97, 1.05);
+      // the whole run has to start before the flag
+      if (t + OL0 > D - 20) break;
+      let cur = t; const laps = kind === 'inst' ? [] : Array.from({ length: n }, (_, i) => this.fpLap(e, kind, ty, i, t));
+      if (kind === 'inst') { runs.push({ start: cur, OL: OL0, fly: base * rnd(1.08, 1.15), IL: IL0, crash: false, crashAt: 0.5, done: false, aborted: false, ty, slow: true, kind }); cur += OL0 + runs[runs.length - 1].fly + IL0; }
+      else for (let i = 0; i < laps.length; i++) {
+        const OL = i === 0 ? OL0 : 0.01, IL = i === laps.length - 1 || laps[i].crash ? IL0 : 0.01;
+        runs.push({ start: cur, OL, fly: laps[i].t, IL, crash: laps[i].crash, crashAt: rnd(0.2, 0.9), done: false, aborted: false, ty, kind });
+        cur += OL + laps[i].t + IL; if (laps[i].crash) break;
+      }
+      if (runs.some(r => r.crash)) break;
+      t = cur + rnd(2, 7) * 60 * Math.max(0.6, D / 3600);                            // back in the garage between runs
+    }
+    return runs;
+  }
+  step(dt) {
+    if (this.done) return;
+    if (this.t >= this.dur) this.cars.forEach(c => c.runs.forEach(r => { if (!r.done && r.start >= this.dur) r.done = true; }));   // nobody starts a new lap after the flag
+    // the tyre each car is on right now
+    for (const c of this.cars) { if (c.out) continue; const r = c.runs.find(r => !r.done && this.t >= r.start); if (r) { c.tyre = r.ty; c.tyHist = c.tyHist || []; if (c.tyHist[c.tyHist.length - 1] !== r.ty || r.OL > 1 && r._h !== 1) { if (r.OL > 1 && !r._h) { r._h = 1; c.tyHist.push(r.ty); } } } }
+    super.step(dt);
+  }
+  lapDone(c, lt) {
+    const r = c.runs.find(x => !x.done && x.timed && !x._seen); if (r) r._seen = true;
+    if (r && r.slow) { c.laps++; c.last = lt; return; }                              // an installation lap isn't timed for the classification
+    super.lapDone(c, lt);
+    if (c.best === lt) c.bestTy = c.tyre;
+  }
+  crash(c, r) {
+    // in practice the clock keeps running through a red flag: the stoppage just eats into everyone's running
+    c.out = true; c.phase = 'crashed';
+    this.msg(`🟥 RED FLAG — ${c.d.name} crashes${c.best ? '' : ' without setting a time'}! The clock keeps running`, true);
+    this.cars.forEach(o => { if (o === c || o.out) return; o.runs.forEach(rr => { const t1 = rr.start + rr.OL; if (!rr.done && !rr.aborted && this.t >= t1 && this.t < t1 + rr.fly) { rr.aborted = true; rr.abortT = this.t; } }); });
+    const pause = rnd(240, 480); this.red = (this.red || 0) + 1;
+    this.cars.forEach(o => o.runs.forEach(rr => { if (this.t < rr.start) rr.start += pause; }));
+    this.msg(`🟢 The session resumes${this.t + pause < this.dur ? ` with ${fmtClock(this.dur - this.t - pause)} left` : ''}`, false);
+  }
+  finish() {
+    if (this.done) return;
+    super.finish();
+    // laps actually driven (every lap of a run counts)
+    const T = this.t;
+    const lapsOf = c => c.runs.reduce((n, r) => { if (T < r.start) return n; let k = 0; const t1 = r.start + r.OL, t2 = t1 + r.fly; if (r.OL > 1 && T >= t1) k++; if (!r.aborted && !(r.crash && T >= t1 + r.fly * r.crashAt) && T >= t2) k++; if (r.IL > 1 && T >= t2 + r.IL && !r.crash) k++; return n + k; }, 0);
+    this.result.forEach(x => { const c = this.cars.find(y => y.e === x.e); x.laps = lapsOf(c); x.tyre = c.bestTy || c.tyre || 'M'; x.prog = c.prog; });
+  }
+}
+// run a session start to finish (used when you skip it, and by every format that runs a practice session)
+function fpSimulate(G0, wk, session, programs) {
+  const F = new FPLive(G0, wk, wk.entries, { dur: fpMins(wk, session - 1) * 60, label: fpLabel(wk, session), session, programs, wet: wk.weather.quali * (session === 2 ? 1 : rnd(0, 1)) });
+  let n = 0; while (!F.done && n++ < 40000) F.step(1);
+  if (!F.done) F.finish();
+  return F;
+}
+// what each driver learnt (the run plan's gains, as before), and the classification rows
+function fpApply(wk, F) {
+  const rows = F.result.map(x => ({ e: x.e, t: x.t, prog: F.progs[x.e.d.id], laps: x.laps, tyre: x.tyre, crash: x.crash, bestAt: x.bestAt }));
+  rows.forEach(r => {
+    const e = r.e, prog = r.prog, done = Math.min(1, r.laps / 18), gain = rnd(0.10, 0.2) * (0.8 + e.d.craft / 400) * (0.4 + 0.6 * done);
+    if (prog === 'setup') e.setup = clamp(e.setup + gain, 0, 1);
+    if (prog === 'long') e.tyreKnow = clamp(e.tyreKnow + gain * 0.9, 0, 1);
+    if (prog === 'quali') e.qualiPrep = clamp(e.qualiPrep + gain, 0, 1);
+  });
+  wk.fpLog = wk.fpLog || []; wk.fpLog.push({ red: F.red || 0, dur: Math.round(F.dur / 60), log: F.log.slice(0, 40) });
+  return rows;
+}
+runPractice = function (G0, wk, session, programs) { return fpApply(wk, fpSimulate(G0, wk, session, programs)); };
+
+// ---------- live sessions ----------
+curQS = (function (prev) { return function () { if (WK && WK.stage === 'fp') return WK.FPS || (WK.FPS = { rounds: [], live: null, stage: 1 }); return prev.apply(this, arguments); }; })(curQS);
+const fpLive = () => !!(WK && WK.stage === 'fp' && WK.FPS && WK.FPS.live && !WK.FPS.live.done);
+A.runfp = (function (prev) { return function (el) {
+  if (!WK || WK.stage !== 'fp' || WK.session > WK.sessions) return prev.apply(this, arguments);
+  if (el === true || fpLive()) {   // skipping: the same session, simulated in full
+    if (fpLive()) { const F = WK.FPS.live; let n = 0; while (!F.done && n++ < 40000) F.step(1); WK.FPS.live = null; WK.fp.push(fpApply(WK, F)); WK.session++; }
+    else return prev.apply(this, arguments);
+    if (el !== true) render(); return;
+  }
+  const progs = {}; myEntries().forEach(e => progs[e.d.id] = WK.programs[e.d.id] || 'setup');
+  const s = WK.session;
+  WK.FPS = { rounds: [], stage: 1, live: new FPLive(G, WK, WK.entries, { dur: fpMins(WK, s - 1) * 60, label: fpLabel(WK, s), session: s, programs: progs, wet: WK.weather.quali * (s === 2 ? 1 : rnd(0, 1)) }) };
+  PAUSED = false; SPEED = 16; render(); window.scrollTo(0, 0);
+}; })(A.runfp);
+// leaving practice early (skip practice, skip to qualifying or the race) finishes a running session first
+['skipfp', 'toquali', 'autorace'].forEach(k => { const p = A[k]; if (typeof p !== 'function') return; A[k] = function () { if (fpLive()) { cancelAnimationFrame(raf); A.runfp(true); } return p.apply(this, arguments); }; });
+finishQualiLive = (function (prev) { return function () {
+  if (!WK || WK.stage !== 'fp') return prev.apply(this, arguments);
+  cancelAnimationFrame(raf);
+  const F = WK.FPS && WK.FPS.live; if (F) { WK.FPS.live = null; WK.fp.push(fpApply(WK, F)); WK.session++; }
+  PAUSED = false; autosave(); render(); window.scrollTo(0, 0);
+}; })(finishQualiLive);
+dkStage = (function (prev) { return function () { if (VIEW === 'weekend' && fpLive()) return 'quali'; return prev.apply(this, arguments); }; })(dkStage);
+wkPractice = (function (prev) { return function () { if (fpLive()) return wkQualiLive({}); return prev.apply(this, arguments); }; })(wkPractice);
+render = (function (prev) { return function () { const r = prev.apply(this, arguments); try { if (VIEW === 'weekend' && fpLive()) startQualiLoop(); } catch (e) { console.error(e); } return r; }; })(render);
+// the pit wall's session clock and tabs: practice sessions start at their own time
+if (typeof p3Start === 'function') p3Start = (function (prev) { return function (kind, S) { if (kind !== 'race' && WK && WK.stage === 'fp') { const f = docSched(WK).fp[Math.max(0, WK.session - 1)] || docSched(WK).fp[0]; return p3At(f[0], f[1]); } return prev.apply(this, arguments); }; })(p3Start);
+// a practice session in progress is saved with the weekend checkpoint, and comes back paused where you left it
+if (typeof WK_CLASSES !== 'undefined') WK_CLASSES.FPLive = () => FPLive.prototype;
+if (typeof wkRestore === 'function') wkRestore = (function (prev) { return function () { const r = prev.apply(this, arguments); try { if (r && fpLive()) PAUSED = true; } catch (e) { } return r; }; })(wkRestore);
+
+// ---------- the classification documents: real times of day, NO TIME for a car that never set one ----------
+docFP = (function (prev) { return function (i) {
+  const r = prev.apply(this, arguments);
+  try {
+    const rows = WK.fp[i], d = docState().list.find(x => x.key === 'fp' + i); if (!rows || !d || !d.body || d.body._fx) return r;
+    const sc = docSched(WK).fp[i] || [0, 750, 60], best = (rows.find(x => x.t != null) || {}).t;
+    d.body._fx = 1; if (WK.sprint) d.body.label = 'Practice Session';
+    d.body.rows.forEach((x, k) => { const R = rows[k]; if (!R) return; if (R.bestAt != null) x.tod = sc[1] * 60 + R.bestAt; x.gap = k && R.t != null && best != null ? R.t - best : null; x.int = k && R.t != null && rows[k - 1].t != null ? R.t - rows[k - 1].t : null; });
+  } catch (e) { }
+  return r;
+}; })(docFP);
 </script></body></html>
