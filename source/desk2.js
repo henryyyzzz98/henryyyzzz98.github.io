@@ -85,10 +85,26 @@ function deskQualiRes(key) {
   const tyre = TYRES[WK.weather.quali > 0.65 ? 'W' : WK.weather.quali > 0.25 ? 'I' : 'S'].name;
   const lead = rows && rows.find(r => r.best && r.best.t != null);
   const fmt = x => !x ? '' : x.crash || x.t == null ? 'NO TIME' : fmtTime(x.t);
-  const table = rows ? `<table class="dkfp"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th class="l hm">Engine</th><th class="l">Tyre</th>${cols3 ? '<th class="ra">Q1</th><th class="ra">Q2</th><th class="ra">Q3</th>' : '<th class="ra">Lap</th>'}<th class="ra">Gap</th></tr></thead><tbody>${rows.map((r, i) => {
-    const e = r.e, gap = i === 0 || !r.best || r.best.t == null || !lead ? '--' : cols3 && i >= 10 ? '' : '+' + (r.best.t - lead.best.t).toFixed(3);
-    return `<tr class="${isMine(e) ? 'me' : ''} ${cut != null && i >= cut ? 'elim' : ''} ${cut === i ? 'cut' : ''}" data-prof="${e.d.id}" style="--tc:${e.t.color};--ti:${dkInk(e.t.color)}"><td class="pos">P${String(i + 1).padStart(2, '0')}</td><td class="l">${dkFlag(e.d.nat)} ${dkNm(e.d.name)}</td><td class="l hm">${esc(e.t.name)}</td><td class="l hm">${esc(dkEngine(e.t))}</td><td class="l">${tyre}</td>
-    ${cols3 ? r.q.map(x => `<td class="ra">${fmt(x)}</td>`).join('') : `<td class="ra">${fmt(r.best)}</td>`}<td class="ra">${gap}</td></tr>`; }).join('')}</tbody></table>` : '';
+  // Pos. | No. | Driver | Constructor | Q1 | Q2 | Q3 (knockout formats; one Time column otherwise) | Final Grid
+  const pre = I.sprint ? 'SQ' : 'Q', nq = done ? (cols3 ? 3 : 1) : (I.single ? 1 : QS.rounds.length), gridL = done ? (I.sprint && !(typeof dkAcad === 'function' && dkAcad()) ? WK.sgrid : WK.grid) : null;
+  if (rows && done) {   // classified in qualifying order (the grid can differ after penalties)
+    const ord = []; const add = e => { if (e && !ord.includes(e)) ord.push(e); };
+    if (I.single || !QS.top) (last.res || []).forEach(x => add(x.e)); else { (QS.top || []).forEach(x => add(x.e)); (QS.out2 || []).forEach(x => add(x.e)); (QS.out1 || []).forEach(x => add(x.e)); }
+    (gridL || []).forEach(add);
+    rows = ord.map(e => rows.find(r => r.e === e) || { e, q: [null, null, null], best: null });
+  }
+  const qcell = (r, k) => { if (done && cols3) return fmt(r.q[k]); if (done) return fmt(r.best); const R = QS.rounds[k]; const x = R && R.res.find(y => y.e === r.e); return fmt(x); };
+  // the 107% rule: a driver whose best time in the first session is slower than 107% of the fastest is listed below the line
+  const q1Of = r => { if (done && cols3) return r.q[0]; if (done) return r.best; const R = QS.rounds[0]; return R && R.res.find(y => y.e === r.e); };
+  const q1t = rows ? rows.map(q1Of).filter(x => x && x.t != null && !x.crash).map(x => x.t) : [], lim107 = q1t.length ? Math.min(...q1t) * 1.07 : null;
+  const outside = r => { const x = q1Of(r); return lim107 != null && (!x || x.t == null || x.crash || x.t > lim107); };
+  let cut107 = -1;
+  if (rows && lim107 != null) { const ins = rows.filter(r => !outside(r)), outs = rows.filter(outside); if (outs.length) { rows = ins.concat(outs); cut107 = ins.length; } else cut107 = rows.length; }
+  const span = 4 + nq + (done ? 1 : 0), row107 = `<tr class="q107"><td colspan="${span}"><span>107% TIME · ${lim107 != null ? fmtTime(lim107) : ''}</span></td></tr>`;
+  const table = rows ? `<table class="dkfp dkqr"><thead><tr><th class="c">Pos.</th><th class="c">No.</th><th class="l">Driver</th><th class="l hm">Constructor</th>${Array.from({ length: nq }, (_, k) => `<th class="c">${nq === 1 ? (I.single ? 'Time' : pre + (done ? 1 : QS.rounds[0].stage)) : pre + (k + 1)}</th>`).join('')}${done ? '<th class="c">Final Grid</th>' : ''}</tr></thead><tbody>${rows.map((r, i) => {
+    const e = r.e, gp = gridL ? gridL.indexOf(e) : -1;
+    return `${i === cut107 ? row107 : ''}<tr class="${isMine(e) ? 'me' : ''} ${cut != null && i >= cut ? 'elim' : ''} ${cut === i ? 'cut' : ''} ${cut107 >= 0 && i >= cut107 ? 'o107' : ''}" data-prof="${e.d.id}" style="--tc:${e.t.color};--ti:${dkInk(e.t.color)}"><td class="pos c">${i + 1}</td><td class="c">${e.d.num != null ? e.d.num : ''}</td><td class="l">${dkFlag(e.d.nat)} ${dkNm(e.d.name)}</td><td class="l hm">${esc(dkConsName(e.t))}</td>
+    ${Array.from({ length: nq }, (_, k) => `<td class="c">${qcell(r, k)}</td>`).join('')}${done ? `<td class="c">${gp >= 0 ? gp + 1 : WK.pitStart && WK.pitStart.includes && WK.pitStart.includes(e.d.id) ? 'PL' : '—'}</td>` : ''}</tr>`; }).join('')}${cut107 === rows.length ? row107 : ''}</tbody></table>` : '';
   const riskBtns = e => [['safe', 'Safe'], ['normal', 'Normal'], ['all', 'All-out']].map(([k, v]) => `<button class="${(WK.risks[e.d.id] || 'normal') === k ? 'on' : ''}" data-a="risk" data-d="${e.d.id}" data-v="${k}">${v}</button>`).join('');
   const alive = QS.alive || WK.entries;
   const plan = !done && !G.spectator && mine.length ? `<div class="dk-fpplan">${mine.map(e => alive.includes(e) ? `<div class="dk-fpd" style="--tc:${e.t.color}"><b>${esc(e.d.name)}</b><span class="dk-seg">${riskBtns(e)}</span></div>` : `<div class="dk-fpd" style="--tc:${e.t.color}"><b>${esc(e.d.name)}</b><span class="dk-mut">knocked out</span></div>`).join('')}</div>` : '';
@@ -109,6 +125,8 @@ function dkRank(map, upto, isTeam) {
   return [...ids].filter(id => isTeam ? G.teams[id] : G.drivers[id]).sort((a, b) => (map.get(b) || 0) - (map.get(a) || 0) || cbOf(a) && cbCompare(cbOf(a), cbOf(b)) || name(a).localeCompare(name(b)));
 }
 // one results screen used for the live race / sprint and for past rounds from the calendar
+// the constructor as the official results name it (chassis + engine where they differ)
+function dkConsName(t) { try { return typeof docCons === 'function' ? docCons({ t }) : t.name; } catch (e) { return t.name; } }
 function dkRaceView(o) {
   const { rows, sprint, k, track: t } = o, lead = rows[0];
   const prev = G.results.slice(0, k).flatMap(r => [r.rows, r.sprint]);
@@ -117,8 +135,10 @@ function dkRaceView(o) {
   const upNow = sprint ? k : k + 1, upWas = k;
   const timeOf = r => r.ldHow ? r.ldHow : r.elimLap != null && typeof elimTimeTxt === 'function' ? elimTimeTxt(r) : r.edist != null && typeof enduTimeTxt === 'function' ? enduTimeTxt(r, lead) : r.time == null && !r.out ? (r.pos === 1 ? 'Winner' : 'Finished') : r.out ? `DNF (${r.out.length > 14 ? r.out.split(/[ (]/)[0] : r.out})` : r.pos === 1 ? fmtTime(r.time) : r.laps < lead.laps ? '+' + (lead.laps - r.laps) + ' Lap' + (lead.laps - r.laps > 1 ? 's' : '') : '+' + (r.time - lead.time).toFixed(3);
   const ord = rows.filter(r => !r.out).concat(rows.filter(r => r.out)), NP = !sprint && typeof ldNoPts === 'function' && ldNoPts(k), THV = !sprint && typeof thRaceStand === 'function' ? thRaceStand(k) : null;   // the Ladder's Grand Finale scores no points; The Time Hotel has Time, not points
-  const table = `<table class="dkfp dkrr"><thead><tr><th>Pos</th><th>Grid</th><th class="l">Driver</th><th class="l hm">Team</th><th class="l hm">Engine</th><th class="hm">Stp</th><th class="hm">Laps</th><th class="ra">Time/Gap</th>${NP ? '' : THV ? '<th class="ra" title="Time gained or lost this weekend">Time Δ</th>' : '<th class="ra">Pts</th>'}</tr></thead><tbody>${ord.map(r => { const tm = G.teams[r.team] || { color: '#444', name: '' }; const d = G.drivers[r.id];
-    return `<tr class="${dkMine(r) ? 'me' : ''} ${r.out ? 'dnf' : ''}" data-prof="${r.id}" style="--tc:${tm.color};--ti:${dkInk(tm.color)}"><td class="pos">${r.out ? '' : String(r.pos).padStart(2, '0')}</td><td>${r.grid || ''}</td><td class="l">${d ? dkFlag(d.nat) : ''} ${dkNm(r.name)}${r.shared ? ` <small class="dkx-sh">shared with ${esc(r.shared.join(', '))}</small>` : ''}</td><td class="l hm">${esc(tm.name)}</td><td class="l hm">${esc(dkEngine(tm))}</td><td class="hm">${r.stops ?? ''}</td><td class="hm">${r.laps ?? ''}</td><td class="ra plain">${timeOf(r)}</td>${NP ? '' : `<td class="ra plain">${THV ? (THV.dl.has(r.id) ? thDM(THV.dl.get(r.id)) : '<span class="dim">guest</span>') : r.pts || 0}</td>`}</tr>`; }).join('')}</tbody></table>`;
+  // Pos. | No. | Driver | Constructor | Laps | Time/Retired | Grid | Points
+  const retTxt = r => r.ldHow ? r.ldHow : r.out ? esc(String(r.out)) : timeOf(r);
+  const table = `<table class="dkfp dkrr"><thead><tr><th>Pos.</th><th>No.</th><th class="l">Driver</th><th class="l hm">Constructor</th><th>Laps</th><th class="ra">Time/Retired</th><th>Grid</th>${NP ? '' : THV ? '<th class="c" title="Time gained or lost this weekend">Time Δ</th>' : '<th class="c">Points</th>'}</tr></thead><tbody>${ord.map(r => { const tm = G.teams[r.team] || { color: '#444', name: '' }; const d = G.drivers[r.id];
+    return `<tr class="${dkMine(r) ? 'me' : ''} ${r.out ? 'dnf' : ''}" data-prof="${r.id}" style="--tc:${tm.color};--ti:${dkInk(tm.color)}"><td class="pos">${r.out ? (/disq|dsq/i.test(String(r.out)) ? 'DQ' : 'NC') : r.pos}</td><td>${d && d.num != null ? d.num : ''}</td><td class="l">${d ? dkFlag(d.nat) : ''} ${dkNm(r.name)}${r.shared ? ` <small class="dkx-sh">shared with ${esc(r.shared.join(', '))}</small>` : ''}</td><td class="l hm">${esc(dkConsName(tm))}</td><td>${r.laps ?? ''}</td><td class="ra">${retTxt(r)}</td><td>${r.grid ? r.grid : r.grid === 0 ? 'PL' : ''}</td>${NP ? '' : `<td class="c">${THV ? (THV.dl.has(r.id) ? thDM(THV.dl.get(r.id)) : '<span class="dim">guest</span>') : r.pts || 0}</td>`}</tr>`; }).join('')}</tbody></table>`;
   const pod = [rows[1], rows[0], rows[2]].map((r, j) => { if (!r) return '<div></div>'; const tm = G.teams[r.team] || {}; const d = G.drivers[r.id]; const p = [2, 1, 3][j];
     return `<div class="dkpod p${p}" style="--tc:${tm.color}"><div class="n">${p}</div><div class="f">${d ? dkFlag(d.nat, 'lg') : ''}</div><b>${esc(dkShort(r))}</b><span>${esc(tm.name || '')}</span><em>${p === 1 && r.time != null && r.edist == null ? fmtTime(r.time) : timeOf(r)}</em></div>`; }).join('');
   let dNow = dkRank(now.d, upNow, false), dWas = dkRank(was.d, upWas, false);

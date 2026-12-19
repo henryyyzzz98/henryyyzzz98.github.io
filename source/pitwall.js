@@ -204,7 +204,7 @@ function deskTele3(kind) {
   if (sc.sq) tabs.push(['SQ', sc.sq[0], sc.sq[1], 'squali']);
   if (sc.sprint) tabs.push(['SPRINT', sc.sprint[0], sc.sprint[1], 'sprint']);
   tabs.push(['QUALI', sc.q[0], sc.q[1], 'quali'], ['RACE', sc.race[0], sc.race[1], 'race']);
-  const cur = race ? (RACE.sprint ? 'sprint' : 'race') : WK.stage, ci = tabs.findIndex(x => x[3] === cur);
+  const cur = race ? (RACE.sprint ? 'sprint' : 'race') : WK.stage, ci = cur === 'fp' ? Math.min(tabs.filter(x => x[3] === 'fp').length, WK.session) - 1 : tabs.findIndex(x => x[3] === cur);
   const tabH = tabs.map(([nm, d, m], i) => { const w = p3At(d, m); return `<span class="p3tab ${i === ci ? 'on' : i < ci ? 'past' : ''}"><b>${nm}</b><small>${p3Day(w)} ${w.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}</small></span>`; }).join('');
   const rd = WK.round, prevT = rd > 0 && typeof roundTrack === 'function' ? roundTrack(G, rd - 1) : null;
   const prev = prevT ? `<span class="p3prev" title="Previous round">‹ R${rd} · ${esc(dkGpName(G, rd - 1, prevT).toUpperCase())}</span>` : '';

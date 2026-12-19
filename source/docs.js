@@ -314,7 +314,8 @@ function docModal() {
   <div class="doc-view">${cur ? docPaper(cur) : ''}</div></div></div>`;
 }
 Object.assign(A, {
-  docopen(el) { if (!docSets().length) return; const v = el && el.dataset && el.dataset.v; if (v) DOCV.key = v; else if (!el || el.id === 'doc-tab') { DOCV.set = null; DOCV.key = null; } const t = document.getElementById('doc-toast'); if (t) t.className = ''; const L0 = document.querySelector('.doc-mod .doc-list'), keep = L0 && el && el.closest && el.closest('.doc-list') ? { x: L0.scrollLeft, y: L0.scrollTop } : null;
+  docopen(el) { if (!docSets().length) return; const v = el && el.dataset && el.dataset.v; if (v && el.closest && el.closest('#doc-toast') && WK && WK.docs) DOCV.set = WK.docs;   /* a new-document notification opens this weekend's documents */
+    if (v) DOCV.key = v; else if (!el || el.id === 'doc-tab') { DOCV.set = null; DOCV.key = null; } const t = document.getElementById('doc-toast'); if (t) t.className = ''; const L0 = document.querySelector('.doc-mod .doc-list'), keep = L0 && el && el.closest && el.closest('.doc-list') ? { x: L0.scrollLeft, y: L0.scrollTop } : null;
     hxOpen(docModal()); const vw = document.querySelector('.doc-view'); if (vw) vw.scrollTop = 0;
     // keep the document list where it was (tapping a card) or bring the open document into view (opening the window)
     const L = document.querySelector('.doc-mod .doc-list'), on = L && L.querySelector('button.on');

@@ -191,7 +191,7 @@ function deskLive(kind) {
   return `<div class="dk" id="dk">
   <div class="dk-topbar">
     <div class="dk-loc">${dkFlag(t.cc, 'lg')}<div><b>${esc(t.short.toUpperCase())}</b><small>LIVE SESSION</small></div></div>
-    <div class="dk-sess"><i></i><div><b>${kind === 'race' ? (RACE.sprint ? 'SPRINT' : 'RACE') : (S.h2h && WK && WK.h2gp ? 'HEAD TO HEAD GP' : S.h2h ? 'HEAD TO HEAD' : /^SQ/.test(S.label) ? 'SPRINT QUALIFYING' : 'QUALIFYING')}</b><small id="dksess"></small></div></div>
+    <div class="dk-sess"><i></i><div><b>${kind === 'race' ? (RACE.sprint ? 'SPRINT' : 'RACE') : (S.h2h && WK && WK.h2gp ? 'HEAD TO HEAD GP' : S.h2h ? 'HEAD TO HEAD' : S.fp ? (WK.sprint ? 'PRACTICE' : 'FREE PRACTICE') : /^SQ/.test(S.label) ? 'SPRINT QUALIFYING' : 'QUALIFYING')}</b><small id="dksess"></small></div></div>
     <div class="dk-stat dk-clk"><span class="ic">🕒</span><div><b id="dkclk">--:--:--</b><small>SESSION TIME</small></div></div>
     <div class="dk-btns"><button data-a="dkmodal" data-v="${kind === 'race' ? 'gps' : 'trap'}">${kind === 'race' ? '📍 GPS Data' : '📶 Speed Trap'}</button><button data-a="dkmodal" data-v="weather">⛅ Weather Forecast</button><button data-a="dkview" data-v="tele">📊 Telemetry <kbd>T</kbd></button><button class="ico" data-a="dkmodal" data-v="settings" title="Settings">⚙</button></div>
   </div>
@@ -210,7 +210,7 @@ function dkOrderTable(kind, S, ord) {
   const leader = ord[0];
   if (DK.tab === 'tyres') {
     return `<table class="dkt"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th class="l">Tyre history</th><th>Age</th></tr></thead><tbody>${ord.map((c, i) => {
-      const st = kind === 'race' ? (c.stints || [{ tyre: c.tyre }]).map(s => s.tyre) : (c.laps ? ['S'] : []);
+      const st = kind === 'race' ? (c.stints || [{ tyre: c.tyre }]).map(s => s.tyre) : S.fp ? (c.tyHist || []) : (c.laps ? ['S'] : []);
       return `<tr class="${c.player || c.fav ? 'me' : ''} ${c.out ? 'out' : ''}" style="--tc:${c.t.color};--ti:${dkInk(c.t.color)}" data-a="follow" data-v="${c.d.id}"><td>${i + 1}</td><td class="l">${esc(dkShort(c.d))}</td><td class="l hm">${esc(c.t.name)}</td><td class="l">${st.map(x => `<span class="dkchip" style="--c:${TYRES[x].col}">${x}</span>`).join('<span class="dkarr">›</span>')}</td><td>${kind === 'race' ? c.age : c.laps}</td></tr>`; }).join('')}</tbody></table>`;
   }
   if (DK.tab === 'sectors') {
@@ -231,7 +231,7 @@ function dkOrderTable(kind, S, ord) {
       const purple = S.best && S.best.c === c;
       const st = c.out ? '✕' : c.phase === 'flying' ? '<span class="dkfly">●</span>' : c.phase === 'out' ? '↗' : c.phase === 'in' ? '↘' : '▪';
       return `<tr class="${c.player || c.fav ? 'me' : ''} ${c.out ? 'out' : ''} ${cut != null && i >= cut ? 'elim' : ''} ${cut === i ? 'cut' : ''}" style="--tc:${c.t.color};--ti:${dkInk(c.t.color)}" data-a="follow" data-v="${c.d.id}">
-      <td>${i + 1}</td><td>${st}</td><td class="l">${esc(dkShort(c.d))}</td><td class="l hm">${esc(c.t.name)}</td><td class="${purple ? 'pu' : ''}">${dkT(c.best)}</td><td>${S.cu ? (i === 0 ? '—' : cuInt(ord, i, S)) : c.best == null || i === 0 ? '—' : '+' + (c.best - leader.best).toFixed(3)}</td><td>${dkT(c.last)}</td><td>${c.laps || c.phase !== 'garage' ? dkTy(S.wet > 0.65 ? 'W' : S.wet > 0.25 ? 'I' : 'S') : '-'}</td><td>${S.cu ? (c.cuL || 0) : c.laps}</td></tr>`; }).join('')}</tbody></table>`;
+      <td>${i + 1}</td><td>${st}</td><td class="l">${esc(dkShort(c.d))}</td><td class="l hm">${esc(c.t.name)}</td><td class="${purple ? 'pu' : ''}">${dkT(c.best)}</td><td>${S.cu ? (i === 0 ? '—' : cuInt(ord, i, S)) : c.best == null || i === 0 ? '—' : '+' + (c.best - leader.best).toFixed(3)}</td><td>${dkT(c.last)}</td><td>${c.laps || c.phase !== 'garage' ? dkTy(S.fp && c.tyre ? c.tyre : S.wet > 0.65 ? 'W' : S.wet > 0.25 ? 'I' : 'S') : '-'}</td><td>${S.cu ? (c.cuL || 0) : c.laps}</td></tr>`; }).join('')}</tbody></table>`;
   }
   const gapOf = (c, i) => {
     if (isElimCar(c)) return 'ELIM'; if (c.out) return 'OUT'; if (RACE && RACE.red && kind === 'race' && !c.finished) return RACE.red.phase === 'form' ? (i === 0 ? 'GRID P1' : 'GRID P' + (i + 1)) : c.rfIn ? 'PIT LANE' : 'TO PITS'; if (i === 0) return 'Leader'; if (c.parked) return c.fly ? 'FLY LAP' : 'GARAGE'; if (c.pitT > 0) return 'PIT';
@@ -264,7 +264,7 @@ function deskTele(kind) {
     <section class="dk-status"><div class="dk-h"><b>STATUS</b></div><div id="dkstatus" class="dk-scroll"></div></section></div>
   ${kind === 'race' ? dkP3('pace', 'Race Pace', 'Lap time vs the median of each lap', 'dk-pace') : `<section class="dk-pace"><div class="dk-h"><b>${kind === 'race' ? 'RACE PACE' : 'LAP TIMES'}</b><span class="dk-filt">${[['median', 'MEDIAN'], ['leader', 'VS LEADER'], ['pb', 'VS PB']].map(([k, v]) => `<button class="${DK.pace === k ? 'on' : ''}" data-a="dkpace" data-v="${k}">${v}</button>`).join('')}</span><span class="dk-mut"><i class="kf"></i>faster <i class="ks"></i>±0.5s <i class="kl"></i>slower <i class="kb"></i>best</span></div><div id="dkpace" class="dk-scroll"></div></section>`}
   <div class="dk-tbot${kind === 'race' && myEntries().length ? ' mgr' : ''}">
-    <section class="dk-gps"><div class="dk-h"><b>TRACK GPS</b><span class="dk-flagst sm" id="dkflag"></span><span class="dk-mut" id="dklapc"></span></div><div class="dk-gpsinfo"><b>${kind === 'race' ? (RACE.sprint ? 'SPRINT' : (G.rules && G.rules.heats ? 'GRAND PRIX · 3 RACES' : G.rules && G.rules.elimRace ? 'ELIMINATION GRAND PRIX' : G.rules && G.rules.endu ? 'ENDURANCE GRAND PRIX' : 'GRAND PRIX')) : (/^SQ/.test(S.label) ? 'SPRINT QUALIFYING' : 'QUALIFYING')}</b><span id="dksess"></span></div><div class="dk-gpsbox"><canvas id="tgps"></canvas></div></section>
+    <section class="dk-gps"><div class="dk-h"><b>TRACK GPS</b><span class="dk-flagst sm" id="dkflag"></span><span class="dk-mut" id="dklapc"></span></div><div class="dk-gpsinfo"><b>${kind === 'race' ? (RACE.sprint ? 'SPRINT' : (G.rules && G.rules.heats ? 'GRAND PRIX · 3 RACES' : G.rules && G.rules.elimRace ? 'ELIMINATION GRAND PRIX' : G.rules && G.rules.endu ? 'ENDURANCE GRAND PRIX' : 'GRAND PRIX')) : (S.fp ? (WK.sprint ? 'PRACTICE' : 'FREE PRACTICE') : /^SQ/.test(S.label) ? 'SPRINT QUALIFYING' : 'QUALIFYING')}</b><span id="dksess"></span></div><div class="dk-gpsbox"><canvas id="tgps"></canvas></div></section>
     ${dkP3('rc', 'Race Control Feed', 'Session time')}${kind === 'race' && myEntries().length ? '<section class="dk-cmd"><div class="dk-h"><b>PIT WALL COMMAND</b></div><div id="dkwall" class="dk-wallb"></div></section>' : ''}
   </div></div>`;
 }
