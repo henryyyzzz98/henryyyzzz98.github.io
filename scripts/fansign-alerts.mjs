@@ -15,7 +15,8 @@ const SITE = process.env.SITE_URL || "https://henryyyzzz98.github.io/objekt-live
 const MARKS = [12, 6, 2];   // hours before entry closes
 const log = (...a) => console.log(...a);
 
-const TYPE = { "대면팬싸": "In-person fansign (대면팬싸)", "단체영통": "Group video call (단체영통)", "개인영통": "1:1 video call (개인영통)" };
+const TYPE = { "대면팬싸": "In-person fansign (대면팬싸)", "단체영통": "Group video call (단체영통)", "개인영통": "1:1 video call (개인영통)",
+  "Objekt Trading Event": "Objekt Trading Event", "One Day Manager Event": "One Day Manager Event" };
 const KO = ["서연", "혜린", "지우", "채연", "유연", "수민", "나경", "유빈", "카에데", "다현", "코토네", "연지", "니엔", "소현", "신위", "마유", "린", "주빈", "하연", "시온", "채원", "설린", "서아", "지연"];
 const EN = ["SeoYeon", "HyeRin", "JiWoo", "ChaeYeon", "YooYeon", "SooMin", "NaKyoung", "YuBin", "Kaede", "DaHyun", "Kotone", "YeonJi", "Nien", "SoHyun", "Xinyu", "Mayu", "Lynn", "JooBin", "HaYeon", "ShiOn", "ChaeWon", "Sullin", "SeoAh", "JiYeon"];
 const NAME = Object.fromEntries([...KO.map((k, i) => [k, EN[i]]), ["희진", "HeeJin"], ["하슬", "HaSeul"], ["김립", "KimLip"], ["진솔", "JinSoul"], ["최리", "Choerry"]]);
@@ -41,7 +42,7 @@ async function post(body) {
 }
 
 // one short message: who, how long is left, which sessions and a link
-const SHORT = { "대면팬싸": "In-person", "단체영통": "Group call", "개인영통": "1:1 call" };
+const SHORT = { "대면팬싸": "In-person", "단체영통": "Group call", "개인영통": "1:1 call", "Objekt Trading Event": "Objekt Trading Event", "One Day Manager Event": "One Day Manager Event" };
 function alertFor(group, mark, msLeft) {
   const e0 = group[0], closes = kst(e0.entryEnd);
   const icon = mark <= 2 ? "🔴" : mark <= 6 ? "🟠" : "🟡";
@@ -51,9 +52,11 @@ function alertFor(group, mark, msLeft) {
   const link = e0.xlink ? ` · [Event post](${e0.xlink})` : "";
   const members = [...new Set(group.flatMap(e => e.members || []))].map(en);
   const who = members.length ? `\n👥 ${members.length >= 24 ? "All 24 members" : members.join(", ")}` : "";
+  const items = [...new Set(group.flatMap(e => e.versions || []))].map(v => String(v).replace(/\s*version$/i, ""));
+  const entry = items.length ? `\n🎁 Entry item: ${items.join(", ")}` : "";
   return {
     username: "Fansign Alerts",
-    content: `${icon} **${e0.organizer}** entry closes in **${left(msLeft)}** (<t:${unix(closes)}:t>)\n${types} · ${day} KST${link}${who}`,
+    content: `${icon} **${e0.organizer}** entry closes in **${left(msLeft)}** (<t:${unix(closes)}:t>)\n${types} · ${day} KST${link}${who}${entry}`,
     allowed_mentions: { parse: [] },
     flags: 4,   // no link preview
   };
