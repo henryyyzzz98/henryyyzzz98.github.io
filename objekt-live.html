@@ -216,7 +216,7 @@
   .fsSess.editing { background: #fff4c2; }
   .fsType { display: inline-flex; flex-direction: column; gap: 2px; }
   .fsType em { font-style: normal; font-weight: 800; font-size: 13px; border-radius: 8px; padding: 3px 9px; width: max-content; }
-  .fsType em.ip { background: #67ed4f; } .fsType em.vc { background: #ff777d; }
+  .fsType em.ip { background: #67ed4f; } .fsType em.vc { background: #ff777d; } .fsType em.tr { background: #8cc8ff; } .fsType em.mg { background: #d2b4ff; }
   .fsType small { color: var(--dim); font-weight: 600; font-size: 12px; }
   .fsWhen { font-weight: 800; font-size: 16px; }
   .fsWhen small { font-weight: 600; color: var(--dim); font-size: 13px; margin-left: 6px; }
@@ -945,7 +945,7 @@
     <div class="fsGrid">
       <label>Date <input type="date" id="fsDate"></label>
       <label>Time <input type="time" id="fsTime"></label>
-      <label>Event type <select id="fsType"><option value="대면팬싸">대면팬싸 · In-person</option><option value="단체영통">단체영통 · Group video call</option><option value="개인영통">개인영통 · 1:1 video call</option></select></label>
+      <label>Event type <select id="fsType"><option value="대면팬싸">대면팬싸 · In-person</option><option value="단체영통">단체영통 · Group video call</option><option value="개인영통">개인영통 · 1:1 video call</option><option value="Objekt Trading Event">Objekt Trading Event</option><option value="One Day Manager Event">One Day Manager Event</option></select></label>
       <label>Organizer / store <input id="fsOrg" list="fsOrgs" autocomplete="off"><datalist id="fsOrgs"></datalist></label>
       <label>Fansign round <select id="fsGroup"></select></label>
       <label>팬싸회차 <div class="auto" id="fsOverall">—</div></label>
@@ -954,7 +954,7 @@
       <label>Winners (당첨인원) <input type="number" min="0" id="fsWinners" value="0"></label>
       <label>Signed polaroids (사인폴라) <input type="number" min="0" id="fsPola" value="0"></label>
       <label style="grid-column:span 2">𝕏 event link <input type="url" id="fsX" placeholder="https://x.com/…"></label>
-      <div style="grid-column:1 / -1"><div style="font-size:12px;font-weight:600;color:var(--dim)">Album version</div>
+      <div style="grid-column:1 / -1"><div style="font-size:12px;font-weight:600;color:var(--dim)">Entry item</div>
         <div class="fsMembers" id="fsVersions"></div></div>
       <label>응모 기간 opens (KST) <input type="datetime-local" id="fsEntryStart"></label>
       <label>응모 기간 closes (KST) <input type="datetime-local" id="fsEntryEnd"></label>
@@ -982,7 +982,7 @@
     </details>
   </div>
   <div class="btFilters">
-    <label>Event type <select id="fsfType"><option value="">All</option><option value="대면팬싸">In-person · 대면팬싸</option><option value="video">Video calls · 영상통화</option></select></label>
+    <label>Event type <select id="fsfType"><option value="">All</option><option value="대면팬싸">In-person · 대면팬싸</option><option value="video">Video calls · 영상통화</option><option value="Objekt Trading Event">Objekt Trading Event</option><option value="One Day Manager Event">One Day Manager Event</option></select></label>
     <label>Member <select id="fsfMember"><option value="">All</option></select></label>
     <label>Organizer <select id="fsfOrg"><option value="">All</option></select></label>
     <label>Year <select id="fsfYear"><option value="">All</option></select></label>
@@ -3392,8 +3392,9 @@ function fsRounds(events) {
   const out = new Map();
   let p = 0, v = 0;
   sorted.forEach(e => {
-    const inPerson = e.event === "대면팬싸";
-    out.set(e.id, { overall: order.indexOf(e.g) + 1, person: inPerson ? ++p : "", video: inPerson ? "" : ++v, day: fsDay(e.date) });
+    // 대면팬싸 and video calls are counted; other event types (trading, one day manager) aren't in either count
+    const inPerson = e.event === "대면팬싸", call = FS_CALLS.includes(e.event);
+    out.set(e.id, { overall: order.indexOf(e.g) + 1, person: inPerson ? ++p : "", video: call ? ++v : "", day: fsDay(e.date) });
   });
   return out;
 }
@@ -3460,7 +3461,7 @@ function fsDraw() {
   const gone = e => { const t = fsKst(`${e.date}T${e.time || "23:59"}`); return Number.isFinite(t) && Date.now() > t + 24 * 3600_000; };
   const showPast = $("fsfPast").value === "all";
   const pastCount = d.events.filter(gone).length;
-  let rows = d.events.filter(e => (showPast || !gone(e)) && (!ty || (ty === "video" ? e.event !== "대면팬싸" : e.event === ty)) && (!mem || (e.members || []).includes(mem))
+  let rows = d.events.filter(e => (showPast || !gone(e)) && (!ty || (ty === "video" ? FS_CALLS.includes(e.event) : e.event === ty)) && (!mem || (e.members || []).includes(mem))
     && (!org || e.organizer === org) && (!yr || (e.date || "").startsWith(yr)));
   rows.sort((a, b) => rounds.get(a.id).overall - rounds.get(b.id).overall || fsKey(a).localeCompare(fsKey(b)));
   if ($("fsfOrder").value === "desc") rows.reverse();
@@ -3488,14 +3489,14 @@ function fsDraw() {
     list.sort((a, b) => fsKey(a).localeCompare(fsKey(b)));
     const r0 = rounds.get(list[0].id), d0 = list[0].date, d1 = list[list.length - 1].date;
     const upcoming = fsKey(list[list.length - 1]) >= now;
-    const sess = list.map(e => { const r = rounds.get(e.id), ip = e.event === "대면팬싸";
+    const sess = list.map(e => { const r = rounds.get(e.id), tcls = { "대면팬싸": "ip", "Objekt Trading Event": "tr", "One Day Manager Event": "mg" }[e.event] || "vc";
       const chips = (e.members || []).map(m => { const c = fsMemberColour(m) || "#e9e6dc"; return `<span style="background:${c};color:${inkOn(c)}">${esc(fsMemT(m))}</span>`; }).join("");
       return `<div class="fsSess${FS.editing === e.id ? " editing" : ""}" data-close="${esc(e.entryEnd || "")}" data-open="${esc(e.entryStart || "")}">
-        <div class="fsType"><em class="${ip ? "ip" : "vc"}">${esc(fsT(e.event))}</em></div>
+        <div class="fsType"><em class="${tcls}">${esc(fsT(e.event))}</em></div>
         <div><div class="fsWhen">${fmtDay(e.date)} (${fsDayT(r.day)}) · ${esc(e.time)}</div>
           <div class="fsOrg">${esc(e.organizer)}</div>
           <div class="fsNums">${Number(e.winners) ? `<span>${fsSay("winners", Number(e.winners))}</span>` : ""}${Number(e.polaroid) ? `<span>${fsSay("polas", Number(e.polaroid))}</span>` : ""}</div>
-          ${(e.versions || []).length ? `<div class="fsDl" style="margin-top:8px"><b>${fsT("앨범 버전")}</b><span>${e.versions.map(v => esc(fsVer(v))).join(", ")}</span></div>` : ""}
+          ${(e.versions || []).length ? `<div class="fsDl" style="margin-top:8px"><b>${fsT("응모 방법")}</b><span>${e.versions.map(v => esc(fsVer(v))).join(", ")}</span></div>` : ""}
           ${fsDeadlines(e)}
           ${chips ? `<div class="fsChips">${chips}</div>` : ""}</div>
         <div class="fsSide">${e.xlink ? `<a class="x" href="${esc(e.xlink)}" target="_blank" rel="noopener noreferrer" title="Event details on X">𝕏</a>` : ""}
@@ -3511,12 +3512,14 @@ function fsDraw() {
 }
 // labels in English or Korean (visitor's choice, remembered; Korean by default only for Korean-language browsers)
 FS.lang = (() => { try { return localStorage.getItem("fsLang"); } catch { return null; } })() || (/^ko/i.test(navigator.language || "") ? "ko" : "en");
-const FS_VERSIONS = ["Regular", "OMA", "Wappen", "QR"];
+const FS_VERSIONS = ["Regular", "OMA", "Wappen", "QR", "SSG"];   // entry items
 const fsVer = v => String(v).trim().replace(/\s*version$/i, "");   // events saved as "QR Version" earlier read as "QR"
-const FS_EN = { "앨범 버전": "Album", "팬싸회차": "Fansign round", "대면팬싸": "In-person fansign", "단체영통": "Group video call", "개인영통": "1:1 video call", "영상통화": "Video call",
+const FS_CALLS = ["단체영통", "개인영통"];
+const FS_EN = { "응모 방법": "Entry item", "Objekt Trading Event": "Objekt Trading Event", "One Day Manager Event": "One Day Manager Event", "팬싸회차": "Fansign round", "대면팬싸": "In-person fansign", "단체영통": "Group video call", "개인영통": "1:1 video call", "영상통화": "Video call",
   "응모 기간": "Entry period", "당첨자 발표": "Winners announced" };
 const EN_DAYS = { "일": "Sun", "월": "Mon", "화": "Tue", "수": "Wed", "목": "Thu", "금": "Fri", "토": "Sat" };
-const fsT = k => FS.lang === "en" ? FS_EN[k] || k : k;
+const FS_KO = { "Objekt Trading Event": "오브젝트 트레이딩 이벤트", "One Day Manager Event": "일일 매니저 이벤트" };
+const fsT = k => FS.lang === "en" ? FS_EN[k] || k : FS_KO[k] || k;
 const fsDayT = d => FS.lang === "en" ? EN_DAYS[d] || d : d;
 const fsMemT = m => FS.lang === "en" ? KO_NAMES[String(m).trim()] || m : m;
 // 응모 기간 (entry period) and 당첨자 발표 (winner announcement), with live countdowns; times are Korean time
@@ -3706,7 +3709,7 @@ function fsApply(ev) {
   const set = (id, v) => { if (v === "" || v == null) return; $(id).value = v; $(id).classList.add("filled"); };
   if (/^\d{4}-\d{2}-\d{2}$/.test(ev.date || "")) set("fsDate", ev.date);
   if (/^\d{1,2}:\d{2}$/.test(ev.time || "")) set("fsTime", ev.time.padStart(5, "0"));
-  if (["대면팬싸", "단체영통", "개인영통"].includes(ev.event)) set("fsType", ev.event);
+  if (["대면팬싸", "단체영통", "개인영통", "Objekt Trading Event", "One Day Manager Event"].includes(ev.event)) set("fsType", ev.event);
   if (ev.organizer) set("fsOrg", fsOrgList().find(o => o.toLowerCase() === ev.organizer.trim().toLowerCase()) || ev.organizer.trim());
   const dt = v => { const m = String(v || "").match(/^(\d{4}-\d{2}-\d{2})[T ](\d{1,2}):(\d{2})/); return m ? `${m[1]}T${m[2].padStart(2, "0")}:${m[3]}` : ""; };
   const vs = (ev.versions || []).map(v => FS_VERSIONS.find(x => x.toLowerCase().startsWith(String(v).trim().toLowerCase().split(" ")[0]))).filter(Boolean);
@@ -3728,14 +3731,14 @@ async function fsReadPoster() {
     if (!key) throw new Error("add your Claude API key first (under “Members list, import and backup”)");
     const prompt = `These images are a K-pop fansign event announcement (one poster, possibly split over several images). Read them together and list every fansign session they announce.
 Reply with JSON only, no other text, in exactly this shape:
-{"events":[{"date":"YYYY-MM-DD","time":"HH:MM","event":"대면팬싸 | 단체영통 | 개인영통","organizer":"","winners":0,"polaroid":0,"members":[],"versions":[],"entryStart":"YYYY-MM-DD HH:MM","entryEnd":"YYYY-MM-DD HH:MM","announce":"YYYY-MM-DD HH:MM","notes":""}]}
+{"events":[{"date":"YYYY-MM-DD","time":"HH:MM","event":"대면팬싸 | 단체영통 | 개인영통 | Objekt Trading Event | One Day Manager Event","organizer":"","winners":0,"polaroid":0,"members":[],"versions":[],"entryStart":"YYYY-MM-DD HH:MM","entryEnd":"YYYY-MM-DD HH:MM","announce":"YYYY-MM-DD HH:MM","notes":""}]}
 Rules:
 - date and time: when the fansign itself takes place (not the sales or application period), in Korean time, 24-hour.
-- event: 대면팬싸 for an in-person fansign, 단체영통 for a group video call, 개인영통 for a 1:1 video call.
+- event: 대면팬싸 for an in-person fansign, 단체영통 for a group video call, 개인영통 for a 1:1 video call, "Objekt Trading Event" for an objekt trading event, "One Day Manager Event" for a one day manager (일일 매니저) event.
 - organizer: the store or company running it. Use one of these names when it's the same organizer: ${fsOrgList().join(", ") || "(none yet)"}.
 - winners: number of winners (당첨인원); polaroid: number of signed polaroids (사인폴라), 0 if not mentioned.
 - members: who takes part, using these exact spellings: ${FS.data.members.join(", ")}. If it says all members, list them all.
-- versions: which album versions count for this session, from: ${FS_VERSIONS.join(", ")} (일반반 = Regular, 와펜 = Wappen). [] if not stated.
+- versions: which items count as an entry for this session (album versions or other products), from: ${FS_VERSIONS.join(", ")} (일반반 = Regular, 와펜 = Wappen). [] if not stated.
 - entryStart / entryEnd: the entry or purchase period (응모 기간 / 판매 기간) for this session, Korean time; "" if not given. If only a closing day is given without a time, use 23:59.
 - announce: when winners are announced (당첨자 발표), Korean time; "" if not given. If only a day is given, use that day at 00:00.
 - notes: anything unclear, in one short English sentence, or "".
