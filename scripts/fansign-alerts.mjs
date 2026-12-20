@@ -5,10 +5,11 @@
 // data/fansign-alerts-state.json, so nothing is posted twice; a run that comes late sends the alert for the mark
 // that has been reached (e.g. "closes in 5h 40m") and skips the earlier marks.
 //
-// Env: DISCORD_WEBHOOK_URL (secret) · FANSIGNS (default fansigns.json) · STATE_FILE · SITE_URL · TEST_POST=1 (send a test alert)
+// Env: DISCORD_WEBHOOK_URL (secret; several webhook URLs on separate lines post to several channels) · FANSIGNS (default fansigns.json) · STATE_FILE · SITE_URL · TEST_POST=1 (send a test alert)
 import { readFile, writeFile } from "node:fs/promises";
 
-const HOOK = process.env.DISCORD_WEBHOOK_URL;
+// one or more webhook URLs (one per channel), separated by new lines, commas or spaces
+const HOOKS = String(process.env.DISCORD_WEBHOOK_URL || "").split(/[\s,]+/).filter(u => /^https?:\/\//.test(u));
 const FANSIGNS = process.env.FANSIGNS || "fansigns.json";
 const STATE_FILE = process.env.STATE_FILE || "data/fansign-alerts-state.json";
 const SITE = process.env.SITE_URL || "https://henryyyzzz98.github.io/objekt-live.html#fansigns";
@@ -31,7 +32,15 @@ const when = (date, time) => { const t = kst(`${date}T${time || "00:00"}`); if (
   const d = new Date(t + 9 * 3600_000); return `${d.getUTCDate()} ${d.toLocaleString("en-GB", { month: "short", timeZone: "UTC" })} ${d.getUTCFullYear()} (${DAYS[d.getUTCDay()]}) ${time} KST`; };
 const readJSON = async (f, d) => { try { return JSON.parse(await readFile(f, "utf8")); } catch { return d; } };
 
+// posts to every channel; one channel failing doesn't stop the others
 async function post(body) {
+  let ok = 0;
+  for (const [i, hook] of HOOKS.entries()) {
+    try { await postTo(hook, body); ok++; } catch (e) { log(`Channel ${i + 1} of ${HOOKS.length}: ${e.message}`); }
+  }
+  if (!ok) throw new Error("the alert couldn't be posted to any channel");
+}
+async function postTo(HOOK, body) {
   for (let attempt = 0; attempt < 5; attempt++) {
     const r = await fetch(HOOK + (HOOK.includes("?") ? "&" : "?") + "wait=true", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     if (r.ok) return;
@@ -62,7 +71,8 @@ function alertFor(group, mark, msLeft) {
   };
 }
 
-if (!HOOK) { log("No DISCORD_WEBHOOK_URL secret set: nothing to do."); process.exit(0); }
+if (!HOOKS.length) { log("No DISCORD_WEBHOOK_URL secret set: nothing to do."); process.exit(0); }
+log(`Posting to ${HOOKS.length} channel(s)`);
 const data = await readJSON(FANSIGNS, { events: [] });
 const state = await readJSON(STATE_FILE, { sent: {} });
 state.sent ||= {};
