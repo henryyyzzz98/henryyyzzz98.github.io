@@ -225,6 +225,10 @@ function dpRelations(d) {
     return { t, v: Math.max(0, Math.min(100, v)) }; });
   return { dl, tl };
 }
+// profile bars: real ratings fill from 50 to 100; in a Stat Dice Roll season the dice totals fill towards the season's maximum (7 a round)
+const prDice = () => typeof diceOn === 'function' && diceOn() && G.dice && !G.dice.restored;
+const prMax = () => prDice() ? 7 * Math.max(1, G.cal.length) : 100;
+const prW = v => Math.max(4, Math.min(100, prDice() ? v / prMax() * 100 : (v - 50) * 2));
 hxDriverProfile = function (id) {
   hxInitStats(G);
   const d = G.drivers[id], i = hxIdx(id), P = i >= 0 ? HX.prof[i] : null, H = i >= 0 ? HIST.drivers[i] : null;
@@ -237,7 +241,7 @@ hxDriverProfile = function (id) {
     const bars = [['Pace', d.pace], ['Racecraft', d.craft], ['Consistency', d.cons], ['Wet Weather', d.wet], ['Tyre Management', d.tyre]];
     const s = seeded('style' + id), bal = Math.max(8, Math.min(92, 50 + (s() - 0.5) * 60 + (d.craft - 85))), trac = Math.max(8, Math.min(92, 40 + (d.tyre - 80) * 2 + (s() - 0.5) * 20));
     left.push(`<div class="dp-top"><div class="dp-port" style="--tc:${col}"><span>${esc(ini)}</span><small>${d.num ? '#' + d.num : ''}</small></div><div class="dp-ovr">${Math.round(overall(d))}<small>OVR</small></div>
-      <div class="dp-stats"><div class="dp-sh">STATS</div>${bars.map(([k, v]) => `<div class="dp-bar"><span>${k}</span><i><b style="width:${Math.max(4, Math.min(100, (v - 50) * 2))}%"></b></i><em>${v}</em></div>`).join('')}</div></div>`);
+      <div class="dp-stats"><div class="dp-sh">STATS${prDice() ? ` <span title="Stat Dice Roll: this season's dice totals, out of a possible ${prMax()}">· 🎲 DICE TOTALS</span>` : ''}</div>${bars.map(([k, v]) => `<div class="dp-bar"><span>${k}</span><i><b style="width:${prW(v)}%"></b></i><em>${v}</em></div>`).join('')}</div></div>`);
     const starts = tot.st || 0;
     const info = [['Nationality', `${dkFlag(d.nat)} ${esc(d.nat)}`], ['Age', d.age], ['Career Stage', dpStage(d, starts)], ['Morale', dpMorale(d)]];
     if (P && P[1]) info.push(['Born', `${hxDate(P[1])}${P[2] ? ', ' + esc(P[2]) : ''}`]);
@@ -379,7 +383,7 @@ hxTeamProfile = function (tid) {
     const car = hxCar(G, tid), eng = G.engines[tm.engine] || {}, works = tm.works;
     const drivers = Object.values(G.drivers).filter(d => d.team === tid);
     const first = T && T[3] && T[3].length ? T[3][0][0] : null, seasons = T ? T[3].filter(r => r[0] < (G.hxStart || G.year)).length + (G.history || []).length + 1 : null;
-    const bar = (k, v) => `<div class="tp-bar"><span>${k} <em>${Math.round(v)}/100</em></span><i>${[...Array(10)].map((_, j) => `<b class="${j < Math.round((v - 50) / 5) ? 'on' : ''}"></b>`).join('')}</i></div>`;
+    const bar = (k, v) => `<div class="tp-bar"><span>${k} <em>${Math.round(v)}/${prMax()}</em></span><i>${[...Array(10)].map((_, j) => `<b class="${j < Math.round(prDice() ? v / prMax() * 10 : (v - 50) / 5) ? 'on' : ''}"></b>`).join('')}</i></div>`;
     body = `<div class="tp-top" style="background:${col};color:${dkInk(col)}"><b>${esc(name)}</b> ${T && T[1] ? dkFlag(T[1]) : ''}<span class="sp"></span><span class="tp-badge">PACE ${pace}/${teams.length}</span>${pos && G.results.length ? `<span class="tp-badge">POS ${pos}</span>` : ''}</div>
     <section class="tp-card tp-team"><div class="tp-mono" style="--tc:${col}">${esc((tm.name || '').split(' ').map(x => x[0]).slice(0, 2).join(''))}</div><div class="tp-tinfo"><div class="tp-k">CONSTRUCTOR</div><b class="tp-big">${esc(T ? T[0] : tm.name)}</b><div class="dk-mut">${first ? `First Grand Prix season ${first}` : 'New team'}${seasons ? ` · ${seasons} season${seasons === 1 ? '' : 's'}` : ''}${T && T[1] ? ` · ${esc(T[1])}` : ''}</div>
       <div class="tp-bars">${bar('Aero', tm.aero)}${bar('Chassis', tm.chassis)}${bar('Power', teamPower(G, tm))}${bar('Reliability', teamRel(G, tm))}</div></div></section>

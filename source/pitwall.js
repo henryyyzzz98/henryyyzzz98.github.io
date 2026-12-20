@@ -447,7 +447,7 @@ function p3DrawMap(cv, kind, S) {
     ctx.fillStyle = c.player || c.fav ? '#ffd400' : '#e6ebf5'; ctx.fillText(t, lx + 4, ly + 0.5); });
   ctx.globalAlpha = 1;
   // safety car and medical car, only while they're out on track
-  if (race && RACE.sc && RACE.started && !RACE.red) { const lead = ord.find(c => !c.out && !c.finished && !(c.pitT > 0)); if (lead) { const p = pointAt(g, (lead.dist + Math.min(90, RACE.L * 0.02)) / RACE.L); mapDrawSC(ctx, X(p), Y(p), false); } }
+  if (race && RACE.sc && RACE.started && !RACE.red) { const lead = ord.find(c => !c.out && !c.finished && !(c.pitT > 0));if (lead && scOnTrack(RACE, lead)) { const p = pointAt(g, (lead.dist + Math.min(90, RACE.L * 0.02)) / RACE.L); mapDrawSC(ctx, X(p), Y(p), false); } }
   if (race && RACE.p3med && RACE.t < RACE.p3med.until) { const p = pointAt(g, (RACE.p3med.dist - 60) / RACE.L), x = X(p), y = Y(p);
     ctx.fillStyle = '#fff'; ctx.strokeStyle = '#e10600'; ctx.lineWidth = 2; ctx.fillRect(x - 15, y - 8, 30, 16); ctx.strokeRect(x - 15, y - 8, 30, 16);
     ctx.fillStyle = '#e10600'; ctx.font = `800 10px ${P3F}`; ctx.textAlign = 'center'; ctx.fillText('MED', x, y + 0.5); ctx.textAlign = 'left'; }

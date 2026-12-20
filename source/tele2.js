@@ -201,7 +201,7 @@ function t2DrawCircle(cv, kind, S) {
     x.font = '700 9px "JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace'; const tw = x.measureText(c.d.code).width + 8;
     x.fillStyle = c.t.color; x.fillRect(lx - tw / 2, ly - 7, tw, 13); x.fillStyle = dkInk(c.t.color); x.fillText(c.d.code, lx, ly + 3);
   });
-  if (race && RACE.sc && RACE.started && !RACE.red) { const lead = RACE.order().find(c => !c.out && !c.finished && !(c.pitT > 0)); if (lead) { const f = ((lead.dist + Math.min(90, L * 0.02)) % L + L) % L / L, a = -Math.PI / 2 + f * Math.PI * 2; mapDrawSC(x, cx + Math.cos(a) * R, cy + Math.sin(a) * R, false); } }
+  if (race && RACE.sc && RACE.started && !RACE.red) { const lead = RACE.order().find(c => !c.out && !c.finished && !(c.pitT > 0));if (lead && scOnTrack(RACE, lead)) { const f = ((lead.dist + Math.min(90, L * 0.02)) % L + L) % L / L, a = -Math.PI / 2 + f * Math.PI * 2; mapDrawSC(x, cx + Math.cos(a) * R, cy + Math.sin(a) * R, false); } }
   x.textAlign = 'center'; x.textBaseline = 'alphabetic';
   x.fillStyle = '#fff'; x.font = '700 20px "JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace';
   if (race) { const ld = RACE.order()[0]; x.fillText(`Lap ${Math.min(RACE.laps, ld.laps + (ld.finished ? 0 : 1))}/${RACE.laps}`, cx, cy - 2); x.font = '500 13px "JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace'; x.fillStyle = '#cfd6e4'; x.fillText(t2Clock(RACE.t).slice(0, 8), cx, cy + 18); }

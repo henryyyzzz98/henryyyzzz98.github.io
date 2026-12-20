@@ -28,6 +28,15 @@ function diceApply() {
   Object.entries(S.d).forEach(([id, v]) => { const d = G.drivers[id]; if (d) DICE_DS.forEach(([k]) => d[k] = v[k]); });
   Object.entries(S.t).forEach(([id, v]) => { const t = G.teams[id]; if (t) { t.aero = v.aero; t.chassis = v.chassis; t.rel = v.rel; } });
 }
+// the clean slate: every driver and constructor at 0 from the moment the option is switched on (profiles included)
+function diceZero() {
+  if (!diceInit()) return;
+  Object.values(G.teams).forEach(diceKeepT);
+  Object.values(G.drivers).filter(d => d.team && !d.retired).forEach(diceKeepD);
+  diceApply();
+}
+// the manager screens' stat bars run from 0 to the season's maximum (7 a round) instead of 60–100
+statBar = (function (prev) { return function (label, v, max, min, col) { if (diceOn() && G.dice && !G.dice.restored) return prev.call(this, label, v, 7 * Math.max(1, G.cal.length), 0, col); return prev.apply(this, arguments); }; })(statBar);
 function diceRestore() {
   const S = G && G.dice; if (!S || S.restored) return;
   Object.entries(S.orig.d).forEach(([id, v]) => { const d = G.drivers[id]; if (d) Object.assign(d, v); });
@@ -54,7 +63,7 @@ A.sprdone = (function (prev) { return function () {
   const on = !!SPRP.dice;
   const r = prev.apply(this, arguments);
   G.cr = G.cr || {};
-  if (on) { G.cr.dice = G.year; diceInit(); } else if (G.cr.dice === G.year) delete G.cr.dice;
+  if (on) { G.cr.dice = G.year; diceZero(); } else if (G.cr.dice === G.year) delete G.cr.dice;
   SPRP.dice = null; autosave(); return r;
 }; })(A.sprdone);
 A.rd = (function (prev) { return function () { if (diceOn()) return toast('🎲 Stat Dice Roll is on: the dice are the only source of car stats this season'); return prev.apply(this, arguments); }; })(A.rd);
@@ -77,7 +86,7 @@ startWeekend = (function (prev) { return function () {
 applyRaceResult = (function (prev) { return function (G0) { const out = prev.apply(this, arguments); try { if (G0 === G && diceOn()) diceApply(); } catch (e) { } return out; }; })(applyRaceResult);
 A.endseason = (function (prev) { return function () { if (G && G.dice && G.dice.year === G.year) diceRestore(); return prev.apply(this, arguments); }; })(A.endseason);
 A.diceroll = () => { if (!WK) return; WK.diceRev = true; render(); window.scrollTo(0, 0); };
-A.dicego = () => { if (!WK) return; WK.diceShow = false; if (G.dice) G.dice.seen[WK.diceR] = 1; autosave(); render(); window.scrollTo(0, 0); };
+A.dicego = () => { if (!WK) return; WK.diceShow = false; if (G.dice) G.dice.seen[WK.diceR] = 1; try { docsSync(); } catch (e) { } autosave(); render(); window.scrollTo(0, 0); };
 viewWeekend = (function (prev) { return function () {
   if (WK && WK.diceShow && diceOn() && G.dice && WK.stage === WK.diceStage) return diceScreen();
   return prev.apply(this, arguments);
@@ -136,3 +145,12 @@ docPaper = (function (prev) { return function (doc) {
   const D = DOCV.set || WK.docs, L = h => /DRIVER|CONSTRUCTOR/.test(h);
   return docCover(doc, D) + `<div class="fd-page fd-wide">${docSheetHead(doc, D, B.title)}<table class="fd-tab fd-time th-doc"><thead><tr>${B.head.map(h => `<th class="${L(h) ? 'l' : ''}">${esc(h)}</th>`).join('')}</tr></thead><tbody>${B.rows.map(r => `<tr>${r.map((c, i) => `<td class="${L(B.head[i]) ? 'l' : ''}">${B.head[i] === 'DRIVER' ? `<b>${esc(docName(String(c)))}</b>` : esc(String(c))}</td>`).join('')}</tr>`).join('')}</tbody></table>${(B.notes || []).map(n => `<div class="fd-pens"><div>${esc(n)}</div></div>`).join('')}<div class="fd-sigs fd-sigs2"><b>Clerk of the Course</b></div><div class="fd-foot">Simulated in Chequered Decades — Stat Dice Roll.</div></div>`;
 }; })(docPaper);
+
+// no FIA documents for a round until its dice have been rolled (the weekend's paperwork, the dice sheets included, appears after)
+function dicePending() {
+  if (!diceOn() || !G.dice || !WK) return false;
+  const r = WK.diceR != null ? WK.diceR : G.round; if (G.dice.seen[r]) return false;
+  if (WK.diceStage != null && WK.stage !== WK.diceStage) { G.dice.seen[r] = 1; WK.diceShow = false; return false; }   // the weekend moved on (skipped)
+  return true;
+}
+docsSync = (function (prev) { return function () { if (dicePending()) return; return prev.apply(this, arguments); }; })(docsSync);
