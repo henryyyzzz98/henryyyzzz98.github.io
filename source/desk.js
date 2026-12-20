@@ -187,7 +187,7 @@ function deskLive(kind) {
   const t = WK.track, pr = dkProf(t), S = kind === 'race' ? RACE : curQS().live;
   if (DK.view === 'tele') return deskTele(kind);
   const h2 = kind !== 'race' && S && S.h2h; if (h2 && !/^h2/.test(DK.tab)) DK.tab = 'h2match'; if (!h2 && /^(h2|se)/.test(DK.tab)) DK.tab = 'order';
-  const tabs = kind === 'race' ? [['order', 'Race Order'], ['sectors', 'Sectors'], ['tyres', 'Tyre History']] : h2 ? [['h2match', 'Match'], ['h2brk', 'Bracket'], ['h2res', 'Results']] : [['order', 'Order'], ['sectors', 'Sectors'], ['tyres', 'Tyre History']];
+  const tabs = kind === 'race' ? [['order', 'Race Order'], ['sectors', 'Sectors'], ['tyres', 'Tyre History']].concat(simC('e3Pred') && !RACE.th ? [['pred', 'Predictions']] : []) : h2 ? [['h2match', 'Match'], ['h2brk', 'Bracket'], ['h2res', 'Results']] : [['order', 'Order'], ['sectors', 'Sectors'], ['tyres', 'Tyre History']];
   return `<div class="dk" id="dk">
   <div class="dk-topbar">
     <div class="dk-loc">${dkFlag(t.cc, 'lg')}<div><b>${esc(t.short.toUpperCase())}</b><small>LIVE SESSION</small></div></div>

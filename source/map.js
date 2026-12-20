@@ -135,6 +135,8 @@ dkDrawMap = function (cv, kind, S, mini) {
     const s0 = pointAt(g, 0), q = mini ? 2 : 3; ctx.save(); ctx.translate(X(s0), Y(s0)); ctx.rotate(s0[2] + Math.PI / 2);
     for (let k = -3; k < 3; k++) for (let j = 0; j < 2; j++) { ctx.fillStyle = (k + j) % 2 ? '#fff' : '#111'; ctx.fillRect(k * q, -q + j * q, q, q); } ctx.restore();
   }
+  // local yellow flag sector (Race engine 2.0)
+  if (kind === 'race' && RACE.e2 && RACE.e2.yel && RACE.t < RACE.e2.yel.until && !yel && !red) { const f = RACE.e2.yel.f; seg(f - 0.035, f + 0.035); ctx.strokeStyle = RACE.e2.yel.dbl ? '#facc15' : 'rgba(250,204,21,0.7)'; ctx.lineWidth = (mini ? 6 : 12) - 1; ctx.stroke(); }
   // cars
   const ord = kind === 'race' ? RACE.order() : S.order(); const r0 = mini ? 4.5 : threeD ? 6 : 7.5;
   const list = [];

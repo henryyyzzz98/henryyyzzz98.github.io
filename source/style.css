@@ -2241,3 +2241,5 @@ span.wc-jk{cursor:default}
 .dkfp th.c,.dkfp td.c{text-align:center}
 .dkqr tr.q107 td{background:#000!important;padding:3px 8px;border-top:2px dashed #e10600;border-bottom:2px dashed #e10600;text-align:center;color:#ff8a80;font-weight:700;letter-spacing:.08em;font-size:11px}
 .dkqr tr.o107 td{opacity:.8}
+
+.e3tr{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.e3tr span{background:rgba(255,255,255,.08);border-radius:999px;padding:3px 9px;font-size:12px}.e3qt{margin-left:8px}
