@@ -388,41 +388,6 @@
     }
    ],
    "added": "2026-12-21T06:55:15.690Z"
-  },
-  {
-   "id": "2134831226749866182",
-   "url": "https://x.com/m_MUSICNDRAMA/status/2134831226749866182",
-   "handle": "m_MUSICNDRAMA",
-   "account": "뮤직앤드라마 MUSIC&DRAMA",
-   "posted": "2026-12-21T02:00:02.000Z",
-   "text": "[📢] #유니버스 #1VERSE\n1st EP [UNCHARTED] \n영상통화 이벤트\n\n❤️본 이벤트는 혁, 석님을 포함한 5명의 멤버와 영상통화를 진행합니다❤️\n\n📅 이벤트 일시 : 2026.12.30 (목) 8PM (KST)\n📌 응모 기간 : ~ 12/23 (수) 11:59PM (KST)\n\n🔗 https://t.co/HJtGa5Qcok\n🌍 https://t.co/1sd99P9qIX\n🇨🇳 https://t.co/BC7HDqf3AD\n🇯🇵 https://t.co/rxaQXuXwVb\n\n#1VERSE_UNCHARTED #IN_N_OUT\n#뮤직앤드라마 #MUSICNDRAMA",
-   "images": [
-    "https://pbs.twimg.com/media/HaBvfh2acAAW7-7.jpg",
-    "https://pbs.twimg.com/media/HaBvfhybcAAoFEy.jpg"
-   ],
-   "events": [
-    {
-     "artist": "1VERSE",
-     "date": "2026-12-30",
-     "time": "20:00",
-     "event": "단체영통",
-     "organizer": "MUSIC&DRAMA",
-     "winners": 20,
-     "polaroid": 5,
-     "members": [
-      "HYUK",
-      "SEOK"
-     ],
-     "items": [
-      "Uncharted (OUTLAND Ver.)"
-     ],
-     "entryStart": "2026-12-21 11:00",
-     "entryEnd": "2026-12-23 23:59",
-     "announce": "2026-12-24 15:00",
-     "notes": "Five members take part but only Hyuk and Seok are named. The post says 12/30 is Thursday (목) while the image says Wednesday (수); 2026-12-30 is a Wednesday."
-    }
-   ],
-   "added": "2026-12-21T06:56:15.430Z"
   }
  ],
  "done": [
@@ -430,7 +395,8 @@
   "2134514136277287155",
   "2134891623800766536",
   "2134529230637879752",
-  "2134816124453761054"
+  "2134816124453761054",
+  "2134831226749866182"
  ],
  "sinceId": "2134894065695285301",
  "updated": "2026-12-21T06:56:19.365Z"
