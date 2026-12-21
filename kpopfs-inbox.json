@@ -1,76 +1,6 @@
 {
  "items": [
   {
-   "id": "2134876523941482582",
-   "url": "https://x.com/beatroadevent/status/2134876523941482582",
-   "handle": "beatroadevent",
-   "account": "BEATROAD_EVENT",
-   "posted": "2026-12-21T05:00:02.000Z",
-   "text": "[🔈] #YUHZ #유어즈 @yuhz_official\n1st  EP [B] 발매 기념 \nFAN SIGN & SELFIE & GROUP VIDEO CALL EVENT 공지\n*본 이벤트는 B ver. 으로 진행됩니다.\n*해당 대면 이벤트는 사인 진행 시간이 기존보다 길게 진행될 예정입니다.\n*셀피 이벤트는 당첨자 별 3분씩 진행됩니다.\n\n[🗓이벤트 일시]\n26년 12월 27일 (일) 14:00 PM (KST) \n\n[⏰응모기간]\n12/21 (월) 14:00 PM ~ 12/23 (수) 23:59 PM (KST)\n\n🌈대면/셀피 응모자 전원 미공개 포토카드 7종 중 1종 증정(산타 ver.)\n🌈영통 응모자 전원 미공개 포토카드 7종 중 1종 증정(군밤 ver.)\n💗대면 당첨자 7명 추첨 사인 폴라로이드 증정 (멤버 랜덤)\n💗셀피 당첨자 전원 멤버와 투샷 촬영 (당첨 멤버)\n💗셀피 당첨자 전원 멤버와 투샷 폴라로이드 촬영 또는 아티스트 동영상 촬영 (선택1) (당첨 멤버)\n💗영통 당첨자 7명 추첨 사인 폴라로이드 증정 (멤버 랜덤)\n\n[👉구매 바로가기]\n🔗KR https://t.co/yjTp3c9hHP\n🔗GLOBAL https://t.co/pOvqLqBuhp\n\n#BEATROAD #비트로드",
-   "images": [
-    "https://pbs.twimg.com/media/HZyr84maAAAUTcZ.jpg",
-    "https://pbs.twimg.com/media/HZyr84oaYAAJKuu.jpg",
-    "https://pbs.twimg.com/media/HZyr84obEAAFp3t.jpg",
-    "https://pbs.twimg.com/media/HZyr84paEAAi-yR.jpg"
-   ],
-   "events": [
-    {
-     "artist": "YUHZ",
-     "date": "2026-12-27",
-     "time": "14:00",
-     "event": "대면팬싸",
-     "organizer": "BEATROAD",
-     "winners": 20,
-     "polaroid": 7,
-     "members": [],
-     "items": [
-      "YUHZ 1st EP [B] B ver."
-     ],
-     "entryStart": "2026-12-21 14:00",
-     "entryEnd": "2026-12-23 23:59",
-     "announce": "2026-12-24 14:00",
-     "notes": "Longer signing time than usual; member names are not listed (7 members); signed polaroid members are random.",
-     "done": true
-    },
-    {
-     "artist": "YUHZ",
-     "date": "2026-12-27",
-     "time": "",
-     "event": "기타",
-     "organizer": "BEATROAD",
-     "winners": 21,
-     "polaroid": 0,
-     "members": [],
-     "items": [
-      "YUHZ 1st EP [B] B ver."
-     ],
-     "entryStart": "2026-12-21 14:00",
-     "entryEnd": "2026-12-23 23:59",
-     "announce": "2026-12-24 14:00",
-     "notes": "1:1 selfie event, 3 winners per member (3 minutes each), held after the offline fan event ends; start time not given. All winners get a selfie plus either a two-shot polaroid or an artist video.",
-     "done": true
-    },
-    {
-     "artist": "YUHZ",
-     "date": "2026-12-27",
-     "time": "",
-     "event": "단체영통",
-     "organizer": "BEATROAD",
-     "winners": 20,
-     "polaroid": 7,
-     "members": [],
-     "items": [
-      "YUHZ 1st EP [B] B ver."
-     ],
-     "entryStart": "2026-12-21 14:00",
-     "entryEnd": "2026-12-23 23:59",
-     "announce": "2026-12-24 14:00",
-     "notes": "Held after the 1:1 selfie event ends; start time not given. Signed polaroid members are random."
-    }
-   ],
-   "added": "2026-12-21T06:54:56.424Z"
-  },
-  {
    "id": "2134848631559892996",
    "url": "https://x.com/musicplant_kr/status/2134848631559892996",
    "handle": "musicplant_kr",
@@ -182,7 +112,8 @@
   "2134846324285874619",
   "2134846333999857737",
   "2134846337690579039",
-  "2134891621317492844"
+  "2134891621317492844",
+  "2134876523941482582"
  ],
  "sinceId": "2134894065695285301",
  "updated": "2026-12-21T06:56:19.365Z"
