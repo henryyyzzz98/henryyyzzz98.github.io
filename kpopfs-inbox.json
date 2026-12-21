@@ -285,59 +285,6 @@
     }
    ],
    "added": "2026-12-21T06:55:06.695Z"
-  },
-  {
-   "id": "2134846333999857737",
-   "url": "https://x.com/KPOP__TOGETHER/status/2134846333999857737",
-   "handle": "KPOP__TOGETHER",
-   "account": "KPOP_TOGETHER",
-   "posted": "2026-12-21T03:00:04.000Z",
-   "text": "hrtz.wav (하츠웨이브) - 2nd Mini Album [The Second Wave : MOMENTUM] FAN SIGN & GROUP VIDEO CALL EVENT OPEN 😄 \n\n📅 2026.12.27 (일)\n1부 - 대면 사인회 : 12:00 (KST)\n2부 - 단체 영상통화 : 1부 종료 후 \n\n⏳️ 2026.12.21 (월) 12:00 ~ 12.23 (수) 23:59 (KST)\n\n⭐️ 대면 응모자 특전 ⭐️\n케투 단독 미공개 셀카 포토카드 (루돌프🦌 ver.) 5종 중 1종 랜덤 증정\n\n🎁 대면 당첨자 특전 🎁\n1대1 폴라로이드 5명 (멤버 랜덤)\n\n⭐️ 단체 영상통화 응모자 특전 ⭐️\n케투 단독 미공개 셀카 포토카드 (산타🎅 ver.) 5종 중 1종 랜덤 증정 \n\n🎁 단체 영상통화 당첨자 특전 🎁\n낙서 사인 폴라로이드 5명 (멤버 랜덤) \n\n판매처 : 케이팝투게더 온라인몰 https://t.co/94P09xkrkz\n\n이벤트 참여하기 ⬇\n프로필 링크 참고해주세요:) \n\n🤍케이팝투게더에서 구매하신 모든 앨범들은 한터차트에 반영됩니다🤍\n\n#hrtzwav #하츠웨이브 \n#TheSecondWave_MOMENTUM \n#MOMENTUM",
-   "images": [
-    "https://pbs.twimg.com/media/HZdfFKlb0AAYOiT.jpg",
-    "https://pbs.twimg.com/media/HZdfFKfaUAANh-W.jpg",
-    "https://pbs.twimg.com/media/HZdfFKibIAA8KDP.jpg"
-   ],
-   "events": [
-    {
-     "artist": "hrtz.wav",
-     "date": "2026-12-27",
-     "time": "12:00",
-     "event": "대면팬싸",
-     "organizer": "KPOP_TOGETHER",
-     "winners": 30,
-     "polaroid": 5,
-     "members": [],
-     "items": [
-      "The Second Wave : MOMENTUM (Day Festival Ver.)",
-      "The Second Wave : MOMENTUM (Evening Festival Ver.)"
-     ],
-     "entryStart": "2026-12-21 12:00",
-     "entryEnd": "2026-12-23 23:59",
-     "announce": "2026-12-24 12:00",
-     "notes": "Member names are not given; the 1:1 polaroid goes to 5 winners with random members. Location is Seoul area and shared only with winners. Entry bonus is a random Rudolph ver. selfie photocard.",
-     "done": true
-    },
-    {
-     "artist": "hrtz.wav",
-     "date": "2026-12-27",
-     "time": "",
-     "event": "단체영통",
-     "organizer": "KPOP_TOGETHER",
-     "winners": 20,
-     "polaroid": 5,
-     "members": [],
-     "items": [
-      "The Second Wave : MOMENTUM (Day Festival Ver.)",
-      "The Second Wave : MOMENTUM (Evening Festival Ver.)"
-     ],
-     "entryStart": "2026-12-21 12:00",
-     "entryEnd": "2026-12-23 23:59",
-     "announce": "2026-12-24 12:00",
-     "notes": "Starts after the fan sign session ends, so no exact time is given. Member names are not given; the doodle-signed polaroid goes to 5 winners with random members. Entry bonus is a random Santa ver. selfie photocard. Fan sign and video call are separate events with separate draws."
-    }
-   ],
-   "added": "2026-12-21T06:55:10.483Z"
   }
  ],
  "done": [
@@ -347,7 +294,8 @@
   "2134529230637879752",
   "2134816124453761054",
   "2134831226749866182",
-  "2134846324285874619"
+  "2134846324285874619",
+  "2134846333999857737"
  ],
  "sinceId": "2134894065695285301",
  "updated": "2026-12-21T06:56:19.365Z"
