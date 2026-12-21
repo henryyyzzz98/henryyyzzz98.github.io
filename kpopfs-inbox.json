@@ -511,76 +511,6 @@
    "added": "2026-12-21T06:55:30.404Z"
   },
   {
-   "id": "2134529230637879752",
-   "url": "https://x.com/1stmusicx/status/2134529230637879752",
-   "handle": "1stmusicx",
-   "account": "퍼스트뮤직 1stmusic",
-   "posted": "2026-12-20T06:00:00.000Z",
-   "text": "8TURN (에잇턴) [8.X] \n1:1 영상통화 & 달고나 뽑기 & 대면 포토카드 팬사인회\n\n🗓 행사일정: 1.8 (금) PM 7:00\n🗓 판매기간: 12.20 (일) PM 3:00 ~ 12.22 (화) PM 11:59\n\n대면 이벤트에서 에잇턴의 스페셜 무대 3곡이 진행됩니다. \n스페셜 무대 힌트 : 🌹\n\n🎁응모자 전원 미공개 포토카드 (폼폼푸린 ver. & 하프물범 ver.) \n🎁아티스트 사인 폴라로이드 증정\n\n자세한 내용은 공지를 통해 확인해주세요.\n\n▶️이벤트 응모 바로가기\n🇰🇷https://t.co/x80Ji0zLbu\n🇯🇵https://t.co/Q4I4JKwiMI\n🇺🇸https://t.co/v0kftuNK75",
-   "images": [
-    "https://pbs.twimg.com/media/HZurH4CaIAEfcVw.jpg",
-    "https://pbs.twimg.com/media/HZurH4EbAAAz_AH.jpg",
-    "https://pbs.twimg.com/media/HZurH4eaUAAnUBW.jpg",
-    "https://pbs.twimg.com/media/HZurH4EaoAA-y-z.jpg"
-   ],
-   "events": [
-    {
-     "artist": "8TURN",
-     "date": "2027-01-08",
-     "time": "19:00",
-     "event": "개인영통",
-     "organizer": "1stmusic",
-     "winners": 0,
-     "polaroid": 1,
-     "members": [],
-     "items": [
-      "8.X album"
-     ],
-     "entryStart": "2026-12-20 15:00",
-     "entryEnd": "2026-12-22 23:59",
-     "announce": "2026-12-23 17:00",
-     "notes": "Part 1, 1:1 video call, 5 winners per member (total not stated). Each winner gets 1 signed polaroid and a PS message. Member list not given.",
-     "done": true
-    },
-    {
-     "artist": "8TURN",
-     "date": "2027-01-08",
-     "time": "19:00",
-     "event": "기타",
-     "organizer": "1stmusic",
-     "winners": 9,
-     "polaroid": 0,
-     "members": [],
-     "items": [
-      "8.X album"
-     ],
-     "entryStart": "2026-12-20 15:00",
-     "entryEnd": "2026-12-22 23:59",
-     "announce": "2026-12-23 17:00",
-     "notes": "Part 2, dalgona (honeycomb) picking game, 3 winners per member (listed as 9 people). Starts after part 1 ends. A successful pick earns a polaroid photo with the artist, which is not signed. Member list not given."
-    },
-    {
-     "artist": "8TURN",
-     "date": "2027-01-08",
-     "time": "19:00",
-     "event": "대면팬싸",
-     "organizer": "1stmusic",
-     "winners": 30,
-     "polaroid": 1,
-     "members": [],
-     "items": [
-      "8.X album"
-     ],
-     "entryStart": "2026-12-20 15:00",
-     "entryEnd": "2026-12-22 23:59",
-     "announce": "2026-12-23 17:00",
-     "notes": "Part 3, in-person photocard fansign in the Seoul area, held privately with the venue announced to winners later. Starts after part 2 ends. Each winner gets 1 signed polaroid from a random member. 3 special stages are performed (hint: rose). Start times for parts 2 and 3 are not fixed; 19:00 is the start of the whole event.",
-     "done": true
-    }
-   ],
-   "added": "2026-12-21T06:55:44.043Z"
-  },
-  {
    "id": "2134831226749866182",
    "url": "https://x.com/m_MUSICNDRAMA/status/2134831226749866182",
    "handle": "m_MUSICNDRAMA",
@@ -619,7 +549,8 @@
  "done": [
   "2134213660503642453",
   "2134514136277287155",
-  "2134891623800766536"
+  "2134891623800766536",
+  "2134529230637879752"
  ],
  "sinceId": "2134894065695285301",
  "updated": "2026-12-21T06:56:19.365Z"
