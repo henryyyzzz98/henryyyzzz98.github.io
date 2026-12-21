@@ -676,7 +676,8 @@
      "entryStart": "2026-12-19 15:00",
      "entryEnd": "2026-12-22 23:59",
      "announce": "2026-12-23 18:00",
-     "notes": "Location is announced individually to winners; 3 of the winners get a doodled and signed polaroid."
+     "notes": "Location is announced individually to winners; 3 of the winners get a doodled and signed polaroid.",
+     "done": true
     },
     {
      "artist": "Park Woo Jin",
