@@ -647,61 +647,6 @@
    "added": "2026-12-21T06:55:51.185Z"
   },
   {
-   "id": "2134213660503642453",
-   "url": "https://x.com/KMONSTAR_GLOBAL/status/2134213660503642453",
-   "handle": "KMONSTAR_GLOBAL",
-   "account": "K-MONSTAR",
-   "posted": "2026-12-19T09:06:03.000Z",
-   "text": "👾 박우진 (PARK WOO JIN) 2ND EP [SOLSTICE] SPECIAL FAN EVENT in SEOUL\n\n👾 EVENT DATE:\n✔ EVENT-1 FAN SIGN EVENT：26.12.26 (SAT) 15:00 (KST)\n✔ EVENT-2 VIDEO CALL FAN SIGN EVENT ：27.01.02 (SAT) AFTER FAN SIGN EVENT\n\n👾 ENTRY PERIOD : 26.12.19. (SAT) 15:00 ~ 26.12.22. (TUE) 23:59 (KST)\n👾 WINNER ANNOUNCEMENT : 26.12.23. (WED) after 18:00 (KST), Winners will be announced individually\n\nPlease check the banner⭐️\n\n#박우진 #PARKWOOJIN\n#SOLSTICE #STAMINA",
-   "images": [
-    "https://pbs.twimg.com/media/HZ5AAzJbcAAbvuV.jpg",
-    "https://pbs.twimg.com/media/HZ5AAzIa8AAChi5.jpg",
-    "https://pbs.twimg.com/media/HZ5AAzXaYAA4BwY.jpg"
-   ],
-   "events": [
-    {
-     "artist": "Park Woo Jin",
-     "date": "2026-12-26",
-     "time": "15:00",
-     "event": "대면팬싸",
-     "organizer": "K-MONSTAR",
-     "winners": 30,
-     "polaroid": 3,
-     "members": [
-      "Park Woo Jin"
-     ],
-     "items": [
-      "PARK WOO JIN 2ND EP [SOLSTICE]"
-     ],
-     "entryStart": "2026-12-19 15:00",
-     "entryEnd": "2026-12-22 23:59",
-     "announce": "2026-12-23 18:00",
-     "notes": "Location is announced individually to winners; 3 of the winners get a doodled and signed polaroid.",
-     "done": true
-    },
-    {
-     "artist": "Park Woo Jin",
-     "date": "2026-12-26",
-     "time": "",
-     "event": "개인영통",
-     "organizer": "K-MONSTAR",
-     "winners": 10,
-     "polaroid": 0,
-     "members": [
-      "Park Woo Jin"
-     ],
-     "items": [
-      "PARK WOO JIN 2ND EP [SOLSTICE]"
-     ],
-     "entryStart": "2026-12-19 15:00",
-     "entryEnd": "2026-12-22 23:59",
-     "announce": "2026-12-23 18:00",
-     "notes": "The image says 2026-12-26 after the fan sign, but the post text says 27.01.02 (SAT), so the date is unclear. The start time is not given. It is a KakaoTalk FaceTalk call, and 2 winners get a special 4-minute P.S. video call."
-    }
-   ],
-   "added": "2026-12-21T06:56:01.019Z"
-  },
-  {
    "id": "2134891623800766536",
    "url": "https://x.com/WhosfanStore/status/2134891623800766536",
    "handle": "WhosfanStore",
@@ -768,7 +713,9 @@
    "added": "2026-12-21T06:56:15.430Z"
   }
  ],
- "done": [],
+ "done": [
+  "2134213660503642453"
+ ],
  "sinceId": "2134894065695285301",
  "updated": "2026-12-21T06:56:19.365Z"
 }
