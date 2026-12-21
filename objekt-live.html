@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Objekt Live by jyuubin318</title>
+<script>/* apply the saved light/dark choice before anything is drawn (no flash) */ try { if (localStorage.getItem("olTheme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -768,6 +769,69 @@
   .beLibItem.on { border-color: var(--ink); box-shadow: 0 0 0 2px var(--ink); }
   .be .help { font-size: 12px; color: #55524a; margin-top: 6px; line-height: 1.45; }
 
+  /* ----- light / dark switch (the choice is saved in this browser) ----- */
+  .themeBtn { margin-left: 10px; vertical-align: 1px; background: transparent; border: 1.5px solid var(--ink); color: var(--ink); border-radius: 999px;
+    padding: 3px 10px; font: 700 12px var(--disp); cursor: pointer; letter-spacing: 0; }
+  .themeBtn:hover { background: var(--ink); color: var(--accent); }
+
+  /* ===== Dark mode: the cream and white surfaces turn dark; the yellow header, member colours and objekt cards stay as they are ===== */
+  html[data-theme="dark"] { color-scheme: dark;
+    --cream: #1c1c1f; --ink: #ecebe6; --frame: #2c2c31; --surf: #242428; --surf2: #2b2b30; --field: #18181b; --hl: #4a3d0c; --hlText: #ffe58a; }
+  /* the header and the objekt detail keep the light look, so they keep a dark ink */
+  html[data-theme="dark"] header.hdr, html[data-theme="dark"] #detail { --ink: #111111; --cream: #f3f1ea; color-scheme: light; }
+  html[data-theme="dark"] .cb, html[data-theme="dark"] .bc, html[data-theme="dark"] .card { background: var(--frame); }
+  html[data-theme="dark"] header.hdr .cb { background: var(--frame); }
+  html[data-theme="dark"] :is(#fansigns, #batches, #wallets, #contest, #sales) {
+    border-color: var(--frame); --text: #ecebe6; --dim: #a9a597; --line: #3b3b41; --panel: var(--surf); }
+  html[data-theme="dark"] .brMeta #brCount { color: var(--ink); }
+  html[data-theme="dark"] .fld input::placeholder { color: #8a877d; }
+  /* form fields */
+  html[data-theme="dark"] :is(#fansigns input, #fansigns select, #fansigns textarea, .btFilters input, .btFilters select, #wallets input, #wallets select,
+    .slHead select, #slAdmin input, #slAdmin select, #slAdmin textarea, #contest input[type=text], #contest input[type=password], #contest select) {
+    background: var(--field); color: var(--ink); border-color: #55555c; }
+  html[data-theme="dark"] #fansigns .auto { background: var(--surf2); border-color: #5a5a62; }
+  html[data-theme="dark"] :is(#fansigns .filled, .fsSess.editing, table.fs tr.editing td, table.bt tr.hit td, .fsWin tr.hit td, .fsPoster.drag) { background: var(--hl) !important; color: var(--hlText); }
+  /* "selected" buttons: yellow with dark text */
+  html[data-theme="dark"] :is(.slTz button.on, .slSort[aria-pressed="true"], .slSt.live, #contest .chip.run, #ctResults .members .chip[aria-pressed="true"],
+    #slAdmin .chip.run, .wTabs button.on, #fansigns .slTz button.on, #batches .slTz button.on, #wallets .slTz button.on) {
+    background: var(--accent); color: #111; border-color: var(--accent); }
+  html[data-theme="dark"] .pill { color: #111; }
+  /* Fansigns */
+  html[data-theme="dark"] :is(.fsAdmin, .fsWin, .fsWin th) { background: var(--surf2); }
+  html[data-theme="dark"] .fsWin { border-color: #3b3b41; } html[data-theme="dark"] .fsWin th { border-color: #3b3b41; } html[data-theme="dark"] .fsWin td { border-color: #34343a; }
+  html[data-theme="dark"] .fsRound, html[data-theme="dark"] .fsBar, html[data-theme="dark"] .fsSide button, html[data-theme="dark"] table.fs .rowBtns button { background: var(--surf); }
+  html[data-theme="dark"] .fsSide button, html[data-theme="dark"] table.fs .rowBtns button { color: var(--ink); border-color: var(--ink); }
+  html[data-theme="dark"] :is(.fsRoundHead, .fsType em, .fsBar small, .fsCd.open) { color: #111; }
+  html[data-theme="dark"] .fsRoundHead { border-color: var(--ink); }
+  html[data-theme="dark"] .fsSess + .fsSess { border-color: #44444b; }
+  html[data-theme="dark"] :is(.fsSide a.x, table.fs a.x, .fsSoon) { background: var(--ink); color: #111; }
+  html[data-theme="dark"] .fsBar button { background: var(--accent); color: #111; }
+  html[data-theme="dark"] .fsMembers label:not(:has(input:checked)) { background: var(--field); border-color: #66666e; }
+  html[data-theme="dark"] .fsCd.done { background: #34343a; color: #b5b2a8; } html[data-theme="dark"] .fsCd.wait { background: #26305e; color: #c9d3ff; }
+  html[data-theme="dark"] .fsSess.closing { animation-name: fsGlowD; }
+  html[data-theme="dark"] .fsBar.hurry { animation-name: fsBarFlashD; }
+  @keyframes fsGlowD { 0%, 100% { background: var(--surf); } 50% { background: #4a1724; } }
+  @keyframes fsBarFlashD { 0%, 100% { background: var(--surf); box-shadow: 0 0 0 0 rgba(225,29,72,0); } 50% { background: #4a1724; box-shadow: 0 0 0 4px rgba(225,29,72,.35); } }
+  @media (prefers-reduced-motion: reduce) { html[data-theme="dark"] .fsSess.closing, html[data-theme="dark"] .fsBar.hurry { background: #4a1724; } }
+  html[data-theme="dark"] table.fs { color: var(--ink); } html[data-theme="dark"] table.fs td { border-color: #3b3b41; }
+  /* Batches */
+  html[data-theme="dark"] .btWrap { background: var(--surf); border-color: #3b3b41; }
+  html[data-theme="dark"] table.bt { color: var(--ink); } html[data-theme="dark"] table.bt td { border-color: #3b3b41; }
+  html[data-theme="dark"] table.bt tr.unk td { color: #9a978d; }
+  html[data-theme="dark"] table.bt tr.unk td.coll { background: repeating-linear-gradient(135deg, #26262a 0 6px, #2e2e33 6px 12px); }
+  html[data-theme="dark"] .btPager button { background: var(--surf); color: var(--ink); }
+  /* Wallets */
+  html[data-theme="dark"] .wcTable td { background: var(--surf); color: var(--ink); }
+  html[data-theme="dark"] .wcTable th { background: #000; }
+  html[data-theme="dark"] .wcTable td.yes { background: #173d27; color: #9fe3b6; } html[data-theme="dark"] .wcTable td.no { background: #4a1f1b; color: #f6b8b0; }
+  html[data-theme="dark"] .wcTable td.na { color: #6f6c64; }
+  html[data-theme="dark"] .wsTable td.wsNeed b { color: #ff9d92; } html[data-theme="dark"] .wsTable td.wsNeed b.ok { color: #8fe0a9; } html[data-theme="dark"] .wsTable td.wsExtra b { color: #9cc0ff; }
+  /* Contest */
+  html[data-theme="dark"] #contest .prog { background: #34343a; } html[data-theme="dark"] #contest .prog div { background: var(--accent); }
+  html[data-theme="dark"] #ctResults :is(th, td) { border-color: #3b3b41; }
+  html[data-theme="dark"] .tie { color: #f5c451; }
+  html[data-theme="dark"] footer { color: #8f8c82; }
+
   /* ----- phones ----- */
   @media (max-width: 640px) {
     header.hdr { padding: 12px 10px 0; }
@@ -806,7 +870,7 @@
   <div class="cb"><div class="cb-in hdr-in">
     <div class="hdr-main">
       <div class="hdr-top">
-        <span class="brand">Objekt Live by jyuubin318</span>
+        <span class="brand">Objekt Live by jyuubin318 <button class="themeBtn" id="themeBtn" type="button" aria-label="Switch light or dark mode" title="Switch light or dark mode">🌙 Dark</button></span>
         <nav class="views" aria-label="Sections">
           <button class="vt" data-view="collections">Collections</button>
           <button class="vt" data-view="live">Live activity <span class="vbadge" id="liveBadge" hidden></span></button>
@@ -5603,6 +5667,18 @@ $("detail").onclick = e => { if (e.target.id === "detail") closeDetail(); };
 document.addEventListener("keydown", e => { if (e.key === "Escape" && D) closeDetail(); });
 
 // open straight from a shared link like objekt-live.html#c=triples-atom01-jiwoo-100z&s=5
+/* ----- light / dark switch: saved in this browser, applied before the page draws (see the script in <head>) ----- */
+(() => {
+  const btn = document.getElementById("themeBtn"), root = document.documentElement;
+  const show = () => { const dark = root.dataset.theme === "dark"; btn.textContent = dark ? "☀️ Light" : "🌙 Dark"; btn.setAttribute("aria-pressed", dark); };
+  btn.onclick = () => {
+    const dark = root.dataset.theme !== "dark";
+    if (dark) root.dataset.theme = "dark"; else delete root.dataset.theme;
+    try { localStorage.setItem("olTheme", dark ? "dark" : "light"); } catch {}
+    show();
+  };
+  show();
+})();
 (async () => {
   const h = new URLSearchParams(location.hash.slice(1)).get("c");
   if (!h) return;
