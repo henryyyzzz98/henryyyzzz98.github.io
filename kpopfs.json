@@ -1,6 +1,42 @@
 {
  "artists": [
   {
+   "id": "ourbirthday-rlus",
+   "name": "OURBIRTHDAY",
+   "ko": "아워벌스데이",
+   "colour": "#00ffff",
+   "members": [
+    {
+     "name": "Kuk Chorok",
+     "ko": "국초록"
+    },
+    {
+     "name": "Shin Hyewon",
+     "ko": "신혜원"
+    },
+    {
+     "name": "Cho Hyejin",
+     "ko": "조혜진"
+    },
+    {
+     "name": "U",
+     "ko": "유"
+    },
+    {
+     "name": "Baby",
+     "ko": "베이비"
+    },
+    {
+     "name": "Achiraya",
+     "ko": "아치라야"
+    },
+    {
+     "name": "Kilala",
+     "ko": "키라라"
+    }
+   ]
+  },
+  {
    "id": "park-woo-jin-lrf7",
    "name": "Park Woo Jin",
    "ko": "박우진",
@@ -86,5 +122,5 @@
   "kpopstorecokr1",
   "starlikemusicco"
  ],
- "updated": "2026-12-21T07:07:22.324Z"
+ "updated": "2026-12-21T07:11:01.077Z"
 }
