@@ -691,7 +691,37 @@
    "versions": [
     "OMA"
    ]
+  },
+  {
+   "id": "emxwvmsdkd0u",
+   "g": "rmxwvm70i",
+   "date": "2026-12-27",
+   "time": "13:00",
+   "event": "개인영통",
+   "organizer": "HELLOLIVE",
+   "xlink": "https://x.com/hellolivetv/status/2134891622156718560",
+   "winners": 55,
+   "polaroid": 11,
+   "members": [
+    "혜린",
+    "채연",
+    "유연",
+    "다현",
+    "코토네",
+    "연지",
+    "린",
+    "하연",
+    "채원",
+    "서아",
+    "지연"
+   ],
+   "entryStart": "2026-12-21T15:00",
+   "entryEnd": "2026-12-23T23:59",
+   "announce": "2026-12-24T15:00",
+   "versions": [
+    "OMA"
+   ]
   }
  ],
- "updated": "2026-12-21T06:10:49.080Z"
+ "updated": "2026-12-21T06:11:16.845Z"
 }
