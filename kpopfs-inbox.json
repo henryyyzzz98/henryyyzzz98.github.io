@@ -384,7 +384,8 @@
      "entryStart": "2026-12-21 12:00",
      "entryEnd": "2026-12-23 23:59",
      "announce": "2026-12-24 15:00",
-     "notes": "Video call via KakaoTalk or WeChat; one winner acts as relay and talks with the members during the assigned time. Exact time is announced privately to winners. Member names are not given. 4 of the winners are drawn to also get a signed polaroid from a random member."
+     "notes": "Video call via KakaoTalk or WeChat; one winner acts as relay and talks with the members during the assigned time. Exact time is announced privately to winners. Member names are not given. 4 of the winners are drawn to also get a signed polaroid from a random member.",
+     "done": true
     }
    ],
    "added": "2026-12-21T06:55:15.690Z"
