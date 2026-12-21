@@ -37,6 +37,27 @@
    "entryStart": "2026-12-19T15:00",
    "entryEnd": "2026-12-22T23:59",
    "announce": "2026-12-23T18:00"
+  },
+  {
+   "id": "emxwxmx3ssm2",
+   "artist": "park-woo-jin-lrf7",
+   "g": "x2134213660503642453",
+   "date": "2026-12-26",
+   "time": "15:00",
+   "event": "개인영통",
+   "organizer": "K-MONSTAR",
+   "xlink": "https://x.com/KMONSTAR_GLOBAL/status/2134213660503642453",
+   "winners": 10,
+   "polaroid": 0,
+   "members": [
+    "Park Woo Jin"
+   ],
+   "items": [
+    "PARK WOO JIN 2ND EP [SOLSTICE]"
+   ],
+   "entryStart": "2026-12-19T15:00",
+   "entryEnd": "2026-12-22T23:59",
+   "announce": "2026-12-23T18:00"
   }
  ],
  "xWatch": [
@@ -65,5 +86,5 @@
   "kpopstorecokr1",
   "starlikemusicco"
  ],
- "updated": "2026-12-21T07:06:36.459Z"
+ "updated": "2026-12-21T07:07:22.324Z"
 }
