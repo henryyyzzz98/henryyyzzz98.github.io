@@ -1,0 +1,39 @@
+name: KPOP fansigns X feed
+
+# Looks for new fansign posts from the organizer X accounts listed on kpopfs.html (Admin → Auto feed from X),
+# has Claude read them, and puts them in kpopfs-inbox.json for you to approve. Nothing is published automatically.
+# Needs the repository secrets X_BEARER_TOKEN and ANTHROPIC_API_KEY.
+# Cost: X charges per post returned, so running it more often does NOT cost more — it only finds posts sooner.
+on:
+  schedule:
+    - cron: "7,37 * * * *"   # about every 30 minutes
+  workflow_dispatch:
+    inputs:
+      max_reads:
+        description: "Most X posts to read this run"
+        default: "200"
+
+permissions:
+  contents: write   # save kpopfs-inbox.json
+
+concurrency:
+  group: kpopfs-x-feed
+  cancel-in-progress: false
+
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Read new organizer posts
+        env:
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ github.ref_name }}
+          MAX_READS: ${{ github.event.inputs.max_reads || '200' }}
+        run: node scripts/kpopfs-x-feed.mjs
