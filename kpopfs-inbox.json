@@ -579,37 +579,6 @@
    "added": "2026-12-21T06:55:44.043Z"
   },
   {
-   "id": "2134891623800766536",
-   "url": "https://x.com/WhosfanStore/status/2134891623800766536",
-   "handle": "WhosfanStore",
-   "account": "Whosfan Store 후즈팬 스토어",
-   "posted": "2026-12-21T06:00:02.000Z",
-   "text": "[🤳] \n#ALL_H_OURS #올아워즈 \nSIXTH MINI ALBUM [#UNBOUND]\n1:1 영상통화 팬사인회 이벤트 OPEN🤎\n\n📅기간 12/21 (월) 15:00 ~ 12/23 (수) 23:59 (KST)\n⏰일시 1/2 (토) 21:30 (KST)\n\n✨응모하기✨\n🔗 https://t.co/TnQBk1LuQz\n\n@ALL_H_OURS\n#WhosfanStore #후즈팬스토어 https://t.co/E79XK6oyYi",
-   "images": [
-    "https://pbs.twimg.com/media/HaBrUdKbkAApHaR.jpg",
-    "https://pbs.twimg.com/media/HaBrb-9bAAAjAN1.jpg",
-    "https://pbs.twimg.com/media/HaBrdJsbEAAAdnJ.jpg"
-   ],
-   "events": [
-    {
-     "artist": "ALL(H)OURS",
-     "date": "2027-01-02",
-     "time": "21:30",
-     "event": "개인영통",
-     "organizer": "Whosfan Store",
-     "winners": 70,
-     "polaroid": 7,
-     "members": [],
-     "items": [],
-     "entryStart": "2026-12-21 15:00",
-     "entryEnd": "2026-12-23 23:59",
-     "announce": "",
-     "notes": "10 winners per member (70 total, 7 members, names not given); every applicant gets a random photocard (heart mirror ver.), every winner gets a signed album with To. name, and 7 of the winners are drawn to get a signed polaroid."
-    }
-   ],
-   "added": "2026-12-21T06:56:08.070Z"
-  },
-  {
    "id": "2134831226749866182",
    "url": "https://x.com/m_MUSICNDRAMA/status/2134831226749866182",
    "handle": "m_MUSICNDRAMA",
@@ -647,7 +616,8 @@
  ],
  "done": [
   "2134213660503642453",
-  "2134514136277287155"
+  "2134514136277287155",
+  "2134891623800766536"
  ],
  "sinceId": "2134894065695285301",
  "updated": "2026-12-21T06:56:19.365Z"
