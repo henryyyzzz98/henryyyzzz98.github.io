@@ -579,76 +579,6 @@
    "added": "2026-12-21T06:55:44.043Z"
   },
   {
-   "id": "2134514136277287155",
-   "url": "https://x.com/Makestarcorp/status/2134514136277287155",
-   "handle": "Makestarcorp",
-   "account": "MAKESTARCORP",
-   "posted": "2026-12-20T05:00:02.000Z",
-   "text": "OURBIRTHDAY [Our Birthday] 1:1 SPECIAL OFFLINE&MEET&CALL EVENT OPEN!\n\n★본 대면 팬사인회는 사물 사인회로 진행됩니다★\n\n🐑1:1 스페셜 오프라인/대면 응모자용 포토카드 *양ver.\n🤍영상통화 응모자용 포토카드 *바라클라바ver.\n\n🎁스페셜 오프라인 당첨자 전원 응모 멤버와 볼펜 꾸미기+1:1 폴라로이드 촬영\n🎁대면/영상통화 당첨자 손글씨 부적 카드 1세트\n🎁대면/영상통화 당첨자 중 각 7명에게 사인 폴라로이드\n🎁대면 당첨자 중 3명 선정 7:1 와이드 폴라로이드 촬영\n\n📅~2026.12.22 23:59 (KST)\n🔗https://t.co/09ZQxgGLjf\n\n#OURBIRTHDAY📷 #아워벌스데이📷 #OBD📷 #OBD_SQUEEZY📷 #SQUEEZY",
-   "images": [
-    "https://pbs.twimg.com/media/HZzmlv0acAAUX0Z.jpg",
-    "https://pbs.twimg.com/media/HZzmlvwbgAAQXyG.png",
-    "https://pbs.twimg.com/media/HZzmlvzbEAADUIy.jpg",
-    "https://pbs.twimg.com/media/HZzmlvzbAAAiGEz.jpg"
-   ],
-   "events": [
-    {
-     "artist": "OURBIRTHDAY",
-     "date": "2027-01-09",
-     "time": "17:00",
-     "event": "기타",
-     "organizer": "MAKESTAR",
-     "winners": 21,
-     "polaroid": 0,
-     "members": [],
-     "items": [
-      "OURBIRTHDAY [Our Birthday] album"
-     ],
-     "entryStart": "2026-12-20 14:00",
-     "entryEnd": "2026-12-22 23:59",
-     "announce": "2026-12-23 15:00",
-     "notes": "Part 1, 1:1 special offline event, 3 winners per member. Winners get a ballpoint pen decorating session and a 1:1 Polaroid shoot with the member they applied for. Member names are not listed in the post.",
-     "done": true
-    },
-    {
-     "artist": "OURBIRTHDAY",
-     "date": "2027-01-09",
-     "time": "18:00",
-     "event": "대면팬싸",
-     "organizer": "MAKESTAR",
-     "winners": 30,
-     "polaroid": 7,
-     "members": [],
-     "items": [
-      "OURBIRTHDAY [Our Birthday] album"
-     ],
-     "entryStart": "2026-12-20 14:00",
-     "entryEnd": "2026-12-22 23:59",
-     "announce": "2026-12-23 15:00",
-     "notes": "Part 2, held as an object (사물) fansign. 7 winners get a signed Polaroid and 3 winners get a 7:1 wide Polaroid shoot. Member names are not listed in the post.",
-     "done": true
-    },
-    {
-     "artist": "OURBIRTHDAY",
-     "date": "2027-01-09",
-     "time": "",
-     "event": "단체영통",
-     "organizer": "MAKESTAR",
-     "winners": 20,
-     "polaroid": 7,
-     "members": [],
-     "items": [
-      "OURBIRTHDAY [Our Birthday] album"
-     ],
-     "entryStart": "2026-12-20 14:00",
-     "entryEnd": "2026-12-22 23:59",
-     "announce": "2026-12-23 15:00",
-     "notes": "Part 3, group video call. It starts after Part 2 ends, so no exact time is given. 7 winners get a signed Polaroid. Member names are not listed in the post."
-    }
-   ],
-   "added": "2026-12-21T06:55:51.185Z"
-  },
-  {
    "id": "2134891623800766536",
    "url": "https://x.com/WhosfanStore/status/2134891623800766536",
    "handle": "WhosfanStore",
@@ -716,7 +646,8 @@
   }
  ],
  "done": [
-  "2134213660503642453"
+  "2134213660503642453",
+  "2134514136277287155"
  ],
  "sinceId": "2134894065695285301",
  "updated": "2026-12-21T06:56:19.365Z"
