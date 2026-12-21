@@ -1,5 +1,72 @@
 {
- "items": [],
+ "items": [
+  {
+   "id": "2134921829534052543",
+   "url": "https://x.com/m_MUSICNDRAMA/status/2134921829534052543",
+   "handle": "m_MUSICNDRAMA",
+   "account": "뮤직앤드라마 MUSIC&DRAMA",
+   "posted": "2026-12-21T08:00:03.000Z",
+   "text": "[📢] #VERIVERY #베리베리\n8TH MINI ALBUM [CONFETTI]\n대면 / 벨석봉의 복福작복福작 / 1:1 영상통화\n\n🌟 해당 이벤트는 한복 착장으로 진행될 예정입니다. 🌟\n🌟 대면 종료 후 '베러 복福 많이 받아회'가 진행될 예정입니다. 🌟\n🌟 해당 대면 이벤트에서는 베리베리의 스페셜 무대가 진행될 예정입니다. 🌟\n\n📅 이벤트 일시 : 2027.1.2 (토) 1PM (KST)\n📌 응모 기간 : ~ 12/23 (수) 11:59PM (KST)\n\n🖤 대면 응모자 전원 주세요 ver. 미공개 포토카드 증정\n🤍 스페셜 이벤트 응모자 전원 복주머니 ver. 미공개 포토카드 증정\n🧡 1:1 영상통화 이벤트 응모자 전원 한복셀카 ver. 미공개 포토카드 증정\n\n🔗 https://t.co/7FhCuYjt9L\n🌍 https://t.co/wsgsPpL8SB\n🇨🇳 https://t.co/NgcW0IYfsG\n🇯🇵 https://t.co/958BuVqjrf\n\n#VRVR #CONFETTI\n#뮤직앤드라마 #MUSICNDRAMA",
+   "images": [
+    "https://pbs.twimg.com/media/HaDDSttaoAAHiuq.jpg",
+    "https://pbs.twimg.com/media/HaDDThaaQAAOqSY.jpg"
+   ],
+   "events": [
+    {
+     "artist": "VERIVERY",
+     "date": "2027-01-02",
+     "time": "13:00",
+     "event": "대면팬싸",
+     "organizer": "MUSIC&DRAMA",
+     "winners": 40,
+     "polaroid": 40,
+     "members": [],
+     "items": [
+      "VERIVERY 8th Mini Album [CONFETTI] (PHOTO BOOK ver.)"
+     ],
+     "entryStart": "2026-12-21 17:00",
+     "entryEnd": "2026-12-23 23:59",
+     "announce": "2026-12-24 15:00",
+     "notes": "Offline fansign in hanbok with a VERIVERY special stage; all 40 winners get a doodle-signed Polaroid and 5 of them also get a scratch-off fortune pouch; members not named in the post."
+    },
+    {
+     "artist": "VERIVERY",
+     "date": "2027-01-02",
+     "time": "",
+     "event": "기타",
+     "organizer": "MUSIC&DRAMA",
+     "winners": 15,
+     "polaroid": 0,
+     "members": [],
+     "items": [
+      "VERIVERY 8th Mini Album [CONFETTI] (PHOTO BOOK ver.)"
+     ],
+     "entryStart": "2026-12-21 17:00",
+     "entryEnd": "2026-12-23 23:59",
+     "announce": "2026-12-24 15:00",
+     "notes": "Special event (벨석봉의 복작복작) starting after Part 1 ends, so exact time is not given; all winners get a two-shot Polaroid with a member, and one winner per member gets a 5-minute 2-member unit video call."
+    },
+    {
+     "artist": "VERIVERY",
+     "date": "2027-01-02",
+     "time": "",
+     "event": "개인영통",
+     "organizer": "MUSIC&DRAMA",
+     "winners": 50,
+     "polaroid": 5,
+     "members": [],
+     "items": [
+      "VERIVERY 8th Mini Album [CONFETTI] (PHOTO BOOK ver.)"
+     ],
+     "entryStart": "2026-12-21 17:00",
+     "entryEnd": "2026-12-23 23:59",
+     "announce": "2026-12-24 15:00",
+     "notes": "1:1 video call starting after Part 2 ends, so exact time is not given; 5 winners (1 per member) also get a signed Polaroid."
+    }
+   ],
+   "added": "2026-12-21T08:15:41.399Z"
+  }
+ ],
  "done": [
   "2134213660503642453",
   "2134514136277287155",
@@ -15,6 +82,6 @@
   "2134848631559892996",
   "2134846546286084345"
  ],
- "sinceId": "2134906759060029495",
- "updated": "2026-12-21T07:40:26.528Z"
+ "sinceId": "2134922075609719295",
+ "updated": "2026-12-21T08:15:41.562Z"
 }
