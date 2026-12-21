@@ -44,7 +44,8 @@
      "entryStart": "2026-12-21 12:00",
      "entryEnd": "2026-12-23 23:59",
      "announce": "",
-     "notes": "Starts after the video call ends, exact time not given. Perk: random 1 of 2 unreleased selfie photocards."
+     "notes": "Starts after the video call ends, exact time not given. Perk: random 1 of 2 unreleased selfie photocards.",
+     "done": true
     }
    ],
    "added": "2026-12-21T06:55:00.302Z"
