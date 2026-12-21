@@ -49,7 +49,7 @@
   .admin details { margin-top: 14px; } .admin summary { cursor: pointer; font-weight: 700; }
   .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 14px; }
   .grid > label, .stack > label { min-width: 0; display: flex; flex-direction: column; font-size: 12px; font-weight: 600; color: var(--dim); gap: 3px; }
-  .grid input, .grid select, .grid .auto, .stack input, .stack textarea, .stack select { width: 100%; min-width: 0; }
+  .grid input, .grid select, .grid textarea, .grid .auto, .stack input, .stack textarea, .stack select { width: 100%; min-width: 0; }
   .grid input[type="date"], .grid input[type="time"], .grid input[type="datetime-local"] { -webkit-appearance: none; appearance: none; min-height: 38px; }
   .auto { background: #efece3; border: 1.5px dashed #b9b4a6; border-radius: 10px; padding: 7px 10px; font: 700 14px var(--font); min-height: 20px; color: var(--ink); }
   .filled { background: #fff4c2 !important; }
@@ -60,6 +60,7 @@
   .pills label { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--ink); border-radius: 999px; padding: 4px 11px 4px 8px; font: 600 13px var(--font); cursor: pointer; background: #fff; }
   .pills label:has(input:checked) { background: var(--mc, #111); color: var(--mi, #fff); border-color: var(--mc, #111); }
   .pills input { width: 15px; height: 15px; margin: 0; padding: 0; }
+  .enote { margin-top: 8px; font-size: 13px; color: #3d3a33; background: #f5f2e8; border-left: 3px solid #c9c3b2; border-radius: 6px; padding: 5px 9px; white-space: pre-wrap; }
   .inbox { border: 2px solid #1d9bf0; border-radius: 16px; padding: 12px 14px; margin: 0 0 16px; background: #f2f9ff; }
   .inbox h3 { margin: 0 0 4px; } .inbox h3 span { background: #1d9bf0; color: #fff; border-radius: 999px; padding: 1px 9px; font-size: 13px; vertical-align: 2px; }
   .xi { background: #fff; border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
@@ -198,6 +199,7 @@
         <label>응모 기간 opens (KST) <input type="datetime-local" id="fEntryStart"></label>
         <label>응모 기간 closes (KST) <input type="datetime-local" id="fEntryEnd"></label>
         <label>당첨자 발표 (KST) <input type="datetime-local" id="fAnnounce"></label>
+        <label class="wide" style="grid-column:1/-1">Note (shown on the event — leave empty for none) <textarea id="fNote" rows="2" placeholder="e.g. Time may change; check the organizer's post"></textarea></label>
       </div>
       <div class="label">Members</div>
       <div class="pills" id="fMembers"></div>
@@ -211,7 +213,7 @@
       <details id="artistBox"><summary>Artists and members</summary>
         <div class="stack" style="margin-top:10px">
           <label>Edit an artist <select id="aPick"></select></label>
-          <div class="row"><input id="aName" placeholder="Artist name (e.g. ILLIT)"><input id="aKo" placeholder="Korean name (optional, e.g. 아일릿)"><input id="aColour" type="color" value="#f6d83c" title="Artist colour" style="flex:0 0 52px;height:38px;padding:3px"></div>
+          <div class="row"><input id="aName" placeholder="Artist name (e.g. ILLIT)"><input id="aKo" placeholder="Korean name (optional, e.g. 아일릿)"><input id="aColour" type="color" value="#f6d83c" title="Artist colour" style="flex:0 0 52px;height:38px;padding:3px"><input id="aHex" value="#f6d83c" placeholder="#f6d83c" maxlength="7" spellcheck="false" title="Artist colour (hex)" style="flex:0 0 96px;font-family:ui-monospace,monospace"></div>
           <label>Members — one per line: English name, Korean name (optional), colour (optional)
             <textarea id="aMembers" rows="6" placeholder="Yunah, 윤아, #ff8fb1&#10;Minju, 민주&#10;Moka"></textarea></label>
           <div class="btns" style="margin:0"><button class="chip run" id="aSave" type="button">Save artist</button><button class="chip" id="aDelete" type="button">Delete artist</button></div>
@@ -294,6 +296,8 @@ function lum(hex) { const h = String(hex).replace("#", ""); if (h.length !== 6) 
     .reduce((s, c, i) => s + c * [.2126, .7152, .0722][i], 0); }
 const inkOn = bg => { const L = lum(bg); return (L + .05) / .05 >= 1.05 / (L + .05) ? "#111111" : "#ffffff"; };
 const hexOk = v => /^#[0-9a-f]{6}$/i.test(v || "");
+// "f6d83c", "#F6D83C" and "#fd3" all become a full #rrggbb
+const fixHex = v => { let h = String(v || "").trim().replace(/^#/, ""); if (/^[0-9a-f]{3}$/i.test(h)) h = h.replace(/./g, c => c + c); return h ? "#" + h : ""; };
 
 /* ---------- language ---------- */
 const S = { lang: ls.get("kfsLang") || (/^ko/i.test(navigator.language || "") ? "ko" : "en"), data: null, editing: null, imgs: [], busy: false, artist: "", timer: 0 };
@@ -446,7 +450,8 @@ function draw() {
           <div class="nums">${Number(e.winners) ? `<span>${say("winners", Number(e.winners))}</span>` : ""}${Number(e.polaroid) ? `<span>${say("polas", Number(e.polaroid))}</span>` : ""}</div>
           ${(e.items || []).length ? `<div class="dl" style="margin-top:8px"><b>${T("item")}</b><span>${e.items.map(esc).join(", ")}</span></div>` : ""}
           ${deadlines(e)}
-          ${chips ? `<div class="chips">${chips}</div>` : ""}</div>
+          ${chips ? `<div class="chips">${chips}</div>` : ""}
+          ${e.notes ? `<div class="enote">📝 ${esc(e.notes)}</div>` : ""}</div>
         <div class="side">${e.xlink ? `<a class="x" href="${esc(e.xlink)}" target="_blank" rel="noopener noreferrer" title="Event details on X">𝕏</a>` : ""}
           ${admin ? `<button type="button" data-edit="${esc(e.id)}">Edit</button><button type="button" data-del="${esc(e.id)}">Delete</button>` : ""}</div>
       </div>`; }).join("");
@@ -549,7 +554,7 @@ function formEvent() {
   return { id: S.editing || "new", artist: $("fArtist").value, g: $("fGroup").value || (S.editing ? S.data.events.find(e => e.id === S.editing)?.g : null) || "new",
     date: $("fDate").value, time: $("fTime").value, event: $("fType").value, organizer: $("fOrg").value.trim(), xlink: $("fX").value.trim(),
     winners: Number($("fWinners").value) || 0, polaroid: Number($("fPola").value) || 0, members: [...$("fMembers").querySelectorAll("input:checked")].map(i => i.value),
-    items, entryStart: $("fEntryStart").value, entryEnd: $("fEntryEnd").value, announce: $("fAnnounce").value };
+    items, entryStart: $("fEntryStart").value, entryEnd: $("fEntryEnd").value, announce: $("fAnnounce").value, notes: $("fNote").value.trim() };
 }
 function preview() {
   const e = formEvent(), list = S.data.events.filter(x => x.id !== S.editing).concat([{ ...e, id: "__p" }]), r = rounds(list).get("__p");
@@ -558,7 +563,7 @@ function preview() {
 }
 function resetForm() {
   S.editing = null;
-  ["fTime", "fOrg", "fX", "fItems", "fEntryStart", "fEntryEnd", "fAnnounce"].forEach(id => $(id).value = "");
+  ["fTime", "fOrg", "fX", "fItems", "fEntryStart", "fEntryEnd", "fAnnounce", "fNote"].forEach(id => $(id).value = "");
   $("fWinners").value = 0; $("fPola").value = 0; $("fGroup").value = ""; $("fType").value = "대면팬싸";
   $("fMembers").querySelectorAll("input").forEach(i => i.checked = false);
   document.querySelectorAll(".filled").forEach(x => x.classList.remove("filled"));
@@ -571,7 +576,7 @@ function edit(id) {
   $("fArtist").value = e.artist; formMembers(); formGroups();
   $("fDate").value = e.date || ""; $("fTime").value = e.time || ""; $("fType").value = e.event || "대면팬싸"; $("fOrg").value = e.organizer || "";
   $("fX").value = e.xlink || ""; $("fWinners").value = e.winners || 0; $("fPola").value = e.polaroid || 0; $("fItems").value = (e.items || []).join(", ");
-  $("fEntryStart").value = e.entryStart || ""; $("fEntryEnd").value = e.entryEnd || ""; $("fAnnounce").value = e.announce || "";
+  $("fEntryStart").value = e.entryStart || ""; $("fEntryEnd").value = e.entryEnd || ""; $("fAnnounce").value = e.announce || ""; $("fNote").value = e.notes || "";
   $("fGroup").value = [...$("fGroup").options].some(o => o.value === e.g) ? e.g : "";
   $("fMembers").querySelectorAll("input").forEach(i => i.checked = (e.members || []).includes(i.value));
   $("save").textContent = "Save changes"; $("cancel").hidden = false; $("formTitle").textContent = "Edit event";
@@ -610,7 +615,7 @@ async function submit() {
 /* ---------- admin: artists ---------- */
 function artistForm() {
   const a = artistOf($("aPick").value);
-  $("aName").value = a?.name || ""; $("aKo").value = a?.ko || ""; $("aColour").value = hexOk(a?.colour) ? a.colour : "#f6d83c";
+  $("aName").value = a?.name || ""; $("aKo").value = a?.ko || ""; $("aColour").value = hexOk(a?.colour) ? a.colour : "#f6d83c"; $("aHex").value = $("aColour").value;
   $("aMembers").value = a ? a.members.map(m => [m.name, m.ko || "", m.colour || ""].filter((x, i) => x || i === 0).join(", ").replace(/, ,/g, ",")).join("\n") : "";
   $("aDelete").hidden = !a;
 }
@@ -624,7 +629,7 @@ async function saveArtist() {
   const id = $("aPick").value, name = $("aName").value.trim();
   if (!name) return msg("Enter the artist's name.", true);
   const a = { id: id || name.toLowerCase().replace(/[^a-z0-9가-힣]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now().toString(36).slice(-4),
-    name, ...($("aKo").value.trim() ? { ko: $("aKo").value.trim() } : {}), colour: $("aColour").value, members: readMembers() };
+    name, ...($("aKo").value.trim() ? { ko: $("aKo").value.trim() } : {}), colour: hexOk(fixHex($("aHex").value)) ? fixHex($("aHex").value).toLowerCase() : $("aColour").value, members: readMembers() };
   try {
     msg("Saving…");
     await save(`KPOP fansigns: ${id ? "edit" : "add"} artist ${name}`, d => {
@@ -678,13 +683,14 @@ function apply(ev) {
   if (Number(ev.polaroid) > 0) set("fPola", Number(ev.polaroid));
   if ((ev.items || []).length) set("fItems", ev.items.join(", "));
   const dt = v => { const m = String(v || "").match(/^(\d{4}-\d{2}-\d{2})[T ](\d{1,2}):(\d{2})/); return m ? `${m[1]}T${m[2].padStart(2, "0")}:${m[3]}` : ""; };
+  set("fNote", String(ev.notes || "").trim());
   set("fEntryStart", dt(ev.entryStart)); set("fEntryEnd", dt(ev.entryEnd)); set("fAnnounce", dt(ev.announce));
   const art = artistOf($("fArtist").value);
   const picked = (ev.members || []).map(n => memberOf(art, n)?.name).filter(Boolean);
   if (picked.length) $("fMembers").querySelectorAll("input").forEach(i => i.checked = picked.includes(i.value));
   preview();
   msg((a ? "" : ev.artist ? `Artist “${ev.artist}” isn't in your list — add it under Artists and members, or pick one. ` : "") +
-    "Filled in from the poster — check the highlighted fields, add the 𝕏 link, then Add event." + (ev.notes ? ` (Note: ${ev.notes})` : ""), !a && !!ev.artist);
+    "Filled in from the poster — check the highlighted fields (Claude's note is in the Note box; edit or clear it), add the 𝕏 link, then Add event.", !a && !!ev.artist);
 }
 async function readPoster() {
   if (!S.imgs.length || S.busy) return;
@@ -769,7 +775,7 @@ function xEvent(it, ev) {
     organizer: orgs.find(o => o.toLowerCase() === org.toLowerCase()) || org, xlink: it.url,
     winners: Number(ev.winners) || 0, polaroid: Number(ev.polaroid) || 0,
     members: [...new Set((ev.members || []).map(n => memberOf(a, n)?.name).filter(Boolean))], items: (ev.items || []).filter(Boolean),
-    entryStart: xTime(ev.entryStart), entryEnd: xTime(ev.entryEnd), announce: xTime(ev.announce) };
+    entryStart: xTime(ev.entryStart), entryEnd: xTime(ev.entryEnd), announce: xTime(ev.announce), notes: String(ev.notes || "").trim() };
 }
 function xProblem(e, ev) {
   if (!e.artist) return ev.artist ? `“${ev.artist}” isn't in your artist list` : "artist not found";
@@ -901,6 +907,8 @@ function wire() {
   document.addEventListener("paste", e => { if (!isAdmin() || S.busy) return; const f = [...(e.clipboardData?.items || [])].filter(x => x.type.startsWith("image/")).map(x => x.getAsFile()); if (f.length) addImgs(f); });
   $("aPick").onchange = artistForm;
   $("aSave").onclick = saveArtist;
+  $("aColour").oninput = () => { $("aHex").value = $("aColour").value; $("aHex").style.borderColor = ""; };
+  $("aHex").oninput = () => { const v = fixHex($("aHex").value); $("aHex").style.borderColor = hexOk(v) || !v ? "" : "#b3261e"; if (hexOk(v)) $("aColour").value = v.toLowerCase(); };
   $("xSave").onclick = saveWatch;
   $("aDelete").onclick = deleteArtist;
   const keyState = () => { $("key").value = ""; $("key").placeholder = ls.get("anthropicKey") ? "Key saved in this browser ✓ (type a new one to replace it)" : "sk-ant-…"; };
