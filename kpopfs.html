@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KPOP Fansign Tracker</title>
+<meta name="description" content="Upcoming K-pop fansign events: entry periods, winner announcements and which members take part.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #111111; --ink: #111111; --cream: #f3f1ea; --dim: #5d5a52; --line: #d6d2c4; --accent: #f6d83c;
+    --font: "Inter Tight", "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+  button, input, select, textarea { font-family: var(--font); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 18px 16px 60px; }
+  header.top { background: var(--accent); border: 12px solid #fff; border-radius: 28px; padding: 22px 26px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+  header.top small { display: block; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: 12px; }
+  header.top h1 { margin: 4px 0 0; font-size: clamp(30px, 6vw, 52px); font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+  .stats { display: flex; gap: 22px; }
+  .stats div { display: flex; flex-direction: column; }
+  .stats b { font-size: 26px; font-weight: 800; }
+  .stats span { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  main.panel { margin-top: 18px; background: var(--cream); border: 12px solid #fff; border-radius: 28px; padding: 22px 24px; }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .head h2 { margin: 0; font-size: 24px; font-weight: 800; }
+  .intro { color: var(--dim); margin: 8px 0 14px; font-size: 14px; }
+  .seg { display: inline-flex; border: 1.5px solid var(--ink); border-radius: 999px; overflow: hidden; }
+  .seg button { background: transparent; color: var(--ink); border: 0; padding: 6px 12px; font: 600 13px var(--font); cursor: pointer; }
+  .seg button + button { border-left: 1.5px solid var(--ink); }
+  .seg button.on { background: var(--ink); color: #fff; }
+  .chip { background: #fff; color: var(--ink); border: 1.5px solid var(--ink); border-radius: 999px; padding: 7px 14px; font: 700 13.5px var(--font); cursor: pointer; }
+  .chip.run { background: var(--ink); color: #fff; }
+  .chip:disabled { opacity: .45; cursor: default; }
+  .linkish { background: none; border: 0; color: var(--dim); font: 600 13px var(--font); cursor: pointer; text-decoration: underline; padding: 0; }
+  .note { color: var(--dim); font-size: 13px; margin: 6px 0 12px; }
+  input, select, textarea { background: #fff; border: 1.5px solid var(--ink); border-radius: 10px; color: var(--ink); padding: 7px 10px; font: 600 14px var(--font); }
+  .filters { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 14px 0 10px; }
+  .filters label { display: flex; flex-direction: column; font-size: 12px; font-weight: 600; color: var(--dim); gap: 3px; }
+  .filters input, .filters select { min-width: 120px; }
+  .artistChips { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 2px; }
+  .artistChips button { border: 1.5px solid var(--ink); border-radius: 999px; padding: 5px 13px; font: 700 13px var(--font); cursor: pointer; background: #fff; color: var(--ink); }
+  .artistChips button.on { background: var(--ac, #111); color: var(--ai, #fff); border-color: var(--ac, #111); }
+  /* admin */
+  .admin { border: 1.5px solid var(--ink); border-radius: 18px; padding: 16px 18px; margin: 0 0 18px; background: #fbfaf6; }
+  .admin h3 { margin: 0 0 10px; font-size: 19px; font-weight: 800; }
+  .admin details { margin-top: 14px; } .admin summary { cursor: pointer; font-weight: 700; }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 14px; }
+  .grid > label, .stack > label { min-width: 0; display: flex; flex-direction: column; font-size: 12px; font-weight: 600; color: var(--dim); gap: 3px; }
+  .grid input, .grid select, .grid .auto, .stack input, .stack textarea, .stack select { width: 100%; min-width: 0; }
+  .grid input[type="date"], .grid input[type="time"], .grid input[type="datetime-local"] { -webkit-appearance: none; appearance: none; min-height: 38px; }
+  .auto { background: #efece3; border: 1.5px dashed #b9b4a6; border-radius: 10px; padding: 7px 10px; font: 700 14px var(--font); min-height: 20px; color: var(--ink); }
+  .filled { background: #fff4c2 !important; }
+  .stack { display: flex; flex-direction: column; gap: 10px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row > input { flex: 1 1 180px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+  .pills label { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--ink); border-radius: 999px; padding: 4px 11px 4px 8px; font: 600 13px var(--font); cursor: pointer; background: #fff; }
+  .pills label:has(input:checked) { background: var(--mc, #111); color: var(--mi, #fff); border-color: var(--mc, #111); }
+  .pills input { width: 15px; height: 15px; margin: 0; padding: 0; }
+  .poster { border: 1.5px dashed #9c978a; border-radius: 14px; padding: 12px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+  .poster.drag { background: #fff4c2; }
+  .thumbs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .thumbs div { position: relative; }
+  .thumbs img { width: 54px; height: 54px; object-fit: cover; border-radius: 8px; border: 1px solid #ccc; display: block; }
+  .thumbs button { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border-radius: 50%; border: 0; background: #111; color: #fff; cursor: pointer; font-size: 12px; line-height: 1; padding: 0; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 0; }
+  .msg { margin-top: 8px; font-size: 13.5px; font-weight: 600; color: var(--dim); }
+  .msg.bad { color: #c0392b; }
+  .label { font-size: 12px; font-weight: 600; color: var(--dim); margin-top: 12px; }
+  /* closing-soon bars */
+  .bars { display: flex; flex-direction: column; gap: 8px; margin: 0 0 16px; }
+  .bar { display: flex; align-items: center; gap: 12px; justify-content: space-between; background: #fff; border: 2px solid #e11d48; border-radius: 999px; padding: 8px 8px 8px 20px;
+    animation: barFlash 1.2s ease-in-out infinite; }
+  .bar span { font-weight: 800; font-size: 15.5px; line-height: 1.3; min-width: 0; }
+  .bar i { font-style: normal; } .bar b { white-space: nowrap; } .bar q { quotes: "“" "”"; }
+  .bar small { display: inline-block; margin-left: 8px; font-size: 12px; font-weight: 800; border-radius: 999px; padding: 2px 9px; vertical-align: 2px; background: #e11d48; color: #fff; animation: flash 1s steps(2, start) infinite; }
+  .bar button { flex: none; background: #111; color: #fff; border: 0; border-radius: 10px; padding: 9px 18px; font: 800 14px var(--font); cursor: pointer; }
+  /* event cards */
+  .list { display: flex; flex-direction: column; gap: 14px; }
+  .round { background: #fff; border: 1.5px solid var(--ink); border-radius: 20px; overflow: hidden; scroll-margin-top: 16px; }
+  .round.next { box-shadow: 0 0 0 3px var(--accent); }
+  .round.flashOnce { animation: ping 1.6s ease-out; }
+  .rhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 18px; background: var(--accent); border-bottom: 1.5px solid var(--ink); }
+  .round.entryOpen .rhead { background: #bfe3ff; }
+  .rhead b { font-weight: 800; font-size: 20px; }
+  .rhead .art { border-radius: 999px; padding: 3px 12px; font-weight: 800; font-size: 14px; border: 1.5px solid var(--ink); }
+  .rhead .tag { margin-left: auto; background: #111; color: var(--accent); border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 800; }
+  .hurry { background: #e11d48; color: #fff; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 800; animation: flash 1s steps(2, start) infinite; }
+  .sess { display: grid; grid-template-columns: 170px 1fr auto; gap: 6px 16px; padding: 14px 18px; align-items: start; }
+  .sess + .sess { border-top: 1px dashed #c9c4b6; }
+  .sess.editing { background: #fff4c2; }
+  .sess.closing { animation: glow 1.2s ease-in-out infinite; }
+  .type em { font-style: normal; font-weight: 800; font-size: 13px; border-radius: 8px; padding: 3px 9px; display: inline-block; }
+  .type em.ip { background: #67ed4f; } .type em.vc { background: #ff777d; } .type em.mg { background: #d2b4ff; } .type em.ot { background: #e6e3da; }
+  .when { font-weight: 800; font-size: 16px; }
+  .org { font-weight: 700; font-size: 14.5px; margin-top: 2px; }
+  .nums { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--dim); font-weight: 600; margin-top: 4px; }
+  .nums b { color: var(--ink); }
+  .dls { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+  .dl { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13.5px; }
+  .dl b { font-weight: 800; min-width: 74px; }
+  .dl span { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .cd { font-style: normal; font-weight: 800; font-size: 12px; border-radius: 999px; padding: 2px 9px; }
+  .cd:empty { display: none; }
+  .cd.open { background: #67ed4f; } .cd.wait { background: #e3e8ff; color: #1b2a8a; } .cd.done { background: #e6e3da; color: #6d695e; }
+  .cd.hurry { background: #e11d48; color: #fff; animation: flash 1s steps(2, start) infinite; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .chips span { border-radius: 999px; padding: 2px 10px; font: 700 12.5px var(--font); }
+  .side { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+  .side a.x { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: #111; color: #fff; text-decoration: none; font-weight: 800; }
+  .side button { border: 1.5px solid #111; background: #fff; border-radius: 999px; padding: 2px 10px; font: 700 12px var(--font); cursor: pointer; }
+  .empty { text-align: center; padding: 30px 10px; color: var(--dim); }
+  footer { text-align: center; color: #8d8a80; font-size: 12.5px; margin-top: 18px; }
+  @keyframes flash { to { opacity: .25; } }
+  @keyframes glow { 0%, 100% { background: #fff; } 50% { background: #ffe1e7; } }
+  @keyframes barFlash { 0%, 100% { background: #fff; box-shadow: 0 0 0 0 rgba(225,29,72,0); } 50% { background: #ffe1e7; box-shadow: 0 0 0 4px rgba(225,29,72,.35); } }
+  @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(17,17,17,.55); } 100% { box-shadow: 0 0 0 14px rgba(17,17,17,0); } }
+  @media (prefers-reduced-motion: reduce) { .bar, .bar small, .cd.hurry, .hurry, .sess.closing { animation: none; } .bar, .sess.closing { background: #ffe1e7; } }
+  @media (max-width: 760px) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    main.panel, header.top { padding: 16px 14px; border-width: 8px; }
+    .admin { padding: 14px 12px; }
+    .sess { grid-template-columns: 1fr auto; }
+    .sess .type { grid-column: 1; grid-row: 1; }
+    .sess .side { grid-column: 2; grid-row: 1; flex-direction: row; align-items: center; gap: 4px; }
+    .sess .side a.x { width: 26px; height: 26px; }
+    .sess .side button { padding: 1px 8px; font-size: 11.5px; }
+    .sess > .body { grid-column: 1 / -1; grid-row: 2; min-width: 0; }
+    .when { white-space: nowrap; font-size: clamp(12.5px, 4.1vw, 16px); }
+  }
+  @media (max-width: 520px) {
+    .grid { grid-template-columns: minmax(0, 1fr); } .grid > .wide { grid-column: auto !important; }
+    .bar { border-radius: 18px; padding: 10px 10px 10px 14px; } .bar span { font-size: 14px; }
+    .bar i { display: block; font-size: 12px; color: var(--dim); } .bar small { margin-left: 0; margin-top: 4px; }
+    .bar button { padding: 8px 12px; font-size: 13px; }
+    .stats { gap: 14px; } .stats b { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div><small>K-pop fansign events</small><h1>KPOP Fansign Tracker</h1></div>
+    <div class="stats"><div><b id="stArtists">–</b><span id="stArtistsL">Artists</span></div><div><b id="stOpen">–</b><span id="stOpenL">Entry open</span></div><div><b id="stUpcoming">–</b><span id="stUpcomingL">Upcoming</span></div></div>
+  </header>
+
+  <main class="panel">
+    <div class="head">
+      <h2 id="hTitle">Fansign events</h2>
+      <span class="seg" role="group" aria-label="Language"><button type="button" data-lang="en">English</button><button type="button" data-lang="ko">한국어</button></span>
+    </div>
+    <p class="intro" id="hIntro"></p>
+
+    <div class="bars" id="bars"></div>
+
+    <section class="admin" id="admin" hidden>
+      <h3 id="formTitle">Add an event</h3>
+      <div class="poster" id="poster">
+        <div class="thumbs" id="thumbs"></div>
+        <div style="flex:1;min-width:220px;font-size:13.5px"><b>Fill in from the poster</b> — add, drag in or paste (Ctrl+V) the poster images, then press Read. Check the highlighted fields before saving.
+          <div class="btns" id="choices" style="margin-top:6px"></div></div>
+        <input type="file" id="file" accept="image/*" multiple hidden>
+        <div class="btns" style="margin:0"><button class="chip" id="pick" type="button">📷 Add images</button><button class="chip run" id="read" type="button" disabled>Read poster</button><button class="chip" id="clearImgs" type="button" hidden>Clear images</button></div>
+      </div>
+      <div class="grid">
+        <label>Artist <select id="fArtist"></select></label>
+        <label>Date <input type="date" id="fDate"></label>
+        <label>Time <input type="time" id="fTime"></label>
+        <label>Event type <select id="fType"></select></label>
+        <label>Organizer / store <input id="fOrg" list="orgs" autocomplete="off"><datalist id="orgs"></datalist></label>
+        <label>Fansign round <select id="fGroup"></select></label>
+        <label>팬싸회차 <div class="auto" id="fOverall">—</div></label>
+        <label>대면팬싸 / 영상통화 <div class="auto" id="fCounts">—</div></label>
+        <label>Winners (당첨인원) <input type="number" min="0" id="fWinners" value="0"></label>
+        <label>Signed polaroids (사인폴라) <input type="number" min="0" id="fPola" value="0"></label>
+        <label class="wide" style="grid-column:span 2">𝕏 event link <input type="url" id="fX" placeholder="https://x.com/…"></label>
+        <label class="wide" style="grid-column:span 2">Entry item (comma-separated) <input id="fItems" list="itemList" autocomplete="off" placeholder="e.g. Photobook ver., Digipack, SSG"><datalist id="itemList"></datalist></label>
+        <label>응모 기간 opens (KST) <input type="datetime-local" id="fEntryStart"></label>
+        <label>응모 기간 closes (KST) <input type="datetime-local" id="fEntryEnd"></label>
+        <label>당첨자 발표 (KST) <input type="datetime-local" id="fAnnounce"></label>
+      </div>
+      <div class="label">Members</div>
+      <div class="pills" id="fMembers"></div>
+      <div class="btns">
+        <button class="chip run" id="save" type="button">Add event</button>
+        <button class="chip" id="cancel" type="button" hidden>Cancel edit</button>
+        <button class="chip" id="reset" type="button">Clear form</button>
+      </div>
+      <div class="msg" id="msg"></div>
+
+      <details id="artistBox"><summary>Artists and members</summary>
+        <div class="stack" style="margin-top:10px">
+          <label>Edit an artist <select id="aPick"></select></label>
+          <div class="row"><input id="aName" placeholder="Artist name (e.g. ILLIT)"><input id="aKo" placeholder="Korean name (optional, e.g. 아일릿)"><input id="aColour" type="color" value="#f6d83c" title="Artist colour" style="flex:0 0 52px;height:38px;padding:3px"></div>
+          <label>Members — one per line: English name, Korean name (optional), colour (optional)
+            <textarea id="aMembers" rows="6" placeholder="Yunah, 윤아, #ff8fb1&#10;Minju, 민주&#10;Moka"></textarea></label>
+          <div class="btns" style="margin:0"><button class="chip run" id="aSave" type="button">Save artist</button><button class="chip" id="aDelete" type="button">Delete artist</button></div>
+        </div>
+      </details>
+      <details><summary>Settings and backup</summary>
+        <div class="stack" style="margin-top:10px">
+          <label>Claude API key for poster reading (kept only in this browser)
+            <span class="row"><input type="password" id="key" autocomplete="off" spellcheck="false" placeholder="sk-ant-…"><button class="chip" id="keySave" type="button">Save key</button><button class="chip" id="keyClear" type="button">Remove key</button></span></label>
+          <div class="btns" style="margin:0"><button class="chip" id="upload" type="button">Restore from a JSON file</button><input type="file" id="uploadFile" accept=".json,application/json" hidden></div>
+          <button class="linkish" id="signOut" type="button" style="align-self:flex-start">Sign out of admin</button>
+        </div>
+      </details>
+    </section>
+
+    <div class="artistChips" id="artistChips"></div>
+    <div class="filters">
+      <label><span id="lType">Event type</span> <select id="qType"></select></label>
+      <label><span id="lMember">Member</span> <select id="qMember"></select></label>
+      <label><span id="lOrg">Organizer</span> <select id="qOrg"></select></label>
+      <label><span id="lShow">Show</span> <select id="qPast"></select></label>
+      <label><span id="lOrder">Order</span> <select id="qOrder"></select></label>
+      <label><span id="lSearch">Search</span> <input id="qSearch" type="search" autocomplete="off"></label>
+    </div>
+    <div class="note" id="note"></div>
+    <div class="list" id="list"></div>
+  </main>
+
+  <footer><span id="fJson"><button class="linkish" id="json" type="button">Download JSON</button></span> · <button class="linkish" id="adminOpen" type="button">🔒 Admin</button>
+    <div id="signIn" hidden style="max-width:520px;margin:10px auto 0;text-align:left;color:#d8d5cc">
+      Sign in with a GitHub token that can edit this site's repo (Contents: Read and write). It's kept only in this browser.
+      <div class="row" style="margin-top:8px"><input id="sRepo" placeholder="owner/repo"><input id="sBranch" placeholder="branch" style="flex:0 1 110px"></div>
+      <div class="row" style="margin-top:8px"><input id="sTok" type="password" placeholder="GitHub token (github_pat_…)"><button class="chip" id="sGo" type="button">Sign in</button></div>
+      <div id="sMsg" style="margin-top:6px"></div>
+    </div>
+  </footer>
+</div>
+
+<script>
+/* KPOP Fansign Tracker — fansign events for any K-pop artist, saved in kpopfs.json in this site's repo.
+   kpopfs.json: { updated, artists: [{ id, name, ko, colour, members: [{ name, ko, colour }] }], organizers: [...],
+                  events: [{ id, artist, g (round), date, time, event, organizer, xlink, winners, polaroid, members: [names],
+                             items: [...], entryStart, entryEnd, announce }] }
+   Times are Korean time. Round numbers are worked out per artist from the dates:
+   팬싸회차 = that artist's rounds in order · 대면팬싸 / 영상통화 = that artist's in-person / video-call events in order.
+   Admin edits go straight to GitHub with the admin's own token; every save re-reads the file first and applies only
+   that one change, so an older open page can't overwrite newer events. */
+const PATH = "kpopfs.json";
+const MODEL = "claude-sonnet-5-5";
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const ls = { get: k => { try { return localStorage.getItem(k) || ""; } catch { return ""; } },
+             set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} } };
+const isAdmin = () => !!(ls.get("ghToken") && ls.get("ghRepo"));
+const b64enc = str => btoa(unescape(encodeURIComponent(str)));
+const b64dec = b64 => decodeURIComponent(escape(atob(b64.replace(/\s/g, ""))));
+async function gh(path, opts = {}) {
+  const r = await fetch(`https://api.github.com/repos/${ls.get("ghRepo")}${path}`, { ...opts, cache: "no-store",
+    headers: { Authorization: `Bearer ${ls.get("ghToken")}`, Accept: "application/vnd.github+json", ...(opts.headers || {}) } });
+  const j = await r.json().catch(() => ({}));
+  return { ok: r.ok, status: r.status, j };
+}
+function guessRepo() {
+  const h = location.hostname;
+  if (!h.endsWith(".github.io")) return "";
+  const owner = h.split(".")[0], first = location.pathname.split("/").filter(Boolean)[0];
+  return first && !first.includes(".") ? `${owner}/${first}` : `${owner}/${h}`;
+}
+// readable text colour on a background colour
+function lum(hex) { const h = String(hex).replace("#", ""); if (h.length !== 6) return 1;
+  return [0, 2, 4].map(i => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; })
+    .reduce((s, c, i) => s + c * [.2126, .7152, .0722][i], 0); }
+const inkOn = bg => { const L = lum(bg); return (L + .05) / .05 >= 1.05 / (L + .05) ? "#111111" : "#ffffff"; };
+const hexOk = v => /^#[0-9a-f]{6}$/i.test(v || "");
+
+/* ---------- language ---------- */
+const S = { lang: ls.get("kfsLang") || (/^ko/i.test(navigator.language || "") ? "ko" : "en"), data: null, editing: null, imgs: [], busy: false, artist: "", timer: 0 };
+const TYPES = ["대면팬싸", "단체영통", "개인영통", "일일 매니저", "기타"];
+const CALLS = ["단체영통", "개인영통"];
+const TYPE_EN = { "대면팬싸": "In-person fansign", "단체영통": "Group video call", "개인영통": "1:1 video call", "일일 매니저": "One Day Manager Event", "기타": "Other event" };
+const TYPE_CLS = { "대면팬싸": "ip", "단체영통": "vc", "개인영통": "vc", "일일 매니저": "mg", "기타": "ot" };
+const tType = t => S.lang === "en" ? TYPE_EN[t] || t : t === "일일 매니저" ? "일일 매니저 이벤트" : t === "기타" ? "기타 이벤트" : t;
+const KO_DAYS = ["일", "월", "화", "수", "목", "금", "토"], EN_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const T = k => (S.lang === "ko" ? {
+  title: "팬싸 이벤트", intro: "K-pop 팬싸 일정: 응모 기간, 당첨자 발표, 참여 멤버를 한눈에 확인하세요. 시간은 모두 한국 시간입니다.",
+  artists: "아티스트", entryOpen: "응모 진행 중", upcoming: "예정", all: "전체", allArtists: "전체 아티스트",
+  type: "이벤트 유형", member: "멤버", org: "주최", show: "보기", order: "정렬", search: "검색",
+  showRecent: "예정 · 최근 1일", showAll: "지난 이벤트 포함", oSoon: "다가오는 순", oNew: "최신순", oOld: "오래된 순", video: "영상통화 (전체)",
+  item: "응모 방법", entry: "응모 기간", announce: "당첨자 발표", next: "다음", soon: "예정 이벤트", hurry: "⏰ 응모 마감 임박",
+  barTitle: "응모 마감", jump: "바로가기", json: "JSON 다운로드", none: "아직 등록된 이벤트가 없습니다.", noMatch: "조건에 맞는 이벤트가 없습니다.",
+  hidden: n => `지난 이벤트 ${n}개 숨김 (보기 → 지난 이벤트 포함)`, count: (n, a) => `이벤트 ${n}개` + (a ? ` · 아티스트 ${a}팀` : ""),
+} : {
+  title: "Fansign events", intro: "K-pop fansign events: entry periods, winner announcements and which members take part. All times are Korean time (KST).",
+  artists: "Artists", entryOpen: "Entry open", upcoming: "Upcoming", all: "All", allArtists: "All artists",
+  type: "Event type", member: "Member", org: "Organizer", show: "Show", order: "Order", search: "Search",
+  showRecent: "Upcoming & last day", showAll: "All, including past", oSoon: "Upcoming first", oNew: "Newest first", oOld: "Oldest first", video: "Video calls (all)",
+  item: "Entry item", entry: "Entry period", announce: "Winners announced", next: "NEXT", soon: "UPCOMING", hurry: "⏰ Entry closing soon",
+  barTitle: "Event Application Closing", jump: "Jump To", json: "Download JSON", none: "No fansign events yet.", noMatch: "No events match.",
+  hidden: n => `${n} past event${n === 1 ? "" : "s"} hidden (Show → All to see them)`, count: (n, a) => `${n} event${n === 1 ? "" : "s"}` + (a ? ` · ${a} artist${a === 1 ? "" : "s"}` : ""),
+})[k];
+const say = (k, t) => S.lang === "ko"
+  ? { opens: `${t} 후 응모 시작`, closes: `종료까지 ${t} 남음`, closed: "응모 마감", annIn: `${t} 후 공지 공개`, announced: "발표 완료", winners: `당첨자 <b>${t}</b>명`, polas: `사인 폴라로이드 <b>${t}</b>장` }[k]
+  : { opens: `opens in ${t}`, closes: `closes in ${t}`, closed: "closed", annIn: `in ${t}`, announced: "announced", winners: `<b>${t}</b> winners`, polas: `<b>${t}</b> signed polaroids` }[k];
+
+/* ---------- time helpers (Korean time) ---------- */
+const kst = v => { const m = String(v || "").match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/); return m ? Date.parse(`${m[1]}T${m[2]}:00+09:00`) : NaN; };
+const evKey = e => `${e.date || "9999-12-31"} ${e.time || "00:00"}`;
+const nowKey = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 16).replace("T", " ");
+const dayIdx = d => { const t = Date.parse(d + "T00:00:00Z"); return Number.isFinite(t) ? new Date(t).getUTCDay() : -1; };
+const dayName = d => { const i = dayIdx(d); return i < 0 ? "" : (S.lang === "ko" ? KO_DAYS : EN_DAYS)[i]; };
+const fmtDay = d => { const t = Date.parse(d + "T00:00:00Z"); return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }) : esc(d); };
+const short = v => { const t = kst(v); if (!Number.isFinite(t)) return ""; const d = new Date(t + 9 * 3600_000);
+  return `${d.getUTCMonth() + 1}/${d.getUTCDate()} (${(S.lang === "ko" ? KO_DAYS : EN_DAYS)[d.getUTCDay()]}) ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
+const left = ms => { const m = Math.max(0, Math.floor(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mi = m % 60;
+  if (S.lang === "ko") return d ? `${d}일 ${h}시간` : h ? `${h}시간 ${mi}분` : `${mi}분`;
+  return d ? `${d}d ${h}h` : h ? `${h}h ${mi}m` : `${mi}m`; };
+
+/* ---------- data ---------- */
+const artistOf = id => S.data.artists.find(a => a.id === id);
+const artistName = a => a ? (S.lang === "ko" && a.ko ? a.ko : a.name) : "?";
+const memberOf = (a, name) => a?.members.find(m => m.name.toLowerCase() === String(name).trim().toLowerCase() || (m.ko && m.ko === String(name).trim()));
+const memberName = (a, name) => { const m = memberOf(a, name); return m ? (S.lang === "ko" && m.ko ? m.ko : m.name) : name; };
+const memberColour = (a, name) => { const m = memberOf(a, name); return hexOk(m?.colour) ? m.colour : hexOk(a?.colour) ? a.colour : "#e9e6dc"; };
+async function load() {
+  let d = null;
+  if (isAdmin()) {
+    const r = await gh(`/contents/${PATH}?ref=${encodeURIComponent(ls.get("ghBranch") || "main")}`).catch(() => null);
+    if (r?.ok) d = JSON.parse(b64dec(r.j.content));
+  }
+  if (!d) { try { const r = await fetch(PATH + "?t=" + Date.now(), { cache: "no-store" }); if (r.ok) d = await r.json(); } catch {} }
+  S.data = norm(d || {});
+}
+function norm(d) { d.artists ||= []; d.organizers ||= []; d.events ||= []; d.artists.forEach(a => a.members ||= []); return d; }
+// every save starts from the copy on GitHub right now and applies only this change (mutate)
+async function save(message, mutate) {
+  const branch = ls.get("ghBranch") || "main";
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const cur = await gh(`/contents/${PATH}?ref=${encodeURIComponent(branch)}`);
+    let d, sha = null;
+    if (cur.ok) { d = JSON.parse(b64dec(cur.j.content)); sha = cur.j.sha; }
+    else if (cur.status === 404) d = {};
+    else throw new Error(`Couldn't read the saved events from GitHub (${cur.status}${cur.j.message ? ": " + cur.j.message : ""}) — nothing was changed.`);
+    norm(d); mutate(d);
+    d.updated = new Date().toISOString();
+    d.organizers = [...new Set([...d.organizers, ...d.events.map(e => e.organizer).filter(Boolean)])].sort((a, b) => a.localeCompare(b));
+    const put = await gh(`/contents/${PATH}`, { method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ branch, message, content: b64enc(JSON.stringify(d, null, 1) + "\n"), ...(sha ? { sha } : {}) }) });
+    if (put.ok) { S.data = d; return d; }
+    if (put.status === 409 || put.status === 422) continue;
+    throw new Error(`GitHub ${put.status}: ${put.j.message || "save failed"}`);
+  }
+  throw new Error("GitHub kept refusing the save — try again.");
+}
+// round numbers, counted per artist
+function rounds(events) {
+  const out = new Map(), byArtist = new Map();
+  events.forEach(e => { if (!byArtist.has(e.artist)) byArtist.set(e.artist, []); byArtist.get(e.artist).push(e); });
+  for (const list of byArtist.values()) {
+    const sorted = list.slice().sort((a, b) => evKey(a).localeCompare(evKey(b)));
+    const first = new Map(); sorted.forEach(e => { if (!first.has(e.g)) first.set(e.g, evKey(e)); });
+    const order = [...first.entries()].sort((a, b) => a[1].localeCompare(b[1])).map(x => x[0]);
+    let p = 0, v = 0;
+    sorted.forEach(e => out.set(e.id, { overall: order.indexOf(e.g) + 1, person: e.event === "대면팬싸" ? ++p : "", video: CALLS.includes(e.event) ? ++v : "" }));
+  }
+  return out;
+}
+const isGone = e => { const t = kst(`${e.date}T${e.time || "23:59"}`); return Number.isFinite(t) && Date.now() > t + 24 * 3600_000; };
+const entryState = e => { const c = kst(e.entryEnd), o = kst(e.entryStart), n = Date.now();
+  if (!Number.isFinite(c)) return ""; if (Number.isFinite(o) && n < o) return "wait"; return n < c ? "open" : "closed"; };
+
+/* ---------- page ---------- */
+function setLangButtons() { document.querySelectorAll("[data-lang]").forEach(b => b.classList.toggle("on", b.dataset.lang === S.lang)); document.documentElement.lang = S.lang; }
+function labels() {
+  $("hTitle").textContent = T("title"); $("hIntro").textContent = T("intro");
+  $("stArtistsL").textContent = T("artists"); $("stOpenL").textContent = T("entryOpen"); $("stUpcomingL").textContent = T("upcoming");
+  $("lType").textContent = T("type"); $("lMember").textContent = T("member"); $("lOrg").textContent = T("org");
+  $("lShow").textContent = T("show"); $("lOrder").textContent = T("order"); $("lSearch").textContent = T("search");
+  $("json").textContent = T("json");
+  const keep = id => $(id).value;
+  const fill = (id, opts) => { const v = keep(id); $(id).innerHTML = opts.map(([val, txt]) => `<option value="${esc(val)}">${esc(txt)}</option>`).join(""); if (opts.some(o => o[0] === v)) $(id).value = v; };
+  fill("qType", [["", T("all")], ...["대면팬싸"].map(t => [t, tType(t)]), ["video", T("video")], ...CALLS.map(t => [t, tType(t)]), ["일일 매니저", tType("일일 매니저")], ["기타", tType("기타")]]);
+  fill("qPast", [["", T("showRecent")], ["all", T("showAll")]]);
+  fill("qOrder", [["soon", T("oSoon")], ["desc", T("oNew")], ["asc", T("oOld")]]);
+}
+function filters() {
+  const d = S.data, a = artistOf(S.artist);
+  // artist chips (only artists that have events, plus the selected one)
+  const used = d.artists.filter(x => d.events.some(e => e.artist === x.id) || x.id === S.artist);
+  $("artistChips").innerHTML = `<button type="button" data-a="" class="${S.artist ? "" : "on"}">${esc(T("allArtists"))}</button>` +
+    used.map(x => { const c = hexOk(x.colour) ? x.colour : "#111111"; return `<button type="button" data-a="${esc(x.id)}" class="${x.id === S.artist ? "on" : ""}" style="--ac:${c};--ai:${inkOn(c)}">${esc(artistName(x))}</button>`; }).join("");
+  $("artistChips").querySelectorAll("[data-a]").forEach(b => b.onclick = () => { S.artist = b.dataset.a; $("qMember").value = ""; filters(); draw(); });
+  const mv = $("qMember").value;
+  $("qMember").innerHTML = `<option value="">${esc(T("all"))}</option>` + (a ? a.members.map(m => `<option value="${esc(m.name)}">${esc(S.lang === "ko" && m.ko ? m.ko : m.name)}</option>`).join("") : "");
+  $("qMember").disabled = !a; if (a && a.members.some(m => m.name === mv)) $("qMember").value = mv;
+  const ov = $("qOrg").value, orgs = [...new Set(d.events.filter(e => !S.artist || e.artist === S.artist).map(e => e.organizer).filter(Boolean))].sort((x, y) => x.localeCompare(y));
+  $("qOrg").innerHTML = `<option value="">${esc(T("all"))}</option>` + orgs.map(o => `<option>${esc(o)}</option>`).join(""); if (orgs.includes(ov)) $("qOrg").value = ov;
+}
+function draw() {
+  const d = S.data, R = rounds(d.events), admin = isAdmin(), now = nowKey();
+  const ty = $("qType").value, mem = $("qMember").value, org = $("qOrg").value, showPast = $("qPast").value === "all", q = $("qSearch").value.trim().toLowerCase();
+  const pastCount = d.events.filter(e => (!S.artist || e.artist === S.artist) && isGone(e)).length;
+  const rows = d.events.filter(e => (!S.artist || e.artist === S.artist) && (showPast || !isGone(e))
+    && (!ty || (ty === "video" ? CALLS.includes(e.event) : e.event === ty)) && (!mem || (e.members || []).includes(mem)) && (!org || e.organizer === org)
+    && (!q || [artistName(artistOf(e.artist)), artistOf(e.artist)?.name, e.organizer, ...(e.members || []), ...(e.items || [])].join(" ").toLowerCase().includes(q)));
+  // one card per artist's round
+  const groups = new Map();
+  rows.forEach(e => { const k = `${e.artist}|${e.g}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e); });
+  let lists = [...groups.values()].map(l => l.sort((a, b) => evKey(a).localeCompare(evKey(b))));
+  const first = l => evKey(l[0]), lastK = l => evKey(l[l.length - 1]), nextK = l => l.map(evKey).filter(k => k >= now).sort()[0];
+  const order = $("qOrder").value;
+  if (order === "soon") lists.sort((a, b) => { const na = nextK(a), nb = nextK(b); if (na && nb) return na.localeCompare(nb); if (na || nb) return na ? -1 : 1; return lastK(b).localeCompare(lastK(a)); });
+  else lists.sort((a, b) => order === "asc" ? first(a).localeCompare(first(b)) : first(b).localeCompare(first(a)));
+  const nextList = lists.filter(l => nextK(l)).sort((a, b) => nextK(a).localeCompare(nextK(b)))[0];
+  $("note").textContent = d.events.length ? T("count")(rows.length, new Set(rows.map(e => e.artist)).size) + (!showPast && pastCount ? ` · ${T("hidden")(pastCount)}` : "") : "";
+  const html = lists.map(list => {
+    const a = artistOf(list[0].artist), ac = hexOk(a?.colour) ? a.colour : "#ffffff", d0 = list[0].date, d1 = list[list.length - 1].date;
+    const upcoming = lastK(list) >= now;
+    const sess = list.map(e => {
+      const chips = (e.members || []).map(m => { const c = memberColour(a, m); return `<span style="background:${c};color:${inkOn(c)}">${esc(memberName(a, m))}</span>`; }).join("");
+      return `<div class="sess${S.editing === e.id ? " editing" : ""}" data-open="${esc(e.entryStart || "")}" data-close="${esc(e.entryEnd || "")}">
+        <div class="type"><em class="${TYPE_CLS[e.event] || "ot"}">${esc(tType(e.event))}</em></div>
+        <div class="body"><div class="when">${fmtDay(e.date)} (${dayName(e.date)}) · ${esc(e.time)}</div>
+          <div class="org">${esc(e.organizer)}</div>
+          <div class="nums">${Number(e.winners) ? `<span>${say("winners", Number(e.winners))}</span>` : ""}${Number(e.polaroid) ? `<span>${say("polas", Number(e.polaroid))}</span>` : ""}</div>
+          ${(e.items || []).length ? `<div class="dl" style="margin-top:8px"><b>${T("item")}</b><span>${e.items.map(esc).join(", ")}</span></div>` : ""}
+          ${deadlines(e)}
+          ${chips ? `<div class="chips">${chips}</div>` : ""}</div>
+        <div class="side">${e.xlink ? `<a class="x" href="${esc(e.xlink)}" target="_blank" rel="noopener noreferrer" title="Event details on X">𝕏</a>` : ""}
+          ${admin ? `<button type="button" data-edit="${esc(e.id)}">Edit</button><button type="button" data-del="${esc(e.id)}">Delete</button>` : ""}</div>
+      </div>`; }).join("");
+    return `<article class="round${list === nextList ? " next" : ""}" data-k="${esc(list[0].artist + "|" + list[0].g)}">
+      <div class="rhead"><span class="art" style="background:${ac};color:${inkOn(ac)}">${esc(artistName(a))}</span><b>${fmtDay(d0)}${d1 !== d0 ? ` – ${fmtDay(d1)}` : ""}</b>
+        <span class="hurry" hidden>${T("hurry")}</span>${list === nextList ? `<span class="tag">${T("next")}</span>` : upcoming ? `<span class="tag">${T("soon")}</span>` : ""}</div>${sess}</article>`;
+  }).join("");
+  $("list").innerHTML = html || `<div class="empty">${d.events.length ? T("noMatch") : T("none")}</div>`;
+  $("list").querySelectorAll("[data-edit]").forEach(b => b.onclick = () => edit(b.dataset.edit));
+  $("list").querySelectorAll("[data-del]").forEach(b => b.onclick = () => del(b.dataset.del));
+  stats(); tick();
+  clearInterval(S.timer); S.timer = setInterval(tick, 20_000);
+}
+function deadlines(e) {
+  const rows = [];
+  if (e.entryStart || e.entryEnd) rows.push(`<div class="dl"><b>${T("entry")}</b><span>${short(e.entryStart) || "?"} – ${short(e.entryEnd) || "?"}</span><i class="cd" data-cd="entry" data-open="${esc(e.entryStart || "")}" data-close="${esc(e.entryEnd || "")}"></i></div>`);
+  if (e.announce) rows.push(`<div class="dl"><b>${T("announce")}</b><span>${short(e.announce)}</span><i class="cd" data-cd="ann" data-at="${esc(e.announce)}"></i></div>`);
+  return rows.length ? `<div class="dls">${rows.join("")}</div>` : "";
+}
+function stats() {
+  const d = S.data, now = nowKey();
+  $("stArtists").textContent = new Set(d.events.map(e => e.artist)).size;
+  $("stOpen").textContent = new Set(d.events.filter(e => entryState(e) === "open").map(e => `${e.artist}|${e.organizer}|${e.entryEnd}`)).size;
+  $("stUpcoming").textContent = d.events.filter(e => evKey(e) >= now).length;
+}
+// countdowns, flashing, light-blue headers and the closing-soon bars (every 20 seconds)
+function tick() {
+  const now = Date.now();
+  document.querySelectorAll("#list .cd").forEach(el => {
+    let txt = "", cls = "";
+    if (el.dataset.cd === "entry") {
+      const o = kst(el.dataset.open), c = kst(el.dataset.close);
+      if (Number.isFinite(o) && now < o) { txt = say("opens", left(o - now)); cls = "wait"; }
+      else if (Number.isFinite(c) && now < c) { txt = say("closes", left(c - now)); cls = c - now <= 12 * 3600_000 ? "hurry" : "open"; }
+      else if (Number.isFinite(c)) { txt = say("closed"); cls = "done"; }
+    } else { const a = kst(el.dataset.at); if (Number.isFinite(a)) { if (now < a) { txt = say("annIn", left(a - now)); cls = "wait"; } else { txt = say("announced"); cls = "done"; } } }
+    el.textContent = txt; el.className = "cd " + cls;
+  });
+  document.querySelectorAll("#list .sess").forEach(el => {
+    const c = kst(el.dataset.close), o = kst(el.dataset.open), open = Number.isFinite(c) && now < c && !(Number.isFinite(o) && now < o);
+    el.classList.toggle("entryOpen", open); el.classList.toggle("closing", open && c - now <= 12 * 3600_000);
+  });
+  document.querySelectorAll("#list .round").forEach(r => {
+    const h = r.querySelector(".hurry"); if (h) h.hidden = !r.querySelector(".sess.closing");
+    r.classList.toggle("entryOpen", !!r.querySelector(".sess.entryOpen"));
+  });
+  bars();
+}
+function bars() {
+  const seen = new Map(), now = Date.now();
+  for (const e of S.data.events) {
+    const c = kst(e.entryEnd), o = kst(e.entryStart);
+    if (!Number.isFinite(c) || c <= now || c - now > 12 * 3600_000 || (Number.isFinite(o) && o > now)) continue;
+    const k = `${e.artist}|${e.organizer}|${e.entryEnd}`; if (!seen.has(k)) seen.set(k, { e, c });
+  }
+  const fmt = c => { const d = new Date(c + 9 * 3600_000); return `${String(d.getUTCDate()).padStart(2, "0")} ${d.toLocaleString("en-GB", { month: "short", timeZone: "UTC" })} ${d.getUTCFullYear()}`; };
+  const html = [...seen.values()].sort((a, b) => a.c - b.c).map(({ e, c }) => `<div class="bar"><span><i>${T("barTitle")}:</i> <b>${fmt(c)} <q>${esc(artistName(artistOf(e.artist)))} · ${esc(e.organizer)}</q></b>
+      <small>${say("closes", left(c - now))}</small></span><button type="button" data-jump="${esc(e.artist + "|" + e.g)}">${T("jump")}</button></div>`).join("");
+  if ($("bars").innerHTML !== html) { $("bars").innerHTML = html; $("bars").querySelectorAll("[data-jump]").forEach(b => b.onclick = () => jump(b.dataset.jump)); }
+}
+function jump(k) {
+  const find = () => $("list").querySelector(`.round[data-k="${CSS.escape(k)}"]`);
+  let card = find();
+  if (!card) { S.artist = ""; ["qType", "qMember", "qOrg"].forEach(id => $(id).value = ""); $("qSearch").value = ""; filters(); draw(); card = find(); }
+  if (!card) return;
+  card.scrollIntoView({ behavior: "smooth", block: "start" });
+  card.classList.remove("flashOnce"); void card.offsetWidth; card.classList.add("flashOnce");
+}
+
+/* ---------- admin: event form ---------- */
+const msg = (t, bad) => { $("msg").textContent = t; $("msg").className = "msg" + (bad ? " bad" : ""); };
+function formArtists() {
+  const v = $("fArtist").value;
+  $("fArtist").innerHTML = S.data.artists.length ? S.data.artists.map(a => `<option value="${esc(a.id)}">${esc(a.name)}${a.ko ? ` · ${esc(a.ko)}` : ""}</option>`).join("") : `<option value="">Add an artist first (below)</option>`;
+  if (S.data.artists.some(a => a.id === v)) $("fArtist").value = v; else if (S.artist && artistOf(S.artist)) $("fArtist").value = S.artist;
+  $("fType").innerHTML = TYPES.map(t => `<option value="${esc(t)}">${esc(t === "일일 매니저" ? "일일 매니저 · One Day Manager Event" : t === "기타" ? "기타 · Other event" : `${t} · ${TYPE_EN[t]}`)}</option>`).join("");
+  $("orgs").innerHTML = [...new Set([...S.data.organizers, ...S.data.events.map(e => e.organizer).filter(Boolean)])].map(o => `<option value="${esc(o)}">`).join("");
+  $("itemList").innerHTML = [...new Set(S.data.events.flatMap(e => e.items || []))].map(o => `<option value="${esc(o)}">`).join("");
+  formMembers(); formGroups();
+  // artist manager
+  const pv = $("aPick").value;
+  $("aPick").innerHTML = `<option value="">＋ New artist</option>` + S.data.artists.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("");
+  if (S.data.artists.some(a => a.id === pv)) $("aPick").value = pv;
+  artistForm();
+}
+function formMembers() {
+  const a = artistOf($("fArtist").value), checked = new Set([...$("fMembers").querySelectorAll("input:checked")].map(i => i.value));
+  $("fMembers").innerHTML = a ? a.members.map(m => { const c = hexOk(m.colour) ? m.colour : hexOk(a.colour) ? a.colour : "#111111";
+    return `<label style="--mc:${c};--mi:${inkOn(c)}"><input type="checkbox" value="${esc(m.name)}" ${checked.has(m.name) ? "checked" : ""}>${esc(m.name)}${m.ko ? ` · ${esc(m.ko)}` : ""}</label>`; }).join("") : `<span class="note">Pick an artist.</span>`;
+}
+function formGroups() {
+  const a = $("fArtist").value, R = rounds(S.data.events), cur = $("fGroup").value;
+  const mine = S.data.events.filter(e => e.artist === a && e.id !== S.editing).sort((x, y) => evKey(y).localeCompare(evKey(x)));
+  const groups = [...new Map(mine.map(e => [e.g, e])).values()].slice(0, 30);
+  $("fGroup").innerHTML = `<option value="">New round</option>` + groups.map(e => `<option value="${esc(e.g)}">Same as round ${R.get(e.id).overall} (${esc(e.date)} ${esc(e.organizer || "")})</option>`).join("");
+  if ([...$("fGroup").options].some(o => o.value === cur)) $("fGroup").value = cur;
+}
+function formEvent() {
+  const items = $("fItems").value.split(",").map(x => x.trim()).filter(Boolean);
+  return { id: S.editing || "new", artist: $("fArtist").value, g: $("fGroup").value || (S.editing ? S.data.events.find(e => e.id === S.editing)?.g : null) || "new",
+    date: $("fDate").value, time: $("fTime").value, event: $("fType").value, organizer: $("fOrg").value.trim(), xlink: $("fX").value.trim(),
+    winners: Number($("fWinners").value) || 0, polaroid: Number($("fPola").value) || 0, members: [...$("fMembers").querySelectorAll("input:checked")].map(i => i.value),
+    items, entryStart: $("fEntryStart").value, entryEnd: $("fEntryEnd").value, announce: $("fAnnounce").value };
+}
+function preview() {
+  const e = formEvent(), list = S.data.events.filter(x => x.id !== S.editing).concat([{ ...e, id: "__p" }]), r = rounds(list).get("__p");
+  $("fOverall").textContent = r?.overall ?? "—";
+  $("fCounts").textContent = r?.person ? `대면팬싸 ${r.person}` : r?.video ? `영상통화 ${r.video}` : "—";
+}
+function resetForm() {
+  S.editing = null;
+  ["fTime", "fOrg", "fX", "fItems", "fEntryStart", "fEntryEnd", "fAnnounce"].forEach(id => $(id).value = "");
+  $("fWinners").value = 0; $("fPola").value = 0; $("fGroup").value = ""; $("fType").value = "대면팬싸";
+  $("fMembers").querySelectorAll("input").forEach(i => i.checked = false);
+  document.querySelectorAll(".filled").forEach(x => x.classList.remove("filled"));
+  $("save").textContent = "Add event"; $("cancel").hidden = true; $("formTitle").textContent = "Add an event";
+  formGroups(); preview();
+}
+function edit(id) {
+  const e = S.data.events.find(x => x.id === id); if (!e) return;
+  S.editing = id;
+  $("fArtist").value = e.artist; formMembers(); formGroups();
+  $("fDate").value = e.date || ""; $("fTime").value = e.time || ""; $("fType").value = e.event || "대면팬싸"; $("fOrg").value = e.organizer || "";
+  $("fX").value = e.xlink || ""; $("fWinners").value = e.winners || 0; $("fPola").value = e.polaroid || 0; $("fItems").value = (e.items || []).join(", ");
+  $("fEntryStart").value = e.entryStart || ""; $("fEntryEnd").value = e.entryEnd || ""; $("fAnnounce").value = e.announce || "";
+  $("fGroup").value = [...$("fGroup").options].some(o => o.value === e.g) ? e.g : "";
+  $("fMembers").querySelectorAll("input").forEach(i => i.checked = (e.members || []).includes(i.value));
+  $("save").textContent = "Save changes"; $("cancel").hidden = false; $("formTitle").textContent = "Edit event";
+  preview(); draw(); msg("Editing — change what you need, then Save changes.");
+  $("admin").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+async function del(id) {
+  const e = S.data.events.find(x => x.id === id); if (!e) return;
+  if (!confirm(`Delete ${artistOf(e.artist)?.name || ""} ${e.event} on ${e.date} ${e.time} (${e.organizer})? This can't be undone.`)) return;
+  try { msg("Deleting…"); await save(`KPOP fansigns: delete ${e.date} ${e.event}`, d => { d.events = d.events.filter(x => x.id !== id); }); msg("Deleted."); if (S.editing === id) resetForm(); }
+  catch (err) { msg(err.message, true); }
+  refresh();
+}
+async function submit() {
+  const e = formEvent();
+  if (!e.artist) return msg("Pick the artist (add one under “Artists and members” first).", true);
+  if (!e.date) return msg("Pick the date.", true);
+  if (!e.time) return msg("Pick the time.", true);
+  if (!e.organizer) return msg("Enter the organizer.", true);
+  if (e.g === "new") e.g = "r" + Date.now().toString(36);
+  const editId = S.editing, newId = "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  $("save").disabled = true; msg("Saving…");
+  try {
+    await save(`KPOP fansigns: ${editId ? "edit" : "add"} ${artistOf(e.artist)?.name} ${e.date} ${e.event} (${e.organizer})`, d => {
+      if (editId && d.events.some(x => x.id === editId)) d.events = d.events.map(x => x.id === editId ? { ...e, id: x.id } : x);
+      else d.events.push({ ...e, id: editId || newId });
+    });
+    const n = rounds(S.data.events).get(editId || newId);
+    msg(`${editId ? "Saved changes" : "Added"}${n ? `: 팬싸회차 ${n.overall}${n.person ? ` · 대면팬싸 ${n.person}` : ""}${n.video ? ` · 영상통화 ${n.video}` : ""}` : ""}. Visitors see it once the site republishes (about a minute).`);
+    resetForm(); refresh();
+  } catch (err) { msg(err.message, true); }
+  $("save").disabled = false;
+}
+
+/* ---------- admin: artists ---------- */
+function artistForm() {
+  const a = artistOf($("aPick").value);
+  $("aName").value = a?.name || ""; $("aKo").value = a?.ko || ""; $("aColour").value = hexOk(a?.colour) ? a.colour : "#f6d83c";
+  $("aMembers").value = a ? a.members.map(m => [m.name, m.ko || "", m.colour || ""].filter((x, i) => x || i === 0).join(", ").replace(/, ,/g, ",")).join("\n") : "";
+  $("aDelete").hidden = !a;
+}
+function readMembers() {
+  return $("aMembers").value.split("\n").map(l => l.split(",").map(x => x.trim())).filter(p => p[0]).map(p => {
+    const colour = p.find(x => hexOk(x)) || "", rest = p.filter(x => x !== colour);
+    return { name: rest[0], ...(rest[1] ? { ko: rest[1] } : {}), ...(colour ? { colour } : {}) };
+  });
+}
+async function saveArtist() {
+  const id = $("aPick").value, name = $("aName").value.trim();
+  if (!name) return msg("Enter the artist's name.", true);
+  const a = { id: id || name.toLowerCase().replace(/[^a-z0-9가-힣]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now().toString(36).slice(-4),
+    name, ...($("aKo").value.trim() ? { ko: $("aKo").value.trim() } : {}), colour: $("aColour").value, members: readMembers() };
+  try {
+    msg("Saving…");
+    await save(`KPOP fansigns: ${id ? "edit" : "add"} artist ${name}`, d => {
+      if (id && d.artists.some(x => x.id === id)) d.artists = d.artists.map(x => x.id === id ? a : x); else d.artists.push(a);
+      d.artists.sort((x, y) => x.name.localeCompare(y.name));
+    });
+    $("aPick").value = a.id; refresh(); $("fArtist").value = a.id; formMembers(); formGroups(); preview();
+    msg(`Saved ${name} (${a.members.length} member${a.members.length === 1 ? "" : "s"}).`);
+  } catch (err) { msg(err.message, true); }
+}
+async function deleteArtist() {
+  const a = artistOf($("aPick").value); if (!a) return;
+  const n = S.data.events.filter(e => e.artist === a.id).length;
+  if (n) return msg(`${a.name} still has ${n} event${n === 1 ? "" : "s"} — delete those first.`, true);
+  if (!confirm(`Delete the artist ${a.name}?`)) return;
+  try { msg("Deleting…"); await save(`KPOP fansigns: delete artist ${a.name}`, d => { d.artists = d.artists.filter(x => x.id !== a.id); }); $("aPick").value = ""; refresh(); msg("Artist deleted."); }
+  catch (err) { msg(err.message, true); }
+}
+
+/* ---------- admin: poster reading (Claude, from this browser) ---------- */
+function thumbs() {
+  $("thumbs").innerHTML = S.imgs.map((im, i) => `<div><img src="${im.preview}" alt=""><button type="button" data-i="${i}" title="Remove">×</button></div>`).join("");
+  $("thumbs").querySelectorAll("button").forEach(b => b.onclick = () => { S.imgs.splice(+b.dataset.i, 1); thumbs(); });
+  $("read").disabled = S.busy || !S.imgs.length; $("read").textContent = S.imgs.length > 1 ? `Read ${S.imgs.length} images` : "Read poster";
+  $("clearImgs").hidden = !S.imgs.length;
+}
+const shrink = (file, maxSide = 1568) => new Promise((ok, bad) => {
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => { const k = Math.min(1, maxSide / Math.max(img.width, img.height)), c = document.createElement("canvas");
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+    x.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); const du = c.toDataURL("image/jpeg", 0.9); ok({ data: du.split(",")[1], preview: du }); };
+  img.onerror = () => { URL.revokeObjectURL(url); bad(new Error("Couldn't read that image.")); };
+  img.src = url;
+});
+async function addImgs(files) {
+  const list = [...(files || [])].filter(f => f.type.startsWith("image/")).slice(0, 10 - S.imgs.length);
+  for (const f of list) { try { S.imgs.push(await shrink(f)); } catch (e) { msg(e.message, true); } }
+  thumbs(); if (list.length) msg(`${S.imgs.length} image${S.imgs.length === 1 ? "" : "s"} ready — press Read.`);
+}
+function apply(ev) {
+  document.querySelectorAll(".filled").forEach(x => x.classList.remove("filled"));
+  const set = (id, v) => { if (v === "" || v == null) return; $(id).value = v; $(id).classList.add("filled"); };
+  const a = S.data.artists.find(x => [x.name, x.ko].filter(Boolean).some(n => n.toLowerCase() === String(ev.artist || "").trim().toLowerCase()));
+  if (a) { set("fArtist", a.id); formMembers(); formGroups(); }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(ev.date || "")) set("fDate", ev.date);
+  if (/^\d{1,2}:\d{2}$/.test(ev.time || "")) set("fTime", ev.time.padStart(5, "0"));
+  if (TYPES.includes(ev.event)) set("fType", ev.event);
+  const orgs = [...new Set([...S.data.organizers, ...S.data.events.map(e => e.organizer)])];
+  if (ev.organizer) set("fOrg", orgs.find(o => o.toLowerCase() === ev.organizer.trim().toLowerCase()) || ev.organizer.trim());
+  if (Number(ev.winners) > 0) set("fWinners", Number(ev.winners));
+  if (Number(ev.polaroid) > 0) set("fPola", Number(ev.polaroid));
+  if ((ev.items || []).length) set("fItems", ev.items.join(", "));
+  const dt = v => { const m = String(v || "").match(/^(\d{4}-\d{2}-\d{2})[T ](\d{1,2}):(\d{2})/); return m ? `${m[1]}T${m[2].padStart(2, "0")}:${m[3]}` : ""; };
+  set("fEntryStart", dt(ev.entryStart)); set("fEntryEnd", dt(ev.entryEnd)); set("fAnnounce", dt(ev.announce));
+  const art = artistOf($("fArtist").value);
+  const picked = (ev.members || []).map(n => memberOf(art, n)?.name).filter(Boolean);
+  if (picked.length) $("fMembers").querySelectorAll("input").forEach(i => i.checked = picked.includes(i.value));
+  preview();
+  msg((a ? "" : ev.artist ? `Artist “${ev.artist}” isn't in your list — add it under Artists and members, or pick one. ` : "") +
+    "Filled in from the poster — check the highlighted fields, add the 𝕏 link, then Add event." + (ev.notes ? ` (Note: ${ev.notes})` : ""), !a && !!ev.artist);
+}
+async function readPoster() {
+  if (!S.imgs.length || S.busy) return;
+  S.busy = true; thumbs(); $("choices").innerHTML = "";
+  msg(`Reading ${S.imgs.length} image${S.imgs.length === 1 ? "" : "s"}… (10–40 seconds)`);
+  try {
+    const key = ls.get("anthropicKey");
+    if (!key) throw new Error("add your Claude API key first (under “Settings and backup”)");
+    const artists = S.data.artists.map(a => `${a.name}${a.ko ? ` (${a.ko})` : ""}: ${a.members.map(m => m.name + (m.ko ? ` (${m.ko})` : "")).join(", ")}`).join("\n");
+    const orgs = [...new Set([...S.data.organizers, ...S.data.events.map(e => e.organizer)])].join(", ");
+    const prompt = `These images are a K-pop fansign event announcement (one poster, possibly split over several images). Read them together and list every session they announce.
+Reply with JSON only, no other text, in exactly this shape:
+{"events":[{"artist":"","date":"YYYY-MM-DD","time":"HH:MM","event":"대면팬싸 | 단체영통 | 개인영통 | 일일 매니저 | 기타","organizer":"","winners":0,"polaroid":0,"members":[],"items":[],"entryStart":"YYYY-MM-DD HH:MM","entryEnd":"YYYY-MM-DD HH:MM","announce":"YYYY-MM-DD HH:MM","notes":""}]}
+Rules:
+- artist: the artist's name, using one of these exactly when it's the same artist:
+${artists || "(none yet)"}
+- date and time: when the session itself takes place (not the sales or application period), in Korean time, 24-hour.
+- event: 대면팬싸 for an in-person fansign, 단체영통 for a group video call, 개인영통 for a 1:1 video call, 일일 매니저 for a one day manager event, 기타 for anything else.
+- organizer: the store or company running it. Use one of these names when it's the same organizer: ${orgs || "(none yet)"}.
+- winners: number of winners (당첨인원); polaroid: number of signed polaroids (사인폴라), 0 if not mentioned.
+- members: who takes part, using the member spellings listed above for that artist. If it says all members, list them all.
+- items: what counts as an entry (응모 방법), e.g. album versions or products, as short names. [] if not stated.
+- entryStart / entryEnd: the entry or purchase period (응모 기간 / 판매 기간), Korean time; "" if not given. If only a closing day is given, use 23:59.
+- announce: when winners are announced (당첨자 발표), Korean time; "" if not given. If only a day is given, use 00:00.
+- notes: anything unclear, in one short English sentence, or "".
+- One entry per separate session (different date, time or type). If nothing is about a fansign, reply {"events":[]}.`;
+    const res = await fetch("https://api.anthropic.com/v1/messages", { method: "POST",
+      headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
+      body: JSON.stringify({ model: ls.get("anthropicModel") || MODEL, max_tokens: 2000,
+        messages: [{ role: "user", content: [...S.imgs.map(i => ({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: i.data } })), { type: "text", text: prompt }] }] }) });
+    const r = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(r.error?.message ? `${r.error.message}${res.status === 401 ? " (check the API key)" : ""}` : `Claude returned HTTP ${res.status}`);
+    const text = (r.content || []).filter(c => c.type === "text").map(c => c.text).join("");
+    let evs = [];
+    try { evs = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)).events || []; } catch { throw new Error("Claude's answer wasn't in the expected format — try again"); }
+    if (!evs.length) { msg("No event details found in those images — fill the form in yourself.", true); return; }
+    apply(evs[0]);
+    if (evs.length > 1) {
+      $("choices").innerHTML = evs.map((ev, i) => `<button class="chip" type="button" data-k="${i}">${i + 1}. ${esc(ev.event || "Event")} ${esc(ev.date || "")} ${esc(ev.time || "")}</button>`).join("");
+      $("choices").querySelectorAll("button").forEach(b => b.onclick = () => apply(evs[+b.dataset.k]));
+      msg(`The poster lists ${evs.length} sessions — #1 is filled in. Add it, then pick the next one above.`);
+    }
+  } catch (err) { msg("Couldn't read the poster: " + err.message, true); }
+  finally { S.busy = false; thumbs(); }
+}
+
+/* ---------- wiring ---------- */
+function refresh() { labels(); filters(); draw(); if (isAdmin()) { formArtists(); preview(); } }
+function wire() {
+  document.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => { S.lang = b.dataset.lang; ls.set("kfsLang", S.lang); setLangButtons(); refresh(); });
+  ["qType", "qMember", "qOrg", "qPast", "qOrder"].forEach(id => $(id).onchange = draw);
+  let tm; $("qSearch").oninput = () => { clearTimeout(tm); tm = setTimeout(draw, 200); };
+  $("json").onclick = () => {
+    const d = S.data, R = rounds(d.events);
+    const out = { ...d, events: d.events.map(e => ({ ...e, ...R.get(e.id) })) };
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" }));
+    a.download = "kpop_fansign_events.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  // sign in (the same GitHub token as the rest of the site works here too)
+  $("adminOpen").onclick = () => {
+    if (isAdmin()) { $("admin").scrollIntoView({ behavior: "smooth" }); return; }
+    $("signIn").hidden = !$("signIn").hidden; $("sRepo").value = ls.get("ghRepo") || guessRepo(); $("sBranch").value = ls.get("ghBranch") || "main";
+  };
+  $("sGo").onclick = async () => {
+    const repo = $("sRepo").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\/$/, "");
+    ls.set("ghRepo", repo); ls.set("ghBranch", $("sBranch").value.trim() || "main"); ls.set("ghToken", $("sTok").value.trim());
+    $("sMsg").textContent = "Checking…";
+    const r = await gh("").catch(e => ({ ok: false, j: { message: e.message } }));
+    if (!r.ok || !r.j.permissions?.push) { ls.set("ghToken", ""); $("sMsg").textContent = r.ok ? "That token can't edit this repo — give it Contents: Read and write." : `GitHub said: ${r.j.message || "not found"} — check the repo name and token.`; return; }
+    $("signIn").hidden = true; start();
+  };
+  $("signOut").onclick = () => { ls.set("ghToken", ""); location.reload(); };
+  // admin form
+  $("fArtist").onchange = () => { formMembers(); formGroups(); preview(); };
+  ["fDate", "fTime", "fType"].forEach(id => $(id).addEventListener("input", preview));
+  $("fGroup").onchange = () => {
+    const g = $("fGroup").value;
+    if (g) { const last = S.data.events.filter(e => e.g === g && e.artist === $("fArtist").value && e.id !== S.editing).sort((a, b) => evKey(b).localeCompare(evKey(a)))[0];
+      if (last?.members?.length) { $("fMembers").querySelectorAll("input").forEach(i => i.checked = last.members.includes(i.value)); msg(`Members filled in from this round's latest session (${last.date} ${last.event}) — change any that differ.`); } }
+    preview();
+  };
+  $("save").onclick = submit;
+  $("cancel").onclick = () => { resetForm(); draw(); msg("Edit cancelled."); };
+  $("reset").onclick = () => { resetForm(); S.imgs = []; thumbs(); $("choices").innerHTML = ""; draw(); msg(""); };
+  $("pick").onclick = () => $("file").click();
+  $("file").onchange = async e => { await addImgs(e.target.files); e.target.value = ""; };
+  $("read").onclick = readPoster;
+  $("clearImgs").onclick = () => { S.imgs = []; thumbs(); $("choices").innerHTML = ""; };
+  const box = $("poster");
+  box.addEventListener("dragover", e => { e.preventDefault(); box.classList.add("drag"); });
+  box.addEventListener("dragleave", () => box.classList.remove("drag"));
+  box.addEventListener("drop", e => { e.preventDefault(); box.classList.remove("drag"); if (!S.busy) addImgs(e.dataTransfer.files); });
+  document.addEventListener("paste", e => { if (!isAdmin() || S.busy) return; const f = [...(e.clipboardData?.items || [])].filter(x => x.type.startsWith("image/")).map(x => x.getAsFile()); if (f.length) addImgs(f); });
+  $("aPick").onchange = artistForm;
+  $("aSave").onclick = saveArtist;
+  $("aDelete").onclick = deleteArtist;
+  const keyState = () => { $("key").value = ""; $("key").placeholder = ls.get("anthropicKey") ? "Key saved in this browser ✓ (type a new one to replace it)" : "sk-ant-…"; };
+  keyState();
+  $("keySave").onclick = () => { const k = $("key").value.trim(); if (!/^sk-ant-/.test(k)) return msg("That doesn't look like a Claude API key (it starts with sk-ant-).", true); ls.set("anthropicKey", k); keyState(); msg("Claude API key saved in this browser."); };
+  $("keyClear").onclick = () => { ls.set("anthropicKey", ""); keyState(); msg("Key removed from this browser."); };
+  $("upload").onclick = () => $("uploadFile").click();
+  $("uploadFile").onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    try {
+      const j = norm(JSON.parse(await f.text()));
+      if (!confirm(`Replace everything saved with this file (${j.artists.length} artists, ${j.events.length} events)?`)) return;
+      await save(`KPOP fansigns: restore from a file`, d => { d.artists = j.artists; d.events = j.events.map(({ overall, person, video, ...e }) => e); d.organizers = j.organizers; });
+      refresh(); msg(`Restored ${j.events.length} events.`);
+    } catch (err) { msg("Couldn't restore: " + err.message, true); }
+  };
+}
+async function start() {
+  $("note").textContent = "Loading…";
+  await load();
+  $("admin").hidden = !isAdmin();
+  $("adminOpen").textContent = isAdmin() ? "🔓 Admin" : "🔒 Admin";
+  if (isAdmin() && !$("fDate").value) $("fDate").value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  refresh();
+  if (isAdmin() && !S.data.artists.length) { $("artistBox").open = true; msg("Start by adding an artist and its members below."); }
+}
+setLangButtons(); wire(); start();
+</script>
+</body>
+</html>
