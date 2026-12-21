@@ -539,7 +539,8 @@
      "entryStart": "2026-12-20 15:00",
      "entryEnd": "2026-12-22 23:59",
      "announce": "2026-12-23 17:00",
-     "notes": "Part 1, 1:1 video call, 5 winners per member (total not stated). Each winner gets 1 signed polaroid and a PS message. Member list not given."
+     "notes": "Part 1, 1:1 video call, 5 winners per member (total not stated). Each winner gets 1 signed polaroid and a PS message. Member list not given.",
+     "done": true
     },
     {
      "artist": "8TURN",
