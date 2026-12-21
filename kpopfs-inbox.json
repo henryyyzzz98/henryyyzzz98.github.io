@@ -29,7 +29,8 @@
      "entryStart": "2026-12-21 12:00",
      "entryEnd": "2026-12-23 23:59",
      "announce": "2026-12-24 12:00",
-     "notes": "Polaroid is a 1:1 polaroid for 5 winners with random members; member names are not listed, and the location is in the Seoul area, shared only with winners."
+     "notes": "Polaroid is a 1:1 polaroid for 5 winners with random members; member names are not listed, and the location is in the Seoul area, shared only with winners.",
+     "done": true
     },
     {
      "artist": "hrtz.wav",
