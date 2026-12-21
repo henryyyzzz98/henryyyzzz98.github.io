@@ -975,7 +975,7 @@
       <label>당첨자 발표 (KST) <input type="datetime-local" id="fsAnnounce"></label>
       <label style="grid-column:1 / -1">Winner list (당첨자 명단) — paste a list (one winner per line) or a table copied from a sheet or web page
         <textarea id="fsWinList" rows="4" spellcheck="false" placeholder="No&#9;Name&#9;Member&#10;1&#9;김**&#9;윤서&#10;2&#9;이**&#9;지우"></textarea>
-        <span class="fsWinHint" id="fsWinHint">Leave empty if the winners aren't out yet. Remove phone numbers or other private details before saving.</span></label>
+        <span class="fsWinHint" id="fsWinHint">Leave empty if the winners aren't out yet. Masked phone numbers or birthdates (as the organizer posts them) are fine; don't paste anything shown in full.</span></label>
       <div style="grid-column:1 / -1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:-4px">
         <button class="chip" id="fsWinRead" type="button">📷 Read winner list from image</button><input type="file" id="fsWinFile" accept="image/*" multiple hidden>
         <span class="fsWinHint" style="margin:0">or paste a screenshot (Ctrl+V) into the box above · long lists can be several images</span></div>
@@ -3486,8 +3486,8 @@ Copy the list into a table. Reply with JSON only, no other text, in exactly this
 {"cols":["column title", ...],"rows":[["cell", ...], ...],"notes":""}
 Rules:
 - cols: the list's own column titles, e.g. "No", "이름", "멤버". If the list has no titles, use short ones that describe the columns (e.g. "No", "Name", "Member").
-- Copy every winner, one row each, exactly as written, including masked characters like * or ○.
-- Leave out phone numbers, email addresses and other contact details, and any columns that only hold them.
+- Copy every winner, one row each, with every column the list shows (names, nicknames, IDs, masked phone numbers, birthdates, members and so on), exactly as written, including masked characters like *, ○ or x. Several winners can share a name, so the other columns matter.
+- Masking: keep it exactly as the list shows. The only exception: if a full phone number is shown with no masking at all, replace its middle digits with **** (e.g. 010-****-5678).
 - If the images hold several separate lists (for different dates, sessions or members), add a first column "Session" that says which one each row belongs to.
 - Member names: write them as they appear.
 - notes: anything you couldn't read, in one short English sentence, or "".
@@ -3511,7 +3511,7 @@ Rules:
 // live check of the pasted winner list, so you can see how it was read before saving
 function fsWinHint() {
   const w = fsParseWinners($("fsWinList").value);
-  $("fsWinHint").textContent = !w ? "Leave empty if the winners aren't out yet. Remove phone numbers or other private details before saving."
+  $("fsWinHint").textContent = !w ? "Leave empty if the winners aren't out yet. Masked phone numbers or birthdates (as the organizer posts them) are fine; don't paste anything shown in full."
     : `Read ${w.rows.length} winner${w.rows.length === 1 ? "" : "s"} · ${w.cols.length ? `columns: ${w.cols.join(", ")}` : `${w.rows[0].length} column${w.rows[0].length === 1 ? "" : "s"}, no header row`}` +
       (Number($("fsWinners").value) && Number($("fsWinners").value) !== w.rows.length ? ` (the event says ${$("fsWinners").value} winners)` : "");
 }
@@ -3649,7 +3649,7 @@ function fsWinners(e) {
   const cell = c => { if (c && names.has(c.toLowerCase())) { const col = fsMemberColour(c) || "#e9e6dc"; return `<span style="background:${col};color:${inkOn(col)}">${esc(fsMemT(c))}</span>`; } return esc(c); };
   const n = w.rows.length;
   return `<details class="fsWin"><summary>🏆 ${FS.lang === "ko" ? `당첨자 명단 · ${n}명` : `Winner list · ${n}`}</summary><div class="fsWinBody">
-    ${n > 8 ? `<input type="search" class="fsWinFind" placeholder="${FS.lang === "ko" ? "이름 검색" : "Find a name"}">` : ""}
+    ${n > 8 ? `<input type="search" class="fsWinFind" placeholder="${FS.lang === "ko" ? "이름 · 번호 검색" : "Find your name or number"}">` : ""}
     <div class="fsWinScroll"><table>${w.cols.length ? `<thead><tr>${w.cols.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead>` : ""}
     <tbody>${w.rows.map(r => `<tr>${r.map(c => `<td>${cell(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>
     <div class="none" hidden>${FS.lang === "ko" ? "일치하는 이름이 없습니다." : "No match."}</div></div></div></details>`;
