@@ -337,58 +337,6 @@
     }
    ],
    "added": "2026-12-21T06:55:10.483Z"
-  },
-  {
-   "id": "2134846324285874619",
-   "url": "https://x.com/Withmuu_twt/status/2134846324285874619",
-   "handle": "Withmuu_twt",
-   "account": "위드뮤 WITHMUU",
-   "posted": "2026-12-21T03:00:01.000Z",
-   "text": "[💿] oftheblue 1st EP [out of the blue] 팬사인회 이벤트 안내\n\n[ 🕒 응모 기간 ] \n12/21(월) 12:00 ~ 12/23(수) 23:59 (KST)\n\n[ 🎁 응모자 특전 ] \n- 대면: 미공개 포토카드 4종 중 1종 랜덤 증정 (당일 착장 ver.)\n- 영통: 미공개 포토카드 4종 중 1종 랜덤 증정 (아궁빵 ver.)\n\n[ 🎁 당첨자 특전 ]\n- 대면: 사인 폴라로이드 1매 증정 (4명 추첨 / 멤버 랜덤)\n- 영통: 사인 폴라로이드 1매 증정 (4명 추첨 / 멤버 랜덤)\n\n🌊이벤트 일시: 1/16(토)\n🌊 당첨자 발표: 12/24(목) 15:00 이후\n\n🔗KR https://t.co/sVIOiLJbX8\n🔗CN https://t.co/kj4wXTbGFn\n🔗JP https://t.co/CWesT55Yd4\n🔗GLOBAL https://t.co/Ob4TK2vV12\n\n오브더블루 사인회 응모가 시작되었습니다!\n지금 #위드뮤 에서 확인해 주세요!\n\n#oftheblue \n#out_of_the_blue",
-   "images": [
-    "https://pbs.twimg.com/media/HaB9f-8aQAATufw.jpg",
-    "https://pbs.twimg.com/media/HaB9f-6aIAASHM3.jpg",
-    "https://pbs.twimg.com/media/HaB9f--b0AAYAz9.jpg",
-    "https://pbs.twimg.com/media/HaB9f-6bMAAfzLj.jpg"
-   ],
-   "events": [
-    {
-     "artist": "oftheblue",
-     "date": "2027-01-16",
-     "time": "",
-     "event": "대면팬싸",
-     "organizer": "WITHMUU",
-     "winners": 30,
-     "polaroid": 4,
-     "members": [],
-     "items": [
-      "out of the blue 1st EP"
-     ],
-     "entryStart": "2026-12-21 12:00",
-     "entryEnd": "2026-12-23 23:59",
-     "announce": "2026-12-24 15:00",
-     "notes": "Exact time and place are announced privately to winners; the post says Jan 16 (Sat), and the images show 2027 as the year. Member names are not given. 4 of the winners are drawn to also get a signed polaroid from a random member."
-    },
-    {
-     "artist": "oftheblue",
-     "date": "2027-01-16",
-     "time": "",
-     "event": "단체영통",
-     "organizer": "WITHMUU",
-     "winners": 20,
-     "polaroid": 4,
-     "members": [],
-     "items": [
-      "out of the blue 1st EP"
-     ],
-     "entryStart": "2026-12-21 12:00",
-     "entryEnd": "2026-12-23 23:59",
-     "announce": "2026-12-24 15:00",
-     "notes": "Video call via KakaoTalk or WeChat; one winner acts as relay and talks with the members during the assigned time. Exact time is announced privately to winners. Member names are not given. 4 of the winners are drawn to also get a signed polaroid from a random member.",
-     "done": true
-    }
-   ],
-   "added": "2026-12-21T06:55:15.690Z"
   }
  ],
  "done": [
@@ -397,7 +345,8 @@
   "2134891623800766536",
   "2134529230637879752",
   "2134816124453761054",
-  "2134831226749866182"
+  "2134831226749866182",
+  "2134846324285874619"
  ],
  "sinceId": "2134894065695285301",
  "updated": "2026-12-21T06:56:19.365Z"
