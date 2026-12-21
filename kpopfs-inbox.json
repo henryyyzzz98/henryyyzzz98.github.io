@@ -427,7 +427,8 @@
      "entryStart": "2026-12-21 10:00",
      "entryEnd": "2026-12-23 23:59",
      "announce": "2026-12-24 11:00",
-     "notes": "10 winners per member (8 regular + 2 special); 14 special winners get a signed Polaroid; the post text says 18:30 but the image says 19:30; member names are not shown in the post."
+     "notes": "10 winners per member (8 regular + 2 special); 14 special winners get a signed Polaroid; the post text says 18:30 but the image says 19:30; member names are not shown in the post.",
+     "done": true
     },
     {
      "artist": "NEXZ",
