@@ -43,25 +43,6 @@
  ],
  "events": [
   {
-   "id": "emxwxrxqr07h1",
-   "artist": "ourbirthday-rlus",
-   "g": "x2134514136277287155",
-   "date": "2027-01-09",
-   "time": "18:00",
-   "event": "대면팬싸",
-   "organizer": "MAKESTAR",
-   "xlink": "https://x.com/Makestarcorp/status/2134514136277287155",
-   "winners": 30,
-   "polaroid": 7,
-   "members": [],
-   "items": [
-    "OURBIRTHDAY [Our Birthday] album"
-   ],
-   "entryStart": "2026-12-20T14:00",
-   "entryEnd": "2026-12-22T23:59",
-   "announce": "2026-12-23T15:00"
-  },
-  {
    "id": "emxwxshyuab6",
    "artist": "ourbirthday-rlus",
    "g": "x2134514136277287155",
@@ -107,5 +88,5 @@
   "kpopstorecokr1",
   "starlikemusicco"
  ],
- "updated": "2026-12-21T07:15:31.907Z"
+ "updated": "2026-12-21T07:15:33.398Z"
 }
