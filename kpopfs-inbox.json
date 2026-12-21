@@ -236,56 +236,6 @@
     }
    ],
    "added": "2026-12-21T06:55:03.965Z"
-  },
-  {
-   "id": "2134846337690579039",
-   "url": "https://x.com/musicplant_kr/status/2134846337690579039",
-   "handle": "musicplant_kr",
-   "account": "뮤직플랜트 MUSICPLANT",
-   "posted": "2026-12-21T03:00:05.000Z",
-   "text": "[FANSIGN EVENT]\n#배진영 #BAEJINYOUNG \n#TwentySix\n\n📅이벤트 : 2027년 1월 9일 (토) \n[영상 통화/15명] 16:00 (KST) ~    \n[대면/30명] 영상 통화 종료 후 (KST) ~  \n\n💙응모자 특전 \n[뮤직플랜트 단독]  미공개 셀카 포토카드 2종 중 1종 랜덤 증정  \n\n📌응모기간  \n2026.12.21 (월) 12:00 KST ~ 2026.12.23 (수) 23:59 KST   \n\n🛒뮤직플랜트 온라인몰\nhttps://t.co/JvsuT9HVC8\n\n#뮤직플랜트 #MUSICPLANT",
-   "images": [
-    "https://pbs.twimg.com/media/HaBvKxWbUAAWcfe.jpg",
-    "https://pbs.twimg.com/media/HaBvLK1bcAAOw4Y.jpg"
-   ],
-   "events": [
-    {
-     "artist": "Bae Jin Young",
-     "date": "2027-01-09",
-     "time": "16:00",
-     "event": "단체영통",
-     "organizer": "MUSICPLANT",
-     "winners": 15,
-     "polaroid": 0,
-     "members": [
-      "Bae Jin Young"
-     ],
-     "items": [],
-     "entryStart": "2026-12-21 12:00",
-     "entryEnd": "2026-12-23 23:59",
-     "announce": "",
-     "notes": "Item not stated; 1st single album '26' (TwentySix). Perk: unreleased selfie photocard, 1 of 2 random, 1:1 per purchase quantity, MUSICPLANT exclusive.",
-     "done": true
-    },
-    {
-     "artist": "Bae Jin Young",
-     "date": "2027-01-09",
-     "time": "",
-     "event": "대면팬싸",
-     "organizer": "MUSICPLANT",
-     "winners": 30,
-     "polaroid": 0,
-     "members": [
-      "Bae Jin Young"
-     ],
-     "items": [],
-     "entryStart": "2026-12-21 12:00",
-     "entryEnd": "2026-12-23 23:59",
-     "announce": "",
-     "notes": "Starts after the video call ends, exact time not given; item not stated."
-    }
-   ],
-   "added": "2026-12-21T06:55:06.695Z"
   }
  ],
  "done": [
@@ -296,7 +246,8 @@
   "2134816124453761054",
   "2134831226749866182",
   "2134846324285874619",
-  "2134846333999857737"
+  "2134846333999857737",
+  "2134846337690579039"
  ],
  "sinceId": "2134894065695285301",
  "updated": "2026-12-21T06:56:19.365Z"
