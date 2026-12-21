@@ -390,130 +390,6 @@
    "added": "2026-12-21T06:55:15.690Z"
   },
   {
-   "id": "2134816124453761054",
-   "url": "https://x.com/Makestarcorp/status/2134816124453761054",
-   "handle": "Makestarcorp",
-   "account": "MAKESTARCORP",
-   "posted": "2026-12-21T01:00:01.000Z",
-   "text": "NEXZ(넥스지) 미니4집 <SAUCIN'> MEET&CALL&PHOTO EVENT OPEN❤️\n\n📢해당 이벤트는 NEXZ(넥스지) 미니4집 <SAUCIN'> 앨범의 국내 마지막 대면 사인회로 진행될 예정입니다.\n\n🦌영통 응모자용 미공개 셀카 포토카드 *루돌프 ver.\n🎅대면 응모자용 미공개 셀카 포토카드 *산타 ver.\n🎁당첨자 전원 미공개 포토카드 *당일착장 ver. 1세트 증정\n\n📌이벤트 일시: 2026.12.30(수) 18:30~ (KST)\n\n📅~2026.12.23 23:59 (KST)\n🔗https://t.co/0BXFzD4S8U\n\n#NEXZ #넥스지\n#SAUCIN #NEXZ_SAUCIN",
-   "images": [
-    "https://pbs.twimg.com/media/HaBj7-aaQAAYXGK.jpg",
-    "https://pbs.twimg.com/media/HaBj7-fawAAYj6c.jpg",
-    "https://pbs.twimg.com/media/HaBj7-YbIAATUcU.jpg",
-    "https://pbs.twimg.com/media/HaBj7-dbQAAvxkA.jpg"
-   ],
-   "events": [
-    {
-     "artist": "NEXZ",
-     "date": "2026-12-30",
-     "time": "19:30",
-     "event": "개인영통",
-     "organizer": "Makestar",
-     "winners": 70,
-     "polaroid": 14,
-     "members": [
-      "Tomoya",
-      "Yu",
-      "Haru",
-      "So Geon",
-      "Seita",
-      "Yuki",
-      "Hui"
-     ],
-     "items": [
-      "SAUCIN' BLACK ver.",
-      "SAUCIN' YELLOW ver."
-     ],
-     "entryStart": "2026-12-21 10:00",
-     "entryEnd": "2026-12-23 23:59",
-     "announce": "2026-12-24 11:00",
-     "notes": "10 winners per member (8 regular + 2 special); 14 special winners get a signed Polaroid; the post text says 18:30 but the image says 19:30; member names are not shown in the post.",
-     "done": true
-    },
-    {
-     "artist": "NEXZ",
-     "date": "2026-12-30",
-     "time": "20:10",
-     "event": "기타",
-     "organizer": "Makestar",
-     "winners": 40,
-     "polaroid": 0,
-     "members": [
-      "Tomoya",
-      "Yu",
-      "Haru",
-      "So Geon",
-      "Seita",
-      "Yuki",
-      "Hui"
-     ],
-     "items": [
-      "SAUCIN' BLACK ver.",
-      "SAUCIN' YELLOW ver."
-     ],
-     "entryStart": "2026-12-21 10:00",
-     "entryEnd": "2026-12-23 23:59",
-     "announce": "2026-12-24 11:00",
-     "notes": "1:1 photo event part 1 (Polaroid photo session, signed photocard); 40 winners at 10 per member, so only 4 members take part, but the post does not say which.",
-     "done": true
-    },
-    {
-     "artist": "NEXZ",
-     "date": "2026-12-30",
-     "time": "20:40",
-     "event": "기타",
-     "organizer": "Makestar",
-     "winners": 30,
-     "polaroid": 0,
-     "members": [
-      "Tomoya",
-      "Yu",
-      "Haru",
-      "So Geon",
-      "Seita",
-      "Yuki",
-      "Hui"
-     ],
-     "items": [
-      "SAUCIN' BLACK ver.",
-      "SAUCIN' YELLOW ver."
-     ],
-     "entryStart": "2026-12-21 10:00",
-     "entryEnd": "2026-12-23 23:59",
-     "announce": "2026-12-24 11:00",
-     "notes": "1:1 photo event part 2; 30 winners at 10 per member, so only 3 members take part, but the post does not say which.",
-     "done": true
-    },
-    {
-     "artist": "NEXZ",
-     "date": "2026-12-30",
-     "time": "21:10",
-     "event": "대면팬싸",
-     "organizer": "Makestar",
-     "winners": 30,
-     "polaroid": 7,
-     "members": [
-      "Tomoya",
-      "Yu",
-      "Haru",
-      "So Geon",
-      "Seita",
-      "Yuki",
-      "Hui"
-     ],
-     "items": [
-      "SAUCIN' BLACK ver.",
-      "SAUCIN' YELLOW ver."
-     ],
-     "entryStart": "2026-12-21 10:00",
-     "entryEnd": "2026-12-23 23:59",
-     "announce": "2026-12-24 11:00",
-     "notes": "Last domestic in-person fansign for this album, red carpet outfits; 7 of the winners get a signed Polaroid at random; schedule may change."
-    }
-   ],
-   "added": "2026-12-21T06:55:30.404Z"
-  },
-  {
    "id": "2134831226749866182",
    "url": "https://x.com/m_MUSICNDRAMA/status/2134831226749866182",
    "handle": "m_MUSICNDRAMA",
@@ -553,7 +429,8 @@
   "2134213660503642453",
   "2134514136277287155",
   "2134891623800766536",
-  "2134529230637879752"
+  "2134529230637879752",
+  "2134816124453761054"
  ],
  "sinceId": "2134894065695285301",
  "updated": "2026-12-21T06:56:19.365Z"
