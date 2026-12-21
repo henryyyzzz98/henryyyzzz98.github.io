@@ -976,6 +976,9 @@
       <label style="grid-column:1 / -1">Winner list (당첨자 명단) — paste a list (one winner per line) or a table copied from a sheet or web page
         <textarea id="fsWinList" rows="4" spellcheck="false" placeholder="No&#9;Name&#9;Member&#10;1&#9;김**&#9;윤서&#10;2&#9;이**&#9;지우"></textarea>
         <span class="fsWinHint" id="fsWinHint">Leave empty if the winners aren't out yet. Remove phone numbers or other private details before saving.</span></label>
+      <div style="grid-column:1 / -1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:-4px">
+        <button class="chip" id="fsWinRead" type="button">📷 Read winner list from image</button><input type="file" id="fsWinFile" accept="image/*" multiple hidden>
+        <span class="fsWinHint" style="margin:0">or paste a screenshot (Ctrl+V) into the box above · long lists can be several images</span></div>
     </div>
     <div style="font-size:12px;font-weight:600;color:var(--dim);margin-top:12px">Members</div>
     <div class="fsMembers" id="fsMembers"></div>
@@ -3451,6 +3454,60 @@ async function fsSave(message, mutate) {
   throw new Error("GitHub kept refusing the save — try again.");
 }
 const fsOrgList = () => [...new Set([...(FS.data?.organizers || []), ...(FS.data?.events || []).map(e => e.organizer).filter(Boolean)])];
+// winner list from images: Claude reads the list into the box; you check it, then save
+// tall images are cut into overlapping pieces first, so small text in long lists stays readable
+const fsTiles = file => new Promise((ok, bad) => {
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => {
+    const w = Math.min(img.width, 1100), k = w / img.width, h = Math.round(img.height * k), step = Math.round(w * 1.4), lap = 60, out = [];
+    for (let y = 0; y < h && out.length < 12; y += step - lap) {
+      const ch = Math.min(step, h - y), c = document.createElement("canvas"); c.width = w; c.height = ch;
+      const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, ch); x.drawImage(img, 0, -y, w, h);
+      out.push(c.toDataURL("image/jpeg", 0.9).split(",")[1]);
+      if (y + ch >= h) break;
+    }
+    URL.revokeObjectURL(url); ok(out);
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); bad(new Error("Couldn't open that image.")); };
+  img.src = url;
+});
+async function fsReadWinners(files) {
+  files = [...(files || [])].filter(f => f.type.startsWith("image/"));
+  if (!files.length || FS.busy) return;
+  const key = ls.get("anthropicKey");
+  if (!key) return fsMsg("Add your Claude API key first (under “Members list, import and backup”).", true);
+  if ($("fsWinList").value.trim() && !confirm("Replace the winner list that's already in the box?")) return;
+  FS.busy = true; $("fsWinRead").disabled = true; $("fsWinRead").textContent = "Reading…";
+  fsMsg(`Reading the winner list from ${files.length} image${files.length === 1 ? "" : "s"}… (20–60 seconds for long lists)`);
+  try {
+    const tiles = []; for (const f of files) tiles.push(...await fsTiles(f));
+    const prompt = `These images show a K-pop fansign winner list (당첨자 명단). They are consecutive pieces of the same list, in order; neighbouring pieces overlap a little, so don't repeat a row that appears at the bottom of one piece and the top of the next.
+Copy the list into a table. Reply with JSON only, no other text, in exactly this shape:
+{"cols":["column title", ...],"rows":[["cell", ...], ...],"notes":""}
+Rules:
+- cols: the list's own column titles, e.g. "No", "이름", "멤버". If the list has no titles, use short ones that describe the columns (e.g. "No", "Name", "Member").
+- Copy every winner, one row each, exactly as written, including masked characters like * or ○.
+- Leave out phone numbers, email addresses and other contact details, and any columns that only hold them.
+- If the images hold several separate lists (for different dates, sessions or members), add a first column "Session" that says which one each row belongs to.
+- Member names: write them as they appear.
+- notes: anything you couldn't read, in one short English sentence, or "".
+- If there's no winner list in the images, reply {"cols":[],"rows":[],"notes":"no winner list found"}.`;
+    const res = await fetch("https://api.anthropic.com/v1/messages", { method: "POST",
+      headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
+      body: JSON.stringify({ model: ls.get("anthropicModel") || FS_MODEL, max_tokens: 16000,
+        messages: [{ role: "user", content: [...tiles.slice(0, 20).map(d => ({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: d } })), { type: "text", text: prompt }] }] }) });
+    const r = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(r.error?.message ? `${r.error.message}${res.status === 401 ? " (check the API key)" : ""}` : `Claude returned HTTP ${res.status}`);
+    const text = (r.content || []).filter(c => c.type === "text").map(c => c.text).join("");
+    let j; try { j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); } catch { throw new Error(r.stop_reason === "max_tokens" ? "the list is too long for one go — read it in two halves" : "Claude's answer wasn't in the expected format — try again"); }
+    const rows = (j.rows || []).map(row => (row || []).map(c => String(c ?? "").replace(/[\t\n]+/g, " ").trim())).filter(row => row.some(Boolean));
+    if (!rows.length) return fsMsg("No winner list found in " + (files.length === 1 ? "that image." : "those images.") + (j.notes ? ` (${j.notes})` : ""), true);
+    $("fsWinList").value = fsWinText({ cols: (j.cols || []).map(c => String(c).trim()), rows });
+    $("fsWinList").classList.add("filled"); fsWinHint();
+    fsMsg(`Read ${rows.length} winner${rows.length === 1 ? "" : "s"} — check the list in the box (fix anything misread), then Save.` + (j.notes ? ` Note: ${j.notes}` : ""));
+  } catch (err) { fsMsg("Couldn't read the winner list: " + err.message, true); }
+  finally { FS.busy = false; $("fsWinRead").disabled = false; $("fsWinRead").textContent = "📷 Read winner list from image"; }
+}
 // live check of the pasted winner list, so you can see how it was read before saving
 function fsWinHint() {
   const w = fsParseWinners($("fsWinList").value);
@@ -3884,6 +3941,11 @@ function fsWire() {
   });
   $("fsSave").onclick = fsSubmit;
   $("fsWinList").oninput = fsWinHint;
+  $("fsWinRead").onclick = () => $("fsWinFile").click();
+  $("fsWinFile").onchange = () => { fsReadWinners($("fsWinFile").files); $("fsWinFile").value = ""; };
+  $("fsWinList").addEventListener("paste", ev => { const f = [...(ev.clipboardData?.items || [])].filter(x => x.type.startsWith("image/")).map(x => x.getAsFile()).filter(Boolean); if (f.length) { ev.preventDefault(); ev.stopPropagation(); fsReadWinners(f); } });
+  $("fsWinList").addEventListener("dragover", ev => ev.preventDefault());
+  $("fsWinList").addEventListener("drop", ev => { const f = [...(ev.dataTransfer?.files || [])].filter(x => x.type.startsWith("image/")); if (f.length) { ev.preventDefault(); fsReadWinners(f); } });
   $("fsCancel").onclick = () => { fsReset(); fsMsg("Edit cancelled."); };
   $("fsReset").onclick = () => { fsReset(); FS.imgs = []; fsThumbs(); $("fsChoices").innerHTML = ""; fsMsg(""); };
   $("fsPick").onclick = () => $("fsFile").click();
