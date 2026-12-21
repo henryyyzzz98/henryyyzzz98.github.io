@@ -1,76 +1,6 @@
 {
  "items": [
   {
-   "id": "2134891621317492844",
-   "url": "https://x.com/Withmuu_twt/status/2134891621317492844",
-   "handle": "Withmuu_twt",
-   "account": "위드뮤 WITHMUU",
-   "posted": "2026-12-21T06:00:01.000Z",
-   "text": "[💿] AEN THE 1ST EP ALBUM [A NEW ERA OF NOW] 팬사인회 이벤트 안내\n\n⭐️본 행사는 [A NEW ERA OF NOW] 활동의 마지막 팬사인회입니다.⭐️\n\n[ 🕒 응모 기간 ]\n12/21(월) 15:00 ~ 12/23(수) 23:59 (KST)\n\n[ 🎁 응모자 특전 ]\n- 대면 & 영통 : 위드뮤 단독 포토카드 7종 중 1종 랜덤 증정 (뿌엥 ver.)\n- 릴레이 참참참 게임 이벤트 : 위드뮤 단독 포토카드 7종 중 1종 랜덤 증정 (엔숭이 ver.)\n\n[ 🎁 당첨자 특전 ]\n- 대면: 폴라로이드 1장 증정 (7명 추첨 / 멤버 랜덤) \n- 릴레이 참참참 게임 이벤트 :\nWINNER - 멤버에게 귀여운 사랑해❤️ 듣기, 이긴 멤버의 사인 포토카드 1장 (응모자 특전 초상과 동일)\nLOSER -  Aneee가 멤버에게 귀엽게 사랑해❤️ 해주기\n- 영통: 폴라로이드 1장 증정 (7명 추첨 / 멤버 랜덤)  \n\n🫰 이벤트 일시: 12/28(월) 19:00 ~\n🫰 당첨자 발표: 12/24(목) 15:00 이후\n\n🔗KR https://t.co/Pb8dayjKYe\n🔗CN https://t.co/psnBzu4EBa\n🔗JP https://t.co/m4Gjqam4Dy\n🔗GLOBAL https://t.co/EEVKOKyk87\n\nAEN 사인회 응모가 시작되었습니다!\n지금 #위드뮤 에서 확인해 주세요!\n\n#AEN #에이엔 #エイエン\n#A_NEW_ERA_OF_NOW\n#XtoZ",
-   "images": [
-    "https://pbs.twimg.com/media/HaClgNwaAAAzXLj.jpg",
-    "https://pbs.twimg.com/media/HaClgNuakAAkl_b.jpg",
-    "https://pbs.twimg.com/media/HaClgP5bwAAaIVr.jpg",
-    "https://pbs.twimg.com/media/HaClgP6bsAA654N.jpg"
-   ],
-   "events": [
-    {
-     "artist": "AEN",
-     "date": "2026-12-28",
-     "time": "19:00",
-     "event": "대면팬싸",
-     "organizer": "위드뮤",
-     "winners": 30,
-     "polaroid": 7,
-     "members": [],
-     "items": [
-      "A NEW ERA OF NOW 앨범"
-     ],
-     "entryStart": "2026-12-21 15:00",
-     "entryEnd": "2026-12-23 23:59",
-     "announce": "2026-12-24 15:00",
-     "notes": "Part 1 of 3; last fansign of this album's promotions; member names are not given in the text, and the 7 polaroids go to randomly drawn winners with random members.",
-     "done": true
-    },
-    {
-     "artist": "AEN",
-     "date": "2026-12-28",
-     "time": "",
-     "event": "기타",
-     "organizer": "위드뮤",
-     "winners": 10,
-     "polaroid": 0,
-     "members": [],
-     "items": [
-      "A NEW ERA OF NOW 앨범"
-     ],
-     "entryStart": "2026-12-21 15:00",
-     "entryEnd": "2026-12-23 23:59",
-     "announce": "2026-12-24 15:00",
-     "notes": "Part 2 relay chamchamcham game event starting after Part 1 ends (exact time not given); the winning member gives a signed photocard, and the winner or Aneee plays the game.",
-     "done": true
-    },
-    {
-     "artist": "AEN",
-     "date": "2026-12-28",
-     "time": "",
-     "event": "단체영통",
-     "organizer": "위드뮤",
-     "winners": 20,
-     "polaroid": 7,
-     "members": [],
-     "items": [
-      "A NEW ERA OF NOW 앨범"
-     ],
-     "entryStart": "2026-12-21 15:00",
-     "entryEnd": "2026-12-23 23:59",
-     "announce": "2026-12-24 15:00",
-     "notes": "Part 3 KakaoTalk video call fansign starting after Part 2 ends (exact time not given); each of the 7 members video calls 1:1 with a winner, and 7 winners get a random polaroid."
-    }
-   ],
-   "added": "2026-12-21T06:54:43.620Z"
-  },
-  {
    "id": "2134876523941482582",
    "url": "https://x.com/beatroadevent/status/2134876523941482582",
    "handle": "beatroadevent",
@@ -249,7 +179,8 @@
   "2134831226749866182",
   "2134846324285874619",
   "2134846333999857737",
-  "2134846337690579039"
+  "2134846337690579039",
+  "2134891621317492844"
  ],
  "sinceId": "2134894065695285301",
  "updated": "2026-12-21T06:56:19.365Z"
