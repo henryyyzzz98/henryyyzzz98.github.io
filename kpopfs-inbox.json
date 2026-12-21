@@ -1,56 +1,6 @@
 {
  "items": [
   {
-   "id": "2134848631559892996",
-   "url": "https://x.com/musicplant_kr/status/2134848631559892996",
-   "handle": "musicplant_kr",
-   "account": "뮤직플랜트 MUSICPLANT",
-   "posted": "2026-12-21T03:09:11.000Z",
-   "text": "[FANSIGN EVENT]\n#배진영 #BAEJINYOUNG \n#TwentySix\n\n📅이벤트 : 2027년 1월 9일 (토) \n[영상 통화/15명] 16:00 (KST) ~    \n[대면/30명] 영상 통화 종료 후 (KST) ~  \n\n💙응모자 특전 \n[뮤직플랜트 단독]  미공개 셀카 포토카드 2종 중 1종 랜덤 증정  \n\n📌응모기간  \n2026.12.21 (월) 12:00 KST ~ 2026.12.23 (수) 23:59 KST   \n\n🛒뮤직플랜트 온라인몰\nhttps://t.co/Ypn6AVwc8o\n\n#뮤직플랜트 #MUSICPLANT",
-   "images": [
-    "https://pbs.twimg.com/media/HaBvKxWbUAAWcfe.jpg",
-    "https://pbs.twimg.com/media/HaBvLK1bcAAOw4Y.jpg"
-   ],
-   "events": [
-    {
-     "artist": "Bae Jin Young",
-     "date": "2027-01-09",
-     "time": "16:00",
-     "event": "단체영통",
-     "organizer": "MUSICPLANT",
-     "winners": 15,
-     "polaroid": 0,
-     "members": [
-      "Bae Jin Young"
-     ],
-     "items": [],
-     "entryStart": "2026-12-21 12:00",
-     "entryEnd": "2026-12-23 23:59",
-     "announce": "",
-     "notes": "Item details not given in the post; entry via Music Plant online mall. Perk: random 1 of 2 unreleased selfie photocards."
-    },
-    {
-     "artist": "Bae Jin Young",
-     "date": "2027-01-09",
-     "time": "",
-     "event": "대면팬싸",
-     "organizer": "MUSICPLANT",
-     "winners": 30,
-     "polaroid": 0,
-     "members": [
-      "Bae Jin Young"
-     ],
-     "items": [],
-     "entryStart": "2026-12-21 12:00",
-     "entryEnd": "2026-12-23 23:59",
-     "announce": "",
-     "notes": "Starts after the video call ends, exact time not given. Perk: random 1 of 2 unreleased selfie photocards.",
-     "done": true
-    }
-   ],
-   "added": "2026-12-21T06:55:00.302Z"
-  },
-  {
    "id": "2134846546286084345",
    "url": "https://x.com/KPOP__TOGETHER/status/2134846546286084345",
    "handle": "KPOP__TOGETHER",
@@ -114,7 +64,8 @@
   "2134846333999857737",
   "2134846337690579039",
   "2134891621317492844",
-  "2134876523941482582"
+  "2134876523941482582",
+  "2134848631559892996"
  ],
  "sinceId": "2134894065695285301",
  "updated": "2026-12-21T06:56:19.365Z"
