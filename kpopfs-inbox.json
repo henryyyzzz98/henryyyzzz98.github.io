@@ -29,7 +29,8 @@
      "entryStart": "2026-12-21 14:00",
      "entryEnd": "2026-12-23 23:59",
      "announce": "2026-12-24 14:00",
-     "notes": "Longer signing time than usual; member names are not listed (7 members); signed polaroid members are random."
+     "notes": "Longer signing time than usual; member names are not listed (7 members); signed polaroid members are random.",
+     "done": true
     },
     {
      "artist": "YUHZ",
