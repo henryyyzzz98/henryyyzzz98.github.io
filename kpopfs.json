@@ -1,5 +1,18 @@
 {
- "artists": [],
+ "artists": [
+  {
+   "id": "park-woo-jin-lrf7",
+   "name": "Park Woo Jin",
+   "ko": "박우진",
+   "colour": "#f6d83c",
+   "members": [
+    {
+     "name": "Park Woo Jin",
+     "ko": "박우진"
+    }
+   ]
+  }
+ ],
  "organizers": [],
  "events": [],
  "xWatch": [
@@ -28,5 +41,5 @@
   "kpopstorecokr1",
   "starlikemusicco"
  ],
- "updated": "2026-12-21T06:53:25.424Z"
+ "updated": "2026-12-21T07:06:28.165Z"
 }
