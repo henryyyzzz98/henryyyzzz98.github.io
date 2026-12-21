@@ -65,6 +65,74 @@
     }
    ],
    "added": "2026-12-21T08:15:41.399Z"
+  },
+  {
+   "id": "2134937577644003346",
+   "url": "https://x.com/applemusic_m/status/2134937577644003346",
+   "handle": "applemusic_m",
+   "account": "애플뮤직 APPLE MUSIC",
+   "posted": "2026-12-21T09:02:38.000Z",
+   "text": "[📢] #롱샷 #LNGSHOT\nEP [#SWISH]\nFAN SIGN & MINI GAME & GROUP VIDEO CALL EVENT OPEN💌\n\n📌~12/23 (수) 11:59PM\n\n🎁애플뮤직 단독 미공개 셀피 포토카드 \n(수영부 롱선배/후면 손글씨, 샷티에게 반함/양면, BIG SHOT/후면 손글씨 ver.) 1매 (4종 중 랜덤)\n\n🩵대면 당첨자 특전\n▶️친필 사인 폴라로이드 1매 (4명 추첨, 멤버 랜덤)\n\n🩷묵찌빠회 당첨자 특전\n▶️전원 친필 사인 포토카드 1매 (멤버 랜덤)\n▶️묵찌빠 게임에서 3명 이상 승리 시, 멤버 전원과 4:1 폴라로이드 촬영\n\n💜단체 영상통화 당첨자 특전\n▶️친필 사인 폴라로이드 1매 (4명 추첨, 멤버 랜덤)\n\n🗓27/1/29 (금)\n\n🩵대면 7:30PM\nhttps://t.co/0shhEZWtJb\n\n🩷묵찌빠회 9PM\nhttps://t.co/ltQcO50HX8\n\n💜단체 영상통화 \n묵찌빠회 종료 직후\nhttps://t.co/7wvTFRKixx",
+   "images": [
+    "https://pbs.twimg.com/media/HaDSXD6a4AADTH4.jpg",
+    "https://pbs.twimg.com/media/HaDSXEEaQAAIYSg.jpg",
+    "https://pbs.twimg.com/media/HaDSXD7bcAA96Hg.jpg",
+    "https://pbs.twimg.com/media/HaDSXD8b0AA6AFA.jpg"
+   ],
+   "events": [
+    {
+     "artist": "LNGSHOT",
+     "date": "2027-01-29",
+     "time": "19:30",
+     "event": "대면팬싸",
+     "organizer": "Apple Music",
+     "winners": 30,
+     "polaroid": 4,
+     "members": [],
+     "items": [
+      "EP LNGSHOT [S.W.I.S.H.] (Standard Ver.)"
+     ],
+     "entryStart": "2026-12-21 12:00",
+     "entryEnd": "2026-12-23 23:59",
+     "announce": "2026-12-24 17:00",
+     "notes": "Member names are not given. Winners are 30 for the in-person fansign, and 4 of them are drawn to get a signed polaroid with a random member. The event year is written as 2027, and 1/29 is listed as a Friday."
+    },
+    {
+     "artist": "LNGSHOT",
+     "date": "2027-01-29",
+     "time": "21:00",
+     "event": "기타",
+     "organizer": "Apple Music",
+     "winners": 10,
+     "polaroid": 0,
+     "members": [],
+     "items": [
+      "EP LNGSHOT [S.W.I.S.H.] (Standard Ver.)"
+     ],
+     "entryStart": "2026-12-21 12:00",
+     "entryEnd": "2026-12-23 23:59",
+     "announce": "2026-12-24 17:00",
+     "notes": "This is a 묵찌빠 (rock-paper-scissors) mini game session. Each winner plays 1:1 games against 4 members in turn. All winners get a signed photocard with a random member. A winner who wins 3 or more games gets a 4:1 polaroid with all members. Member names are not given."
+    },
+    {
+     "artist": "LNGSHOT",
+     "date": "2027-01-29",
+     "time": "",
+     "event": "단체영통",
+     "organizer": "Apple Music",
+     "winners": 20,
+     "polaroid": 4,
+     "members": [],
+     "items": [
+      "EP LNGSHOT [S.W.I.S.H.] (Standard Ver.)"
+     ],
+     "entryStart": "2026-12-21 12:00",
+     "entryEnd": "2026-12-23 23:59",
+     "announce": "2026-12-24 17:00",
+     "notes": "The group video call starts right after the 묵찌빠 session ends, so there is no fixed start time. 4 winners are drawn to get a signed polaroid with a random member. Member names are not given."
+    }
+   ],
+   "added": "2026-12-21T09:15:48.735Z"
   }
  ],
  "done": [
@@ -82,6 +150,6 @@
   "2134848631559892996",
   "2134846546286084345"
  ],
- "sinceId": "2134922075609719295",
- "updated": "2026-12-21T08:15:41.562Z"
+ "sinceId": "2134937577644003346",
+ "updated": "2026-12-21T09:15:49.008Z"
 }
