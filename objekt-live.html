@@ -223,6 +223,20 @@
   .fsOrg { font-weight: 700; font-size: 14.5px; margin-top: 2px; }
   .fsNums { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--dim); font-weight: 600; margin-top: 4px; }
   .fsNums b { color: var(--ink); }
+  .fsWin { margin-top: 10px; border: 1.5px solid #d6d2c4; border-radius: 10px; background: #fbfaf6; }
+  .fsWin summary { cursor: pointer; padding: 6px 10px; font: 700 13px var(--fsFont, inherit); list-style: none; }
+  .fsWin summary::-webkit-details-marker { display: none; }
+  .fsWin summary::after { content: " ▾"; color: var(--dim); } .fsWin[open] summary::after { content: " ▴"; }
+  .fsWin .fsWinBody { padding: 0 10px 10px; }
+  #fansigns .fsWin input { width: 100%; box-sizing: border-box; padding: 5px 9px; font-size: 13px; border-radius: 8px; margin-bottom: 6px; }
+  .fsWinScroll { max-height: 320px; overflow: auto; }
+  .fsWin table { width: 100%; border-collapse: collapse; font: 600 13px var(--fsFont, inherit); }
+  .fsWin th { text-align: left; font-size: 12px; color: var(--dim); position: sticky; top: 0; background: #fbfaf6; padding: 4px 6px; border-bottom: 1.5px solid #d6d2c4; }
+  .fsWin td { padding: 4px 6px; border-bottom: 1px solid #ece8dc; white-space: nowrap; }
+  .fsWin td span { border-radius: 999px; padding: 1px 8px; font-size: 12px; }
+  .fsWin tr.hit td { background: #fff4c2; }
+  .fsWin .none { color: var(--dim); font-size: 13px; padding: 4px 2px; }
+  .fsWinHint { font-size: 12px; color: var(--dim); font-weight: 600; margin-top: 3px; }
   .fsChips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
   .fsChips span { border-radius: 999px; padding: 2px 10px; font: 700 12.5px var(--fsFont, inherit); }
   .fsSide { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
@@ -959,6 +973,9 @@
       <label>응모 기간 opens (KST) <input type="datetime-local" id="fsEntryStart"></label>
       <label>응모 기간 closes (KST) <input type="datetime-local" id="fsEntryEnd"></label>
       <label>당첨자 발표 (KST) <input type="datetime-local" id="fsAnnounce"></label>
+      <label style="grid-column:1 / -1">Winner list (당첨자 명단) — paste a list (one winner per line) or a table copied from a sheet or web page
+        <textarea id="fsWinList" rows="4" spellcheck="false" placeholder="No&#9;Name&#9;Member&#10;1&#9;김**&#9;윤서&#10;2&#9;이**&#9;지우"></textarea>
+        <span class="fsWinHint" id="fsWinHint">Leave empty if the winners aren't out yet. Remove phone numbers or other private details before saving.</span></label>
     </div>
     <div style="font-size:12px;font-weight:600;color:var(--dim);margin-top:12px">Members</div>
     <div class="fsMembers" id="fsMembers"></div>
@@ -3360,7 +3377,7 @@ $("brQ").oninput = () => { clearTimeout(brTimer); brTimer = setTimeout(brChanged
 
 
 /* ----- Fansigns: the fansign event table, saved in this site's fansigns.json (admin edits through GitHub) -----
-   fansigns.json: { updated, members: [...], organizers: [...], events: [{ id, g (round), date, time, event, organizer, xlink, winners, polaroid, members }] }
+   fansigns.json: { updated, members: [...], organizers: [...], events: [{ id, g (round), date, time, event, organizer, xlink, winners, polaroid, members, winnerList: { cols, rows } }] }
    The round numbers are worked out from the dates, so adding an earlier event renumbers the later ones:
    팬싸회차 = rounds in order of their first event · 대면팬싸 / 영상통화 = in-person / video-call events in date order. */
 const FS_PATH = "fansigns.json";
@@ -3434,6 +3451,13 @@ async function fsSave(message, mutate) {
   throw new Error("GitHub kept refusing the save — try again.");
 }
 const fsOrgList = () => [...new Set([...(FS.data?.organizers || []), ...(FS.data?.events || []).map(e => e.organizer).filter(Boolean)])];
+// live check of the pasted winner list, so you can see how it was read before saving
+function fsWinHint() {
+  const w = fsParseWinners($("fsWinList").value);
+  $("fsWinHint").textContent = !w ? "Leave empty if the winners aren't out yet. Remove phone numbers or other private details before saving."
+    : `Read ${w.rows.length} winner${w.rows.length === 1 ? "" : "s"} · ${w.cols.length ? `columns: ${w.cols.join(", ")}` : `${w.rows[0].length} column${w.rows[0].length === 1 ? "" : "s"}, no header row`}` +
+      (Number($("fsWinners").value) && Number($("fsWinners").value) !== w.rows.length ? ` (the event says ${$("fsWinners").value} winners)` : "");
+}
 const fsMsg = (t, bad) => { $("fsMsg").textContent = t; $("fsMsg").style.color = bad ? "#c0392b" : ""; };
 // members can be written in Korean too (서연, 혜린 …): matched to their English names for the official colours
 const KO_NAMES = Object.fromEntries([
@@ -3498,7 +3522,8 @@ function fsDraw() {
           <div class="fsNums">${Number(e.winners) ? `<span>${fsSay("winners", Number(e.winners))}</span>` : ""}${Number(e.polaroid) ? `<span>${fsSay("polas", Number(e.polaroid))}</span>` : ""}</div>
           ${(e.versions || []).length ? `<div class="fsDl" style="margin-top:8px"><b>${fsT("응모 방법")}</b><span>${e.versions.map(v => esc(fsVer(v))).join(", ")}</span></div>` : ""}
           ${fsDeadlines(e)}
-          ${chips ? `<div class="fsChips">${chips}</div>` : ""}</div>
+          ${chips ? `<div class="fsChips">${chips}</div>` : ""}
+          ${fsWinners(e)}</div>
         <div class="fsSide">${e.xlink ? `<a class="x" href="${esc(e.xlink)}" target="_blank" rel="noopener noreferrer" title="Event details on X">𝕏</a>` : ""}
           ${admin ? `<button type="button" data-fe="${esc(e.id)}">Edit</button><button type="button" data-fd="${esc(e.id)}">Delete</button>` : ""}</div>
       </div>`; }).join("");
@@ -3509,6 +3534,11 @@ function fsDraw() {
   FS.timer = setInterval(() => { if (document.body.dataset.view === "fansigns") fsTick(); }, 20_000);
   $("fsList").querySelectorAll("[data-fe]").forEach(b => b.onclick = () => fsEdit(b.dataset.fe));
   $("fsList").querySelectorAll("[data-fd]").forEach(b => b.onclick = () => fsDelete(b.dataset.fd));
+  $("fsList").querySelectorAll(".fsWinFind").forEach(inp => inp.oninput = () => {
+    const q = inp.value.trim().toLowerCase(), box = inp.closest(".fsWin"); let shown = 0;
+    box.querySelectorAll("tbody tr").forEach(tr => { const hit = !q || tr.textContent.toLowerCase().includes(q); tr.hidden = !hit; tr.classList.toggle("hit", !!q && hit); shown += hit; });
+    box.querySelector(".none").hidden = shown > 0;
+  });
 }
 // labels in English or Korean (visitor's choice, remembered; Korean by default only for Korean-language browsers)
 FS.lang = (() => { try { return localStorage.getItem("fsLang"); } catch { return null; } })() || (/^ko/i.test(navigator.language || "") ? "ko" : "en");
@@ -3535,6 +3565,38 @@ const fsSay = (k, t = "") => FS.lang === "ko"
       winners: `당첨자 <b>${t}</b>명`, polas: `사인 폴라로이드 <b>${t}</b>장`, upcoming: "예정 이벤트", hurry: "⏰ 응모 마감 임박", next: "다음", soon: "예정 이벤트" }[k]
   : { opens: `opens in ${t}`, closes: `closes in ${t}`, closed: "closed", annIn: `in ${t}`, announced: "announced",
       winners: `<b>${t}</b> winners`, polas: `<b>${t}</b> signed polaroids`, upcoming: "Upcoming", hurry: "⏰ Entry closing soon", next: "NEXT", soon: "UPCOMING" }[k];
+// winner list: pasted text → { cols: [header names] or [], rows: [[cells]] }
+const FS_WIN_HEAD = /^(no\.?|#|번호|순번|순서|이름|성명|성함|name|nickname|닉네임|아이디|id|cosmo|멤버|member|당첨자|winner|연락처|전화|휴대폰|phone|비고|note|구분|회차|시간|time|부|조)$/i;
+function fsParseWinners(text) {
+  let lines = String(text || "").replace(/\r/g, "").split("\n").map(l => l.replace(/\s+$/, "")).filter(l => l.trim());
+  if (!lines.length) return null;
+  let split;
+  if (lines.some(l => l.includes("\t"))) split = l => l.split("\t");
+  else if (lines.filter(l => l.includes("|")).length >= lines.length / 2) { lines = lines.filter(l => !/^\s*\|?[\s:|-]+\|?\s*$/.test(l)); split = l => l.replace(/^\s*\|/, "").replace(/\|\s*$/, "").split("|"); }
+  else if (lines.filter(l => /\S\s{2,}\S/.test(l)).length >= lines.length / 2) split = l => l.trim().split(/\s{2,}/);
+  else if (lines.length > 1 && lines.every(l => (l.match(/,/g) || []).length === (lines[0].match(/,/g) || []).length && l.includes(","))) split = l => l.split(",");
+  else split = l => [l];
+  let rows = lines.map(l => split(l).map(c => c.trim()));
+  const width = Math.max(...rows.map(r => r.length));
+  rows = rows.map(r => r.concat(Array(width - r.length).fill("")));
+  let cols = [];
+  if (rows.length > 1 && rows[0].some(c => FS_WIN_HEAD.test(c.replace(/[\s:]/g, ""))) && !rows[0].some(c => /^\d+$/.test(c))) cols = rows.shift();
+  if (rows.length && rows.every(r => !r[r.length - 1]) && width > 1) { rows = rows.map(r => r.slice(0, -1)); cols = cols.slice(0, -1); } // empty last column
+  return rows.length ? { cols, rows } : null;
+}
+const fsWinText = w => w ? [...(w.cols.length ? [w.cols] : []), ...w.rows].map(r => r.join("\t")).join("\n") : "";
+const fsMemberNames = () => new Set([...(FS.data?.members || []), ...Object.keys(KO_NAMES), ...Object.values(KO_NAMES)].map(x => String(x).toLowerCase()));
+function fsWinners(e) {
+  const w = e.winnerList; if (!w?.rows?.length) return "";
+  const names = fsMemberNames();
+  const cell = c => { if (c && names.has(c.toLowerCase())) { const col = fsMemberColour(c) || "#e9e6dc"; return `<span style="background:${col};color:${inkOn(col)}">${esc(fsMemT(c))}</span>`; } return esc(c); };
+  const n = w.rows.length;
+  return `<details class="fsWin"><summary>🏆 ${FS.lang === "ko" ? `당첨자 명단 · ${n}명` : `Winner list · ${n}`}</summary><div class="fsWinBody">
+    ${n > 8 ? `<input type="search" class="fsWinFind" placeholder="${FS.lang === "ko" ? "이름 검색" : "Find a name"}">` : ""}
+    <div class="fsWinScroll"><table>${w.cols.length ? `<thead><tr>${w.cols.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead>` : ""}
+    <tbody>${w.rows.map(r => `<tr>${r.map(c => `<td>${cell(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>
+    <div class="none" hidden>${FS.lang === "ko" ? "일치하는 이름이 없습니다." : "No match."}</div></div></div></details>`;
+}
 function fsDeadlines(e) {
   const rows = [];
   if (e.entryStart || e.entryEnd) rows.push(`<div class="fsDl"><b>${fsT("응모 기간")}</b><span>${fsShort(e.entryStart) || "?"} – ${fsShort(e.entryEnd) || "?"}</span><i class="fsCd" data-cd="entry" data-open="${esc(e.entryStart || "")}" data-close="${esc(e.entryEnd || "")}"></i></div>`);
@@ -3627,7 +3689,7 @@ function fsFormEvent() {
     date: $("fsDate").value, time: $("fsTime").value, event: $("fsType").value, organizer: $("fsOrg").value.trim(), xlink: $("fsX").value.trim(),
     winners: Number($("fsWinners").value) || 0, polaroid: Number($("fsPola").value) || 0, members: [...$("fsMembers").querySelectorAll("input:checked")].map(i => i.value),
     entryStart: $("fsEntryStart").value, entryEnd: $("fsEntryEnd").value, announce: $("fsAnnounce").value,
-    versions: [...$("fsVersions").querySelectorAll("input:checked")].map(i => i.value) };
+    versions: [...$("fsVersions").querySelectorAll("input:checked")].map(i => i.value), winnerList: fsParseWinners($("fsWinList").value) };
 }
 function fsPreview() {
   const e = fsFormEvent(), list = FS.data.events.filter(x => x.id !== FS.editing).concat([{ ...e, id: "__preview" }]);
@@ -3636,7 +3698,7 @@ function fsPreview() {
 }
 function fsReset() {
   FS.editing = null;
-  ["fsTime", "fsOrg", "fsX", "fsEntryStart", "fsEntryEnd", "fsAnnounce"].forEach(id => $(id).value = "");
+  ["fsTime", "fsOrg", "fsX", "fsEntryStart", "fsEntryEnd", "fsAnnounce", "fsWinList"].forEach(id => $(id).value = ""); fsWinHint();
   $("fsWinners").value = 0; $("fsPola").value = 0; $("fsGroup").value = ""; $("fsType").value = "대면팬싸";
   $("fsMembers").querySelectorAll("input").forEach(i => i.checked = false);
   $("fsVersions").querySelectorAll("input").forEach(i => i.checked = false);
@@ -3650,6 +3712,7 @@ function fsEdit(id) {
   $("fsDate").value = e.date || ""; $("fsTime").value = e.time || ""; $("fsType").value = e.event || "대면팬싸"; $("fsOrg").value = e.organizer || "";
   $("fsX").value = e.xlink || ""; $("fsWinners").value = e.winners || 0; $("fsPola").value = e.polaroid || 0;
   $("fsEntryStart").value = e.entryStart || ""; $("fsEntryEnd").value = e.entryEnd || ""; $("fsAnnounce").value = e.announce || "";
+  $("fsWinList").value = fsWinText(e.winnerList); fsWinHint();
   $("fsVersions").querySelectorAll("input").forEach(i => i.checked = (e.versions || []).map(fsVer).includes(i.value));
   fsGroups(); $("fsGroup").value = [...$("fsGroup").options].some(o => o.value === e.g) ? e.g : "";
   $("fsMembers").querySelectorAll("input").forEach(i => i.checked = (e.members || []).includes(i.value));
@@ -3670,6 +3733,8 @@ async function fsSubmit() {
   if (!e.time) return fsMsg("Pick the time.", true);
   if (!e.organizer) return fsMsg("Enter the organizer.", true);
   if (e.g === "new") e.g = "r" + Date.now().toString(36);
+  if (e.winnerList && !e.winners) e.winners = e.winnerList.rows.length;
+  if (!e.winnerList) delete e.winnerList;
   const editId = FS.editing, newId = "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   $("fsSave").disabled = true; fsMsg("Saving…");
   try {
@@ -3818,6 +3883,7 @@ function fsWire() {
     fsPreview();
   });
   $("fsSave").onclick = fsSubmit;
+  $("fsWinList").oninput = fsWinHint;
   $("fsCancel").onclick = () => { fsReset(); fsMsg("Edit cancelled."); };
   $("fsReset").onclick = () => { fsReset(); FS.imgs = []; fsThumbs(); $("fsChoices").innerHTML = ""; fsMsg(""); };
   $("fsPick").onclick = () => $("fsFile").click();
