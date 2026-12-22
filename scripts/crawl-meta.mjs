@@ -201,10 +201,11 @@ export async function crawl() {
           if ((await chunkOf(Math.floor(id / CHUNK)))[id % CHUNK] === 0) late.push(id);
         }
         const metas = late.length ? await runBatch(late) : [];
-        if (metas.some(m => m === undefined)) break;   // COSMO trouble: try this window again next run
+        // COSMO trouble with everything: try this window again next run. Only a few failing: keep going, ask for those later.
+        if (metas.length && metas.every(m => m === undefined)) break;
         late.forEach((id, k) => {
           const m = metas[k]; checked++;
-          if (m) keep(id, m); else state.latePending[id] ||= Date.now();
+          if (m) keep(id, m); else state.latePending[id] ||= Date.now();   // not found yet, or COSMO failed on it
         });
         from = end + 1;
       }
@@ -240,8 +241,11 @@ export async function crawl() {
     // published by COSMO yet, so we stop there and try again next run.
     let lastFound = -1;
     for (let k = ids.length - 1; k >= 0; k--) if (metas[k]) { lastFound = k; break; }
-    let stopAt = ids.length;
+    let stopAt = ids.length, stuck = 0;
     for (let k = 0; k < ids.length; k++) {
+      // a token COSMO keeps failing on (error, not "not found") used to stop the crawl for good. If newer tokens
+      // after it loaded fine, COSMO itself is working: skip that one token and keep asking for it later (latePending).
+      if (metas[k] === undefined && k < lastFound) { state.latePending ||= {}; state.latePending[ids[k]] ||= Date.now(); metas[k] = null; stuck++; continue; }
       if (metas[k] === undefined) { stopAt = k; break; }
       if (metas[k] === null && target && ids[k] > target - 500 && k > lastFound) { stopAt = k; break; }
     }
@@ -260,6 +264,7 @@ export async function crawl() {
     }
     state.next = ids[stopAt - 1] !== undefined ? ids[stopAt - 1] + 1 : state.next;
     done += stopAt;
+    if (stuck) log(`  ${stuck} token(s) COSMO kept failing on were skipped for now — they're asked again each run for two days`);
 
     if (!target && missStreak >= 2000) { state.next -= missStreak; log("Reached a long run of missing tokens — treating that as the end."); break; }
     if (stopAt < ids.length) { log(`Stopped at #${ids[stopAt].toLocaleString()} (not available yet) — next run continues there.`); break; }
