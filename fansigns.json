@@ -2884,7 +2884,38 @@
    "versions": [
     "OMA"
    ]
+  },
+  {
+   "id": "emxzqa5nz8y2",
+   "g": "rmxzqa5nz",
+   "date": "2026-12-30",
+   "time": "19:00",
+   "event": "개인영통",
+   "organizer": "HELLOLIVE",
+   "xlink": "https://x.com/hellolivetv/status/2135616398642598076",
+   "winners": 60,
+   "polaroid": 12,
+   "members": [
+    "서연",
+    "지우",
+    "유연",
+    "나경",
+    "유빈",
+    "연지",
+    "신위",
+    "마유",
+    "주빈",
+    "하연",
+    "시온",
+    "지연"
+   ],
+   "entryStart": "2026-12-23T15:00",
+   "entryEnd": "2026-12-25T23:59",
+   "announce": "2026-12-28T15:00",
+   "versions": [
+    "OMA"
+   ]
   }
  ],
- "updated": "2026-12-23T06:04:15.568Z"
+ "updated": "2026-12-23T06:04:48.149Z"
 }
