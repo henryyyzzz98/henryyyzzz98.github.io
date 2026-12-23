@@ -2381,9 +2381,14 @@
    "time": "13:00",
    "event": "개인영통",
    "organizer": "JUMPUP",
-   "xlink": "https://x.com/JumpUp_ent/status/2134166849084354569",
+   "xlink": "https://x.com/JumpUp_ent/status/2134177703742074939",
    "winners": 55,
-   "polaroid": 11,
+   "polas": [
+    {
+     "t": "signed",
+     "n": 11
+    }
+   ],
    "members": [
     "서연",
     "지우",
@@ -2798,7 +2803,8 @@
       "q32********@gmail.com"
      ]
     ]
-   }
+   },
+   "polaroid": 11
   },
   {
    "id": "emxwvm70iu93",
@@ -2929,5 +2935,5 @@
    ]
   }
  ],
- "updated": "2026-12-23T08:31:56.970Z"
+ "updated": "2026-12-23T08:36:06.538Z"
 }
