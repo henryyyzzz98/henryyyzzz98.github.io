@@ -622,7 +622,14 @@
   .slAdRow label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; }
   .slTimes { display: grid; grid-template-columns: minmax(80px, 140px) minmax(0, 210px) minmax(0, 210px); gap: 6px 10px; align-items: center; font-size: 13px; }
   .slTimes > b { font-size: 12px; } .slTimes > b small { font-weight: 500; color: var(--dim); }
-  .slTimes input { min-width: 0; }
+  .slTimes input { min-width: 0; width: 100%; box-sizing: border-box; }
+  #slAdmin .slTimes input { padding: 6px 8px; font-size: 13px; }
+  @media (max-width: 640px) {   /* phones: member name on its own line, start and end side by side under it */
+    .slTimes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 8px; }
+    .slTimes > b:first-child { display: none; }
+    .slTimes > span { grid-column: 1 / -1; margin-top: 6px; font-weight: 700; }
+    #slAdmin .slTimes input { padding: 6px; font-size: 12.5px; }
+  }
   #slAdmin .chip { color: var(--ink); border-color: var(--ink); background: transparent; }
   #slAdmin .chip.run { background: var(--ink); color: var(--accent); }
   @media (max-width: 640px) {
@@ -2269,12 +2276,28 @@ async function openSales() {
     [salesCfg, salesOut] = await Promise.all([get("sales-config.json"), get("data/sales.json")]);
     salesLoaded = Date.now();
   }
-  salesSeason ||= salesCfg?.current || salesOut?.current || Object.keys(salesCfg?.custom || {}).map(k => "c:" + k)[0] || null;
+  salesSeason ||= salesAuto();
   renderSales();
   clearInterval(salesTimer);
   salesTimer = setInterval(() => { if (document.body.dataset.view === "sales") renderSalesStatus(); else clearInterval(salesTimer); }, 30_000);
 }
 
+// which sale to show when the tab opens: one that's live now, else one starting within two days,
+// else the one that ended most recently, else the next one coming up (then the old "current" setting)
+function salesAuto() {
+  const now = Date.now(), picks = [];
+  for (const [s, conf] of Object.entries(salesCfg?.seasons || {})) picks.push([s, Object.values(conf.windows || {}).flatMap(ed => Object.values(ed || {}))]);
+  for (const [id, c] of Object.entries(salesCfg?.custom || {})) picks.push(["c:" + id, Object.values(c.windows || {})]);
+  let live = null, soon = null, last = null;
+  for (const [key, vals] of picks) for (const v of vals) {
+    const w = winOf(v); if (!w) continue;
+    if (w.start <= now && now < w.end) { if (!live || w.start > live.t) live = { key, t: w.start }; }
+    else if (w.start > now) { if (!soon || w.start < soon.t) soon = { key, t: w.start }; }
+    else if (!last || w.end > last.t) last = { key, t: w.end };
+  }
+  const pick = live || (soon && soon.t - now < 2 * 86400_000 ? soon : null) || last || soon;
+  return pick?.key || salesCfg?.current || salesOut?.current || Object.keys(salesCfg?.custom || {}).map(k => "c:" + k)[0] || null;
+}
 // sale times in the viewer's own time zone, or Korea Standard Time (remembered in this browser)
 let salesTz = (() => { try { return localStorage.getItem("salesTz") === "kst" ? "kst" : "local"; } catch { return "local"; } })();
 const fmtWhen = ms => new Date(ms).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
