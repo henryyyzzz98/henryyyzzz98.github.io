@@ -2186,9 +2186,14 @@
    "time": "13:00",
    "event": "대면팬싸",
    "organizer": "JUMPUP",
-   "xlink": "https://x.com/JumpUp_ent/status/2134166849084354569",
+   "xlink": "https://x.com/JumpUp_ent/status/2134177703742074939",
    "winners": 30,
-   "polaroid": 11,
+   "polas": [
+    {
+     "t": "signed",
+     "n": 11
+    }
+   ],
    "members": [
     "서연",
     "지우",
@@ -2366,7 +2371,8 @@
       "hth****@naver.com"
      ]
     ]
-   }
+   },
+   "polaroid": 11
   },
   {
    "id": "emxu1cw4vfhp",
@@ -2923,5 +2929,5 @@
    ]
   }
  ],
- "updated": "2026-12-23T06:17:16.975Z"
+ "updated": "2026-12-23T08:31:56.970Z"
 }
