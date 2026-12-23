@@ -59,8 +59,11 @@ function alertFor(group, mark, msLeft) {
   const d = new Date(kst(`${e0.date}T${e0.time || "00:00"}`) + 9 * 3600_000);
   const day = Number.isFinite(d.getTime()) ? `${d.getUTCDate()} ${d.toLocaleString("en-GB", { month: "short", timeZone: "UTC" })} ${e0.time}` : `${e0.date} ${e0.time}`;
   const link = e0.xlink ? ` · [Event post](${e0.xlink})` : "";
-  const members = [...new Set(group.flatMap(e => e.members || []))].map(en);
-  const who = members.length ? `\n👥 ${members.length >= 24 ? "All 24 members" : members.join(", ")}` : "";
+  const all = [...new Set(group.flatMap(e => e.members || []))];
+  // a member is "not attending" only if she's marked absent in every session of this group she's in
+  const out = all.filter(m => group.every(e => !(e.members || []).includes(m) || (e.absent || []).includes(m)));
+  const members = all.filter(m => !out.includes(m)).map(en);
+  const who = all.length ? `\n👥 ${all.length >= 24 && !out.length ? "All 24 members" : members.join(", ")}` + (out.length ? `\n🚫 Not attending: ${out.map(en).join(", ")}` : "") : "";
   const items = [...new Set(group.flatMap(e => e.versions || []))].map(v => String(v).replace(/\s*version$/i, ""));
   const entry = items.length ? `\n🎁 Entry item: ${items.join(", ")}` : "";
   return {
