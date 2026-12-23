@@ -612,7 +612,12 @@
    "organizer": "KMONSTAR",
    "xlink": "https://x.com/KMONSTAR_GLOBAL/status/2131999027512447047",
    "winners": 60,
-   "polaroid": 12,
+   "polas": [
+    {
+     "t": "signed",
+     "n": 12
+    }
+   ],
    "members": [
     "혜린",
     "지우",
@@ -627,10 +632,16 @@
     "채원",
     "설린"
    ],
+   "absent": [
+    "유빈"
+   ],
+   "absentNote": "건강 / Health",
    "entryStart": "",
    "entryEnd": "",
    "announce": "",
-   "versions": [],
+   "versions": [
+    "OMA"
+   ],
    "winnerList": {
     "cols": [
      "Session",
@@ -1061,7 +1072,8 @@
       "1218"
      ]
     ]
-   }
+   },
+   "polaroid": 12
   },
   {
    "id": "e3f432490-de30-4c79-8242-59ca12af7cb1",
@@ -2947,5 +2959,5 @@
    ]
   }
  ],
- "updated": "2026-12-23T09:23:46.798Z"
+ "updated": "2026-12-23T09:24:10.699Z"
 }
