@@ -2863,7 +2863,12 @@
    "organizer": "HELLOLIVE",
    "xlink": "https://x.com/hellolivetv/status/2135616398642598076",
    "winners": 30,
-   "polaroid": 12,
+   "polas": [
+    {
+     "t": "twoshot",
+     "n": 30
+    }
+   ],
    "members": [
     "서연",
     "지우",
@@ -2883,7 +2888,8 @@
    "announce": "2026-12-28T15:00",
    "versions": [
     "OMA"
-   ]
+   ],
+   "polaroid": 0
   },
   {
    "id": "emxzqa5nz8y2",
@@ -2917,5 +2923,5 @@
    ]
   }
  ],
- "updated": "2026-12-23T06:05:08.206Z"
+ "updated": "2026-12-23T06:17:16.975Z"
 }
