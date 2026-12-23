@@ -251,6 +251,68 @@
     }
    ],
    "added": "2026-12-22T06:15:53.117Z"
+  },
+  {
+   "id": "2135601300541001779",
+   "url": "https://x.com/applemusic_m/status/2135601300541001779",
+   "handle": "applemusic_m",
+   "account": "애플뮤직 APPLE MUSIC",
+   "posted": "2026-12-23T05:00:02.000Z",
+   "text": "[📢] #KiiiKiii #키키 \nEP [#WhyKiiiKiii]\nLAST FAN SIGN & LAST VIDEO CALL EVENT OPEN💌\n\n🌟본 이벤트는 이번 활동 국내 마지막 사인회입니다🌟\n\n📌~12/25 (금) 11:59PM\n\n🎁애플뮤직 단독 셀피 포토카드 (고래🐬 ver.) 1종 (5종 중 랜덤)\n📸당첨자 추첨 사인 폴라로이드 1매\n\n🗓12/27 (일)\n\n🩵대면 1PM \nhttps://t.co/XTad2EB9hJ\n\n💚1:1 영상통화\n대면 종료 직후\n지유▶️https://t.co/RpIFSp8FkC\n이솔▶️https://t.co/UQ4LfYGZhs\n수이▶️https://t.co/o6gqHauKFf\n하음▶️https://t.co/2WruI3hXmU\n키야▶️https://t.co/rT6ajoYuE8",
+   "images": [
+    "https://pbs.twimg.com/media/HaLxxxUa8AAMWC-.jpg",
+    "https://pbs.twimg.com/media/HaLxxxQbAAA-D6h.jpg",
+    "https://pbs.twimg.com/media/HaLxxxTagAAoQAR.jpg"
+   ],
+   "events": [
+    {
+     "artist": "KiiiKiii",
+     "date": "2026-12-27",
+     "time": "13:00",
+     "event": "대면팬싸",
+     "organizer": "애플뮤직",
+     "winners": 30,
+     "polaroid": 5,
+     "members": [
+      "지유",
+      "이솔",
+      "수이",
+      "하음",
+      "키야"
+     ],
+     "items": [
+      "WhyKiiiKiii EP (GUIDE BOOK VER.)"
+     ],
+     "entryStart": "2026-12-23 14:00",
+     "entryEnd": "2026-12-25 23:59",
+     "announce": "2026-12-26 15:00",
+     "notes": "Last domestic fansign for this promotion; venue is announced later to winners only; signed polaroid is a random member."
+    },
+    {
+     "artist": "KiiiKiii",
+     "date": "2026-12-27",
+     "time": "",
+     "event": "개인영통",
+     "organizer": "애플뮤직",
+     "winners": 50,
+     "polaroid": 5,
+     "members": [
+      "지유",
+      "이솔",
+      "수이",
+      "하음",
+      "키야"
+     ],
+     "items": [
+      "WhyKiiiKiii EP (GUIDE BOOK VER.)"
+     ],
+     "entryStart": "2026-12-23 14:00",
+     "entryEnd": "2026-12-25 23:59",
+     "announce": "2026-12-26 15:00",
+     "notes": "Starts right after the in-person fansign ends, so the exact time is not given; 10 winners per member, each member has a separate entry link."
+    }
+   ],
+   "added": "2026-12-23T05:15:36.767Z"
   }
  ],
  "done": [
@@ -268,6 +330,6 @@
   "2134848631559892996",
   "2134846546286084345"
  ],
- "sinceId": "2135571321564332482",
- "updated": "2026-12-23T03:15:30.331Z"
+ "sinceId": "2135601426793628026",
+ "updated": "2026-12-23T05:15:37.627Z"
 }
