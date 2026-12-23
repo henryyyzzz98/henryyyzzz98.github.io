@@ -468,7 +468,9 @@
    "entryStart": "",
    "entryEnd": "",
    "announce": "",
-   "versions": [],
+   "versions": [
+    "OMA"
+   ],
    "winnerList": {
     "cols": [
      "NO.",
@@ -2945,5 +2947,5 @@
    ]
   }
  ],
- "updated": "2026-12-23T09:23:08.086Z"
+ "updated": "2026-12-23T09:23:46.798Z"
 }
