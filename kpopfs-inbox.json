@@ -313,6 +313,92 @@
     }
    ],
    "added": "2026-12-23T05:15:36.767Z"
+  },
+  {
+   "id": "2135616401519858166",
+   "url": "https://x.com/dearmymuse_foru/status/2135616401519858166",
+   "handle": "dearmymuse_foru",
+   "account": "DEAR MY MUSE 디어마이뮤즈",
+   "posted": "2026-12-23T06:00:02.000Z",
+   "text": "#HEARTOFWOMAN #하트오브우먼\nTHE 1st Mini Album [ETERNAL FADE]\nGROUP PHOTO & OFF-LINE & GROUP VIDEO CALL & 1:1 VIDEO CALL FANSIGN EVENT\n\n🗓 응모: 12.23(수) 15:00 ~ 12.25(금) 23:59 (KST)\n🗓 진행: 01.08(금) 20:00 ~ (KST)\n\n🔗 KR https://t.co/qwafoVkfuH\n🔗 GLOBAL https://t.co/B3177plZcd",
+   "images": [
+    "https://pbs.twimg.com/media/HaMLovRbsAATO1s.png",
+    "https://pbs.twimg.com/media/HaMLovRaAAAOeR5.jpg",
+    "https://pbs.twimg.com/media/HaMLovRaQAAU6BY.jpg",
+    "https://pbs.twimg.com/media/HaMLovRacAEj95a.jpg",
+    "https://pbs.twimg.com/media/HaMLovQbsAAdaIA.jpg"
+   ],
+   "events": [
+    {
+     "artist": "HEART OF WOMAN",
+     "date": "2027-01-08",
+     "time": "20:00",
+     "event": "기타",
+     "organizer": "DEAR MY MUSE",
+     "winners": 10,
+     "polaroid": 0,
+     "members": [],
+     "items": [
+      "ETERNAL FADE"
+     ],
+     "entryStart": "2026-12-23 15:00",
+     "entryEnd": "2026-12-25 23:59",
+     "announce": "2026-12-28 15:00",
+     "notes": "Part 1 group photo event; every winner gets one Polaroid shoot with the artist (not signed); members not listed."
+    },
+    {
+     "artist": "HEART OF WOMAN",
+     "date": "2027-01-08",
+     "time": "20:30",
+     "event": "대면팬싸",
+     "organizer": "DEAR MY MUSE",
+     "winners": 30,
+     "polaroid": 5,
+     "members": [],
+     "items": [
+      "ETERNAL FADE"
+     ],
+     "entryStart": "2026-12-23 15:00",
+     "entryEnd": "2026-12-25 23:59",
+     "announce": "2026-12-28 15:00",
+     "notes": "Part 2 in-person fansign; 5 of the winners drawn at random get a signed Polaroid from a random member; members not listed."
+    },
+    {
+     "artist": "HEART OF WOMAN",
+     "date": "2027-01-08",
+     "time": "",
+     "event": "단체영통",
+     "organizer": "DEAR MY MUSE",
+     "winners": 10,
+     "polaroid": 5,
+     "members": [],
+     "items": [
+      "ETERNAL FADE"
+     ],
+     "entryStart": "2026-12-23 15:00",
+     "entryEnd": "2026-12-25 23:59",
+     "announce": "2026-12-28 15:00",
+     "notes": "Part 3 group video call; starts after Part 2 ends, so exact time not given; 5 winners get a signed Polaroid from a random member."
+    },
+    {
+     "artist": "HEART OF WOMAN",
+     "date": "2027-01-08",
+     "time": "",
+     "event": "개인영통",
+     "organizer": "DEAR MY MUSE",
+     "winners": 0,
+     "polaroid": 0,
+     "members": [],
+     "items": [
+      "ETERNAL FADE"
+     ],
+     "entryStart": "2026-12-23 15:00",
+     "entryEnd": "2026-12-25 23:59",
+     "announce": "2026-12-28 15:00",
+     "notes": "Part 4 1:1 video call is named in the title and notice, but its detail image is not shown, so time, winners and polaroid are unknown."
+    }
+   ],
+   "added": "2026-12-23T06:15:36.925Z"
   }
  ],
  "done": [
@@ -330,6 +416,6 @@
   "2134848631559892996",
   "2134846546286084345"
  ],
- "sinceId": "2135601426793628026",
- "updated": "2026-12-23T05:15:37.627Z"
+ "sinceId": "2135618459161792971",
+ "updated": "2026-12-23T06:15:39.985Z"
 }
