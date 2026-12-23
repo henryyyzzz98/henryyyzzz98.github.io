@@ -110,7 +110,7 @@ dkEnv = (function (prev) { return function (wet, prog, tr, rd) {
 // ---------------- lap time ----------------
 { const prev = XPH.lapDelta; XPH.lapDelta = function (race, c) {
   let a = prev ? prev.apply(this, arguments) || 0 : 0; const E = race.e3, C = c.e3; if (!E || !C) return a;
-  if (e3('e3Temp')) a += Math.max(0, E.tT - 38) * 0.015;
+  if (e3('e3Temp') && !e5Heat()) a += Math.max(0, E.tT - 38) * 0.015;
   if (e3('e3Wind')) a += Math.abs(e3Head(race)) * 0.004;
   if (e3('e3Brakes')) { if (C.brk > 0.85) a += 0.35; if (C.eng > 0.85) a += 0.3; }
   if (C.issue) a += C.issue.d;
@@ -132,7 +132,7 @@ Race.prototype.wearRate = (function (prev) { return function (c) {
   let r = prev.apply(this, arguments); if (!c.e3) return r;
   if (e3('e3Traits')) { if (e3Has(c.d, 'saver')) r *= 0.9; if (e3Has(c.d, 'killer')) r *= 1.12; }
   if (e3('e3Manage') && c.e3.manage) r *= 0.85;
-  if (e3('e3Temp') && this.e3 && this.e3.tT < 25 && 'SMH'.includes(c.tyre)) r *= 0.93;
+  if (e3('e3Temp') && !e5Heat() && this.e3 && this.e3.tT < 25 && 'SMH'.includes(c.tyre)) r *= 0.93;
   return r;
 }; })(Race.prototype.wearRate);
 
@@ -232,7 +232,7 @@ hxChain('onLap', (race, c, n) => {
     if (gB < 1.5 && b && b.curLT < c.curLT && left < 15) C.manage = false;
     // free stop for the fastest-lap point
     const fl = race.G.rules && race.G.rules.fl, pl = (race.track.pit || 21) + 3;
-    if (fl && left === 2 && !C.flS && i < 10 && gB > pl + 1 && !race.sc && race.slick && 'SMH'.includes(c.tyre)) { C.flS = true; c.pitReq = 'S'; race.msg(`⏱️ ${c.d.code} pits for softs — going for the fastest lap`, c.player || c.fav || i < 3); }
+    if (fl && left === 2 && !C.flS && i < 10 && gB > pl + 1 && !race.sc && race.slick && 'SMH'.includes(c.tyre) && (typeof e50FlStop !== 'function' || e50FlStop(race, c, gB, pl))) { C.flS = true; c.pitReq = 'S'; race.msg(`⏱️ ${c.d.code} pits for softs — going for the fastest lap`, c.player || c.fav || i < 3); }
   }
   if (C.cool && n <= C.cool) C.manage = true;
   // close fights feed rivalries
@@ -247,7 +247,7 @@ hxChain('onStep', (race, dt) => {
     if (c.out || c.finished || c.pitT > 0) continue; const L = race.L, p = (((c.dist % L) + L) % L) / L, d = Math.abs(p - E.debris.f);
     if (Math.min(d, 1 - d) < 0.004 && c._e3db !== c.laps) { c._e3db = c.laps; if (Math.random() < 0.012) { c.spin = Math.max(c.spin || 0, rnd(10, 16)); c.pitReq = c.pitReq || race.slick(c, race.laps - c.laps) || c.tyre; race.msg(`💥 ${c.d.code}: puncture from the debris at Turn ${E.debris.turn}`, true); } }
   }
-  if (e3('e3Pred') && race.t - E.predT > 4 && race.started && race.leaderLap >= 1) { E.predT = race.t; try { E.pred = e3Predict(race); } catch (e) { } }
+  if (e3('e3Pred') && race.t - E.predT > 4 && race.started && race.leaderLap >= 1 && typeof DK !== 'undefined' && DK.tab === 'pred' && typeof RACE !== 'undefined' && RACE === race) { E.predT = race.t; try { E.pred = e3Predict(race); } catch (e) { } } // only while the tab is on screen (speed budget)
 });
 
 // ---------------- partial failures ----------------
@@ -319,7 +319,7 @@ radioAction = (function (prev) { return function (race, id, act) {
 // teammates who feud ignore team orders more often
 radioAction = (function (prev) { return function (race, id, act) {
   const r = race && race.radio && race.radio.find(x => x.id === id);
-  if (r && act === 'swap' && e3('e3Rival')) { const c = r.c, m = race.cars.find(x => x !== c && x.t.id === c.t.id); if (m && e3RivH(race.G, c.d.id, m.d.id) >= 0.5 && Math.random() < 0.5) { r.actions = null; r.answer = act; radio(race, c, pick(['No way. I\'m not letting him by.', 'Forget it — not after what he did.'])); race.msg(`📻 ${c.d.code} refuses the team order — the feud with ${m.d.code} goes on`, true); return; } }
+  if (r && act === 'swap' && e3('e3Rival')) { const c = r.c, m = race.cars.find(x => x !== c && x.t.id === c.t.id); if (m && e3RivH(race.G, c.d.id, m.d.id) >= 0.5 && Math.random() < 0.5) { r.actions = null; r.answer = act; r.e3ref = true; radio(race, c, pick(['No way. I\'m not letting him by.', 'Forget it — not after what he did.'])); race.msg(`📻 ${c.d.code} refuses the team order — the feud with ${m.d.code} goes on`, true); return; } }
   return prev.apply(this, arguments);
 }; })(radioAction);
 

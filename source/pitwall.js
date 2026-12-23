@@ -83,7 +83,8 @@ function p3Stewards(S) {
     if (v.stage === 0) { v.stage = 1; v.at = S.t + rnd(60, 200); if (typeof stwInv === 'function') stwInv(S, v); p3RC(S, 'STW', `${v.what || 'INCIDENT'} INVOLVING ${p3Car(v.c)}${v.other ? ' AND ' + p3Car(v.other) : ''} UNDER INVESTIGATION — ${v.why}`, { c: v.c, why: v.why, tag: 'INV', cls: 'inv' }); return; }
     v.done = true;
     const fd = typeof fiaDecide === 'function' ? fiaDecide(S, v) : null; if (fd && fd.handled) return; // FIA rulebook: drive-through, stop-and-go, reprimands
-    const r = Math.random(), sec = fd ? fd.sec : v.fixed != null ? v.fixed : r < 0.5 ? 0 : r < 0.88 ? 5 : 10;
+    let r = Math.random(); if (typeof e16InvR === 'function') r = e16InvR(S, v, r);
+    let sec = fd ? fd.sec : v.fixed != null ? v.fixed : r < 0.5 ? 0 : r < 0.88 ? 5 : 10; if (typeof e16InvSec === 'function') sec = e16InvSec(S, v, sec); if (typeof e18Prec === 'function') sec = e18Prec(S, v, sec);
     if (typeof stwDec === 'function') stwDec(S, v, !sec || v.c.out ? 0 : sec);
     if (!sec || v.c.out) { p3RC(S, 'STW', `FIA STEWARDS: ${v.what || 'INCIDENT'} INVOLVING ${p3Car(v.c)} REVIEWED — NO FURTHER ACTION`, { c: v.c, why: v.why, tag: 'NFA', cls: 'nfa' }); return; }
     v.c.penalty = (v.c.penalty || 0) + sec; v.c.penWhy = v.why.charAt(0) + v.why.slice(1).toLowerCase();
@@ -100,7 +101,7 @@ hxChain('raceInit', race => {
 hxChain('onLap', (race, c, n) => {
   if (n < 2 || race.sc || race.vsc || race.red || c.out || c.finished) return;
   const lt = c.cross[n] - c.cross[n - 1];
-  if (Math.random() < 0.007) {
+  if (Math.random() < 0.007 * (xh('tlMul', race, c) || 1)) {
     c.p3tl = (c.p3tl || 0) + 1; const turn = P3_TURN(race);
     const best = race.fastest && race.fastest.c === c && race.fastest.t === lt;
     if (!best) (c.p3del = c.p3del || new Set()).add(n);

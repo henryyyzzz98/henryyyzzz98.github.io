@@ -324,7 +324,9 @@ class Race {
       let nd = c.dist + v * dt;
       if (ahead && !ahead.finished) {
         const minGap = v * 0.15; // cars can run within 0.15 s of each other (close enough for contact)
-        if (nd > ahead.dist - minGap && c.dist < ahead.dist && ahead.dist - c.dist < this.L / 2) {
+        const pc = nd > ahead.dist - minGap && c.dist < ahead.dist + 6 && ahead.dist - c.dist < this.L / 2 && XPH.passCore ? XPH.passCore(this, c, ahead, nd, v, dt, minGap) : null; // Race engine 4.0: side-by-side racing
+        if (pc != null) nd = pc;
+        else if (nd > ahead.dist - minGap && c.dist < ahead.dist && ahead.dist - c.dist < this.L / 2) {
           let pass = false;
           if (!this.sc && !this.vsc && c.laps >= 0 && ahead.pitT <= 0) {
             const delta = ahead.curLT - c.curLT + clamp(((c._sm || 1) - (ahead._sm || 1)) * c.curLT * 0.3, -0.6, 0.6); // pace + a share of the tow / DRS

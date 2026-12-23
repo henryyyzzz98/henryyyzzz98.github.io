@@ -161,7 +161,7 @@ function dkWall(kind, S, ord) {
     return mine.map(c => { const pos = ord.indexOf(c) + 1;
       if (c.out || c.elimd) return `<div class="dk-cmd1"><b style="--tc:${c.t.color}">P${pos} ${esc(c.d.code)}</b><span class="bad">${isElimCar(c) ? `Eliminated${c.elimLap != null ? ` · lap ${c.elimLap}` : ''}` : `Retired: ${esc(c.out)}`}</span></div>`;
       if (c.finished) return `<div class="dk-cmd1"><b style="--tc:${c.t.color}">P${pos} ${esc(c.d.code)}</b><span>🏁 Finished</span></div>`;
-      return `<div class="dk-cmd1"><b style="--tc:${c.t.color}">P${pos} ${esc(c.d.code)}</b>${dkTy(c.tyre)}<span class="mut">${c.age}L · ${Math.round(c.wear * 100)}%</span>
+      return `<div class="dk-cmd1"><b style="--tc:${c.t.color}">P${pos} ${esc(c.d.code)}</b>${dkTy(c.tyre)}<span class="mut">${c.age}L · ${Math.round(c.wear * 100)}%</span>${typeof e5TempTxt === 'function' ? e5TempTxt(c) : ''}
       <span class="dk-seg">${[['save', 'SAVE'], ['std', 'STD'], ['push', 'PUSH']].map(([k, v]) => `<button class="${c.mode === k ? 'on' : ''}" data-a="mode" data-d="${c.d.id}" data-v="${k}">${v}</button>`).join('')}</span>
       ${mn && c.ers ? `<span class="dk-seg">${Object.entries(mn).map(([k, v]) => `<button class="${c.ers === k ? 'on' : ''}" data-a="xpers" data-d="${c.d.id}" data-v="${k}">${esc(String(v).split(' ')[0])}</button>`).join('')}</span>` : ''}
       <span class="dk-seg">${c.pitReq ? `<button class="on" data-a="pit" data-d="${c.d.id}" data-v="">BOX ${TYRES[c.pitReq].name.toUpperCase()} ✕</button>` : Object.keys(TYRES).map(k => `<button data-a="pit" data-d="${c.d.id}" data-v="${k}" title="Box for ${TYRES[k].name}">${dkTy(k)}</button>`).join('')}</span>
@@ -458,7 +458,7 @@ function deskPractice() {
   const pct = v => Math.round(v * 100) + '%';
   return `<div class="dk dk-fp" id="dk">
   <div class="dk-fptitle">${last ? `${sess} Results` : `${WK.sprint ? 'Practice' : 'Free Practice ' + WK.session}`} - ${esc(t.short)} <span class="dk-mut">ROUND ${WK.round + 1} · ${G.year}${WK.sprint ? ' · SPRINT WEEKEND' : ''}</span></div>
-  ${mine.length && !done ? `<div class="dk-fpplan">${mine.map(e => `<div class="dk-fpd" style="--tc:${e.t.color}"><b>${esc(e.d.name)}</b><span class="dk-seg">${progBtns(e)}</span><span class="dk-mut">Setup ${pct(e.setup)} · Tyres ${pct(e.tyreKnow)} · Quali ${pct(e.qualiPrep)}</span></div>`).join('')}</div>` : ''}
+  ${mine.length && !done ? `<div class="dk-fpplan">${mine.map(e => `<div class="dk-fpd" style="--tc:${e.t.color}"><b>${esc(e.d.name)}</b><span class="dk-seg">${progBtns(e)}</span>${typeof e8AimBtns === 'function' ? e8AimBtns(e) : ''}<span class="dk-mut">Setup ${pct(e.setup)} · Tyres ${pct(e.tyreKnow)} · Quali ${pct(e.qualiPrep)}</span></div>`).join('')}</div>` : ''}
   <div class="dk-fpbox">${last ? `<table class="dkfp"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th class="l hm">Engine</th><th class="l">Tyre</th><th class="ra">Lap</th><th class="ra">Gap</th><th class="ra">Laps</th></tr></thead><tbody>${rows}</tbody></table>`
     : `<div class="dk-fpempty"><div>${dkFlag(t.cc, 'xl')}</div><b>${esc(t.name)}</b><div class="dk-mut">${t.km.toFixed(3)} km · ${t.laps} laps · ${esc(WK.forecast || '')}</div><div class="dk-mut">${G.spectator ? 'Teams are about to head out to dial in their set-ups.' : 'Choose a run plan for each driver, then start the session.'}</div></div>`}</div>
   <div class="dk-fpfoot"><span class="dk-mut kbhint">Press ENTER/SPACE or click ${done ? 'Continue' : 'Run session'}.</span><span class="sp"></span>

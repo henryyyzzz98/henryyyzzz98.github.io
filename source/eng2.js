@@ -96,7 +96,7 @@ const E2_CLIFF = { S: 0.66, M: 0.74, H: 0.83 }, E2_CURVE = { S: 2.4, M: 2.7, H: 
     const w = c.wear, cp = E2_CLIFF[c.tyre] + (c.d.tyre - 75) * 0.002 + (c.tyreKnow || 0) * 0.03;
     const old = 2.8 * w * w + Math.max(0, w - 0.8) * 30, now = E2_CURVE[c.tyre] * w * w + Math.max(0, w - cp) * 24;
     a += now - old;
-    if (c.age === 0 && E.trackT < 30) a += c.tyre === 'H' ? 0.9 : c.tyre === 'M' ? 0.45 : 0.1; // cold track: slow to switch the tyres on
+    if (c.age === 0 && E.trackT < 30 && !e5Heat()) a += c.tyre === 'H' ? 0.9 : c.tyre === 'M' ? 0.45 : 0.1; // cold track: slow to switch the tyres on
     if (C.grain > 0) a += 0.55;
   }
   if (e2('e2Fuel') && !race.refuel && C.fuel < 0 && race.laps - c.laps > 1) a += C.fuel < -1.5 ? 0.55 : 0.3; // lift and coast
@@ -130,7 +130,7 @@ Race.prototype.wearRate = (function (prev) { return function (c) {
   let r = prev.apply(this, arguments); const E = this.e2, C = c.e2; if (!E || !C) return r;
   if (e2('e2Air') && this._ord && !this.sc && !this.vsc) { const i = this._ord.indexOf(c), a = i > 0 ? this._ord[i - 1] : null; if (a) { const g = e2Gap(this, a, c); if (g >= 0 && g < 1.2) r *= 1 + 0.15 * (1 - g / 1.2) * simMix(this.track).df * 2; } }
   if (e2('e2Battle') && C.def) r *= 1.08;
-  if (e2('e2Tyre') && 'SMH'.includes(c.tyre)) { if (E.trackT > 40) r *= 1 + (E.trackT - 40) * (c.tyre === 'S' ? 0.035 : c.tyre === 'M' ? 0.02 : 0.01); }
+  if (e2('e2Tyre') && !e5Heat() && 'SMH'.includes(c.tyre)) { if (E.trackT > 40) r *= 1 + (E.trackT - 40) * (c.tyre === 'S' ? 0.035 : c.tyre === 'M' ? 0.02 : 0.01); }
   return r;
 }; })(Race.prototype.wearRate);
 
@@ -213,7 +213,7 @@ hxChain('onLap', (race, c, n) => {
   // tyres: graining starts early in a stint on a cool track
   if (e2('e2Tyre') && 'SM'.includes(c.tyre)) {
     if (C.grain > 0) { C.grain--; if (!C.grain && e2Loud(c)) race.msg(`🛞 ${c.d.code}: the graining has cleaned up`, false); }
-    else if (c.age === 2 && E.trackT < 34 && Math.random() < (c.tyre === 'S' ? 0.28 : 0.14) * (1 - (c.d.tyre - 60) / 80)) { C.grain = rint(3, 5); if (e2Loud(c)) { race.msg(`🛞 ${c.d.code}: front graining on the ${TYRES[c.tyre].name}s`, false); if (c.player && typeof radio === 'function') radio(race, c, pick(['Fronts are graining, I\'m sliding everywhere.', 'Graining on the front-left, give me a few laps.'])); } }
+    else if (!e5Heat() && c.age === 2 && E.trackT < 34 && Math.random() < (c.tyre === 'S' ? 0.28 : 0.14) * (1 - (c.d.tyre - 60) / 80)) { C.grain = rint(3, 5); if (e2Loud(c)) { race.msg(`🛞 ${c.d.code}: front graining on the ${TYRES[c.tyre].name}s`, false); if (c.player && typeof radio === 'function') radio(race, c, pick(['Fronts are graining, I\'m sliding everywhere.', 'Graining on the front-left, give me a few laps.'])); } }
   }
   // fuel
   if (e2('e2Fuel') && !race.refuel) {
@@ -308,7 +308,7 @@ Race.prototype.retire = (function (prev) { return function (c, why, flag) {
   const crash = /crash|collision|accident|wall|barrier|gravel|spun|spin|contact/i.test(String(why)), f = Math.random(), turn = e2Turn(this, f); // incidents are resolved at the line, but happen anywhere on the lap
   let kind = 'yellow';
   if (flag) {
-    const eraSC = this.G.year < 2000 ? 0.45 : this.G.year < 2010 ? 0.6 : 1; // race control called the Safety Car less readily in earlier eras
+    const eraSC = this.G.year < 2000 ? 0.45 : this.G.year < 2010 ? 0.75 : 1.0; // tuned so Safety Cars per race follow each era (wider calibration, Race engine 2.2) // race control called the Safety Car less readily in earlier eras
     const x = Math.random(), scP = eraSC * (crash ? Math.min(0.92, simC('scDeploy') * 2) : simC('scDeploy') * 0.5), vscP = this.rules.vsc ? (crash ? simC('vscDeploy') * 0.9 : simC('vscDeploy') * 1.1) : 0;
     kind = x < scP ? 'sc' : x < scP + (1 - scP) * vscP ? 'vsc' : 'yellow';
   }
@@ -361,7 +361,7 @@ Race.prototype.aiPit = (function (prev) { return function (c) {
 radioAction = (function (prev) { return function (race, id, act) {
   const r = race && race.radio && race.radio.find(x => x.id === id); if (!r || !/^e2/.test(act || '')) return prev.apply(this, arguments);
   const c = r.c; r.actions = null; r.answer = act; const ign = Math.random() < clamp(0.04 + (70 - (c.d.morale ?? 70)) / 300, 0.02, 0.2);
-  if (ign) { radio(race, c, pick(['Negative. I\'m staying on it.', 'Not now!', 'Let me race!'])); race.msg(`📻 ${c.d.code} ignores the call`, true); return; }
+  if (ign) { r.e2ign = true; radio(race, c, pick(['Negative. I\'m staying on it.', 'Not now!', 'Let me race!'])); race.msg(`📻 ${c.d.code} ignores the call`, true); return; }
   if (act === 'e2save') { c.mode = 'save'; radio(race, c, 'Copy, lifting.'); }
   if (act === 'e2push') { c.mode = 'push'; }
   if (act === 'e2def' && c.e2) { c.e2.hard = c.laps + 3; radio(race, c, 'Copy, he\'s not getting by.'); }
@@ -430,15 +430,15 @@ applyRaceResult = (function (prev) { return function (G0, race) {
 // real retirements per start by era (F1 history in hist.js: retirements ÷ starts), split into accidents and mechanical
 // failures by the real share of each; the multipliers bring the simulation (with these systems on) onto those numbers
 const E2_ERA = {
-  c: { 1950: 0.81, 1955: 2.1, 1960: 1.36, 1965: 1.22, 1970: 0.8, 1975: 0.83, 1980: 0.72, 1985: 1.07, 1990: 1.01, 1995: 0.9, 2000: 0.54, 2005: 0.71, 2010: 0.55, 2015: 0.49, 2020: 0.43, 2025: 0.43 },
-  m: { 1950: 3.8, 1955: 3.75, 1960: 3.7, 1965: 3.3, 1970: 3.8, 1975: 2.3, 1980: 3.3, 1985: 2.7, 1990: 3.2, 1995: 2.95, 2000: 1.86, 2005: 1.43, 2010: 0.69, 2015: 0.48, 2020: 0.48, 2025: 0.4 }
+  c: { 1950: 0.81, 1955: 2.1, 1960: 1.36, 1965: 1.22, 1970: 0.8, 1975: 0.83, 1980: 0.72, 1985: 1.07, 1990: 0.85, 1995: 0.6, 2000: 0.54, 2005: 0.71, 2010: 0.7, 2015: 0.55, 2020: 0.8, 2025: 0.8 },
+  m: { 1950: 3.8, 1955: 3.75, 1960: 3.7, 1965: 3.3, 1970: 3.8, 1975: 2.3, 1980: 3.3, 1985: 2.7, 1990: 3.2, 1995: 2.95, 2000: 1.86, 2005: 1.43, 2010: 0.69, 2015: 0.48, 2020: 0.6, 2025: 0.5 }
 };
 // how much faster a following car must be to pass, by era (dirty air vs slipstream, overtaking aids)
-const E2_NEED = { 1950: 0.4, 1955: 0.4, 1960: 0.4, 1965: 0.4, 1970: 0.8, 1975: 0.5, 1980: 0.6, 1985: 1.0, 1990: 1.6, 1995: 2.2, 2000: 2.6, 2005: 2.8, 2010: 1.6, 2015: 1.9, 2020: 1.3, 2025: 1.5 };
+const E2_NEED = { 1950: 0.35, 1955: 0.3, 1960: 0.4, 1965: 0.4, 1970: 0.8, 1975: 0.5, 1980: 0.6, 1985: 1.0, 1990: 1.6, 1995: 2.2, 2000: 2.6, 2005: 2.8, 2010: 1.6, 2015: 1.9, 2020: 1.3, 2025: 1.5 };
 // how readily a possible pass is completed, per 5-year era. Both tables were calibrated so that overtakes per race (racing laps,
 // lap 1 excluded) follow the real eras: ~20–25 in the slipstream years, ~30 in the late 70s/80s, ~15 in the 90s, ~10–12 in the
 // refuelling years, ~40 in the early DRS years, ~25 for 2017–21 and ~30–35 since the 2022 ground-effect cars.
-const E2_PK = { 1950: 0.08, 1955: 0.08, 1960: 0.1, 1965: 0.05, 1970: 0.02, 1975: 0.012, 1980: 0.015, 1985: 0.01, 1990: 0.01, 1995: 0.01, 2000: 0.01, 2005: 0.01, 2010: 0.01, 2015: 0.01, 2020: 0.01, 2025: 0.01 };
+const E2_PK = { 1950: 0.6, 1955: 1.0, 1960: 0.2, 1965: 0.1, 1970: 0.035, 1975: 0.02, 1980: 0.022, 1985: 0.015, 1990: 0.014, 1995: 0.015, 2000: 0.024, 2005: 0.026, 2010: 0.01, 2015: 0.01, 2020: 0.01, 2025: 0.01 }; // re-tuned with the 3.0 track model
 const e2Era5 = (T, y) => { let e = Math.floor((y || 2026) / 5) * 5; while (T[e] == null && e > 1950) e -= 5; return T[e] != null ? T[e] : 1; };
 function e2EraNeed(y) { return e2Era5(E2_NEED, y); }
 const e2Pk = y => e2Era5(E2_PK, y);

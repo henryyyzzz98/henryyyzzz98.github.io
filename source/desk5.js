@@ -31,7 +31,9 @@ function deskGrid(sprint) {
 
   const strat = G.spectator || !mine.length ? '' : `<section><div class="dk-h"><b>RACE STRATEGY</b></div><div class="dkg-body">${mine.map(e => `<div class="dkg-car" style="--tc:${e.t.color}">
     <div class="dkg-cn"><b>P${grid.indexOf(e) + 1} ${esc(e.d.name)}</b></div>
+    ${!sprint && typeof e4PfOn === 'function' && e4PfOn(G) ? `<div class="dkg-seg"><span class="dk-mut">Set-up${WK.pfPit && WK.pfPit[e.d.id] ? ' (pit-lane start)' : ''}</span>${Object.entries(E4_PF).map(([k, v]) => `<button class="${e4PfOf(e) === k ? 'on' : ''}" data-a="e4pf" data-d="${e.d.id}" data-v="${k}">${v}</button>`).join('')}</div>` : ''}
     ${dry ? `<div class="dkg-seg"><span class="dk-mut">Start on</span>${['S', 'M', 'H'].map(c => `<button class="${((sprint ? e.sStartTyre : e.startTyre) || 'M') === c ? 'on' : ''}" data-a="stt" data-d="${e.d.id}" data-v="${c}">${TYRES[c].name}</button>`).join('')}</div>` : '<div class="dk-mut">Wet start — the team will fit wet-weather tyres.</div>'}
+    ${!sprint && typeof e7PressBtns === 'function' ? e7PressBtns(e) : ''}
     <label class="dkg-chk"><input type="checkbox" data-a="autostrat" data-d="${e.d.id}" ${e.auto !== false ? 'checked' : ''}> Auto pit strategy (you can still call stops)</label></div>`).join('')}</div></section>`;
 
   let pu = '';

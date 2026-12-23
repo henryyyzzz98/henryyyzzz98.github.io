@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chequered Decades — Engine Calibration Suite</title>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--line:#30363d;--ink:#e6edf3;--mut:#8b949e;--good:#3fb950;--warn:#d29922;--bad:#f85149;--acc:#e10600}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px 60px}h1{font-size:22px;margin:0 0 4px}p{color:var(--mut);margin:4px 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}label{color:var(--mut)}select,input{background:#0b0f14;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+button{background:var(--acc);color:#fff;border:0;border-radius:6px;padding:8px 16px;font-weight:700;cursor:pointer}button:disabled{opacity:.5;cursor:default}button.ghost{background:transparent;border:1px solid var(--line)}
+.eras{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.eras label{border:1px solid var(--line);border-radius:999px;padding:2px 10px;cursor:pointer;color:var(--ink)}
+.bar{height:8px;background:#0b0f14;border-radius:4px;overflow:hidden;margin-top:10px}.bar>i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}th{color:var(--mut);font-weight:600;font-size:12px}
+.ok{color:var(--good)}.warn{color:var(--warn)}.bad{color:var(--bad)}.small{font-size:12px;color:var(--mut)}#log{font:12px ui-monospace,monospace;color:var(--mut);max-height:120px;overflow:auto;white-space:pre-wrap}
+iframe{position:absolute;width:1200px;height:800px;left:-5000px;top:0;border:0}
+</style></head><body><main>
+<h1>Engine Calibration Suite</h1>
+<p>Simulates whole race weekends in a hidden copy of the game and checks the engine against real Formula 1 history, era by era. Your saved games are never touched: the copy saves to memory only.</p>
+<div class="card">
+  <div class="row"><label>Races per era</label><select id="n"><option>4</option><option selected>8</option><option>14</option><option>20</option></select>
+  <label>Tolerance</label><select id="tol"><option value="0.15">Tight (±15%)</option><option value="0.25" selected>Normal (±25%)</option><option value="0.4">Loose (±40%)</option></select>
+  <label title="Runs the simulations in background threads (Web Workers), several at once, so this page stays responsive (Race engine 4.2)."><input type="checkbox" id="bg" checked> Background workers</label><label title="Leave empty for fresh random races. With a seed, every run of the suite gives exactly the same races (Race engine 4.0).">Seed</label><input id="seed" placeholder="random" style="width:90px"><span style="flex:1"></span><button id="go">Run suite</button><button id="stop" class="ghost" disabled>Stop</button></div>
+  <div class="eras" id="eras"></div>
+  <div class="bar"><i id="bar"></i></div><div class="small" id="status">Loading the game…</div>
+</div>
+<div class="card"><table id="tab"><thead><tr><th>Era (season)</th><th>Races</th><th>Retirements / start</th><th>Overtakes / race</th><th>Safety Cars / race</th><th>VSCs / race</th><th>Median win margin (s)</th><th>Lead changes</th><th>Speed (µs / step)</th></tr></thead><tbody></tbody></table>
+<div class="small" style="margin-top:8px">Each cell shows simulated / real. <span class="ok">Green</span> is within the tolerance, <span class="warn">amber</span> within twice it, <span class="bad">red</span> beyond. Real values are approximate per 5-year era. The speed budget is 70 µs per simulation step (about 7 ms per frame at 256×).</div></div>
+<div class="card"><h2 style="font-size:16px;margin:0 0 6px">Calibration 2: circuits</h2><p style="margin:0 0 10px">Runs a whole real season and compares each simulated pole time with the real pole (from the history data, every season since 1950), with overtakes and retirements per circuit. "Tune circuits" also adjusts lap time, overtaking and retirements for each circuit; apply the result with the Self-tune card's "Apply to my game".</p>
+  <div class="row"><label>Season</label><input id="cy" value="2024" style="width:70px"><label>Tuning rounds</label><select id="ck"><option value="0">0 (compare only)</option><option value="1" selected>1</option><option value="2">2</option></select><span style="flex:1"></span><button id="cgo">Run circuits</button></div>
+  <table id="ctab" style="margin-top:10px"><thead><tr><th>Round</th><th>Circuit</th><th>Real pole</th><th>Simulated pole</th><th>Error</th><th>Overtakes</th><th>Retirements</th><th>Circuit multipliers: lap · pass · retire</th></tr></thead><tbody></tbody></table>
+  <div class="small" id="csum" style="margin-top:6px"></div></div>
+<div class="card"><h2 style="font-size:16px;margin:0 0 6px">Team pace</h2><p style="margin:0 0 10px">Replays a real season and compares each team's share of the points with its real season, then adjusts each team's pace for that season. Apply with the Self-tune card's "Apply to my game".</p>
+  <div class="row"><label>Season</label><input id="py" value="1988" style="width:70px"><label>Replays per round</label><select id="pn"><option>2</option><option selected>4</option><option>6</option></select><label>Tuning rounds</label><select id="pk"><option value="0">0 (compare only)</option><option value="1">1</option><option value="2" selected>2</option></select><span style="flex:1"></span><button id="pgo">Run team pace</button></div>
+  <table id="ptab" style="margin-top:10px"><thead><tr><th>Team</th><th>Real points share</th><th>Simulated share</th><th>Pace multiplier</th></tr></thead><tbody></tbody></table>
+  <div class="small" id="psum" style="margin-top:6px"></div></div>
+<div class="card"><h2 style="font-size:16px;margin:0 0 6px">Season replay</h2><p style="margin:0 0 10px">Replays real seasons from the first round, several times, and compares the simulated champions with the real ones.</p>
+  <div class="row"><label>Seasons</label><input id="rs" value="1976, 1988, 2005, 2010, 2021" style="width:260px"><label>Replays per season</label><select id="rn"><option>1</option><option selected>3</option><option>5</option><option>10</option></select><span style="flex:1"></span><button id="rgo">Replay seasons</button></div>
+  <table id="rtab" style="margin-top:10px"><thead><tr><th>Season</th><th>Real champion</th><th>Simulated champions</th><th>Hit</th><th>Real constructors' champion</th><th>Simulated</th><th>Hit</th></tr></thead><tbody></tbody></table>
+  <div class="small" style="margin-top:6px">A full season takes 10–60 seconds per replay. Hit = share of replays that crowned the real champion.</div></div>
+<div class="card"><h2 style="font-size:16px;margin:0 0 6px">Self-tune</h2><p style="margin:0 0 10px">Runs the eras ticked above, compares retirements, overtakes, Safety Cars, VSCs and winning margins with the targets, and adjusts a multiplier for each. A final check round runs with the result. Then apply it to your game in this browser.</p>
+  <div class="row"><label>Races per round</label><select id="tn"><option>4</option><option selected>6</option><option>10</option></select><label>Rounds</label><select id="tk"><option>1</option><option>2</option><option selected>3</option><option>4</option></select><span style="flex:1"></span><button id="tgo">Self-tune</button><button id="tapply" class="ghost" disabled>Apply to my game</button><button id="tcopy" class="ghost">Copy JSON</button><button id="tclear" class="ghost">Clear saved</button></div>
+  <table id="ttab" style="margin-top:10px"><thead><tr><th>Era</th><th>Round</th><th>Retirements / start</th><th>Overtakes / race</th><th>Safety Cars</th><th>VSCs</th><th>Median margin (s)</th><th>Multipliers: retire · pass · SC · VSC · spread</th></tr></thead><tbody></tbody></table>
+  <div class="small" id="tsaved" style="margin-top:6px"></div></div>
+<div class="card"><div id="log"></div></div>
+<iframe id="game" src="index.html?calib=1"></iframe>
+<script>
+const ERAS = [1952, 1957, 1962, 1967, 1972, 1977, 1982, 1987, 1992, 1997, 2002, 2007, 2012, 2017, 2022, 2025];
+const $ = id => document.getElementById(id); let W = null, stopReq = false;
+$('eras').innerHTML = ERAS.map(y => `<label><input type="checkbox" value="${y}" checked> ${y}</label>`).join('');
+const log = s => { $('log').textContent = s + '\n' + $('log').textContent; };
+$('game').onload = () => { W = $('game').contentWindow; const ok = W && typeof W.calRunRace === 'function'; if (ok) { try { W.eval("A.newgame(); SETUP.year=2017; SETUP.mode='spectator'; A.startgame(); calRunRace();"); } catch (e) { } } /* warm-up: first-use set-up happens here, so seeded runs repeat exactly */ $('status').textContent = ok ? 'Ready.' : 'The game did not load (open this page from the same folder as index.html).'; $('go').disabled = !ok; };
+const pause = () => new Promise(r => setTimeout(r, 0));
+// ---------- Speed budget 3: background workers ----------
+const WK_SHIM = "// minimal DOM/browser shim so the game script can run inside a Web Worker\n(function(){\n  const noop = function(){ return S; };\n  const S = new Proxy(function(){}, { get(t, k){ if (k === Symbol.toPrimitive) return () => ''; if (k === 'length') return 0; if (k === 'style' || k === 'dataset' || k === 'classList') return S; if (k === 'innerHTML' || k === 'textContent' || k === 'value') return ''; if (k === 'getContext') return () => S; if (k === 'nextNode' || k === 'previousNode') return () => null; if (k === 'firstChild' || k === 'nextSibling' || k === 'parentNode' || k === 'parentElement' || k === 'lastChild' || k === 'firstElementChild' || k === 'nextElementSibling' || k === 'closest') return k === 'closest' ? () => null : null; if (k === 'children' || k === 'childNodes') return []; if (k === 'then') return undefined; if (k === 'querySelectorAll' || k === 'getElementsByTagName') return () => []; if (k === 'getBoundingClientRect') return () => ({ left: 0, top: 0, width: 800, height: 600 }); return S; }, set(){ return true; }, apply(){ return S; }, construct(){ return S; } });\n  self.window = self; self.document = S; self.navigator = self.navigator || {}; self.location = { search: '?calib=1', href: '', hash: '' };\n  self.requestAnimationFrame = () => 0; self.cancelAnimationFrame = () => {}; self.requestIdleCallback = undefined;\n  self.alert = () => {}; self.confirm = () => true; self.prompt = () => null; self.Image = function(){ return S; }; self.Audio = function(){ return S; }; self.AudioContext = function(){ return S; }; self.webkitAudioContext = self.AudioContext;\n  self.addEventListener = self.addEventListener || (() => {}); self.matchMedia = () => ({ matches: false, addEventListener(){} }); self.getComputedStyle = () => S; self.innerWidth = 1400; self.innerHeight = 900; self.devicePixelRatio = 1;\n  self.HTMLElement = function(){}; self.NodeFilter = { SHOW_TEXT: 4, SHOW_ELEMENT: 1, SHOW_ALL: 0xFFFFFFFF, FILTER_ACCEPT: 1, FILTER_REJECT: 2, FILTER_SKIP: 3 }; const Obs = function(){ return { observe(){}, disconnect(){}, unobserve(){}, takeRecords(){ return []; } }; }; self.MutationObserver = Obs; self.ResizeObserver = Obs; self.IntersectionObserver = Obs; self.CustomEvent = function(){ return S; }; self.Event = function(){ return S; }; self.KeyboardEvent = self.Event; self.MouseEvent = self.Event; self.DOMParser = function(){ return { parseFromString(){ return S; } }; }; self.XMLSerializer = function(){ return { serializeToString(){ return ''; } }; }; self.speechSynthesis = S; self.SpeechSynthesisUtterance = function(){ return S; }; self.FontFace = function(){ return { load(){ return Promise.resolve(); } }; }; self.history = { replaceState(){}, pushState(){} }; self.screen = { width: 1400, height: 900 }; self.Element = function(){}; self.SVGElement = function(){}; self.HTMLCanvasElement = function(){}; self.Node = function(){}; self.scrollTo = () => {};\n  const m = {}; function Storage() {} Storage.prototype.getItem = function (k) { return k in m ? m[k] : null; }; Storage.prototype.setItem = function (k, v) { m[k] = String(v); }; Storage.prototype.removeItem = function (k) { delete m[k]; }; Storage.prototype.clear = function () { Object.keys(m).forEach(k => delete m[k]); }; Storage.prototype.key = function (i) { return Object.keys(m)[i] || null; }; Object.defineProperty(Storage.prototype, 'length', { get() { return Object.keys(m).length; } });\n  self.Storage = Storage; self.localStorage = new Storage(); self.sessionStorage = new Storage();\n})();\n";
+let POOL = null;
+async function poolGet() {
+  if (!$('bg').checked || typeof Worker !== 'function') return null; if (POOL) return POOL;
+  try {
+    const html = await (await fetch('index.html')).text(), m = html.match(/<script>([\s\S]*)<\/script>/); if (!m) return null;
+    const src = WK_SHIM + '\n' + m[1] + '\n;render = function () {}; if (typeof updateRaceUI === "function") updateRaceUI = function () {}; if (typeof drawRace === "function") drawRace = function () {}; toast = function () {};\nself.onmessage = e => { const { id, code } = e.data; try { const out = (0, eval)(code); postMessage({ id, ok: true, out }); } catch (err) { postMessage({ id, ok: false, err: String(err && err.message || err) }); } };';
+    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), n = Math.max(1, Math.min(4, navigator.hardwareConcurrency || 2)), P = [];
+    for (let i = 0; i < n; i++) { const w = new Worker(url); w.q = {}; w.seq = 0; w.onmessage = e => { const r = w.q[e.data.id]; delete w.q[e.data.id]; if (r) e.data.ok ? r.res(e.data.out) : r.rej(new Error(e.data.err)); }; w.onerror = e => { Object.values(w.q).forEach(r => r.rej(new Error(e.message || 'worker error'))); w.q = {}; }; w.ev = code => new Promise((res, rej) => { const id = ++w.seq; w.q[id] = { res, rej }; w.postMessage({ id, code }); }); P.push(w); }
+    $('status').textContent = `Starting ${n} background workers…`;
+    await Promise.all(P.map(w => w.ev("A.newgame(); SETUP.year=2017; SETUP.mode='spectator'; A.startgame(); calRunRace(); 1"))); // warm-up, as in the page
+    POOL = P; log(`${n} background workers ready`); return POOL;
+  } catch (e) { log('Background workers unavailable: ' + e.message + ' — using the page instead.'); return null; }
+}
+async function poolMap(P, items, fn) { let i = 0; const out = []; await Promise.all(P.map(async w => { while (i < items.length && !stopReq) { const k = i++; out[k] = await fn(w, items[k], k); } })); return out; }
+const newGameCode = (y, off = 0) => { const sd = parseInt($('seed').value, 10); return isFinite(sd) ? `localStorage.clear(); e9With(e9Mulberry(${(sd + y + off * 7919) % 1e9}), () => { A.newgame(); SETUP.year=${y}; SETUP.mode='spectator'; A.startgame(); }); G.e9seed = ${(sd + y + off * 7919) % 1e9};` : `A.newgame(); SETUP.year=${y}; SETUP.mode='spectator'; A.startgame();`; };
+const tuneCode = () => `CAL_TUNE = ${JSON.stringify(Object.assign({}, (W && W.CAL_TUNE) || {}))};`;
+
+const cls = (v, t, tol) => { if (t == null) return ''; if (t === 0) return v < 0.05 ? 'ok' : v < 0.2 ? 'warn' : 'bad'; const e = Math.abs(v - t) / t; return e <= tol ? 'ok' : e <= tol * 2 ? 'warn' : 'bad'; };
+const cell = (v, t, tol, d = 2) => `<td class="${cls(v, t, tol)}">${v == null ? '—' : v.toFixed(d)}${t != null ? ` <span class="small">/ ${t}</span>` : ''}</td>`;
+$('stop').onclick = () => { stopReq = true; };
+$('go').onclick = () => run().catch(e => { log('Error: ' + e.message); $('status').textContent = 'Stopped by an error.'; $('go').disabled = false; $('stop').disabled = true; });
+async function run() {
+  const years = [...document.querySelectorAll('#eras input:checked')].map(x => +x.value), N = +$('n').value, tol = +$('tol').value;
+  $('go').disabled = true; $('stop').disabled = false; stopReq = false; $('tab').tBodies[0].innerHTML = '';
+  let done = 0; const total = years.length * N;
+  const row = (y, rows) => {
+    const n = rows.length, st = rows.reduce((a, r) => a + r.st, 0), sum = k => rows.reduce((a, r) => a + (r[k] || 0), 0);
+    const m = rows.map(r => r.margin).filter(x => x != null).sort((a, b) => a - b), med = m.length ? m[Math.floor(m.length / 2)] : null;
+    const T = W.eval('CAL_TARGETS')[Math.floor(y / 5) * 5] || {}, sp = sum('usStep') / n;
+    $('tab').tBodies[0].insertAdjacentHTML('beforeend', `<tr><td>${y}</td><td>${n}</td>${cell(sum('dnf') / st, T.dnf, tol)}${cell(sum('ps') / n, T.ps, tol, 1)}${cell(sum('sc') / n, T.sc, tol)}${cell(sum('vsc') / n, T.vsc, tol)}${cell(med, T.margin, tol * 2, 1)}${cell(sum('lc') / n, null, tol)}<td class="${sp <= 70 ? 'ok' : sp <= 100 ? 'warn' : 'bad'}">${Math.round(sp)}</td></tr>`);
+  };
+  const P = await poolGet();
+  if (P) {
+    const t0 = performance.now(); let eras = 0;
+    await poolMap(P, years, async (w, y) => { $('status').textContent = `Background workers: ${eras} of ${years.length} eras done…`; const rows = JSON.parse(await w.ev(`${newGameCode(y)} ${tuneCode()} (function () { const rows = []; for (let i = 0; i < ${N}; i++) { rows.push(calRunRace()); if (G.round >= G.cal.length - 1) break; } return JSON.stringify(rows); })()`)); eras++; $('bar').style.width = (100 * eras / years.length) + '%'; if (rows.length) row(y, rows); log(`${y}: ${rows.length} races done (background)`); });
+    log(`Suite finished in ${((performance.now() - t0) / 1000).toFixed(1)} s with ${P.length} workers`);
+    $('status').textContent = stopReq ? 'Stopped.' : 'Done.'; $('go').disabled = false; $('stop').disabled = true; return;
+  }
+  for (const y of years) {
+    if (stopReq) break;
+    { const sd = parseInt($('seed').value, 10); try { W.eval(isFinite(sd) ? `localStorage.clear(); e9With(e9Mulberry(${(sd + y) % 1e9}), () => { A.newgame(); SETUP.year=${y}; SETUP.mode='spectator'; A.startgame(); }); G.e9seed = ${(sd + y) % 1e9};` : `A.newgame(); SETUP.year=${y}; SETUP.mode='spectator'; A.startgame();`); } catch (e) { log(`${y}: could not start (${e.message})`); continue; } }
+    const rows = [];
+    for (let i = 0; i < N && !stopReq; i++) {
+      try { rows.push(W.calRunRace()); } catch (e) { log(`${y} race ${i + 1}: ${e.message}`); break; }
+      done++; $('bar').style.width = (100 * done / total) + '%'; $('status').textContent = `${y}: race ${i + 1} of ${N}`; await pause();
+      if (W.eval('G.round >= G.cal.length - 1')) break;
+    }
+    if (!rows.length) continue;
+    const n = rows.length, st = rows.reduce((a, r) => a + r.st, 0), sum = k => rows.reduce((a, r) => a + (r[k] || 0), 0);
+    const m = rows.map(r => r.margin).filter(x => x != null).sort((a, b) => a - b), med = m.length ? m[Math.floor(m.length / 2)] : null;
+    const T = W.eval('CAL_TARGETS')[Math.floor(y / 5) * 5] || {};
+    const sp = sum('usStep') / n;
+    $('tab').tBodies[0].insertAdjacentHTML('beforeend', `<tr><td>${y}</td><td>${n}</td>${cell(sum('dnf') / st, T.dnf, tol)}${cell(sum('ps') / n, T.ps, tol, 1)}${cell(sum('sc') / n, T.sc, tol)}${cell(sum('vsc') / n, T.vsc, tol)}${cell(med, T.margin, tol * 2, 1)}${cell(sum('lc') / n, null, tol)}<td class="${sp <= 70 ? 'ok' : sp <= 100 ? 'warn' : 'bad'}">${Math.round(sp)}</td></tr>`);
+    log(`${y}: ${n} races done`);
+  }
+  $('status').textContent = stopReq ? 'Stopped.' : 'Done.'; $('go').disabled = false; $('stop').disabled = true;
+}
+
+$('rgo').onclick = () => replay().catch(e => { log('Error: ' + e.message); $('rgo').disabled = false; });
+async function replay() {
+  const years = $('rs').value.split(/[^0-9]+/).map(Number).filter(y => y >= 1950 && y <= 2025), K = +$('rn').value;
+  $('rgo').disabled = true; $('go').disabled = true; $('rtab').tBodies[0].innerHTML = '';
+  const P = await poolGet(); let pre = null;
+  if (P) { const items = []; years.forEach(y => { for (let k = 0; k < K; k++) items.push(y); }); let d = 0; const out = await poolMap(P, items, async (w, y, k) => { const r = JSON.parse(await w.ev(`${newGameCode(y, k)} ${tuneCode()} JSON.stringify(calSeason())`)); d++; $('status').textContent = `Background workers: ${d} of ${items.length} seasons replayed…`; return [y, r]; }); pre = {}; out.forEach(x => { if (x) (pre[x[0]] = pre[x[0]] || []).push(x[1]); }); }
+  for (const y of years) {
+    const runs = pre ? (pre[y] || []) : [];
+    for (let k = 0; k < K && !pre; k++) {
+      $('status').textContent = `Replaying ${y} (${k + 1} of ${K})…`; await pause();
+      try { W.eval(`A.newgame(); SETUP.year=${y}; SETUP.mode='spectator'; A.startgame();`); runs.push(W.calSeason()); } catch (e) { log(`${y}: ${e.message}`); break; }
+    }
+    if (!runs.length) continue;
+    const tally = key => { const m = {}; runs.forEach(r => m[r[key]] = (m[r[key]] || 0) + 1); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+    const ch = tally('champ'), cc = tally('cchamp'), real = runs[0].realChamp, realC = runs[0].realCChamp;
+    const hit = real ? runs.filter(r => r.champ === real).length / runs.length : null, hitC = realC ? runs.filter(r => String(r.cchamp).toLowerCase().includes(String(realC).toLowerCase().split(' ')[0])).length / runs.length : null;
+    const pc = v => v == null ? '—' : Math.round(v * 100) + '%', cl = v => v == null ? '' : v >= 0.5 ? 'ok' : v > 0 ? 'warn' : 'bad';
+    $('rtab').tBodies[0].insertAdjacentHTML('beforeend', `<tr><td>${y}</td><td>${real || '—'}</td><td>${ch.map(([n, c]) => `${n} ×${c}`).join(', ')}</td><td class="${cl(hit)}">${pc(hit)}</td><td>${realC || '—'}</td><td>${cc.map(([n, c]) => `${n} ×${c}`).join(', ')}</td><td class="${cl(hitC)}">${pc(hitC)}</td></tr>`);
+    log(`${y}: ${runs.length} replays`);
+  }
+  $('status').textContent = 'Done.'; $('rgo').disabled = false; $('go').disabled = false;
+}
+
+// ---------- self-tune ----------
+let TUNE = {}; try { TUNE = JSON.parse(localStorage.getItem('cd_caltune') || '{}') || {}; } catch (e) { TUNE = {}; }
+const showSaved = () => { let s = null; try { s = localStorage.getItem('cd_caltune'); } catch (e) { } const k = s ? Object.keys(JSON.parse(s)) : []; $('tsaved').textContent = k.length ? `Saved in this browser for your game: ${k.length} era(s) — ${k.map(e => { const v = JSON.parse(s)[e]; return `${e}s (retire ×${(v.dnf || 1).toFixed(2)}, pass ×${(v.ps || 1).toFixed(2)}, SC ×${(v.sc || 1).toFixed(2)}, VSC ×${(v.vsc || 1).toFixed(2)}, spread ×${(v.spread || 1).toFixed(2)})`; }).join('; ')}` : 'No self-tuned calibration saved yet. The game uses its built-in tables.'; };
+showSaved();
+$('tgo').onclick = () => tune().catch(e => { log('Error: ' + e.message); $('tgo').disabled = false; $('go').disabled = false; });
+$('tapply').onclick = () => { try { localStorage.setItem('cd_caltune', JSON.stringify(TUNE)); showSaved(); $('status').textContent = 'Applied: reload the game to use it (Simulation settings ▸ Race engine 3.2 ▸ self-tuned calibration).'; } catch (e) { log('Could not save: ' + e.message); } };
+$('tcopy').onclick = () => { const t = JSON.stringify(TUNE); try { navigator.clipboard.writeText(t); } catch (e) { } log('Tuning JSON: ' + t); };
+$('tclear').onclick = () => { try { localStorage.removeItem('cd_caltune'); } catch (e) { } showSaved(); };
+async function tune() {
+  const years = [...document.querySelectorAll('#eras input:checked')].map(x => +x.value), N = +$('tn').value, K = +$('tk').value;
+  $('tgo').disabled = true; $('go').disabled = true; $('ttab').tBodies[0].innerHTML = ''; stopReq = false; $('stop').disabled = false;
+  const TG = W.eval('CAL_TARGETS'); let done = 0; const total = years.length * N * (K + 1);
+  for (const y of years) {
+    const era = Math.floor(y / 5) * 5, T = TG[era]; if (!T) continue;
+    const m = Object.assign({ dnf: 1, ps: 1, sc: 1, vsc: 1, spread: 1 }, TUNE[era] || {});
+    for (let k = 0; k <= K && !stopReq; k++) {
+      const check = k === K;
+      W.CAL_TUNE = Object.assign({}, W.CAL_TUNE || {}, { [era]: Object.assign({}, m) });
+      { const sd = parseInt($('seed').value, 10); try { W.eval(isFinite(sd) ? `localStorage.clear(); e9With(e9Mulberry(${(sd + y) % 1e9}), () => { A.newgame(); SETUP.year=${y}; SETUP.mode='spectator'; A.startgame(); }); G.e9seed = ${(sd + y) % 1e9};` : `A.newgame(); SETUP.year=${y}; SETUP.mode='spectator'; A.startgame();`); } catch (e) { log(`${y}: could not start (${e.message})`); break; } }
+      const rows = [];
+      for (let i = 0; i < N && !stopReq; i++) { try { rows.push(W.calRunRace()); } catch (e) { log(`${y}: ${e.message}`); break; } done++; $('bar').style.width = (100 * done / total) + '%'; $('status').textContent = `Self-tune ${y}: ${check ? 'check round' : 'round ' + (k + 1) + ' of ' + K}, race ${i + 1} of ${N}`; await pause(); if (W.eval('G.round >= G.cal.length - 1')) break; }
+      if (!rows.length) break;
+      const n = rows.length, st = rows.reduce((a, r) => a + r.st, 0), dnf = rows.reduce((a, r) => a + r.dnf, 0) / st, ps = rows.reduce((a, r) => a + r.ps, 0) / n, sc = rows.reduce((a, r) => a + (r.sc || 0), 0) / n, vsc = rows.reduce((a, r) => a + (r.vsc || 0), 0) / n;
+      const mg = rows.map(r => r.margin).filter(x => x != null).sort((a, b) => a - b), med = mg.length ? mg[Math.floor(mg.length / 2)] : null;
+      const f = v => '×' + v.toFixed(2);
+      $('ttab').tBodies[0].insertAdjacentHTML('beforeend', `<tr${check ? ' style="font-weight:700"' : ''}><td>${y}</td><td>${check ? 'check' : k + 1}</td><td class="${cls(dnf, T.dnf, 0.15)}">${dnf.toFixed(2)} <span class="small">/ ${T.dnf}</span></td><td class="${cls(ps, T.ps, 0.15)}">${ps.toFixed(1)} <span class="small">/ ${T.ps}</span></td><td class="${cls(sc, T.sc, 0.25)}">${sc.toFixed(2)} <span class="small">/ ${T.sc}</span></td><td class="${cls(vsc, T.vsc, 0.25)}">${vsc.toFixed(2)} <span class="small">/ ${T.vsc}</span></td><td class="${cls(med, T.margin, 0.5)}">${med == null ? '—' : med.toFixed(1)} <span class="small">/ ${T.margin}</span></td><td>${f(m.dnf)} · ${f(m.ps)} · ${f(m.sc)} · ${f(m.vsc)} · ${f(m.spread)}</td></tr>`);
+      if (check) break;
+      const adj = (cur, sim, tgt, e, lo, hi) => sim > 0 && tgt > 0 ? Math.min(hi, Math.max(lo, cur * Math.min(1.6, Math.max(0.6, Math.pow(tgt / sim, e))))) : cur;
+      m.dnf = adj(m.dnf, dnf, T.dnf, 0.85, 0.3, 3); m.ps = adj(m.ps, ps, T.ps, 0.85, 0.3, 3);
+      if (T.sc > 0) m.sc = sc > 0 ? adj(m.sc, sc, T.sc, 0.8, 0.3, 2.5) : Math.min(2.5, m.sc * 1.4);
+      if (T.vsc > 0) m.vsc = vsc > 0 ? adj(m.vsc, vsc, T.vsc, 0.8, 0.3, 2.5) : Math.min(2.5, m.vsc * 1.4);
+      if (med != null) m.spread = adj(m.spread, med, T.margin, 0.5, 0.6, 1.6);
+    }
+    const r3 = v => Math.round(v * 1000) / 1000; TUNE[era] = { dnf: r3(m.dnf), ps: r3(m.ps), sc: r3(m.sc), vsc: r3(m.vsc), spread: r3(m.spread) };
+    log(`${y}: retire ×${TUNE[era].dnf}, pass ×${TUNE[era].ps}, SC ×${TUNE[era].sc}, VSC ×${TUNE[era].vsc}, spread ×${TUNE[era].spread}`);
+  }
+  W.CAL_TUNE = Object.assign({}, TUNE);
+  $('status').textContent = stopReq ? 'Stopped.' : 'Self-tune done. Check the numbers, then "Apply to my game".'; $('tgo').disabled = false; $('go').disabled = false; $('stop').disabled = true; $('tapply').disabled = !Object.keys(TUNE).length;
+}
+
+// ---------- calibration 2: circuits ----------
+$('cgo').onclick = () => circuits().catch(e => { log('Error: ' + e.message); $('cgo').disabled = false; $('go').disabled = false; });
+async function circuits() {
+  const y = Math.max(1950, Math.min(2025, parseInt($('cy').value, 10) || 2024)), K = +$('ck').value, era = Math.floor(y / 5) * 5;
+  $('cgo').disabled = true; $('go').disabled = true; $('ctab').tBodies[0].innerHTML = '';
+  const T = W.eval('CAL_TARGETS')[era] || {}; let errs = [];
+  for (let k = 0; k <= K; k++) {
+    const last = k === K; if (!last || K === 0) {} 
+    W.CAL_TUNE = Object.assign({}, W.CAL_TUNE || {}, TUNE);
+    { const sd = parseInt($('seed').value, 10); W.eval(isFinite(sd) ? `localStorage.clear(); e9With(e9Mulberry(${(sd + y) % 1e9}), () => { A.newgame(); SETUP.year=${y}; SETUP.mode='spectator'; A.startgame(); }); G.e9seed = ${(sd + y) % 1e9};` : `A.newgame(); SETUP.year=${y}; SETUP.mode='spectator'; A.startgame();`); }
+    const n = W.eval('G.cal.length'), rows = [];
+    const ots = W.eval('G.cal.map(id => (TRACK_BY_ID[id] || {}).ot || 0.4)'), mOt = ots.reduce((a, b) => a + b, 0) / ots.length;
+    for (let i = 0; i < n; i++) {
+      $('status').textContent = `Circuits ${y}: ${k < K ? 'tuning round ' + (k + 1) : 'check'} — round ${i + 1} of ${n}`; await pause();
+      let r; try { r = W.calRunRace(); } catch (e) { log(`${y} round ${i + 1}: ${e.message}`); break; }
+      rows.push(r); if (W.eval('G.round >= G.cal.length')) break;
+    }
+    if (k === K) { $('ctab').tBodies[0].innerHTML = ''; errs = []; }
+    rows.forEach((r, i) => {
+      const P = r.pole || {}, key = era + '@' + P.track, t = TUNE[key] || { lt: 1, ps: 1, dnf: 1 };
+      const err = P.sim && P.real ? (P.sim - P.real) / P.real : null; if (err != null) errs.push(Math.abs(err));
+      const tgtPs = (T.ps || 20) * ((ots[i] || mOt) / mOt);
+      if (k < K) { // tune this circuit
+        if (err != null) t.lt = Math.min(1.1, Math.max(0.9, (t.lt || 1) * P.real / P.sim));
+        if (r.ps > 0) t.ps = Math.min(3, Math.max(0.33, (t.ps || 1) * Math.min(1.5, Math.max(0.67, Math.pow(tgtPs / r.ps, 0.5)))));
+        const d = r.dnf / Math.max(1, r.st); if (d > 0 && T.dnf) t.dnf = Math.min(2.5, Math.max(0.4, (t.dnf || 1) * Math.min(1.4, Math.max(0.7, Math.pow(T.dnf / d, 0.5)))));
+        TUNE[key] = { lt: +t.lt.toFixed(4), ps: +(t.ps || 1).toFixed(3), dnf: +(t.dnf || 1).toFixed(3) };
+      }
+      if (k === K) $('ctab').tBodies[0].insertAdjacentHTML('beforeend', `<tr><td>${i + 1}</td><td>${P.short || P.track || '—'}</td><td>${P.real ? P.real.toFixed(3) : '—'}</td><td>${P.sim ? P.sim.toFixed(3) : '—'}</td><td class="${err == null ? '' : Math.abs(err) < 0.01 ? 'ok' : Math.abs(err) < 0.025 ? 'warn' : 'bad'}">${err == null ? '—' : (err * 100).toFixed(1) + '%'}</td><td class="${cls(r.ps, tgtPs, 0.35)}">${r.ps} <span class="small">/ ${tgtPs.toFixed(0)}</span></td><td>${r.dnf} / ${r.st}</td><td>${TUNE[key] ? `×${TUNE[key].lt.toFixed(3)} · ×${TUNE[key].ps.toFixed(2)} · ×${TUNE[key].dnf.toFixed(2)}` : '—'}</td></tr>`);
+    });
+  }
+  const m = errs.length ? errs.reduce((a, b) => a + b, 0) / errs.length : null;
+  $('csum').textContent = m == null ? '' : `Average pole time error: ${(m * 100).toFixed(2)}% over ${errs.length} circuits.${K ? ' Circuit multipliers are ready — use "Apply to my game" in the Self-tune card.' : ''}`;
+  $('tapply').disabled = !Object.keys(TUNE).length; $('status').textContent = 'Done.'; $('cgo').disabled = false; $('go').disabled = false;
+}
+
+// ---------- team pace ----------
+$('pgo').onclick = () => teamPace().catch(e => { log('Error: ' + e.message); $('pgo').disabled = false; $('go').disabled = false; });
+async function teamPace() {
+  const y = Math.max(1950, Math.min(2025, parseInt($('py').value, 10) || 1988)), N = +$('pn').value, K = +$('pk').value;
+  $('pgo').disabled = true; $('go').disabled = true; stopReq = false; const P = await poolGet(); let last = null;
+  for (let k = 0; k <= K && !stopReq; k++) {
+    W.CAL_TUNE = Object.assign({}, W.CAL_TUNE || {}, TUNE);
+    $('status').textContent = `Team pace ${y}: ${k < K ? 'round ' + (k + 1) : 'check'} — replaying ${N} seasons…`; await pause();
+    const runs = P ? await poolMap(P, Array.from({ length: N }, (_, i) => i), async (w, i) => JSON.parse(await w.ev(`${newGameCode(y, i)} ${tuneCode()} JSON.stringify(calTeamPace())`)))
+      : await (async () => { const o = []; for (let i = 0; i < N; i++) { W.eval(newGameCode(y, i)); o.push(W.calTeamPace()); await pause(); } return o; })();
+    const ids = Object.keys(runs[0].pts), real = runs[0].real, rt = ids.reduce((a, t) => a + (real[t] || 0), 0) || 1;
+    const sim = {}; ids.forEach(t => sim[t] = runs.reduce((a, r) => a + (r.pts[t] || 0), 0) / runs.length); const st = ids.reduce((a, t) => a + sim[t], 0) || 1;
+    last = { ids, real, rt, sim, st, names: runs[0].names };
+    if (k < K) ids.forEach(t => { const rs = (real[t] || 0) / rt, ss = sim[t] / st, key = y + '#' + t, cur = (TUNE[key] && TUNE[key].lt) || 1; if (real[t] == null) return; const f = clamp((ss + 0.01) / (rs + 0.01), 0.25, 4); TUNE[key] = { lt: +clamp(cur * Math.pow(f, 0.004), 0.985, 1.015).toFixed(5) }; });
+  }
+  if (last) {
+    const { ids, real, rt, sim, st, names } = last; let err = 0;
+    $('ptab').tBodies[0].innerHTML = ids.sort((a, b) => (real[b] || 0) - (real[a] || 0)).map(t => { const rs = (real[t] || 0) / rt, ss = sim[t] / st; err += Math.abs(rs - ss); const key = y + '#' + t; return `<tr><td>${names[t] || t}</td><td>${(rs * 100).toFixed(1)}%</td><td class="${Math.abs(rs - ss) < 0.04 ? 'ok' : Math.abs(rs - ss) < 0.08 ? 'warn' : 'bad'}">${(ss * 100).toFixed(1)}%</td><td>${TUNE[key] ? '×' + TUNE[key].lt.toFixed(4) : '—'}</td></tr>`; }).join('');
+    $('psum').textContent = `Total share error: ${(err * 50).toFixed(1)} points of share (half the sum of differences).${K ? ' Team multipliers are ready — use "Apply to my game" in the Self-tune card.' : ''}`;
+  }
+  $('tapply').disabled = !Object.keys(TUNE).length; $('status').textContent = 'Done.'; $('pgo').disabled = false; $('go').disabled = false;
+}
+function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+</script></main></body></html>

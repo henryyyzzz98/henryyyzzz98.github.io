@@ -89,7 +89,7 @@ function simIncidents(race, c, n) {
     c.spin = rnd(15, 25); race.msg(`💥 Puncture for ${c.d.code}!`, true); c.pitReq = c.pitReq || race.slick(c, race.laps - n) || 'M';
   }
   // damaged cars come in for repairs
-  if (c.dmg >= 0.2 && c.auto && !c.pitReq && race.laps - n > 4) c.pitReq = race.slick(c, race.laps - n) || c.tyre;
+  if (c.dmg >= 0.2 && c.auto && !c.pitReq && race.laps - n > 4 && (typeof e50DmgPit !== 'function' || e50DmgPit(race, c, n))) c.pitReq = race.slick(c, race.laps - n) || c.tyre;
   return false;
 }
 function simCollision(race, c, a) {
@@ -109,7 +109,7 @@ function simCollision(race, c, a) {
   race.msg(`🌀 ${c.d.code} and ${a.d.code} touch — ${s.d.code} spins`, c.player || a.player || c.fav || a.fav); return false;
 }
 // damage costs lap time until it's repaired at a stop
-{ const prev = XPH.lapDelta; XPH.lapDelta = function (race, c) { const a = prev ? prev.apply(this, arguments) || 0 : 0; return a + (c.dmg || 0) * 3; }; }
+{ const prev = XPH.lapDelta; XPH.lapDelta = function (race, c) { const a = prev ? prev.apply(this, arguments) || 0 : 0; return a + (c.dmg || 0) * 3 * (typeof e51DmgK === 'function' ? e51DmgK(race.G.year) : 1); }; }
 
 // ---------- relationships between drivers (0–100, 50 = neutral): change the collision risk ----------
 function simRel(G0, a, b) { const k = a < b ? a + '|' + b : b + '|' + a, R = G0.simRel || (G0.simRel = {}); if (R[k] == null) { const da = G0.drivers[a], db = G0.drivers[b]; R[k] = da && db && da.team && da.team === db.team ? 60 : simC('relNeutral'); } return { k, R }; }

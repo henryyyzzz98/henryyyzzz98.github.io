@@ -137,6 +137,12 @@ dkDrawMap = function (cv, kind, S, mini) {
   }
   // local yellow flag sector (Race engine 2.0)
   if (kind === 'race' && RACE.e2 && RACE.e2.yel && RACE.t < RACE.e2.yel.until && !yel && !red) { const f = RACE.e2.yel.f; seg(f - 0.035, f + 0.035); ctx.strokeStyle = RACE.e2.yel.dbl ? '#facc15' : 'rgba(250,204,21,0.7)'; ctx.lineWidth = (mini ? 6 : 12) - 1; ctx.stroke(); }
+  // rain radar (Race engine 3.1): wetness by sector, the drying line, rain on the way
+  if (kind === 'race' && typeof e6Radar === 'function' && !red) { const RR = e6Radar(RACE); if (RR && RR.show) {
+    RR.sec.forEach((w, i) => { if (w > 0.03) { seg(i / 3, (i + 1) / 3); ctx.strokeStyle = `rgba(59,130,246,${(0.15 + w * 0.5).toFixed(2)})`; ctx.lineWidth = (mini ? 9 : 18); ctx.stroke(); } });
+    if (RR.line > 0.25) { seg(0, 0.999); ctx.strokeStyle = `rgba(250,250,250,${Math.min(0.7, RR.line * 0.7).toFixed(2)})`; ctx.lineWidth = mini ? 1.2 : 2.2; ctx.stroke(); }
+    if (!mini) { ctx.font = '600 12px Titillium Web, sans-serif'; ctx.fillStyle = 'rgba(147,197,253,0.95)'; ctx.textAlign = 'left'; ctx.fillText(RR.incoming ? `🌧 RADAR: rain in about ${RR.incoming} lap${RR.incoming > 1 ? 's' : ''}` : `🌧 RADAR: wettest sector ${RR.sec.indexOf(Math.max(...RR.sec)) + 1}${RR.line > 0.25 ? ' · dry line forming' : ''}`, 26, 150); }
+  } }
   // cars
   const ord = kind === 'race' ? RACE.order() : S.order(); const r0 = mini ? 4.5 : threeD ? 6 : 7.5;
   const list = [];
@@ -147,6 +153,7 @@ dkDrawMap = function (cv, kind, S, mini) {
       const rfp = typeof rfMapPos === 'function' && RACE.red ? rfMapPos(RACE, c) : null; if (rfp && rfp.frac != null) frac = rfp.frac;
       p = pointAt(g, frac); x = X(p); y = Y(p);
       if (!RACE.started) { const n = m3Norm(g, frac, X, Y), sd = (c.grid % 2 ? -1 : 1) * 5; x += n[0] * sd; y += n[1] * sd; }
+      else if (c.e9 && c.e9.y && !(c.pitT > 0) && !c.finished && typeof e9on === 'function' && e9on('e92D')) { const n = m3Norm(g, frac, X, Y), sd = c.e9.y * (mini ? 0.45 : 0.9); x += n[0] * sd; y += n[1] * sd; } // Race engine 4.0: position across the track
       if (c.pitT > 0) {
         if (c.pitInfo && !mini) [x, y] = pitLanePt3(g, c.pitInfo.base, pitProgress(c), X, Y, threeD);
         else if (c.parked && !mini) [x, y] = pitLanePt3(g, 0, pitBox(RACE, c), X, Y, threeD);

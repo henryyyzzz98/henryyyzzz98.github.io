@@ -414,7 +414,7 @@ function wkPractice() {
   const nextLabel = WK.sprint ? 'Go to Sprint Qualifying →' : 'Go to Qualifying →';
   return `<div class="grid g2"><div class="card hl"><h3>${done ? 'Practice complete' : (WK.sprint ? 'Free Practice — the only practice session this weekend' : 'Free Practice ' + WK.session + ' of 3')}</h3>
   <div class="small" style="margin-bottom:8px">🌦️ ${esc(WK.forecast)}${WK.weather.quali > 0.25 ? ' · Qualifying looks wet' : ''}</div>
-  ${mine.map(e => `<div style="margin:10px 0"><b>${esc(e.d.name)}</b>${done ? '' : `<div class="row" style="margin:4px 0">${progBtns(e)}</div>`}
+  ${mine.map(e => `<div style="margin:10px 0"><b>${esc(e.d.name)}</b>${done ? '' : `<div class="row" style="margin:4px 0">${progBtns(e)}</div>${typeof e8AimBtns === 'function' ? `<div class="row" style="margin:4px 0">${e8AimBtns(e)}</div>` : ''}`}
   ${statBar('Setup', e.setup * 100, 100, 0)}${statBar('Tyre know.', e.tyreKnow * 100, 100, 0, '#f5c518')}${statBar('Quali prep', e.qualiPrep * 100, 100, 0, '#4aa3ff')}</div>`).join('')}
   ${G.spectator ? '<div class="small mut">Teams are dialling in their set-ups. Run the session to see who looks quick.</div>' : ''}
   <div class="row" style="margin-top:8px">${done ? `<button class="pri" data-a="toquali">${nextLabel}</button>` : `<button class="pri" data-a="runfp">Run FP${WK.sprint ? '' : WK.session}</button>${WK.sessions > 1 ? '<button data-a="skipfp">Skip practice</button>' : ''}`}</div></div>
@@ -450,7 +450,7 @@ function wkQuali(key) {
   else card = `<div class="card hl"><h3>${I.single ? 'Qualifying · one session (' + G.year + ' format)' : I.label + ' · ' + Math.round(I.dur / 60) + ' minutes'}</h3>
     <div class="small">${I.n} cars${I.cut ? ` · the slowest ${I.cut} are knocked out` : I.single ? ' · fastest lap takes pole' : ' · the top 10 shoot-out for pole'}</div>
     ${WK.weather.quali > 0.25 ? '<div class="small warn" style="margin-top:4px">🌧️ Wet session</div>' : ''}
-    ${G.spectator ? '' : myAlive.length ? myAlive.map(e => `<div style="margin:8px 0"><b>${esc(e.d.name)}</b><div class="row" style="margin-top:4px">${riskBtns(e)}</div><div class="row" style="margin-top:4px">${simC('e3QTime') ? `<span class="e3qt" title="When to do the final run: later means a faster track, but more traffic and more risk of a red flag or a shower">${Object.entries(E3_QT).map(([k, v]) => `<button class="sm ${((WK.qtime || {})[e.d.id] || 'std') === k ? 'on' : ''}" data-a="e3qtime" data-d="${e.d.id}" data-v="${k}">${v} run</button>`).join('')}</span>` : ''}</div></div>`).join('') : '<div class="mut" style="margin-top:6px">Both your drivers are out — watch the rest or skip it.</div>'}
+    ${G.spectator ? '' : myAlive.length ? myAlive.map(e => `<div style="margin:8px 0"><b>${esc(e.d.name)}</b><div class="row" style="margin-top:4px">${riskBtns(e)}</div><div class="row" style="margin-top:4px">${simC('e3QTime') ? `<span class="e3qt" title="When to do the final run: later means a faster track, but more traffic and more risk of a red flag or a shower">${Object.entries(E3_QT).map(([k, v]) => `<button class="sm ${((WK.qtime || {})[e.d.id] || 'std') === k ? 'on' : ''}" data-a="e3qtime" data-d="${e.d.id}" data-v="${k}">${v} run</button>`).join('')}</span>` : ''}${typeof e4PfOn === 'function' && e4PfOn(G) ? `<span class="e4pf" title="Parc fermé: the set-up chosen before qualifying is kept for the race">${Object.entries(E4_PF).map(([k, v]) => `<button class="sm ${e4PfOf(e) === k ? 'on' : ''}" data-a="e4pf" data-d="${e.d.id}" data-v="${k}">${v}</button>`).join('')}</span>` : ''}${typeof e6FuelBtns === 'function' ? e6FuelBtns(e) : ''}</div></div>`).join('') : '<div class="mut" style="margin-top:6px">Both your drivers are out — watch the rest or skip it.</div>'}
     <div class="row" style="margin-top:10px"><button class="pri" data-a="qlive">▶ Watch ${I.label} live</button><button data-a="runq">⏭ Skip to the result</button></div></div>`;
   let table = `<div class="mut">${G.spectator ? 'Knockout qualifying decides the grid. Watch every flying lap live.' : 'Choose how hard each driver pushes. All-out is faster on average but riskier.'}</div>`;
   if (last) {
@@ -552,6 +552,7 @@ function wkGrid(sprint) {
     : `<div class="card hl"><h3>${sprint ? 'Sprint' : 'Race'} strategy</h3><div class="small" style="margin-bottom:6px">🌦️ ${esc(sprint ? forecastText(W, { rain: 0 }) : WK.forecast)}</div>
   ${mine.map(e => `<div style="margin:8px 0"><b>P${grid.indexOf(e) + 1} ${esc(e.d.name)}</b>
   ${dry ? `<div class="row" style="margin-top:4px">Start on ${['S', 'M', 'H'].map(c => `<button class="sm ${((sprint ? e.sStartTyre : e.startTyre) || 'M') === c ? 'on' : ''}" data-a="stt" data-d="${e.d.id}" data-v="${c}">${tyreB(c)} ${TYRES[c].name}</button>`).join('')}</div>` : '<div class="small mut">Wet start — the team will fit wet-weather tyres.</div>'}
+  ${!sprint && typeof e7PressBtns === 'function' ? `<div class="row" style="margin-top:4px">${e7PressBtns(e)}</div>` : ''}
   <label class="row small" style="margin-top:4px"><input type="checkbox" data-a="autostrat" data-d="${e.d.id}" ${e.auto !== false ? 'checked' : ''}> Auto pit strategy (you can still call stops)</label></div>`).join('')}
   <div class="small mut">${sprint ? `Sprint: ${sprintLaps(WK.track)} laps, no mandatory stop, points for the top 8.` : G.rules && !G.rules.twoCompound ? `${WK.track.laps} laps.` : 'Dry races: each car must use two different dry compounds (or get +30s).'}</div>
   <button class="pri" style="margin-top:10px" data-a="startrace">Cars to the grid →</button></div>`;
@@ -690,8 +691,9 @@ function startRaceLoop() {
     const dtReal = Math.min(0.1, (ts - lastTs) / 1000); lastTs = ts;
     if (LIGHTS && LIGHTS.phase !== 'done') stepLights(ts);
     if (RACE.started && !PAUSED && !RACE.done) {
-      let simT = dtReal * SPEED; const step = 0.25;
-      while (simT > 0 && !RACE.done) { RACE.step(Math.min(step, simT)); simT -= step; if (checkAutoPause()) break; }
+      // speed budget: at most ~9 ms of simulation per frame; anything left over carries into the next frames
+      let simT = dtReal * SPEED + (window.SIMDEBT || 0); const step = 0.25, t0 = performance.now(); window.SIMDEBT = 0;
+      while (simT > 0 && !RACE.done) { RACE.step(Math.min(step, simT)); simT -= step; if (checkAutoPause()) break; if (performance.now() - t0 > 9) { window.SIMDEBT = Math.min(simT, SPEED * 0.5); break; } }
     }
     drawRace();
     if (ts - lastUi > 250) { updateRaceUI(); lastUi = ts; }
