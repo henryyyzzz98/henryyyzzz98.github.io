@@ -641,6 +641,74 @@
     }
    ],
    "added": "2026-12-24T06:15:39.878Z"
+  },
+  {
+   "id": "2136008991016910947",
+   "url": "https://x.com/starlikemusicco/status/2136008991016910947",
+   "handle": "starlikemusicco",
+   "account": "스타라이크뮤직 Starlike Music",
+   "posted": "2026-12-24T08:00:03.000Z",
+   "text": "📢\nVERIVERY(베리베리) - 8th MINI ALBUM [CONFETTI]\nMEET & SPECIAL & VIDEO CALL EVENT\n\n🗓 응모기간 : ~12.26(토) 23:59(KST)\n\n✨ 당첨자 특전\n⭐대면 : 추첨 사인 폴라로이드 / 전원 사인 포토카드 1매 / 제기차기 합산 개수 40개 이상 추첨 10명 사인 폴라로이드\n🖌️스페셜 : 전원 아티스트와 베러가(家) 가훈 만들기 / 전원 가훈 1개 증정 / 전원 투샷 폴라로이드\n📱1:1 영통 : 추첨 스페셜 영통 5분+사인 폴라로이드 / 전원 사인 앨범 / 추첨 사인 폴라로이드 / 전원 사인 포토카드\n\n🎁 응모자 특전\n미공개 포토카드 5종 중 1종 증정\n➡️대면/스페셜 : 소원🙏 ver.\n➡️ 영통 : 숭이🐵 ver.\n\n🔗KOR : https://t.co/bn71R6ESPF\n🔗ENG : https://t.co/W3J39GocY2\n🔗JPN : https://t.co/WGPrNtQ0Rd\n\n#베리베리 #VERIVERY #VRVR\n#CONFETTI",
+   "images": [
+    "https://pbs.twimg.com/media/HaMkEzzagAAm1R2.jpg",
+    "https://pbs.twimg.com/media/HaMkE0Na4AAvIml.jpg",
+    "https://pbs.twimg.com/media/HaMkEzbbUAAzCQ2.jpg",
+    "https://pbs.twimg.com/media/HaMkE0lbEAAuzSm.jpg"
+   ],
+   "events": [
+    {
+     "artist": "VERIVERY",
+     "date": "2027-01-03",
+     "time": "13:00",
+     "event": "대면팬싸",
+     "organizer": "Starlike Music",
+     "winners": 40,
+     "polaroid": 15,
+     "members": [],
+     "items": [
+      "CONFETTI album"
+     ],
+     "entryStart": "2026-12-24 17:00",
+     "entryEnd": "2026-12-26 23:59",
+     "announce": "2026-12-28 15:00",
+     "notes": "Part 1. Polaroids are 5 random winners plus 10 more if the combined jegichagi count reaches 40 or more. Member names are not given, only 5 members."
+    },
+    {
+     "artist": "VERIVERY",
+     "date": "2027-01-03",
+     "time": "",
+     "event": "기타",
+     "organizer": "Starlike Music",
+     "winners": 15,
+     "polaroid": 0,
+     "members": [],
+     "items": [
+      "CONFETTI album"
+     ],
+     "entryStart": "2026-12-24 17:00",
+     "entryEnd": "2026-12-26 23:59",
+     "announce": "2026-12-28 15:00",
+     "notes": "Part 2, making a family motto (가훈) with the artist, 3 winners per member. It starts after Part 1 ends, so no exact time is given. Winners get a two-shot polaroid, which is not signed."
+    },
+    {
+     "artist": "VERIVERY",
+     "date": "2027-01-03",
+     "time": "",
+     "event": "개인영통",
+     "organizer": "Starlike Music",
+     "winners": 50,
+     "polaroid": 20,
+     "members": [],
+     "items": [
+      "CONFETTI album"
+     ],
+     "entryStart": "2026-12-24 17:00",
+     "entryEnd": "2026-12-26 23:59",
+     "announce": "2026-12-28 15:00",
+     "notes": "Part 3, 1:1 video call with 10 winners per member. It starts after Part 2 ends, so no exact time is given. Polaroids are 1 special-call winner plus 3 regular-call winners per member."
+    }
+   ],
+   "added": "2026-12-24T08:15:56.418Z"
   }
  ],
  "done": [
@@ -658,6 +726,6 @@
   "2134848631559892996",
   "2134846546286084345"
  ],
- "sinceId": "2135993881879789703",
- "updated": "2026-12-24T07:15:28.113Z"
+ "sinceId": "2136009210177753507",
+ "updated": "2026-12-24T08:15:56.619Z"
 }
