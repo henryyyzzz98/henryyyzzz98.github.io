@@ -2988,7 +2988,36 @@
     "Regular"
    ],
    "polaroid": 30
+  },
+  {
+   "id": "emy1gay2eg9v",
+   "g": "rmy1ga26d",
+   "artist": "artms",
+   "date": "2027-01-10",
+   "time": "13:00",
+   "event": "단체영통",
+   "organizer": "HELLOLIVE",
+   "xlink": "https://x.com/hellolivetv/status/2135978786881495322",
+   "winners": 10,
+   "polas": [
+    {
+     "t": "signed",
+     "n": 10
+    }
+   ],
+   "members": [
+    "희진",
+    "하슬",
+    "김립",
+    "진솔",
+    "최리"
+   ],
+   "entryStart": "2026-12-24T15:00",
+   "entryEnd": "2026-12-26T23:59",
+   "announce": "2026-12-28T15:00",
+   "versions": [],
+   "polaroid": 10
   }
  ],
- "updated": "2026-12-24T11:00:19.501Z"
+ "updated": "2026-12-24T11:01:00.821Z"
 }
