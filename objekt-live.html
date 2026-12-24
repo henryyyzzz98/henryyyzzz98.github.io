@@ -219,6 +219,8 @@
   .fsRound.entryOpen .fsRoundHead { background: #bfe3ff; }
   .fsRoundHead b { font-family: var(--fsFont); font-weight: 800; font-size: 20px; }
   .fsRoundHead span { font-weight: 600; font-size: 14px; }
+  .fsRoundHead .fsArt { background: #111; color: #fff; border-radius: 6px; padding: 1px 8px; font: 800 12px var(--disp); letter-spacing: .02em; align-self: center; }
+  #fsArtists { margin: 0 0 10px; }
   .fsRoundHead .tag { margin-left: auto; background: #111; color: #f6d83c; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 800; }
   .fsSess { display: grid; grid-template-columns: 150px 1fr auto; gap: 6px 16px; padding: 14px 18px; align-items: start; }
   .fsSess + .fsSess { border-top: 1px dashed #c9c4b6; }
@@ -1046,6 +1048,7 @@
     <div class="fsGrid">
       <label>Date <input type="date" id="fsDate"></label>
       <label>Time <input type="time" id="fsTime"></label>
+      <label>Artist <select id="fsArtist"><option value="triples">tripleS</option><option value="artms">ARTMS</option></select></label>
       <label>Event type <select id="fsType"><option value="대면팬싸">대면팬싸 · In-person</option><option value="단체영통">단체영통 · Group video call</option><option value="개인영통">개인영통 · 1:1 video call</option><option value="Objekt Trading Event">Objekt Trading Event</option><option value="One Day Manager Event">One Day Manager Event</option></select></label>
       <label>Organizer / store <input id="fsOrg" list="fsOrgs" autocomplete="off"><datalist id="fsOrgs"></datalist></label>
       <label>Fansign round <select id="fsGroup"></select></label>
@@ -1095,6 +1098,7 @@
       </div>
     </details>
   </div>
+  <div class="slTz" id="fsArtists" hidden></div>
   <div class="btFilters">
     <label>Event type <select id="fsfType"><option value="">All</option><option value="대면팬싸">In-person · 대면팬싸</option><option value="video">Video calls · 영상통화</option><option value="Objekt Trading Event">Objekt Trading Event</option><option value="One Day Manager Event">One Day Manager Event</option></select></label>
     <label>Member <select id="fsfMember"><option value="">All</option></select></label>
@@ -3490,7 +3494,7 @@ $("brQ").oninput = () => { clearTimeout(brTimer); brTimer = setTimeout(brChanged
 
 
 /* ----- Fansigns: the fansign event table, saved in this site's fansigns.json (admin edits through GitHub) -----
-   fansigns.json: { updated, members: [...], organizers: [...], events: [{ id, g (round), date, time, event, organizer, xlink, winners, polaroid, polas: [{ t, n }], members, absent: [names], absentNote, winnerList: { cols, rows } }] }
+   fansigns.json: { updated, members: [...], organizers: [...], events: [{ id, artist ("artms", or none for tripleS), g (round), date, time, event, organizer, xlink, winners, polaroid, polas: [{ t, n }], members, absent: [names], absentNote, winnerList: { cols, rows } }] }
    The round numbers are worked out from the dates, so adding an earlier event renumbers the later ones:
    팬싸회차 = rounds in order of their first event · 대면팬싸 / 영상통화 = in-person / video-call events in date order. */
 const FS_PATH = "fansigns.json";
@@ -3515,6 +3519,12 @@ function fsNormTime(v) {
 }
 // round numbers for every event (and a would-be new one)
 function fsRounds(events) {
+  // each artist has its own round numbers
+  const out = new Map();
+  for (const a of Object.keys(FS_ARTISTS)) fsRoundsOne(events.filter(e => fsArt(e) === a)).forEach((v, k) => out.set(k, v));
+  return out;
+}
+function fsRoundsOne(events) {
   const sorted = events.slice().sort((a, b) => fsKey(a).localeCompare(fsKey(b)));
   const first = new Map();
   sorted.forEach(e => { if (!first.has(e.g)) first.set(e.g, fsKey(e)); });
@@ -3631,7 +3641,13 @@ const KO_NAMES = Object.fromEntries([
   ...["서연", "혜린", "지우", "채연", "유연", "수민", "나경", "유빈", "카에데", "다현", "코토네", "연지", "니엔", "소현", "신위", "마유", "린", "주빈", "하연", "시온", "채원", "설린", "서아", "지연"].map((k, i) => [k, TRIPLES_MEMBERS[i]]),
   ["희진", "HeeJin"], ["하슬", "HaSeul"], ["김립", "KimLip"], ["진솔", "JinSoul"], ["최리", "Choerry"]]);
 const fsMemberColour = m => { const n = KO_NAMES[String(m).trim()] || m; return Object.values(GROUPS).map(g => ciGet(g.colours, n)).find(Boolean); };
+// artists on this tab: every event has artist "triples" (the default, also for older events) or "artms"
+const FS_ARTISTS = { triples: "tripleS", artms: "ARTMS" };
+const FS_ARTMS_MEMBERS = ["희진", "하슬", "김립", "진솔", "최리"];
+const fsArt = e => e?.artist === "artms" ? "artms" : "triples";
+const fsArtMembers = a => a === "artms" ? (FS.data?.membersArtms?.length ? FS.data.membersArtms : FS_ARTMS_MEMBERS) : (FS.data?.members || []);
 async function openFansigns() {
+  if (FS.artist === undefined) FS.artist = ls.get("fsArtist") || "";
   $("fsAdmin").hidden = !isAdmin();
   if (!FS.data) $("fsNote").textContent = "Loading…";
   await fsLoad();
@@ -3641,7 +3657,13 @@ async function openFansigns() {
 function fsFilters() {
   const d = FS.data, keep = id => $(id).value;
   const set = (id, list) => { const v = keep(id); $(id).innerHTML = `<option value="">All</option>` + list.map(x => `<option>${esc(x)}</option>`).join(""); if (list.includes(v)) $(id).value = v; };
-  { const v = keep("fsfMember"); $("fsfMember").innerHTML = `<option value="">All</option>` + d.members.map(m => `<option value="${esc(m)}">${esc(fsMemT(m))}</option>`).join(""); if (d.members.includes(v)) $("fsfMember").value = v; }
+  const hasArtms = d.events.some(e => fsArt(e) === "artms");
+  if (!hasArtms || !FS_ARTISTS[FS.artist]) FS.artist = hasArtms ? (FS_ARTISTS[FS.artist] ? FS.artist : "") : "";
+  $("fsArtists").hidden = !hasArtms; $("fsArtists").style.display = hasArtms ? "" : "none";
+  $("fsArtists").innerHTML = [["", FS.lang === "ko" ? "전체" : "All"], ...Object.entries(FS_ARTISTS)].map(([k, n]) => `<button type="button" data-art="${k}" class="${(FS.artist || "") === k ? "on" : ""}">${n}</button>`).join("");
+  $("fsArtists").querySelectorAll("button").forEach(b => b.onclick = () => { FS.artist = b.dataset.art; ls.set("fsArtist", FS.artist); fsFilters(); fsDraw(); });
+  const mems = FS.artist ? fsArtMembers(FS.artist) : [...d.members, ...(hasArtms ? fsArtMembers("artms") : [])];
+  { const v = keep("fsfMember"); $("fsfMember").innerHTML = `<option value="">All</option>` + mems.map(m => `<option value="${esc(m)}">${esc(fsMemT(m))}</option>`).join(""); if (mems.includes(v)) $("fsfMember").value = v; }
   set("fsfOrg", [...new Set(d.events.map(e => e.organizer).filter(Boolean))].sort((a, b) => a.localeCompare(b)));
   set("fsfYear", [...new Set(d.events.map(e => (e.date || "").slice(0, 4)).filter(Boolean))].sort().reverse());
 }
@@ -3652,7 +3674,8 @@ function fsDraw() {
   const gone = e => { const t = fsKst(`${e.date}T${e.time || "23:59"}`); return Number.isFinite(t) && Date.now() > t + 24 * 3600_000; };
   const showPast = $("fsfPast").value === "all";
   const pastCount = d.events.filter(gone).length;
-  let rows = d.events.filter(e => (showPast || !gone(e)) && (!ty || (ty === "video" ? FS_CALLS.includes(e.event) : e.event === ty)) && (!mem || (e.members || []).includes(mem))
+  const showArt = d.events.some(e => fsArt(e) === "artms");
+  let rows = d.events.filter(e => (!FS.artist || fsArt(e) === FS.artist) && (showPast || !gone(e)) && (!ty || (ty === "video" ? FS_CALLS.includes(e.event) : e.event === ty)) && (!mem || (e.members || []).includes(mem))
     && (!org || e.organizer === org) && (!yr || (e.date || "").startsWith(yr)));
   rows.sort((a, b) => rounds.get(a.id).overall - rounds.get(b.id).overall || fsKey(a).localeCompare(fsKey(b)));
   if ($("fsfOrder").value === "desc") rows.reverse();
@@ -3698,7 +3721,7 @@ function fsDraw() {
         <div class="fsSide">${e.xlink ? `<a class="x" href="${esc(e.xlink)}" target="_blank" rel="noopener noreferrer" title="Event details on X">𝕏</a>` : ""}
           ${admin ? `<button type="button" data-fe="${esc(e.id)}">Edit</button><button type="button" data-fd="${esc(e.id)}">Delete</button>` : ""}</div>
       </div>`; }).join("");
-    return `<article class="fsRound${list[0].g === nextRound ? " next" : ""}" data-g="${esc(list[0].g)}"><div class="fsRoundHead"><b>${fmtDay(d0)}${d1 !== d0 ? ` – ${fmtDay(d1)}` : ""}</b><span class="fsHurry" hidden>${fsSay("hurry")}</span>${list[0].g === nextRound ? `<span class="tag">${fsSay("next")}</span>` : upcoming ? `<span class="tag">${fsSay("soon")}</span>` : ""}</div>${sess}</article>`;
+    return `<article class="fsRound${list[0].g === nextRound ? " next" : ""}" data-g="${esc(list[0].g)}"><div class="fsRoundHead">${showArt ? `<span class="fsArt">${FS_ARTISTS[fsArt(list[0])]}</span>` : ""}<b>${fmtDay(d0)}${d1 !== d0 ? ` – ${fmtDay(d1)}` : ""}</b><span class="fsHurry" hidden>${fsSay("hurry")}</span>${list[0].g === nextRound ? `<span class="tag">${fsSay("next")}</span>` : upcoming ? `<span class="tag">${fsSay("soon")}</span>` : ""}</div>${sess}</article>`;
   }).join("");
   $("fsList").innerHTML = cards || `<p class="slIntro" style="text-align:center;padding:20px">No events match.</p>`;
   fsTick(); clearInterval(FS.timer);
@@ -3878,7 +3901,7 @@ function fsFillForm() {
   const d = FS.data;
   if (!$("fsDate").value) $("fsDate").value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const checked = new Set([...$("fsMembers").querySelectorAll("input:checked")].map(i => i.value));
-  $("fsMembers").innerHTML = d.members.map(m => { const c = fsMemberColour(m) || "#111";
+  $("fsMembers").innerHTML = fsArtMembers($("fsArtist").value).map(m => { const c = fsMemberColour(m) || "#111";
     return `<label style="--mc:${c};--mi:${inkOn(c)}"><input type="checkbox" value="${esc(m)}" ${checked.has(m) ? "checked" : ""}>${esc(m)}</label>`; }).join("");
   $("fsOrgs").innerHTML = [...new Set([...d.organizers, ...d.events.map(e => e.organizer).filter(Boolean)])].map(o => `<option value="${esc(o)}">`).join("");
   $("fsMemberList").value = d.members.join(", ");
@@ -3887,14 +3910,14 @@ function fsFillForm() {
   fsGroups(); fsPreview();
 }
 function fsGroups() {
-  const d = FS.data, rounds = fsRounds(d.events), cur = $("fsGroup").value;
-  const groups = [...new Map(d.events.slice().sort((a, b) => fsKey(b).localeCompare(fsKey(a))).map(e => [e.g, e])).values()].slice(0, 30);
+  const d = FS.data, rounds = fsRounds(d.events), cur = $("fsGroup").value, art = $("fsArtist").value;
+  const groups = [...new Map(d.events.filter(e => fsArt(e) === art).slice().sort((a, b) => fsKey(b).localeCompare(fsKey(a))).map(e => [e.g, e])).values()].slice(0, 30);
   $("fsGroup").innerHTML = `<option value="">New round</option>` + groups.map(e => `<option value="${esc(e.g)}">Same as round ${rounds.get(e.id).overall} (${esc(e.date)} ${esc(e.organizer || "")})</option>`).join("");
   if ([...$("fsGroup").options].some(o => o.value === cur)) $("fsGroup").value = cur;
 }
 function fsFormEvent() {
   return { id: FS.editing || "new", g: $("fsGroup").value || (FS.editing ? FS.data.events.find(e => e.id === FS.editing)?.g : null) || "new",
-    date: $("fsDate").value, time: $("fsTime").value, event: $("fsType").value, organizer: $("fsOrg").value.trim(), xlink: $("fsX").value.trim(),
+    artist: $("fsArtist").value, date: $("fsDate").value, time: $("fsTime").value, event: $("fsType").value, organizer: $("fsOrg").value.trim(), xlink: $("fsX").value.trim(),
     winners: Number($("fsWinners").value) || 0, polas: fsPolaRead(), members: [...$("fsMembers").querySelectorAll("input:checked")].map(i => i.value),
     absent: [...$("fsAbsent").querySelectorAll("input:checked")].map(i => i.value), absentNote: $("fsAbsentNote").value.trim(),
     entryStart: $("fsEntryStart").value, entryEnd: $("fsEntryEnd").value, announce: $("fsAnnounce").value,
@@ -3928,6 +3951,7 @@ function fsReset() {
 function fsEdit(id) {
   const e = FS.data.events.find(x => x.id === id); if (!e) return;
   FS.editing = id;
+  if ($("fsArtist").value !== fsArt(e)) { $("fsArtist").value = fsArt(e); $("fsMembers").querySelectorAll("input").forEach(i => i.checked = false); fsFillForm(); }
   $("fsDate").value = e.date || ""; $("fsTime").value = e.time || ""; $("fsType").value = e.event || "대면팬싸"; $("fsOrg").value = e.organizer || "";
   $("fsX").value = e.xlink || ""; $("fsWinners").value = e.winners || 0; fsPolaFill(fsPolas(e));
   $("fsEntryStart").value = e.entryStart || ""; $("fsEntryEnd").value = e.entryEnd || ""; $("fsAnnounce").value = e.announce || "";
@@ -3957,6 +3981,7 @@ async function fsSubmit() {
   e.absent = (e.absent || []).filter(m => e.members.includes(m));
   if (!e.absent.length) { delete e.absent; delete e.absentNote; } else if (!e.absentNote) delete e.absentNote;
   e.polaroid = (e.polas || []).filter(p => p.t === "signed").reduce((a, p) => a + p.n, 0);   // kept for older readers
+  if (e.artist !== "artms") delete e.artist;   // tripleS is the default
   if (!e.polas?.length) delete e.polas;
   if (!e.winnerList) delete e.winnerList;
   const editId = FS.editing, newId = "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
@@ -4008,7 +4033,10 @@ function fsApply(ev) {
   const pl = (Array.isArray(ev.polaroids) ? ev.polaroids : Number(ev.polaroid) > 0 ? [{ type: "signed", n: ev.polaroid }] : [])
     .map(p => ({ t: fsPolaKey(p.type), n: Number(p.n ?? p.count) || 0 })).filter(p => p.n > 0);
   if (pl.length) { fsPolaFill(pl); $("fsPolas").querySelectorAll("select, input").forEach(i => i.classList.add("filled")); }
-  const picked = (ev.members || []).map(n => FS.data.members.find(m => m.toLowerCase() === String(n).trim().toLowerCase())).filter(Boolean);
+  const art = /artms|아르테미스/i.test(ev.artist || "") ? "artms" : /triples|트리플에스/i.test(ev.artist || "") ? "triples" : null;
+  if (art && art !== $("fsArtist").value) { $("fsArtist").value = art; $("fsArtist").classList.add("filled"); $("fsMembers").querySelectorAll("input").forEach(i => i.checked = false); fsFillForm(); }
+  const pool = fsArtMembers($("fsArtist").value);
+  const picked = (ev.members || []).map(n => pool.find(m => m.toLowerCase() === String(n).trim().toLowerCase() || (KO_NAMES[m] || "").toLowerCase() === String(n).trim().toLowerCase())).filter(Boolean);
   if (picked.length) $("fsMembers").querySelectorAll("input").forEach(i => i.checked = picked.includes(i.value));
   fsPreview();
   fsMsg("Filled in from the poster — check the highlighted fields, add the 𝕏 link, then Add event." + (ev.notes ? ` (Note: ${ev.notes})` : ""));
@@ -4022,14 +4050,15 @@ async function fsReadPoster() {
     if (!key) throw new Error("add your Claude API key first (under “Members list, import and backup”)");
     const prompt = `These images are a K-pop fansign event announcement (one poster, possibly split over several images). Read them together and list every fansign session they announce.
 Reply with JSON only, no other text, in exactly this shape:
-{"events":[{"date":"YYYY-MM-DD","time":"HH:MM","event":"대면팬싸 | 단체영통 | 개인영통 | Objekt Trading Event | One Day Manager Event","organizer":"","winners":0,"polaroids":[{"type":"signed | twoshot | group | unsigned | other name","n":0}],"members":[],"versions":[],"entryStart":"YYYY-MM-DD HH:MM","entryEnd":"YYYY-MM-DD HH:MM","announce":"YYYY-MM-DD HH:MM","notes":""}]}
+{"events":[{"artist":"tripleS | ARTMS","date":"YYYY-MM-DD","time":"HH:MM","event":"대면팬싸 | 단체영통 | 개인영통 | Objekt Trading Event | One Day Manager Event","organizer":"","winners":0,"polaroids":[{"type":"signed | twoshot | group | unsigned | other name","n":0}],"members":[],"versions":[],"entryStart":"YYYY-MM-DD HH:MM","entryEnd":"YYYY-MM-DD HH:MM","announce":"YYYY-MM-DD HH:MM","notes":""}]}
 Rules:
 - date and time: when the fansign itself takes place (not the sales or application period), in Korean time, 24-hour.
 - event: 대면팬싸 for an in-person fansign, 단체영통 for a group video call, 개인영통 for a 1:1 video call, "Objekt Trading Event" for an objekt trading event, "One Day Manager Event" for a one day manager (일일 매니저) event.
 - organizer: the store or company running it. Use one of these names when it's the same organizer: ${fsOrgList().join(", ") || "(none yet)"}.
 - winners: number of winners (당첨인원).
 - polaroids: each kind of polaroid prize with how many: "signed" for signed polaroids (사인 폴라로이드 / 사인폴라), "twoshot" for two-shot polaroids (투샷 폴라로이드), "group" for group polaroids (단체 폴라로이드), "unsigned" for plain polaroids; any other kind, use its name as written. [] if none mentioned.
-- members: who takes part, using these exact spellings: ${FS.data.members.join(", ")}. If it says all members, list them all.
+- artist: "tripleS" or "ARTMS" (아르테미스), whichever the poster is for.
+- members: who takes part, using these exact spellings — tripleS: ${FS.data.members.join(", ")}; ARTMS: ${fsArtMembers("artms").join(", ")}. If it says all members, list all of that artist's members.
 - versions: which items count as an entry for this session (album versions or other products), from: ${FS_VERSIONS.join(", ")} (일반반 = Regular, 와펜 = Wappen). [] if not stated.
 - entryStart / entryEnd: the entry or purchase period (응모 기간 / 판매 기간) for this session, Korean time; "" if not given. If only a closing day is given without a time, use 23:59.
 - announce: when winners are announced (당첨자 발표), Korean time; "" if not given. If only a day is given, use that day at 00:00.
@@ -4113,6 +4142,7 @@ function fsWire() {
   $("fsWinList").oninput = fsWinHint;
   fsPolaFill([]);
   $("fsMembers").addEventListener("change", () => fsAbsentDraw());
+  $("fsArtist").onchange = () => { $("fsMembers").querySelectorAll("input").forEach(i => i.checked = false); $("fsGroup").value = ""; fsFillForm(); };
   $("fsPolaAdd").onclick = () => { $("fsPolas").insertAdjacentHTML("beforeend", fsPolaRow({ t: "twoshot", n: 0 })); fsPolaWire(); $("fsPolas").lastElementChild.querySelector('[data-k="n"]').focus(); };
   $("fsWinRead").onclick = () => $("fsWinFile").click();
   $("fsWinFile").onchange = () => { fsReadWinners($("fsWinFile").files); $("fsWinFile").value = ""; };
@@ -4154,7 +4184,7 @@ function fsWire() {
       if (!Array.isArray(evs)) throw new Error("that file has no events list");
       if (!confirm(`Replace the ${FS.data.events.length} saved events with the ${evs.length} in this file?`)) return;
       const restored = evs.map((x, i) => ({ id: String(x.id || "e" + i), g: String(x.g || "s" + (x.overall ?? i)), date: fsNormDate(x.date), time: fsNormTime(x.time), event: x.event || "",
-        organizer: x.organizer || "", xlink: x.xlink || "", winners: Number(x.winners) || 0, polaroid: Number(x.polaroid) || 0, ...(Array.isArray(x.polas) ? { polas: x.polas } : {}), members: x.members || [],
+        organizer: x.organizer || "", xlink: x.xlink || "", winners: Number(x.winners) || 0, polaroid: Number(x.polaroid) || 0, ...(Array.isArray(x.polas) ? { polas: x.polas } : {}), ...(x.artist === "artms" ? { artist: "artms" } : {}), members: x.members || [],
         ...(Array.isArray(x.absent) && x.absent.length ? { absent: x.absent, absentNote: x.absentNote || "" } : {}),
         entryStart: x.entryStart || "", entryEnd: x.entryEnd || "", announce: x.announce || "", versions: x.versions || [] }));
       await fsSave(`Fansigns: restore ${evs.length} events from a file`, d => { d.events = restored; if (!Array.isArray(j) && j.members?.length) d.members = j.members; });
