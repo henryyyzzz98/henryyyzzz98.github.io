@@ -31,7 +31,7 @@ viewSetup = function () {
   const card = `<div class="card" style="margin-top:12px"><h3>Alternative history — mix eras</h3><div class="small mut" style="margin-bottom:8px">Race the ${S.year} line-up on another year's calendar. Each new season loads the real calendar of the following year.</div>
   <div class="grid g2" style="gap:10px"><label class="small">Calendar (and sporting rules)<select data-dkc="mixcal" style="width:100%"><option value="">Same as the line-up — ${S.year}</option>${ys.filter(y => y !== S.year).map(y => `<option value="${y}" ${S.mixCal === y ? 'selected' : ''}>${y} calendar</option>`).join('')}</select></label>
   <label class="small">Line-up as the seasons go by<select data-dkc="mixmode" style="width:100%"><option value="advance" ${S.mixMode !== 'stay' ? 'selected' : ''}>Follow the real line-ups year by year (${S.year}, ${S.year + 1}, …)</option><option value="stay" ${S.mixMode === 'stay' ? 'selected' : ''}>Keep the ${S.year} line-up for the whole game</option></select></label></div>
-  ${S.mixCal || S.mixMode === 'stay' ? `<div class="small" style="margin-top:8px;color:#8fb4ff">Season 1: ${S.year} line-up on the ${S.mixCal || S.year} calendar · season 2: ${S.mixMode === 'stay' ? S.year : S.year + 1} line-up on the ${(S.mixCal || S.year) + 1} calendar · …</div>` : ''}</div>`;
+  ${S.mixCal || S.mixMode === 'stay' ? `<div class="small" style="margin-top:8px;color:#E4E7EC">Season 1: ${S.year} line-up on the ${S.mixCal || S.year} calendar · season 2: ${S.mixMode === 'stay' ? S.year : S.year + 1} line-up on the ${(S.mixCal || S.year) + 1} calendar · …</div>` : ''}</div>`;
   return html.replace('<div class="row" style="margin:16px 0 40px">', card + '<div class="row" style="margin:16px 0 40px">');
 };
 Object.assign(A, {

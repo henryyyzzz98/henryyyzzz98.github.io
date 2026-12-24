@@ -188,9 +188,9 @@ const CAL_2026 = ['aus', 'chn', 'jpn', 'bhr', 'sau', 'mia', 'can', 'mon', 'bcn',
 const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
 const COST_CAP = 215; // $M
 const TYRES = {
-  S: { name: 'Soft', col: '#FF3333', off: 0, wear: 0.050 },
-  M: { name: 'Medium', col: '#FFD500', off: 0.6, wear: 0.032 },
-  H: { name: 'Hard', col: '#EEEEEE', off: 1.15, wear: 0.022 },
-  I: { name: 'Inter', col: '#3BB54A', off: 0, wear: 0.03 },
-  W: { name: 'Wet', col: '#2F7BEF', off: 0, wear: 0.025 }
+  S: { name: 'Soft', col: '#EF4444', off: 0, wear: 0.050 },
+  M: { name: 'Medium', col: '#EAB308', off: 0.6, wear: 0.032 },
+  H: { name: 'Hard', col: '#E4E7EC', off: 1.15, wear: 0.022 },
+  I: { name: 'Inter', col: '#22C55E', off: 0, wear: 0.03 },
+  W: { name: 'Wet', col: '#3B82F6', off: 0, wear: 0.025 }
 };

@@ -38,7 +38,7 @@ function hxEnsure(G0) {
   if (!G0 || !G0.timeline) return;
   const H = HIST.years[G0.year]; if (!H || G0.hxY === G0.year) return;
   (H.xt || []).forEach(([cid, full, eng, works, car, rel]) => {
-    if (G0.teams[cid]) return; const [name, color] = HIST.teams[cid] || [cid, '#888'];
+    if (G0.teams[cid]) return; const [name, color] = HIST.teams[cid] || [cid, '#8B949E'];
     G0.teams[cid] = { id: cid, name, full, color, engine: 'e:' + cid, works: !!works, aero: car, chassis: car, rel, cars: 0, xt: true, money: 60, sponsor: 1, dev: 1, pts: 0, spent: 0 };
     G0.engines['e:' + cid] = { name: eng, power: car, rel };
   });
@@ -285,7 +285,7 @@ function hxDriverProfile(id) {
   if (P && P[6] && P[6].length) bio.push(['FAMILY', P[6].map(([j, t]) => `${(HX_FAM[t] || [t.toLowerCase().replace(/_/g, ' ') + ' of'])[0]} <a data-prof="${HIST.drivers[j][0]}">${esc(HIST.drivers[j][1])}</a>`).join('<br>')]);
   if (d) { const ds = standingsDrivers(G), p = ds.findIndex(x => x.id === id) + 1; if (p) bio.push([`${G.year} SEASON`, `P${p} · ${fmtN(d.pts)} pts · ${d.wins || 0} win${d.wins === 1 ? '' : 's'}`]); }
   const car = tm && hxCar(G, tm.id);
-  return `<div class="dkx-mod" style="--tc:${tm ? tm.color : '#3b82f6'}"><div class="dkx-hd">${d ? dkFlag(d.nat, 'lg') : ''}<div><h2>${esc(name)}</h2><div class="dk-mut">${P ? esc(P[0]) : ''}${tm ? ` · <a data-tprof="${tm.id}">${esc(tm.name)}</a>${car && car[0] ? ' ' + esc(car[0]) : ''}` : ''}</div></div><span class="sp"></span>${(P && P[5]) || (d && d.num) ? `<div class="dkx-num">${esc(String((d && d.num) || P[5]))}</div>` : ''}<button class="dkx-x" data-a="hxclose">✕</button></div>
+  return `<div class="dkx-mod" style="--tc:${tm ? tm.color : '#3B82F6'}"><div class="dkx-hd">${d ? dkFlag(d.nat, 'lg') : ''}<div><h2>${esc(name)}</h2><div class="dk-mut">${P ? esc(P[0]) : ''}${tm ? ` · <a data-tprof="${tm.id}">${esc(tm.name)}</a>${car && car[0] ? ' ' + esc(car[0]) : ''}` : ''}</div></div><span class="sp"></span>${(P && P[5]) || (d && d.num) ? `<div class="dkx-num">${esc(String((d && d.num) || P[5]))}</div>` : ''}<button class="dkx-x" data-a="hxclose">✕</button></div>
     <div class="dkx-body"><section><div class="dk-h"><b>PROFILE</b></div><div class="dkg-body">${bio.map(([a, b]) => `<div class="dkg-row"><span>${a}</span><b>${b}</b></div>`).join('')}</div></section>
     <section><div class="dk-h"><b>CAREER</b></div>${hxStatTable([['st', 'Grand Prix starts'], ['w', 'Wins'], ['p', 'Pole positions'], ['pod', 'Podiums'], ['fl', 'Fastest laps'], ['gs', 'Grand slams'], ['t', 'World titles']], real, game, tot, S)}${hxNext(tot, HX_MS, HX_MSN)}</section></div></div>`;
 }
@@ -306,7 +306,7 @@ function hxTeamProfile(tid) {
   if (car && car[2]) info.push(['TYRES', esc(car[2])]);
   if (drivers.length) info.push(['DRIVERS', drivers.map(d => `<a data-prof="${d.id}">${esc(d.name)}</a>`).join(', ')]);
   if (tm) { const p = standingsTeams(G).findIndex(x => x.id === tid) + 1; if (p) info.push([`${G.year} SEASON`, `P${p} · ${fmtN(tm.pts)} pts`]); }
-  return `<div class="dkx-mod" style="--tc:${tm ? tm.color : '#3b82f6'}"><div class="dkx-hd"><i class="dkx-sw"></i><div><h2>${esc(name)}</h2><div class="dk-mut">${T && T[0] !== name ? esc(T[0]) : 'Team history'}</div></div><span class="sp"></span><button class="dkx-x" data-a="hxclose">✕</button></div>
+  return `<div class="dkx-mod" style="--tc:${tm ? tm.color : '#3B82F6'}"><div class="dkx-hd"><i class="dkx-sw"></i><div><h2>${esc(name)}</h2><div class="dk-mut">${T && T[0] !== name ? esc(T[0]) : 'Team history'}</div></div><span class="sp"></span><button class="dkx-x" data-a="hxclose">✕</button></div>
     <div class="dkx-body"><section><div class="dk-h"><b>TEAM</b></div><div class="dkg-body">${info.map(([a, b]) => `<div class="dkg-row"><span>${a}</span><b>${b}</b></div>`).join('')}</div></section>${lineage}
     <section><div class="dk-h"><b>ALL-TIME RECORD</b></div>${hxStatTable([['st', 'Grands Prix'], ['w', 'Wins'], ['p', 'Pole positions'], ['pod', 'Podiums'], ['fl', 'Fastest laps'], ['one2', 'One-two finishes'], ['t', "Constructors' titles"]], real, game, tot, S)}${hxNext(tot, HX_TMS, HX_TMSN)}</section></div></div>`;
 }

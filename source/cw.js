@@ -502,7 +502,7 @@ function cwRowH(R, c, s, i, lead, cu, extra) {
   const nT = R.laps - 1, id = c.d.id;
   const gap = i === 0 || s.avg == null || !lead || lead.avg == null ? '' : s.cnt < lead.cnt ? `${lead.cnt - s.cnt}L` : '+' + (s.avg - lead.avg).toFixed(3);
   const tags = [WK.cw.black.includes(id) && !cwMasked(id) && WK.cw.rev.includes(id) ? '🔓' : '', cwMasked(id) ? '🥄' : WK.cw.white.includes(id) ? '🤍' : '', c.cwEase ? '🐢' : c.cwMode === 'push' && R.cw.t[0] === 'w' ? '🔥' : ''].filter(Boolean).join('');
-  return `${cu && i === cu[0] ? `<div class="ar-cut">${cu[1]}</div>` : ''}<div class="wc-avr ${cu && i >= cu[0] ? 'ar-out' : ''}${c.player ? ' me' : ''}"><span>${extra != null ? extra : i + 1}</span><i style="background:${cwMasked(id) && !c.player ? '#64748b' : c.t.color}"></i><b>${esc(cwMasked(id) ? cwCodeName(id).slice(0, 14) : c.d.code)}</b><em>${s.avg != null ? fmtTime(s.avg) : '—'}</em><small>${gap}</small><small class="st">${c.out ? 'OUT' : c.laps < 1 ? 'OUT LAP' : c.finished ? '✓' : 'T' + Math.min(nT, c.laps)} ${tags}</small></div>`;
+  return `${cu && i === cu[0] ? `<div class="ar-cut">${cu[1]}</div>` : ''}<div class="wc-avr ${cu && i >= cu[0] ? 'ar-out' : ''}${c.player ? ' me' : ''}"><span>${extra != null ? extra : i + 1}</span><i style="background:${cwMasked(id) && !c.player ? '#8B949E' : c.t.color}"></i><b>${esc(cwMasked(id) ? cwCodeName(id).slice(0, 14) : c.d.code)}</b><em>${s.avg != null ? fmtTime(s.avg) : '—'}</em><small>${gap}</small><small class="st">${c.out ? 'OUT' : c.laps < 1 ? 'OUT LAP' : c.finished ? '✓' : 'T' + Math.min(nT, c.laps)} ${tags}</small></div>`;
 }
 function cwBoard() {
   const host = document.querySelector('.dk-mapbox'); if (!host) return;
@@ -545,7 +545,7 @@ function cwStandBox() {
     const p = (W.pairs || []).find(x => x.w === id || x.b === id);
     const st = W.alive.includes(id) ? [W.white.includes(id) ? '🤍 White Spoon' : W.rev.includes(id) ? '🔓 Revealed (+3 Consistency)' : '🥄 Black Spoon', p && !p.win ? `v ${cwShow(p.w === id ? p.b : p.w)}` : '', W.byeId === id ? '⏭ Sunday bye' : '', W.sqA && W.sqA.includes(id) ? 'Squad A' : W.sqB && W.sqB.includes(id) ? 'Squad B' : '', (W.fin || []).includes(id) ? '🏁 Finalist' : ''].filter(Boolean).join(' · ') : `Out · ${{ bg: 'Gauntlet', duel: 'Class Duel', sv: 'Survival', w1: 'Wave 1', w2: 'Wave 2', w3: 'Wave 3', w4: 'Wave 4' }[W.out[id]] || ''}`;
     const nm = cwMasked(id) && !isMine(e) ? `🥄 “${esc(cwCodeName(id))}”` : `${dkFlag(e.d.nat)} ${esc(e.d.name)}${W.black.includes(id) ? ` <small class="dk-mut">“${esc(cwCodeName(id))}”</small>` : ''}`;
-    const col = cwMasked(id) && !isMine(e) ? '#334155' : e.t.color;
+    const col = cwMasked(id) && !isMine(e) ? '#28303D' : e.t.color;
     return `<tr class="${isMine(e) ? 'me' : ''} ${W.alive.includes(id) ? '' : 'ar-gone'}" style="--tc:${col};--ti:${dkInk(col)}"><td class="pos">${W.seed[id]}</td><td class="l">${nm}</td><td class="l hm">${cwMasked(id) && !isMine(e) ? '—' : esc(e.t.name)}</td>${cols.map(L => { const r = pos[id] && pos[id][L.t]; return `<td class="ra">${r ? `P${r.pos} <small>${r.avg != null ? fmtTime(r.avg) : 'DNF'}</small>` : ''}</td>`; }).join('')}<td class="l small">${st}</td></tr>`;
   }).join('')}</tbody></table>`;
 }

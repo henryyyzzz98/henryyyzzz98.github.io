@@ -1,7 +1,7 @@
 // ===================== TELEMETRY · DESIGN 3 ("Pit Wall") =====================
 // Timing & session info, weather & rain alert, session bests, penalty tracker, track GPS + circuit block,
 // race control feed, race pace grid, position chart and mini sector ranks.
-const P3F = '"JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace';
+const P3F = '"IBM Plex Mono",ui-monospace,monospace';
 
 // ---------- clock: session time → wall-clock time in the viewer's own timezone ----------
 const P3_TZ = { AU: 11, CN: 8, JP: 9, BH: 3, SA: 3, CA: -4, MC: 2, ES: 2, AT: 2, GB: 1, BE: 2, HU: 2, NL: 2, IT: 2, AZ: 4, SG: 8, MX: -6, BR: -3, QA: 3, AE: 4,
@@ -301,15 +301,15 @@ function p3Weather(kind, S) {
   // trend lines
   const tw = 220, th = 60, all = W.flatMap(x => [x.air, x.track]), lo = Math.min(...all) - 0.5, hi = Math.max(...all) + 0.5;
   const pl = k => W.map((x, i) => `${(W.length < 2 ? tw / 2 : i / (W.length - 1) * (tw - 8) + 4).toFixed(1)},${(th - 6 - (x[k] - lo) / (hi - lo) * (th - 14)).toFixed(1)}`).join(' ');
-  const trend = `<svg class="p3trend" viewBox="0 0 ${tw} ${th}" preserveAspectRatio="none"><polyline points="${pl('track')}" fill="none" stroke="#ff8a3d" stroke-width="1.8" vector-effect="non-scaling-stroke"/><polyline points="${pl('air')}" fill="none" stroke="#4fb3ff" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>`;
-  const comp = `<svg class="p3comp" viewBox="-50 -50 100 100"><circle r="44" fill="none" stroke="#2a3344" stroke-width="2"/>${[0, 90, 180, 270].map((d, i) => `<text x="${Math.sin(d * Math.PI / 180) * 34}" y="${-Math.cos(d * Math.PI / 180) * 34 + 4}" text-anchor="middle" font-size="11" fill="#8d99ad">${'NESW'[i]}</text>`).join('')}
-    <g transform="rotate(${w.dir.toFixed(0)})"><path d="M0,-26 L6,4 L0,0 L-6,4 Z" fill="#4fb3ff"/><line x1="0" y1="0" x2="0" y2="22" stroke="#4fb3ff" stroke-width="2"/></g></svg>`;
+  const trend = `<svg class="p3trend" viewBox="0 0 ${tw} ${th}" preserveAspectRatio="none"><polyline points="${pl('track')}" fill="none" stroke="#EAB308" stroke-width="1.8" vector-effect="non-scaling-stroke"/><polyline points="${pl('air')}" fill="none" stroke="#3B82F6" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>`;
+  const comp = `<svg class="p3comp" viewBox="-50 -50 100 100"><circle r="44" fill="none" stroke="#28303D" stroke-width="2"/>${[0, 90, 180, 270].map((d, i) => `<text x="${Math.sin(d * Math.PI / 180) * 34}" y="${-Math.cos(d * Math.PI / 180) * 34 + 4}" text-anchor="middle" font-size="11" fill="#8B949E">${'NESW'[i]}</text>`).join('')}
+    <g transform="rotate(${w.dir.toFixed(0)})"><path d="M0,-26 L6,4 L0,0 L-6,4 Z" fill="#3B82F6"/><line x1="0" y1="0" x2="0" y2="22" stroke="#3B82F6" stroke-width="2"/></g></svg>`;
   const mx = Math.max(0.05, ...W.map(x => x.rain / 60)), tot = W.reduce((s, x) => s + x.rain / 60, 0);
   const bars = `<div class="p3rbars">${W.map(x => `<i style="height:${Math.max(x.rain > 0 ? 6 : 2, x.rain / 60 / mx * 100)}%" class="${x.rain > 0 ? 'r' : ''}"></i>`).join('')}${'<i></i>'.repeat(Math.max(0, 12 - W.length))}</div>`;
   return `<div class="p3wtop"><span class="p3wstat ${w.falling ? 'rain' : 'dry'}">${w.falling ? 'RAIN' : 'DRY'}</span><span class="dk-mut">Latest observation · ${p3HM(p3Wall(kind, S, w.t))}</span></div>
     <div class="p3wgrid">${box('AIR', w.air.toFixed(1) + '°C', arr(w.air, p && p.air))}${box('TRACK', w.track.toFixed(1) + '°C', arr(w.track, p && p.track))}${box('HUM', w.hum + '%')}${box('WIND', w.wind.toFixed(1) + ' m/s', ` <small class="dk-mut">${dkCompass(w.dir).replace(/[a-z-]/g, '')}</small>`)}</div>
     <div class="p3wrain ${w.falling ? 'rain' : w.wet > 0.05 ? 'wet' : ''}"><small>RAINFALL</small><b>${rainTxt}</b>${w.falling ? `<span>${w.rain.toFixed(1)} mm/h</span>` : ''}</div>
-    <div class="p3wrow"><div class="p3wcell"><small>TREND · LAST ${W.length} READINGS</small>${trend}<div class="p3leg"><span><i style="background:#4fb3ff"></i>Air</span><span><i style="background:#ff8a3d"></i>Track</span></div></div>
+    <div class="p3wrow"><div class="p3wcell"><small>TREND · LAST ${W.length} READINGS</small>${trend}<div class="p3leg"><span><i style="background:#3B82F6"></i>Air</span><span><i style="background:#EAB308"></i>Track</span></div></div>
       <div class="p3wcell p3wc">${comp}</div>
       <div class="p3wcell"><small>CONDITIONS</small><b class="p3pres">${w.pres.toFixed(1)} hPa</b><small>RAIN · LAST 12</small>${bars}<span class="dk-mut">Σ ${tot.toFixed(2)} mm</span></div></div>`;
 }
@@ -362,20 +362,20 @@ function p3Pace(ord) {
   for (let n = 1; n <= Math.min(N, lead + 1); n++) { const v = ord.map(c => pitL.get(c).has(n) || (c.p3del && c.p3del.has(n)) ? null : lt(c, n)).filter(x => x != null).sort((a, b) => a - b); meds[n] = v.length ? v[Math.floor(v.length / 2)] : null; }
   const fl = RACE.fastest;
   const rows = ord.map((c, i) => {
-    let cells = '';
+    let cells = ''; const stop = new Set(); if (c.player && !c.out && c.e11 && c.e11.plans) { const p = c.e11.plans.find(x => x.k === (c.e11.choice || 'A')); if (p) (p.at || []).forEach(a => { stop.add(a); }); }
     for (let n = 1; n <= N; n++) {
       const t = lt(c, n), now = !c.out && !c.finished && n === c.laps + 1;
-      if (t == null) { cells += `<i class="${now ? 'cur' : n > lead + 1 || c.out || c.finished ? 'fut' : 'nil'}"></i>`; continue; }
+      if (t == null) { cells += `<i class="${now ? 'cur' : n > lead + 1 || c.out || c.finished ? 'fut' : 'nil'}${!now && stop.has(n) ? ' pp' : ''}"></i>`; continue; }
       if (pitL.get(c).has(n) || (c.p3del && c.p3del.has(n))) { cells += `<i class="pit" title="L${n} ${pitL.get(c).has(n) ? 'pit' : 'deleted'} ${fmtTime(t)}"></i>`; continue; }
       const d = meds[n] != null ? t - meds[n] : 0, cls = P3_PACE.find(([x]) => d < x)[1], sb = fl && fl.c === c && Math.abs(fl.t - t) < 1e-6;
       cells += `<i class="${cls}${sb ? ' sb' : ''}" title="L${n} ${fmtTime(t)} (${p3Sig(d).replace('.000', '.0')}s vs median)"></i>`;
     }
-    return `<div class="p3pr2 ${c.out ? 'gone' : ''}"><span class="p3pn">${i + 1}</span>${p3Code(c)}<span class="p3sq" style="--n:${N}">${cells}</span></div>`;
+    return `<div class="p3pr2 ${c.out ? 'gone' : ''}"><span class="p3pn ${c.player || c.fav ? 'me' : ''}">${i + 1}</span><span class="s5cd" style="--tc:${c.t.color};--ti:${dkInk(c.t.color)}">${esc(c.d.code)}</span><span class="p3sq" style="--n:${N}">${cells}</span></div>`;
   }).join('');
   const ticks = [...Array(N)].map((_, k) => `<span>${(k + 1) % 5 === 0 || k === 0 ? 'L' + (k + 1) : ''}</span>`).join('');
-  const leg = P3_PACE.map(([, c, l]) => `<span><i class="${c}"></i>${l}</span>`).join('') + '<span><i class="pit"></i>Pit / invalid</span><span><i class="p2 sb"></i>Session best</span><span><i class="cur"></i>Current lap</span>';
+  const leg = P3_PACE.map(([, c, l]) => `<span><i class="${c}"></i>${l}</span>`).join('') + '<span><i class="pit"></i>Pit / invalid</span>' + (ord.some(c => c.player) ? '<span><i class="fut pp"></i>Your planned stop</span>' : '') + '<span><i class="p2 sb"></i>Session best</span><span><i class="cur"></i>Current lap</span>';
   DK.p3pk = key;
-  return (DK.p3ph = `<div class="p3leg2">${leg}</div><div class="p3paceg"><div class="p3pr2 p3ax"><span class="p3pn"></span><span class="p3drv"></span><span class="p3sq" style="--n:${N}">${ticks}</span></div>${rows}</div>`);
+  return (DK.p3ph = `<div class="p3leg2">${leg}</div><div class="p3paceg"><div class="p3pr2 p3ax"><span class="p3pn"></span><span class="s5cd"></span><span class="p3sq" style="--n:${N}">${ticks}</span></div>${rows}</div>`);
 }
 
 // ---------- position chart ----------
@@ -388,15 +388,15 @@ function p3PosChart(ord) {
   cars.slice().sort((a, b) => (a.grid || 99) - (b.grid || 99)).forEach((c, i) => pos.get(c)[0] = i + 1);
   for (let n = 1; n <= done; n++) { cars.filter(c => c.cross[n] != null).sort((a, b) => a.cross[n] - b.cross[n]).forEach((c, i) => pos.get(c)[n] = i + 1); }
   const mates = {}; let grid = '';
-  for (let n = 0; n <= maxL; n += 5) grid += `<line x1="${x(n)}" x2="${x(n)}" y1="6" y2="${H - 20}" stroke="#1d2433"/><text x="${x(n)}" y="${H - 6}" fill="#7d889c" font-size="11" text-anchor="middle">L${n || 1}</text>`;
-  for (let p = 1; p <= N; p++) grid += `<text x="${pl - 6}" y="${y(p) + 4}" fill="#6b7689" font-size="10" text-anchor="end">${p}</text>`;
+  for (let n = 0; n <= maxL; n += 5) grid += `<line x1="${x(n)}" x2="${x(n)}" y1="6" y2="${H - 20}" stroke="#1C2330"/><text x="${x(n)}" y="${H - 6}" fill="#8B949E" font-size="11" text-anchor="middle">L${n || 1}</text>`;
+  for (let p = 1; p <= N; p++) grid += `<text x="${pl - 6}" y="${y(p) + 4}" fill="#8B949E" font-size="10" text-anchor="end">${p}</text>`;
   const lines = cars.map(c => {
     const P = pos.get(c), pts = []; P.forEach((p, n) => { if (p != null) pts.push(`${x(n).toFixed(1)},${y(p).toFixed(1)}`); });
     const mi = mates[c.t.id] = (mates[c.t.id] || 0) + 1;
     const lastN = P.length - 1, lp = P[lastN];
     const hi = c.player || c.fav;
     return `<polyline points="${pts.join(' ')}" fill="none" stroke="${c.t.color}" stroke-width="${hi ? 3 : 1.6}" ${mi > 1 ? 'stroke-dasharray="5 3"' : ''} opacity="${c.out ? 0.45 : 1}"/>`
-      + (lp != null ? `<circle cx="${x(lastN)}" cy="${y(lp)}" r="2.6" fill="${c.t.color}"/><text x="${x(lastN) + 6}" y="${y(lp) + 4}" font-size="11" font-weight="700" fill="${c.out ? '#6b7689' : '#dfe5f1'}">${esc(c.d.code)}</text>` : '');
+      + (lp != null ? `<circle cx="${x(lastN)}" cy="${y(lp)}" r="2.6" fill="${c.t.color}"/><text x="${x(lastN) + 6}" y="${y(lp) + 4}" font-size="11" font-weight="700" fill="${c.out ? '#8B949E' : '#E4E7EC'}">${esc(c.d.code)}</text>` : '');
   }).join('');
   DK.p3ck = key;
   return (DK.p3cs = `<svg class="p3svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMinYMin meet" font-family='${P3F}'>${grid}${lines}</svg>`);
@@ -423,9 +423,9 @@ function p3DrawMap(cv, kind, S) {
   const yel = race && (RACE.sc || RACE.vsc), red = race && RACE.red || (!race && S.p3susp);
   ctx.lineJoin = ctx.lineCap = 'round';
   const path = () => { ctx.beginPath(); g.P.forEach((p, i) => i ? ctx.lineTo(X(p), Y(p)) : ctx.moveTo(X(p), Y(p))); ctx.closePath(); };
-  path(); ctx.strokeStyle = '#232a38'; ctx.lineWidth = 11; ctx.stroke();
-  path(); ctx.strokeStyle = red ? '#ef4444' : yel ? '#facc15' : '#8d99ad'; ctx.lineWidth = 2.5; ctx.stroke();
-  const s0 = pointAt(g, 0); ctx.save(); ctx.translate(X(s0), Y(s0)); ctx.rotate(s0[2] + Math.PI / 2); for (let k = -3; k < 3; k++) for (let j = 0; j < 2; j++) { ctx.fillStyle = (k + j) % 2 ? '#fff' : '#111'; ctx.fillRect(k * 2.5, -2.5 + j * 2.5, 2.5, 2.5); } ctx.restore();
+  path(); ctx.strokeStyle = '#28303D'; ctx.lineWidth = 11; ctx.stroke();
+  path(); ctx.strokeStyle = red ? '#EF4444' : yel ? '#EAB308' : '#8B949E'; ctx.lineWidth = 2.5; ctx.stroke();
+  const s0 = pointAt(g, 0); ctx.save(); ctx.translate(X(s0), Y(s0)); ctx.rotate(s0[2] + Math.PI / 2); for (let k = -3; k < 3; k++) for (let j = 0; j < 2; j++) { ctx.fillStyle = (k + j) % 2 ? '#fff' : '#0E1116'; ctx.fillRect(k * 2.5, -2.5 + j * 2.5, 2.5, 2.5); } ctx.restore();
   // cars
   const ord = race ? RACE.order() : S.order(), dots = [];
   ord.forEach((c, i) => {
@@ -445,13 +445,13 @@ function p3DrawMap(cv, kind, S) {
     for (let k = 0; k < 6 && placed.some(q => Math.abs(q[0] - lx) < tw && Math.abs(q[1] - ly) < 11); k++) ly += 11;
     lx = Math.min(w - tw - 2, Math.max(2, lx)); ly = Math.min(h - 7, Math.max(7, ly)); placed.push([lx, ly]);
     ctx.globalAlpha = dim ? 0.6 : 1; ctx.fillStyle = 'rgba(10,13,19,0.8)'; ctx.fillRect(lx, ly - 6, tw, 12); ctx.fillStyle = c.t.color; ctx.fillRect(lx, ly - 6, 2, 12);
-    ctx.fillStyle = c.player || c.fav ? '#ffd400' : '#e6ebf5'; ctx.fillText(t, lx + 4, ly + 0.5); });
+    ctx.fillStyle = c.player || c.fav ? '#EAB308' : '#E4E7EC'; ctx.fillText(t, lx + 4, ly + 0.5); });
   ctx.globalAlpha = 1;
   // safety car and medical car, only while they're out on track
   if (race && RACE.sc && RACE.started && !RACE.red) { const lead = ord.find(c => !c.out && !c.finished && !(c.pitT > 0));if (lead && scOnTrack(RACE, lead)) { const p = pointAt(g, (lead.dist + Math.min(90, RACE.L * 0.02)) / RACE.L); mapDrawSC(ctx, X(p), Y(p), false); } }
   if (race && RACE.p3med && RACE.t < RACE.p3med.until) { const p = pointAt(g, (RACE.p3med.dist - 60) / RACE.L), x = X(p), y = Y(p);
-    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#e10600'; ctx.lineWidth = 2; ctx.fillRect(x - 15, y - 8, 30, 16); ctx.strokeRect(x - 15, y - 8, 30, 16);
-    ctx.fillStyle = '#e10600'; ctx.font = `800 10px ${P3F}`; ctx.textAlign = 'center'; ctx.fillText('MED', x, y + 0.5); ctx.textAlign = 'left'; }
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#FF2A4B'; ctx.lineWidth = 2; ctx.fillRect(x - 15, y - 8, 30, 16); ctx.strokeRect(x - 15, y - 8, 30, 16);
+    ctx.fillStyle = '#FF2A4B'; ctx.font = `800 10px ${P3F}`; ctx.textAlign = 'center'; ctx.fillText('MED', x, y + 0.5); ctx.textAlign = 'left'; }
   ctx.textBaseline = 'alphabetic';
 }
 function p3Circ(kind) {

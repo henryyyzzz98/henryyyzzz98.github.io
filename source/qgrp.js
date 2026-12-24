@@ -215,7 +215,7 @@ if (typeof deskQualiRes === 'function') {
 
 // ===================== The lottery machine =====================
 const LOT = { balls: [], key: null, raf: 0, last: 0, phase: null, t: 0, ball: null, auto: false, shown: null, autoT: 0 };
-const LOT_COL = ['#e10600', '#f5c400', '#1e6fff'];
+const LOT_COL = ['#FF2A4B', '#EAB308', '#3B82F6'];
 function lotNextDriver() { const D = WK.Q.draw; return D.order[D.picks.length]; }
 function lotBoard() {
   const QS = WK.Q, D = QS.draw, N = WK.entries.length, sz = qgSizes(N), mine = e => (G.player && e.t.id === G.player) || G.follow === e.d.id;
@@ -268,7 +268,7 @@ function lotBall(ctx, x, y, R, n) {
   const gr = ctx.createRadialGradient(x - R * 0.35, y - R * 0.35, R * 0.1, x, y, R); gr.addColorStop(0, '#fff'); gr.addColorStop(0.25, col); gr.addColorStop(1, '#00000099');
   ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, R, 0, 6.3); ctx.fill(); ctx.fillStyle = gr; ctx.fill();
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, R * 0.55, 0, 6.3); ctx.fill();
-  ctx.fillStyle = '#111'; ctx.font = `800 ${Math.round(R * 0.68)}px ui-monospace,monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(n, x, y + 1); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#0E1116'; ctx.font = `800 ${Math.round(R * 0.68)}px "IBM Plex Mono",ui-monospace,monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(n, x, y + 1); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 }
 function lotFrame(now) {
   const cv = document.getElementById('qglot');
@@ -294,26 +294,26 @@ function lotFrame(now) {
   const ctx = cv.getContext('2d'), w = cv._w, h = cv._h; ctx.setTransform(cv._dpr, 0, 0, cv._dpr, 0, 0); ctx.clearRect(0, 0, w, h);
   const R = Math.min(w * 0.42, h * 0.36), cx = w * 0.5, cy = h * 0.6, X = x => cx + x * R, Y = y => cy + y * R, br = 0.105 * R;
   // stand
-  ctx.fillStyle = '#1b2742'; ctx.beginPath(); ctx.moveTo(cx - R * 0.5, cy + R * 0.9); ctx.lineTo(cx + R * 0.5, cy + R * 0.9); ctx.lineTo(cx + R * 0.7, h - 4); ctx.lineTo(cx - R * 0.7, h - 4); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#28303D'; ctx.beginPath(); ctx.moveTo(cx - R * 0.5, cy + R * 0.9); ctx.lineTo(cx + R * 0.5, cy + R * 0.9); ctx.lineTo(cx + R * 0.7, h - 4); ctx.lineTo(cx - R * 0.7, h - 4); ctx.closePath(); ctx.fill();
   // tube to the top tray
   const ty = Math.max(br * 2.4, cy - R * 1.75);
   ctx.strokeStyle = '#9fb0cf55'; ctx.lineWidth = br * 2.6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx, cy - R); ctx.lineTo(cx, ty); ctx.stroke();
-  ctx.strokeStyle = '#0b1220'; ctx.lineWidth = br * 2.2; ctx.beginPath(); ctx.moveTo(cx, cy - R); ctx.lineTo(cx, ty); ctx.stroke();
+  ctx.strokeStyle = '#161B22'; ctx.lineWidth = br * 2.2; ctx.beginPath(); ctx.moveTo(cx, cy - R); ctx.lineTo(cx, ty); ctx.stroke();
   // drum
   const gl = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.4, R * 0.1, cx, cy, R); gl.addColorStop(0, '#ffffff22'); gl.addColorStop(1, '#ffffff08');
   ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.3); ctx.fill();
   LOT.balls.forEach(b => lotBall(ctx, X(b.x), Y(b.y), br, b.n));
-  ctx.strokeStyle = '#cfd8ea'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.3); ctx.stroke();
+  ctx.strokeStyle = '#E4E7EC'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.3); ctx.stroke();
   ctx.strokeStyle = '#ffffff30'; ctx.lineWidth = 1.5; for (let k = 1; k < 4; k++) { ctx.beginPath(); ctx.ellipse(cx, cy, R, R * k / 4, 0, 0, 6.3); ctx.stroke(); }
-  if (!LOT.started) { ctx.fillStyle = '#9fb0cf'; ctx.font = '700 12px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText('PRESS DRAW BALL OR AUTO DRAW TO START', cx, Math.min(cy + R + 18, h - 6)); ctx.textAlign = 'left'; }
-  if (LOT.phase === 'mix') { ctx.fillStyle = '#9fb0cf'; ctx.font = '700 12px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText('MIXING…', cx, Math.min(cy + R + 18, h - 6)); ctx.textAlign = 'left'; }
+  if (!LOT.started) { ctx.fillStyle = '#E4E7EC'; ctx.font = '700 12px "IBM Plex Mono",ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText('PRESS DRAW BALL OR AUTO DRAW TO START', cx, Math.min(cy + R + 18, h - 6)); ctx.textAlign = 'left'; }
+  if (LOT.phase === 'mix') { ctx.fillStyle = '#E4E7EC'; ctx.font = '700 12px "IBM Plex Mono",ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText('MIXING…', cx, Math.min(cy + R + 18, h - 6)); ctx.textAlign = 'left'; }
   // the drawn ball
   if (LOT.ball && (LOT.phase === 'lift' || LOT.phase === 'show')) {
     const b = LOT.ball; let x, y, s = 1;
     if (LOT.phase === 'lift') { const f = Math.min(1, LOT.t / 0.9), e = f < 0.4 ? f / 0.4 : 1; const hx = X(b.sx) + (cx - X(b.sx)) * e, hy = Y(b.sy) + (cy - R - Y(b.sy)) * e; x = hx; y = f < 0.4 ? hy : (cy - R) + (ty - (cy - R)) * ((f - 0.4) / 0.6); }
     else { x = cx; y = ty; s = 1 + Math.min(1, LOT.t / 0.25) * 0.9; }
     lotBall(ctx, x, y, br * s, b.n);
-    if (LOT.phase === 'show') { const e = lotNextDriver(); ctx.fillStyle = '#fff'; ctx.font = '800 13px ui-monospace,monospace'; ctx.textAlign = 'left'; const g = qgGroupOfNum(b.n, WK.entries.length);
+    if (LOT.phase === 'show') { const e = lotNextDriver(); ctx.fillStyle = '#fff'; ctx.font = '800 13px "IBM Plex Mono",ui-monospace,monospace'; ctx.textAlign = 'left'; const g = qgGroupOfNum(b.n, WK.entries.length);
       if (e) { ctx.fillText(`${e.d.code} → BALL ${b.n}`, cx + br * 2.4, ty - 4); ctx.fillStyle = LOT_COL[g]; ctx.fillText(`GROUP ${QG_NAMES[g]}`, cx + br * 2.4, ty + 13); } }
   }
 }

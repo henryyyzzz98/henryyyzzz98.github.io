@@ -63,10 +63,10 @@ function t2TW(kind, S, ord) {
     <div class="t2tw2"><span>Air <b>${env.air.toFixed(1)}°C</b></span><span>Track <b>${env.track.toFixed(1)}°C</b></span><span>Humidity <b>${hum}%</b></span><span>Pressure <b>${pres}mb</b></span><span>Wind <b>${(env.wind / 3.6).toFixed(1)}m/s ${dkCompass(env.dir).replace(/[a-z-]/g, '')}</b></span><span class="t2wet ${wet ? 'w' : ''}">${wet ? `Wet ${env.rain.toFixed(1)}mm` : 'Dry'}</span></div>`;
 }
 function t2RcType(s) {
-  if (/penalt|stewards|disqualif/i.test(s)) return ['Penalty', '#2d6cdf'];
-  if (/safety car|vsc|virtual/i.test(s)) return ['SC', '#f39c12'];
-  if (/red flag|stopped|restart|chequered|green flag|yellow/i.test(s)) return ['Flag', /red/i.test(s) ? '#e10600' : /restart|green/i.test(s) ? '#1f9d55' : '#c9a400'];
-  if (/out:|crash|collid|contact|spin|accident|puncture|\blocks? up/i.test(s)) return ['Incident', '#c0392b'];
+  if (/penalt|stewards|disqualif/i.test(s)) return ['Penalty', '#3B82F6'];
+  if (/safety car|vsc|virtual/i.test(s)) return ['SC', '#EAB308'];
+  if (/red flag|stopped|restart|chequered|green flag|yellow/i.test(s)) return ['Flag', /red/i.test(s) ? '#FF2A4B' : /restart|green/i.test(s) ? '#22C55E' : '#EAB308'];
+  if (/out:|crash|collid|contact|spin|accident|puncture|\blocks? up/i.test(s)) return ['Incident', '#EF4444'];
   return ['Other', '#3b4252'];
 }
 function t2RC() {
@@ -150,8 +150,8 @@ function t2Trace(kind, S, ord) {
   const X = k => 26 + (k - 1) / (N - 1) * (W - 70), Y = v => 6 + Math.min(v, maxG) / maxG * (H - 22);
   const lines = gaps.map(({ c, g }) => `<polyline fill="none" stroke="${c.t.color}" stroke-width="${c.fav || c.player ? 2 : 1}" opacity="${c.out ? 0.35 : 0.9}" points="${g.map(([k, v]) => X(k).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ')}"/>`).join('');
   const labs = ord.slice(0, 22).map((c, i) => `<text x="${W - 40}" y="${10 + i * 7}" fill="${c.t.color}" font-size="7">${esc(c.d.code)}</text>`).join('');
-  const yt = [0, 20, 40, 60, 80, 100, 120].filter(v => v <= maxG).map(v => `<text x="2" y="${Y(v) + 3}" font-size="7" fill="#8a94a6">${v ? '+' + v + 's' : 'LDR'}</text><line x1="24" x2="${W - 44}" y1="${Y(v)}" y2="${Y(v)}" stroke="#ffffff10"/>`).join('');
-  const xt = [1, ...[10, 20, 30, 40, 50, 60, 70].filter(k => k < N), N].map(k => `<text x="${X(k)}" y="${H - 2}" font-size="7" fill="#8a94a6" text-anchor="middle">L${k}</text>`).join('');
+  const yt = [0, 20, 40, 60, 80, 100, 120].filter(v => v <= maxG).map(v => `<text x="2" y="${Y(v) + 3}" font-size="7" fill="#8B949E">${v ? '+' + v + 's' : 'LDR'}</text><line x1="24" x2="${W - 44}" y1="${Y(v)}" y2="${Y(v)}" stroke="#ffffff10"/>`).join('');
+  const xt = [1, ...[10, 20, 30, 40, 50, 60, 70].filter(k => k < N), N].map(k => `<text x="${X(k)}" y="${H - 2}" font-size="7" fill="#8B949E" text-anchor="middle">L${k}</text>`).join('');
   DK.t2tk = n + ':' + ord.length; DK.t2tc = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="t2svg">${yt}${xt}${lines}${labs}</svg>`;
   return DK.t2tc;
 }
@@ -186,9 +186,9 @@ function t2DrawCircle(cv, kind, S) {
   if (!cv._w) dkSize(cv); const w = cv._w, h = cv._h, x = cv.getContext('2d'); x.setTransform(cv._dpr, 0, 0, cv._dpr, 0, 0); x.clearRect(0, 0, w, h);
   const cx = w / 2, cy = h / 2 + 6, R = Math.min(w, h) * 0.34;
   x.strokeStyle = '#5a6577'; x.lineWidth = 6; x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.stroke();
-  x.strokeStyle = '#2a3140'; x.lineWidth = 3; x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.stroke();
-  x.font = '600 10px "JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace'; x.fillStyle = '#cfd6e4'; x.textAlign = 'center';
-  [['FIN', 0], ['S1', 1 / 3], ['S2', 2 / 3]].forEach(([l, f]) => { const a = -Math.PI / 2 + f * Math.PI * 2; x.fillText(l, cx + Math.cos(a) * (R - 22), cy + Math.sin(a) * (R - 22) + 3); x.fillStyle = '#fff'; x.fillRect(cx + Math.cos(a) * R - 1.5, cy + Math.sin(a) * R - 1.5, 3, 3); x.fillStyle = '#cfd6e4'; });
+  x.strokeStyle = '#28303D'; x.lineWidth = 3; x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.stroke();
+  x.font = '600 10px "IBM Plex Mono",ui-monospace,monospace'; x.fillStyle = '#E4E7EC'; x.textAlign = 'center';
+  [['FIN', 0], ['S1', 1 / 3], ['S2', 2 / 3]].forEach(([l, f]) => { const a = -Math.PI / 2 + f * Math.PI * 2; x.fillText(l, cx + Math.cos(a) * (R - 22), cy + Math.sin(a) * (R - 22) + 3); x.fillStyle = '#fff'; x.fillRect(cx + Math.cos(a) * R - 1.5, cy + Math.sin(a) * R - 1.5, 3, 3); x.fillStyle = '#E4E7EC'; });
   const race = kind === 'race', L = race ? RACE.L : 1;
   const cars = (race ? RACE.cars.filter(c => !c.out && !c.finished) : S.cars.filter(c => !c.out && c.phase !== 'garage')).map(c => ({ c, f: race ? ((c.dist % L) + L) % L / L : c.frac }));
   cars.sort((a, b) => a.f - b.f);
@@ -198,14 +198,14 @@ function t2DrawCircle(cv, kind, S) {
     x.fillStyle = c.t.color; x.strokeStyle = '#fff'; x.lineWidth = c.fav || c.player ? 2.5 : 1.2; x.beginPath(); x.arc(px, py, c.fav || c.player ? 7 : 5, 0, Math.PI * 2); x.fill(); x.stroke();
     flip = a - prevA < 0.22 ? flip + 1 : 0; prevA = a;
     const off = R + 18 + (flip % 3) * 14, lx = cx + Math.cos(a) * off, ly = cy + Math.sin(a) * off;
-    x.font = '700 9px "JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace'; const tw = x.measureText(c.d.code).width + 8;
+    x.font = '700 9px "IBM Plex Mono",ui-monospace,monospace'; const tw = x.measureText(c.d.code).width + 8;
     x.fillStyle = c.t.color; x.fillRect(lx - tw / 2, ly - 7, tw, 13); x.fillStyle = dkInk(c.t.color); x.fillText(c.d.code, lx, ly + 3);
   });
   if (race && RACE.sc && RACE.started && !RACE.red) { const lead = RACE.order().find(c => !c.out && !c.finished && !(c.pitT > 0));if (lead && scOnTrack(RACE, lead)) { const f = ((lead.dist + Math.min(90, L * 0.02)) % L + L) % L / L, a = -Math.PI / 2 + f * Math.PI * 2; mapDrawSC(x, cx + Math.cos(a) * R, cy + Math.sin(a) * R, false); } }
   x.textAlign = 'center'; x.textBaseline = 'alphabetic';
-  x.fillStyle = '#fff'; x.font = '700 20px "JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace';
-  if (race) { const ld = RACE.order()[0]; x.fillText(`Lap ${Math.min(RACE.laps, ld.laps + (ld.finished ? 0 : 1))}/${RACE.laps}`, cx, cy - 2); x.font = '500 13px "JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace'; x.fillStyle = '#cfd6e4'; x.fillText(t2Clock(RACE.t).slice(0, 8), cx, cy + 18); }
-  else { x.fillText(S.label, cx, cy - 2); x.font = '500 13px "JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace'; x.fillStyle = '#cfd6e4'; x.fillText(fmtClock(S.clock()), cx, cy + 18); }
+  x.fillStyle = '#fff'; x.font = '700 20px "IBM Plex Mono",ui-monospace,monospace';
+  if (race) { const ld = RACE.order()[0]; x.fillText(`Lap ${Math.min(RACE.laps, ld.laps + (ld.finished ? 0 : 1))}/${RACE.laps}`, cx, cy - 2); x.font = '500 13px "IBM Plex Mono",ui-monospace,monospace'; x.fillStyle = '#E4E7EC'; x.fillText(t2Clock(RACE.t).slice(0, 8), cx, cy + 18); }
+  else { x.fillText(S.label, cx, cy - 2); x.font = '500 13px "IBM Plex Mono",ui-monospace,monospace'; x.fillStyle = '#E4E7EC'; x.fillText(fmtClock(S.clock()), cx, cy + 18); }
 }
 
 // ---------- wiring ----------

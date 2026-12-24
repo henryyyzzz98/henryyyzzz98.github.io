@@ -752,7 +752,7 @@ dkArchive = (function (prev) { return function () {
   let body;
   if (!r.wc) {   // a World Cup round run before the weekend was kept: the classification only
     body = `<div class="dk-mut small">The full World Cup weekend (seeding, groups, LCQ and knockouts) is kept for rounds run from this update on. For this round, the FIA documents have the details.</div>
-      <table class="dkfp wc-art"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th class="ra">Pts</th></tr></thead><tbody>${(r.rows || []).map((x, i) => { const d = G.drivers[x.id], tm = G.teams[x.team] || { color: '#444', name: '' }; return `<tr style="--tc:${tm.color};--ti:${dkInk(tm.color)}"><td class="pos">P${String(i + 1).padStart(2, '0')}</td><td class="l">${d ? dkFlag(d.nat) + ' ' + esc(d.name) : esc(x.name || x.id)}</td><td class="l hm">${esc(tm.name)}</td><td class="ra"><b>${x.pts || 0}</b></td></tr>`; }).join('')}</tbody></table>`;
+      <table class="dkfp wc-art"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th class="ra">Pts</th></tr></thead><tbody>${(r.rows || []).map((x, i) => { const d = G.drivers[x.id], tm = G.teams[x.team] || { color: '#28303D', name: '' }; return `<tr style="--tc:${tm.color};--ti:${dkInk(tm.color)}"><td class="pos">P${String(i + 1).padStart(2, '0')}</td><td class="l">${d ? dkFlag(d.nat) + ' ' + esc(d.name) : esc(x.name || x.id)}</td><td class="l hm">${esc(tm.name)}</td><td class="ra"><b>${x.pts || 0}</b></td></tr>`; }).join('')}</tbody></table>`;
   } else {
     const keep = WK; WK = wcArchWK(r, k);
     try { body = wcArchBody(r, k, tab); } finally { WK = keep; }

@@ -30,7 +30,7 @@ function deskStandings() {
     const sd = standingsDrivers(G).filter(d => d.team || d.pts > 0 || G.results.some(r => r.rows.some(x => x.id === d.id)));
     body = `<div class="dk-h"><b>Driver Championship</b></div><div class="dk-scroll"><table class="dkst ${DK2.modern ? 'modern' : 'classic'}"><thead><tr><th class="stk0">Pos</th><th class="l stk1">Driver</th><th></th><th class="l">Team</th>${flags}<th class="pts">Pts</th></tr></thead><tbody>${sd.map((d, i) => {
       const cells = G.cal.map((_, k) => { const res = G.results[k]; const r = res && res.rows.find(x => x.id === d.id); return `<td class="rc ${dkResCls(r)}">${r ? dkResTxt(r, res) : ''}</td>`; }).join('');
-      const tc = d.team ? G.teams[d.team].color : '#444';
+      const tc = d.team ? G.teams[d.team].color : '#28303D';
       return `<tr class="${(G.player ? d.team === G.player : d.id === G.follow) ? 'me' : ''}"><td class="pos" style="border-left:3px solid ${tc}">${i + 1}</td><td class="l nm">${esc(d.name)}</td><td class="flc">${dkFlag(d.nat)}</td>${d.team ? dkTeamCell(d.team) : '<td class="l dim">—</td>'}${cells}<td class="pts">${d.pts}</td></tr>`; }).join('')}</tbody></table></div>`;
   } else {
     body = `<div class="dk-h"><b>Constructor Championship</b></div><div class="dk-scroll"><table class="dkst cons ${DK2.modern ? 'modern' : 'classic'}"><thead><tr><th class="stk0">Pos</th><th class="l stk1">Team</th><th class="l">Engine</th>${flags}<th class="pts">Pts</th></tr></thead><tbody>${standingsTeams(G).map((t, i) => {
@@ -49,13 +49,13 @@ function deskStandings() {
 function dkPointsGraph(mode) {
   const N = G.results.length; if (!N) return '<div class="dk-empty">No races yet — the points graph appears after round 1.</div>';
   const series = mode === 'd'
-    ? standingsDrivers(G).slice(0, 10).map(d => ({ name: d.code, col: d.team ? G.teams[d.team].color : '#888', pts: G.results.map(r => { const x = r.rows.find(y => y.id === d.id); const s = r.sprint && r.sprint.find(y => y.id === d.id); return (x ? x.pts : 0) + (s ? s.pts || 0 : 0); }) }))
+    ? standingsDrivers(G).slice(0, 10).map(d => ({ name: d.code, col: d.team ? G.teams[d.team].color : '#8B949E', pts: G.results.map(r => { const x = r.rows.find(y => y.id === d.id); const s = r.sprint && r.sprint.find(y => y.id === d.id); return (x ? x.pts : 0) + (s ? s.pts || 0 : 0); }) }))
     : standingsTeams(G).map(t => ({ name: t.name, col: t.color, pts: G.results.map(r => r.rows.filter(y => y.team === t.id).reduce((a, y) => a + y.pts, 0) + (r.sprint ? r.sprint.filter(y => y.team === t.id).reduce((a, y) => a + (y.pts || 0), 0) : 0)) }));
   series.forEach(s => { let c = 0; s.cum = s.pts.map(p => c += p); });
   const max = Math.max(1, ...series.map(s => s.cum[N - 1])), W = 1000, H = 420, L = 50, R = 140, T = 20, B = 40;
   const X = i => L + (N === 1 ? 0 : i / (N - 1)) * (W - L - R), Y = v => T + (1 - v / max) * (H - T - B);
-  const grid = [0, 0.25, 0.5, 0.75, 1].map(f => `<line x1="${L}" x2="${W - R}" y1="${Y(max * f)}" y2="${Y(max * f)}" stroke="#1b2742"/><text x="${L - 8}" y="${Y(max * f) + 4}" fill="#7f8aa3" font-size="12" text-anchor="end">${Math.round(max * f)}</text>`).join('');
-  const xs = G.results.map((r, i) => `<text x="${X(i)}" y="${H - 14}" fill="#7f8aa3" font-size="11" text-anchor="middle">R${r.round}</text>`).join('');
+  const grid = [0, 0.25, 0.5, 0.75, 1].map(f => `<line x1="${L}" x2="${W - R}" y1="${Y(max * f)}" y2="${Y(max * f)}" stroke="#28303D"/><text x="${L - 8}" y="${Y(max * f) + 4}" fill="#8B949E" font-size="12" text-anchor="end">${Math.round(max * f)}</text>`).join('');
+  const xs = G.results.map((r, i) => `<text x="${X(i)}" y="${H - 14}" fill="#8B949E" font-size="11" text-anchor="middle">R${r.round}</text>`).join('');
   const labels = series.map(s => ({ s, y: Y(s.cum[N - 1]) })).sort((a, b) => a.y - b.y); for (let i = 1; i < labels.length; i++) labels[i].y = Math.max(labels[i].y, labels[i - 1].y + 13); for (let i = labels.length - 1; i >= 0; i--) labels[i].y = Math.min(labels[i].y, (i === labels.length - 1 ? H - B : labels[i + 1].y - 13));
   const lines = series.map(s => `<polyline fill="none" stroke="${s.col}" stroke-width="2.5" points="${s.cum.map((v, i) => X(i) + ',' + Y(v)).join(' ')}"/>${s.cum.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="3" fill="${s.col}"><title>${esc(s.name)} R${i + 1}: ${v}</title></circle>`).join('')}`).join('');
   const lab = labels.map(({ s, y }) => `<text x="${W - R + 8}" y="${y + 4}" fill="${s.col}" font-size="12" font-weight="700">${esc(s.name)} ${s.cum[N - 1]}</text>`).join('');
@@ -137,7 +137,7 @@ function dkRaceView(o) {
   const ord = rows.filter(r => !r.out).concat(rows.filter(r => r.out)), NP = !sprint && typeof ldNoPts === 'function' && ldNoPts(k), THV = !sprint && typeof thRaceStand === 'function' ? thRaceStand(k) : null;   // the Ladder's Grand Finale scores no points; The Time Hotel has Time, not points
   // Pos. | No. | Driver | Constructor | Laps | Time/Retired | Grid | Points
   const retTxt = r => r.ldHow ? r.ldHow : r.out ? esc(String(r.out)) : timeOf(r);
-  const table = `<table class="dkfp dkrr"><thead><tr><th>Pos.</th><th>No.</th><th class="l">Driver</th><th class="l hm">Constructor</th><th>Laps</th><th class="ra">Time/Retired</th><th>Grid</th>${NP ? '' : THV ? '<th class="c" title="Time gained or lost this weekend">Time Δ</th>' : '<th class="c">Points</th>'}</tr></thead><tbody>${ord.map(r => { const tm = G.teams[r.team] || { color: '#444', name: '' }; const d = G.drivers[r.id];
+  const table = `<table class="dkfp dkrr"><thead><tr><th>Pos.</th><th>No.</th><th class="l">Driver</th><th class="l hm">Constructor</th><th>Laps</th><th class="ra">Time/Retired</th><th>Grid</th>${NP ? '' : THV ? '<th class="c" title="Time gained or lost this weekend">Time Δ</th>' : '<th class="c">Points</th>'}</tr></thead><tbody>${ord.map(r => { const tm = G.teams[r.team] || { color: '#28303D', name: '' }; const d = G.drivers[r.id];
     return `<tr class="${dkMine(r) ? 'me' : ''} ${r.out ? 'dnf' : ''}" data-prof="${r.id}" style="--tc:${tm.color};--ti:${dkInk(tm.color)}"><td class="pos">${r.out ? (/disq|dsq/i.test(String(r.out)) ? 'DQ' : 'NC') : r.pos}</td><td>${d && d.num != null ? d.num : ''}</td><td class="l">${d ? dkFlag(d.nat) : ''} ${dkNm(r.name)}${r.shared ? ` <small class="dkx-sh">shared with ${esc(r.shared.join(', '))}</small>` : ''}</td><td class="l hm">${esc(dkConsName(tm))}</td><td>${r.laps ?? ''}</td><td class="ra">${retTxt(r)}</td><td>${r.grid ? r.grid : r.grid === 0 ? 'PL' : ''}</td>${NP ? '' : `<td class="c">${THV ? (THV.dl.has(r.id) ? thDM(THV.dl.get(r.id)) : '<span class="dim">guest</span>') : r.pts || 0}</td>`}</tr>`; }).join('')}</tbody></table>`;
   const pod = [rows[1], rows[0], rows[2]].map((r, j) => { if (!r) return '<div></div>'; const tm = G.teams[r.team] || {}; const d = G.drivers[r.id]; const p = [2, 1, 3][j];
     return `<div class="dkpod p${p}" style="--tc:${tm.color}"><div class="n">${p}</div><div class="f">${d ? dkFlag(d.nat, 'lg') : ''}</div><b>${esc(dkShort(r))}</b><span>${esc(tm.name || '')}</span><em>${p === 1 && r.time != null && r.edist == null ? fmtTime(r.time) : timeOf(r)}</em></div>`; }).join('');
@@ -226,7 +226,7 @@ function dkArchive() {
   else {
     const name = id => G.drivers[id] ? G.drivers[id].name : id, nat = id => G.drivers[id] ? G.drivers[id].nat : '';
     let title, head, rowsHtml;
-    const row = (i, id, team, cells, extra = '') => { const tm = G.teams[team] || { color: '#444', name: '' }; return `<tr class="${(G.player ? team === G.player : id === G.follow) ? 'me' : ''} ${extra}" style="--tc:${tm.color};--ti:${dkInk(tm.color)}"><td class="pos">P${String(i + 1).padStart(2, '0')}</td><td class="l">${dkFlag(nat(id))} ${dkNm(name(id))}</td><td class="l hm">${esc(tm.name)}</td><td class="l hm">${esc(dkEngine(tm))}</td>${cells}</tr>`; };
+    const row = (i, id, team, cells, extra = '') => { const tm = G.teams[team] || { color: '#28303D', name: '' }; return `<tr class="${(G.player ? team === G.player : id === G.follow) ? 'me' : ''} ${extra}" style="--tc:${tm.color};--ti:${dkInk(tm.color)}"><td class="pos">P${String(i + 1).padStart(2, '0')}</td><td class="l">${dkFlag(nat(id))} ${dkNm(name(id))}</td><td class="l hm">${esc(tm.name)}</td><td class="l hm">${esc(dkEngine(tm))}</td>${cells}</tr>`; };
     if (tab.startsWith('fp')) {
       const ss = A0.fp[+tab.slice(2)], lead = ss[0];
       title = `${A0.sprintFp && A0.fp.length === 1 ? 'Practice' : 'FP' + (+tab.slice(2) + 1)} Results`;
@@ -281,21 +281,21 @@ function dkLeaderChart(segs, laps) {
   if (!segs || !segs.length) return '<div class="dk-mut" style="padding:.8em">Lap-by-lap data isn\'t available for this race.</div>';
   const H = 300, T = 14, B = 18, X0 = 46, BW = 40, Y = l => T + (1 - l / laps) * (H - T - B);
   const ticks = []; const step = laps > 40 ? 5 : laps > 15 ? 5 : 1;
-  for (let l = 0; l <= laps; l++) { const major = l % step === 0; ticks.push(`<line x1="${X0 - (major ? 8 : 4)}" x2="${X0}" y1="${Y(l)}" y2="${Y(l)}" stroke="#7f8aa3" stroke-width="1"/>${major ? `<text x="${X0 - 12}" y="${Y(l) + 4}" fill="#9aa6bf" font-size="11" text-anchor="end">${l}</text>` : ''}`); }
+  for (let l = 0; l <= laps; l++) { const major = l % step === 0; ticks.push(`<line x1="${X0 - (major ? 8 : 4)}" x2="${X0}" y1="${Y(l)}" y2="${Y(l)}" stroke="#8B949E" stroke-width="1"/>${major ? `<text x="${X0 - 12}" y="${Y(l) + 4}" fill="#8B949E" font-size="11" text-anchor="end">${l}</text>` : ''}`); }
   // teammates share a colour, so the second driver of a team gets a striped bar
   const first = {}, pats = {}; segs.forEach(sg => { if (!first[sg.team]) first[sg.team] = sg.id; });
-  const fillOf = sg => { const tm = G.teams[sg.team] || { color: '#888' }; if (first[sg.team] === sg.id) return tm.color; const k = 'llh' + String(sg.team).replace(/[^a-z0-9]/gi, ''); pats[k] = tm.color; return `url(#${k})`; };
-  const bars = segs.map(sg => { return `<rect x="${X0 + 1}" y="${Y(sg.to)}" width="${BW}" height="${Math.max(1, Y(sg.from - 1) - Y(sg.to))}" fill="${fillOf(sg)}" stroke="#03050a" stroke-width="1"><title>${esc(sg.name)}: laps ${sg.from}–${sg.to}</title></rect>`; }).join('');
+  const fillOf = sg => { const tm = G.teams[sg.team] || { color: '#8B949E' }; if (first[sg.team] === sg.id) return tm.color; const k = 'llh' + String(sg.team).replace(/[^a-z0-9]/gi, ''); pats[k] = tm.color; return `url(#${k})`; };
+  const bars = segs.map(sg => { return `<rect x="${X0 + 1}" y="${Y(sg.to)}" width="${BW}" height="${Math.max(1, Y(sg.from - 1) - Y(sg.to))}" fill="${fillOf(sg)}" stroke="#0E1116" stroke-width="1"><title>${esc(sg.name)}: laps ${sg.from}–${sg.to}</title></rect>`; }).join('');
   // labels at each stint's middle, nudged apart so they never overlap
   const lab = segs.map(sg => ({ sg, y: (Y(sg.from - 1) + Y(sg.to)) / 2 + 4 })).sort((a, b) => a.y - b.y);
   for (let i = 1; i < lab.length; i++) lab[i].y = Math.max(lab[i].y, lab[i - 1].y + 15);
   for (let i = lab.length - 1; i >= 0; i--) lab[i].y = Math.min(lab[i].y, i === lab.length - 1 ? H - 4 : lab[i + 1].y - 15);
-  const labels = lab.map(({ sg, y }) => { const tm = G.teams[sg.team] || { color: '#888' }; const mid = (Y(sg.from - 1) + Y(sg.to)) / 2;
-    return `<line x1="${X0 + BW + 3}" x2="${X0 + BW + 12}" y1="${mid}" y2="${y - 4}" stroke="${tm.color}" stroke-width="1"/><text x="${X0 + BW + 16}" y="${y}" fill="#e6ebf5" font-size="12">${esc(sg.name)} <tspan fill="#9aa6bf">(Lap${sg.from === sg.to ? ' ' + sg.from : 's ' + sg.from + '–' + sg.to})</tspan></text>`; }).join('');
+  const labels = lab.map(({ sg, y }) => { const tm = G.teams[sg.team] || { color: '#8B949E' }; const mid = (Y(sg.from - 1) + Y(sg.to)) / 2;
+    return `<line x1="${X0 + BW + 3}" x2="${X0 + BW + 12}" y1="${mid}" y2="${y - 4}" stroke="${tm.color}" stroke-width="1"/><text x="${X0 + BW + 16}" y="${y}" fill="#E4E7EC" font-size="12">${esc(sg.name)} <tspan fill="#8B949E">(Lap${sg.from === sg.to ? ' ' + sg.from : 's ' + sg.from + '–' + sg.to})</tspan></text>`; }).join('');
   const cnt = {}; segs.forEach(sg => cnt[sg.id] = (cnt[sg.id] || 0) + sg.to - sg.from + 1);
-  const tot = Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([id, n]) => { const d = G.drivers[id]; const tm = d && G.teams[d.team]; const striped = tm && first[tm.id] && first[tm.id] !== id; return `<span class="dkll"><i style="background:${tm ? (striped ? `repeating-linear-gradient(45deg,${tm.color} 0 3px,#ffffffaa 3px 5px)` : tm.color) : '#888'}"></i>${esc(d ? d.code : id)} ${n}</span>`; }).join('');
+  const tot = Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([id, n]) => { const d = G.drivers[id]; const tm = d && G.teams[d.team]; const striped = tm && first[tm.id] && first[tm.id] !== id; return `<span class="dkll"><i style="background:${tm ? (striped ? `repeating-linear-gradient(45deg,${tm.color} 0 3px,#ffffffaa 3px 5px)` : tm.color) : '#8B949E'}"></i>${esc(d ? d.code : id)} ${n}</span>`; }).join('');
   const defs = `<defs>${Object.entries(pats).map(([k, c]) => `<pattern id="${k}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="${c}"/><rect width="3" height="6" fill="#ffffff" opacity=".55"/></pattern>`).join('')}</defs>`;
-  return `<svg class="dk-lapl" viewBox="0 0 360 ${H}" preserveAspectRatio="xMinYMid meet">${defs}<rect x="${X0 + 1}" y="${Y(laps)}" width="${BW}" height="${Y(0) - Y(laps)}" fill="#e6ebf5"/>${bars}<line x1="${X0}" x2="${X0}" y1="${Y(laps) - 4}" y2="${Y(0)}" stroke="#9aa6bf" stroke-width="1.5"/>${ticks.join('')}${labels}</svg><div class="dkllrow"><span class="dk-mut">Laps led:</span>${tot}</div>`;
+  return `<svg class="dk-lapl" viewBox="0 0 360 ${H}" preserveAspectRatio="xMinYMid meet">${defs}<rect x="${X0 + 1}" y="${Y(laps)}" width="${BW}" height="${Y(0) - Y(laps)}" fill="#E4E7EC"/>${bars}<line x1="${X0}" x2="${X0}" y1="${Y(laps) - 4}" y2="${Y(0)}" stroke="#8B949E" stroke-width="1.5"/>${ticks.join('')}${labels}</svg><div class="dkllrow"><span class="dk-mut">Laps led:</span>${tot}</div>`;
 }
 
 // ---------- routing ----------

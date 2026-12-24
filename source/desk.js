@@ -16,15 +16,15 @@ const dkActive = () => deskOn() && !!dkStage();
 
 // ---------- small helpers ----------
 function dkInk(hex) {
-  let h = String(hex || '#777').replace('#', ''); if (h.length === 3) h = h.split('').map(x => x + x).join('');
+  let h = String(hex || '#8B949E').replace('#', ''); if (h.length === 3) h = h.split('').map(x => x + x).join('');
   const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
-  return (0.299 * r + 0.587 * g + 0.114 * b) > 140 ? '#0b0d12' : '#fff';
+  return (0.299 * r + 0.587 * g + 0.114 * b) > 140 ? '#0E1116' : '#fff';
 }
 function dkFlag(cc, cls = '') { return flagImg(cc, cls); }
 const dkEngine = t => (G.engines[t.engine] && G.engines[t.engine].name) || '';
 const dkNm = n => { const p = String(n).split(' '); const sh = p.length > 1 ? p[0][0] + '. ' + p.slice(1).join(' ') : n; return `<span class="fn">${esc(n)}</span><span class="sn">${esc(sh)}</span>`; };
-const dkShort = d => { const p = d.name.split(' '); return (p.length > 1 ? p[0][0] + '. ' : '') + p[p.length - 1]; };
-const dkTy = t => { const [l, c] = TYRE_LETTER[t] || ['?', '#888']; return `<b class="dkty" style="color:${c}">${l}</b>`; };
+const dkShort = d => { const p = d.name.replace(/ Jr\.?$/, '').split(' '); return (p.length > 1 ? p[0][0] + '. ' : '') + p[p.length - 1]; };
+const dkTy = t => { const [l, c] = TYRE_LETTER[t] || ['?', '#8B949E']; return `<b class="dkty" style="color:${c}">${l}</b>`; };
 const dkT = s => s == null ? '--:--.---' : fmtTime(s);
 const dkS = s => s == null ? '-.-' : s.toFixed(1);
 
@@ -124,7 +124,7 @@ function dkCat(s) {
   if (/❌|💥|🟥|🟡|crash|safety|VSC|spin|puncture|retire|penalt|red flag|yellow|damage|DNF|off at|failure|wall/i.test(s)) return 'inc';
   return 'info';
 }
-const DK_CAT = { pass: ['OVERTAKE', '#1f9d55'], pit: ['PIT', '#2d6cdf'], inc: ['INCIDENT', '#c0392b'], radio: ['RADIO', '#8e44ad'], info: ['INFO', '#3b4252'] };
+const DK_CAT = { pass: ['OVERTAKE', '#22C55E'], pit: ['PIT', '#3B82F6'], inc: ['INCIDENT', '#EF4444'], radio: ['RADIO', '#A855F7'], info: ['INFO', '#3b4252'] };
 function dkCollect(kind, src) {
   const key = kind === 'race' ? 'r' + WK.round + (RACE.sprint ? 's' : '') + G.year : 'q' + WK.round + src.label + G.year;
   if (DK.key !== key) { DK.key = key; DK.ev = []; DK.seen = new WeakSet(); DK.prev = null; DK.vmax = {}; }
@@ -248,10 +248,10 @@ function dkChars(kind, S) {
   const t = WK.track, prog = kind === 'race' ? Math.min(1, (RACE.leaderLap || 0) / RACE.laps) : Math.min(1, S.t / S.dur);
   const rel = (seeded(t.id + 'rel')() * 0.5 + 0.3), fuel = clamp(t.pw * 0.8 + t.km / 30, 0, 1);
   const rubber = Math.round((kind === 'race' ? 62 : 38) + prog * (kind === 'race' ? 30 : 45) - (S.wet || 0) * 40);
-  const bar = (lab, v, txt) => { const col = v > 0.66 ? '#ff4d4d' : v > 0.4 ? '#ffd23f' : '#3ddc84'; return `<div class="dkc"><span>${lab}</span><i><b style="width:${Math.round(v * 100)}%;background:${col}"></b></i><em style="color:${col}">${txt}</em></div>`; };
+  const bar = (lab, v, txt) => { const col = v > 0.66 ? '#EF4444' : v > 0.4 ? '#EAB308' : '#22C55E'; return `<div class="dkc"><span>${lab}</span><i><b style="width:${Math.round(v * 100)}%;background:${col}"></b></i><em style="color:${col}">${txt}</em></div>`; };
   const L = v => v > 0.66 ? 'High' : v > 0.4 ? 'Medium' : 'Low';
   return bar('Tyre Wear', t.wear, L(t.wear)) + bar('Reliability', rel, L(rel)) + bar('Fuel Burn', fuel, L(fuel)) + bar('Overtaking', 1 - t.ot, t.ot > 0.66 ? 'Easy' : t.ot > 0.4 ? 'Normal' : 'Hard')
-    + `<div class="dkc"><span>Rubber</span><i><b style="width:${clamp(rubber, 0, 100)}%;background:#3ddc84"></b></i><em style="color:#3ddc84">${clamp(rubber, 0, 100)}%</em></div>`;
+    + `<div class="dkc"><span>Rubber</span><i><b style="width:${clamp(rubber, 0, 100)}%;background:#22C55E"></b></i><em style="color:#22C55E">${clamp(rubber, 0, 100)}%</em></div>`;
 }
 
 // ---------- telemetry page ----------
@@ -382,12 +382,12 @@ function dkDrawMap(cv, kind, S, mini) {
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   const path = () => { ctx.beginPath(); g.P.forEach((p, i) => i ? ctx.lineTo(X(p), Y(p)) : ctx.moveTo(X(p), Y(p))); ctx.closePath(); };
   const yel = kind === 'race' && (RACE.sc || RACE.vsc);
-  if (mini) { path(); ctx.strokeStyle = yel ? '#e8c22d' : '#1aa3d9'; ctx.lineWidth = 3; ctx.stroke(); }
-  else { path(); ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 17; ctx.stroke(); ctx.strokeStyle = '#e9ecef'; ctx.lineWidth = 13; ctx.stroke(); ctx.strokeStyle = yel ? '#4d4419' : '#30343a'; ctx.lineWidth = 10; ctx.stroke(); }
+  if (mini) { path(); ctx.strokeStyle = yel ? '#EAB308' : '#00E5FF'; ctx.lineWidth = 3; ctx.stroke(); }
+  else { path(); ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 17; ctx.stroke(); ctx.strokeStyle = '#E4E7EC'; ctx.lineWidth = 13; ctx.stroke(); ctx.strokeStyle = yel ? '#4d4419' : '#28303D'; ctx.lineWidth = 10; ctx.stroke(); }
   // sector marks + start line
   [1 / 3, 2 / 3].forEach((f, i) => { const p = pointAt(g, f), n = p[2] + Math.PI / 2; ctx.strokeStyle = mini ? '#cfe8ff' : '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(p) + Math.cos(n) * 7, Y(p) + Math.sin(n) * 7); ctx.lineTo(X(p) - Math.cos(n) * 7, Y(p) - Math.sin(n) * 7); ctx.stroke();
-    if (mini) { ctx.fillStyle = '#cfe8ff'; ctx.font = '11px ui-monospace,monospace'; ctx.fillText('S' + (i + 2), X(p) + 9, Y(p) + 4); } });
-  const s0 = pointAt(g, 0); ctx.save(); ctx.translate(X(s0), Y(s0)); ctx.rotate(s0[2] + Math.PI / 2); for (let k = -3; k < 3; k++) for (let j = 0; j < 2; j++) { ctx.fillStyle = (k + j) % 2 ? '#fff' : '#111'; ctx.fillRect(k * 2.5, -2.5 + j * 2.5, 2.5, 2.5); } ctx.restore();
+    if (mini) { ctx.fillStyle = '#cfe8ff'; ctx.font = '11px "IBM Plex Mono",ui-monospace,monospace'; ctx.fillText('S' + (i + 2), X(p) + 9, Y(p) + 4); } });
+  const s0 = pointAt(g, 0); ctx.save(); ctx.translate(X(s0), Y(s0)); ctx.rotate(s0[2] + Math.PI / 2); for (let k = -3; k < 3; k++) for (let j = 0; j < 2; j++) { ctx.fillStyle = (k + j) % 2 ? '#fff' : '#0E1116'; ctx.fillRect(k * 2.5, -2.5 + j * 2.5, 2.5, 2.5); } ctx.restore();
   // cars
   const ord = kind === 'race' ? RACE.order() : S.order(); const r0 = mini ? 4.5 : 9;
   const list = [];
@@ -400,10 +400,10 @@ function dkDrawMap(cv, kind, S, mini) {
     list.push({ c, x, y, dim, i });
   });
   for (let k = list.length - 1; k >= 0; k--) { const { c, x, y, dim, i } = list[k]; const hi = c.player || c.fav;
-    ctx.globalAlpha = dim ? 0.55 : 1; ctx.beginPath(); ctx.arc(x, y, hi ? r0 + 2 : r0, 0, 6.283); ctx.fillStyle = c.t.color; ctx.fill(); ctx.lineWidth = hi ? 2.5 : 1.5; ctx.strokeStyle = hi ? '#ffd400' : '#fff'; ctx.stroke();
-    if (kind === 'race' && (c.off > 0 || c.coastF != null)) { ctx.beginPath(); ctx.arc(x, y, (hi ? r0 + 2 : r0) + 4, 0, 6.283); ctx.lineWidth = 2.5; ctx.strokeStyle = c.off > 0 ? '#ef4444' : '#f59e0b'; if (c.coastF != null) ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]); }
-    if (!mini) { ctx.fillStyle = dkInk(c.t.color); ctx.font = `bold ${hi ? 11 : 10}px ui-monospace,monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(kind === 'race' ? String(i + 1) : String(c.d.num || c.d.code[0]), x, y + 0.5); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
-    else if (hi || i === 0) { ctx.fillStyle = '#fff'; ctx.font = '11px ui-monospace,monospace'; ctx.fillText(c.d.code, x + 7, y - 6); }
+    ctx.globalAlpha = dim ? 0.55 : 1; ctx.beginPath(); ctx.arc(x, y, hi ? r0 + 2 : r0, 0, 6.283); ctx.fillStyle = c.t.color; ctx.fill(); ctx.lineWidth = hi ? 2.5 : 1.5; ctx.strokeStyle = hi ? '#EAB308' : '#fff'; ctx.stroke();
+    if (kind === 'race' && (c.off > 0 || c.coastF != null)) { ctx.beginPath(); ctx.arc(x, y, (hi ? r0 + 2 : r0) + 4, 0, 6.283); ctx.lineWidth = 2.5; ctx.strokeStyle = c.off > 0 ? '#EF4444' : '#EAB308'; if (c.coastF != null) ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]); }
+    if (!mini) { ctx.fillStyle = dkInk(c.t.color); ctx.font = `bold ${hi ? 11 : 10}px "IBM Plex Mono",ui-monospace,monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(kind === 'race' ? String(i + 1) : String(c.d.num || c.d.code[0]), x, y + 0.5); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
+    else if (hi || i === 0) { ctx.fillStyle = '#fff'; ctx.font = '11px "IBM Plex Mono",ui-monospace,monospace'; ctx.fillText(c.d.code, x + 7, y - 6); }
     ctx.globalAlpha = 1; }
 }
 function dkSize(cv) {

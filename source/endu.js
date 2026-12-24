@@ -128,7 +128,7 @@ dkOrderTable = function (kind, S, ord) {
   return `<table class="dkt"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th>Distance</th><th>Gap</th><th>Clock</th><th>Lap</th><th>Last</th><th>Tyre</th><th>Pass</th><th>St</th></tr></thead><tbody>${ord.map((c, i) => {
     const gone = c.out && !c.finished, stopped = c.out === 'Out of time' || c.finished, clk = Math.max(0, c.clk || 0);
     const st = gone && !stopped ? 'DNF' : stopped ? 'STOP' : c.coastF != null ? 'COAST' : c.off > 0 ? 'OFF' : c.pitT > 0 ? 'PIT' : '';
-    const col = clk > 30 ? '#3ddc84' : clk > 12 ? '#ffd23f' : '#ff4d4d';
+    const col = clk > 30 ? '#22C55E' : clk > 12 ? '#EAB308' : '#EF4444';
     return `<tr class="${c.player || c.fav ? 'me' : ''} ${c.out ? 'out' : ''}" style="--tc:${c.t.color};--ti:${dkInk(c.t.color)}" data-a="follow" data-v="${c.d.id}">
     <td>${i + 1}</td><td class="l">${esc(dkShort(c.d))}</td><td class="l hm">${esc(c.t.name)}</td><td><span class="endu-d ${c.off > 0 ? 'off' : ''}">${enduKm(c)} km</span></td>
     <td>${i === 0 ? '—' : '-' + ((lead.edist - c.edist) / 1000).toFixed(3)}</td>
@@ -190,10 +190,10 @@ Race.prototype.aiPit = function (c) {
 function enduClockChart(rows) {
   const top = rows.filter(r => r.clkHist && r.clkHist.length > 1).slice(0, 6); if (!top.length) return '';
   const W = 520, H = 170, maxL = Math.max(...top.map(r => r.clkHist.length - 1)), X = l => 30 + l / Math.max(1, maxL) * (W - 40), Y = v => 10 + (1 - v / ENDU.max) * (H - 30);
-  const grid = [0, 30, 60, 90].map(v => `<line x1="30" x2="${W - 10}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1f2d4a"/><text x="4" y="${Y(v) + 4}" fill="#7f8aa3" font-size="10">${v}s</text>`).join('');
-  const lines = top.map(r => { const tm = G.teams[r.team] || { color: '#888' }; return `<polyline fill="none" stroke="${tm.color}" stroke-width="2" points="${r.clkHist.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')}"/>`; }).join('');
-  const legend = top.map(r => `<span style="color:${(G.teams[r.team] || {}).color || '#888'}">■ ${esc(r.code)}</span>`).join(' ');
-  return `<section><div class="dk-h"><b>CLOCK BY LAP</b></div><div class="dkg-body"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">${grid}<text x="${W - 60}" y="${H - 4}" fill="#7f8aa3" font-size="10">laps →</text>${lines}</svg><div class="endu-lg">${legend}</div></div></section>`;
+  const grid = [0, 30, 60, 90].map(v => `<line x1="30" x2="${W - 10}" y1="${Y(v)}" y2="${Y(v)}" stroke="#28303D"/><text x="4" y="${Y(v) + 4}" fill="#8B949E" font-size="10">${v}s</text>`).join('');
+  const lines = top.map(r => { const tm = G.teams[r.team] || { color: '#8B949E' }; return `<polyline fill="none" stroke="${tm.color}" stroke-width="2" points="${r.clkHist.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')}"/>`; }).join('');
+  const legend = top.map(r => `<span style="color:${(G.teams[r.team] || {}).color || '#8B949E'}">■ ${esc(r.code)}</span>`).join(' ');
+  return `<section><div class="dk-h"><b>CLOCK BY LAP</b></div><div class="dkg-body"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">${grid}<text x="${W - 60}" y="${H - 4}" fill="#8B949E" font-size="10">laps →</text>${lines}</svg><div class="endu-lg">${legend}</div></div></section>`;
 }
 function enduEarned(rows) {
   const L = rows.filter(r => r.eLap != null).slice(0, 10); if (!L.length) return '';

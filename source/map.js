@@ -3,7 +3,7 @@ function scOnTrack(race, lead) { if (!race || !lead || race.cars.some(c => c.fin
 // ---------- TV-graphics track map (replaces dkDrawMap) ----------
 // Draws the traced layout exactly as stored; only styling is added around it.
 const MAPF = {};
-const MAP_SEC = ['#e8463f', '#3b8cff', '#f5b82e'];
+const MAP_SEC = ['#EF4444', '#3B82F6', '#EAB308'];
 function mapWrap(a) { while (a > Math.PI) a -= 6.283185; while (a < -Math.PI) a += 6.283185; return a; }
 function mapFeatures(track) {
   const g = trackGeometry(track), nT = track.turnsN || (() => { try { return dkTurns(track); } catch (e) { return 12; } })();
@@ -101,7 +101,7 @@ dkDrawMap = function (cv, kind, S, mini) {
       m3Static(c2, w, h, g, F, M, X, Y, K, s, yel0, red0, S.wet || 0);
       MAPF._bg = { key, oc };
     }
-    ctx.clearRect(0, 0, w, h); ctx.fillStyle = '#0d0f14'; ctx.fillRect(0, 0, w, h);   // never draw over the previous frame
+    ctx.clearRect(0, 0, w, h); ctx.fillStyle = '#0E1116'; ctx.fillRect(0, 0, w, h);   // never draw over the previous frame
     ctx.drawImage(MAPF._bg.oc, 0, 0, w, h);
     let btn = document.getElementById('map3dbtn');
     if (!btn && cv.parentNode) { cv.parentNode.insertAdjacentHTML('beforeend', `<button id="map3dbtn" class="map3d-btn" data-a="map3d">2D map</button>`); }
@@ -115,33 +115,35 @@ dkDrawMap = function (cv, kind, S, mini) {
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   const seg = (f0, f1) => { ctx.beginPath(); const n = Math.max(2, Math.ceil((f1 - f0) * 600)); for (let k = 0; k <= n; k++) { const p = pointAt(g, f0 + (f1 - f0) * k / n); k ? ctx.lineTo(X(p), Y(p)) : ctx.moveTo(X(p), Y(p)); } };
   const full = () => { ctx.beginPath(); g.P.forEach((p, i) => i ? ctx.lineTo(X(p), Y(p)) : ctx.moveTo(X(p), Y(p))); ctx.closePath(); };
-  const yel = kind === 'race' && (RACE.sc || RACE.vsc), red = kind === 'race' && RACE.red;
+  const yel = kind === 'race' && (RACE.sc || RACE.vsc), red = kind === 'race' && RACE.red, ord0 = kind === 'race' ? RACE.order() : S.order();
   const tw = mini ? 6 : 12, lw = mini ? 2.5 : 4.5;
   if (!threeD) {
     if (mini) ctx.clearRect(0, 0, w, h);
-    else { ctx.fillStyle = '#12131a'; ctx.fillRect(0, 0, w, h); }
+    else { ctx.fillStyle = '#161B22'; ctx.fillRect(0, 0, w, h); }
     if (S.wet > 0.05) { ctx.fillStyle = `rgba(40,80,150,${S.wet * (mini ? 0.15 : 0.28)})`; ctx.fillRect(0, 0, w, h); }
     if (!mini) {
       ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = '#5b6070'; ctx.lineWidth = 2; ctx.beginPath();
       for (let k = 0; k <= 40; k++) { const [x, y] = pitLanePt(g, 0, k / 40, X, Y); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
       ctx.stroke(); ctx.restore();
     }
-    full(); ctx.strokeStyle = '#2a2d38'; ctx.lineWidth = tw; ctx.stroke();
-    if (yel || red) { full(); ctx.strokeStyle = red ? '#ef4444' : '#facc15'; ctx.lineWidth = lw; ctx.stroke(); }
-    else [0, 1, 2].forEach(i => { seg(i / 3, (i + 1) / 3); ctx.strokeStyle = MAP_SEC[i]; ctx.lineWidth = lw; ctx.stroke(); });
+    full(); ctx.strokeStyle = '#28303D'; ctx.lineWidth = tw; ctx.stroke();
+    if (yel || red) { full(); ctx.strokeStyle = red ? '#EF4444' : '#EAB308'; ctx.lineWidth = lw; ctx.stroke(); }
+    else { full(); ctx.strokeStyle = '#E4E7EC'; ctx.lineWidth = lw; ctx.stroke(); }
     if (!mini && mapDrsOn() && !yel && !red) { ctx.strokeStyle = 'rgba(57,211,83,0.62)'; ctx.lineWidth = tw - 1; F.drs.forEach(([a, b]) => { seg(a, b); ctx.stroke(); }); }
     [1 / 3, 2 / 3].forEach((f, i) => { const p = pointAt(g, f), n = p[2] + Math.PI / 2, L = mini ? 5 : 8; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(p) + Math.cos(n) * L, Y(p) + Math.sin(n) * L); ctx.lineTo(X(p) - Math.cos(n) * L, Y(p) - Math.sin(n) * L); ctx.stroke();
-      if (mini) { ctx.fillStyle = '#cfe8ff'; ctx.font = '11px ui-monospace,monospace'; ctx.fillText('S' + (i + 2), X(p) + 9, Y(p) + 4); } });
+      if (mini) { ctx.fillStyle = '#cfe8ff'; ctx.font = '11px "IBM Plex Mono",ui-monospace,monospace'; ctx.fillText('S' + (i + 2), X(p) + 9, Y(p) + 4); } });
     const s0 = pointAt(g, 0), q = mini ? 2 : 3; ctx.save(); ctx.translate(X(s0), Y(s0)); ctx.rotate(s0[2] + Math.PI / 2);
-    for (let k = -3; k < 3; k++) for (let j = 0; j < 2; j++) { ctx.fillStyle = (k + j) % 2 ? '#fff' : '#111'; ctx.fillRect(k * q, -q + j * q, q, q); } ctx.restore();
+    for (let k = -3; k < 3; k++) for (let j = 0; j < 2; j++) { ctx.fillStyle = (k + j) % 2 ? '#fff' : '#0E1116'; ctx.fillRect(k * q, -q + j * q, q, q); } ctx.restore();
   }
+  // map wall: the lap of the driver you follow, coloured by his sectors
+  if (DK.view === 'watch' && !mini && !yel && !red) { const o = s5Follow(kind, S, ord0), fw = threeD ? Math.max(5, tw * 0.6) : lw + 1.5; full(); ctx.strokeStyle = '#4A5361'; ctx.lineWidth = fw; ctx.stroke(); if (o.f > 0.004) [0, 1, 2].forEach(i => { const b = Math.min(o.f, (i + 1) / 3); if (b <= i / 3) return; seg(i / 3, b); ctx.strokeStyle = b >= (i + 1) / 3 && { p: '#A855F7', g: '#22C55E', y: '#EAB308' }[o.ks[i]] || '#E4E7EC'; ctx.lineWidth = fw; ctx.stroke(); }); }
   // local yellow flag sector (Race engine 2.0)
-  if (kind === 'race' && RACE.e2 && RACE.e2.yel && RACE.t < RACE.e2.yel.until && !yel && !red) { const f = RACE.e2.yel.f; seg(f - 0.035, f + 0.035); ctx.strokeStyle = RACE.e2.yel.dbl ? '#facc15' : 'rgba(250,204,21,0.7)'; ctx.lineWidth = (mini ? 6 : 12) - 1; ctx.stroke(); }
+  if (kind === 'race' && RACE.e2 && RACE.e2.yel && RACE.t < RACE.e2.yel.until && !yel && !red) { const f = RACE.e2.yel.f; seg(f - 0.035, f + 0.035); ctx.strokeStyle = RACE.e2.yel.dbl ? '#EAB308' : 'rgba(250,204,21,0.7)'; ctx.lineWidth = (mini ? 6 : 12) - 1; ctx.stroke(); }
   // rain radar (Race engine 3.1): wetness by sector, the drying line, rain on the way
   if (kind === 'race' && typeof e6Radar === 'function' && !red) { const RR = e6Radar(RACE); if (RR && RR.show) {
     RR.sec.forEach((w, i) => { if (w > 0.03) { seg(i / 3, (i + 1) / 3); ctx.strokeStyle = `rgba(59,130,246,${(0.15 + w * 0.5).toFixed(2)})`; ctx.lineWidth = (mini ? 9 : 18); ctx.stroke(); } });
     if (RR.line > 0.25) { seg(0, 0.999); ctx.strokeStyle = `rgba(250,250,250,${Math.min(0.7, RR.line * 0.7).toFixed(2)})`; ctx.lineWidth = mini ? 1.2 : 2.2; ctx.stroke(); }
-    if (!mini) { ctx.font = '600 12px Titillium Web, sans-serif'; ctx.fillStyle = 'rgba(147,197,253,0.95)'; ctx.textAlign = 'left'; ctx.fillText(RR.incoming ? `🌧 RADAR: rain in about ${RR.incoming} lap${RR.incoming > 1 ? 's' : ''}` : `🌧 RADAR: wettest sector ${RR.sec.indexOf(Math.max(...RR.sec)) + 1}${RR.line > 0.25 ? ' · dry line forming' : ''}`, 26, 150); }
+    if (!mini) { ctx.font = '600 12px "IBM Plex Mono",ui-monospace,monospace'; ctx.fillStyle = 'rgba(147,197,253,0.95)'; ctx.textAlign = 'left'; ctx.fillText(RR.incoming ? `🌧 RADAR: rain in about ${RR.incoming} lap${RR.incoming > 1 ? 's' : ''}` : `🌧 RADAR: wettest sector ${RR.sec.indexOf(Math.max(...RR.sec)) + 1}${RR.line > 0.25 ? ' · dry line forming' : ''}`, 26, 150); }
   } }
   // cars
   const ord = kind === 'race' ? RACE.order() : S.order(); const r0 = mini ? 4.5 : threeD ? 6 : 7.5;
@@ -173,14 +175,14 @@ dkDrawMap = function (cv, kind, S, mini) {
   for (let k = list.length - 1; k >= 0; k--) { const { c, x, y, dim, i } = list[k]; const hi = c.player || c.fav, r = hi ? r0 + 1.5 : r0;
     ctx.globalAlpha = dim ? 0.5 : 1;
     ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fillStyle = c.t.color; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
-    if (hi) { ctx.beginPath(); ctx.arc(x, y, r + 4, 0, 6.283); ctx.lineWidth = 1.5; ctx.strokeStyle = c.fav && !c.player ? '#ffd400' : '#fff'; ctx.stroke(); }
-    if (kind === 'race' && (c.off > 0 || c.coastF != null)) { ctx.beginPath(); ctx.arc(x, y, r + (hi ? 7 : 4), 0, 6.283); ctx.lineWidth = 2.5; ctx.strokeStyle = c.off > 0 ? '#ef4444' : '#f59e0b'; if (c.coastF != null) ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]); }
-    if (!mini) { ctx.fillStyle = dkInk(c.t.color); ctx.font = `bold ${hi ? 10 : 9}px ui-monospace,monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(kind === 'race' ? String(i + 1) : String(c.d.num || c.d.code[0]), x, y + 0.5); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    if (hi) { ctx.beginPath(); ctx.arc(x, y, r + 4, 0, 6.283); ctx.lineWidth = 1.5; ctx.strokeStyle = c.fav && !c.player ? '#EAB308' : '#fff'; ctx.stroke(); }
+    if (kind === 'race' && (c.off > 0 || c.coastF != null)) { ctx.beginPath(); ctx.arc(x, y, r + (hi ? 7 : 4), 0, 6.283); ctx.lineWidth = 2.5; ctx.strokeStyle = c.off > 0 ? '#EF4444' : '#EAB308'; if (c.coastF != null) ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]); }
+    if (!mini) { ctx.fillStyle = dkInk(c.t.color); ctx.font = `bold ${hi ? 10 : 9}px "IBM Plex Mono",ui-monospace,monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(kind === 'race' ? String(i + 1) : String(c.d.num || c.d.code[0]), x, y + 0.5); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       const lab = hi || (kind === 'race' ? RACE.started && i < 3 : c.phase === 'flying' && i < 6) || (kind === 'race' && c.off > 0);
       if (lab) tags.push({ c, x, y, r, hi, dim }); }
-    else if (hi || i === 0) { ctx.fillStyle = '#fff'; ctx.font = '11px ui-monospace,monospace'; ctx.fillText(c.d.code, x + 7, y - 6); }
+    else if (hi || i === 0) { ctx.fillStyle = '#fff'; ctx.font = '11px "IBM Plex Mono",ui-monospace,monospace'; ctx.fillText(c.d.code, x + 7, y - 6); }
     ctx.globalAlpha = 1; }
-  ctx.font = '700 11px "Titillium Web",system-ui,sans-serif'; ctx.textBaseline = 'middle';
+  ctx.font = '700 11px "IBM Plex Mono",ui-monospace,monospace'; ctx.textBaseline = 'middle';
   tags.forEach(({ c, x, y, r, hi, dim }) => { const t = c.d.code, tw2 = ctx.measureText(t).width + 10, tx = Math.min(w - tw2 - 2, x + r + 4), ty = Math.max(9, y - r - 9);
     ctx.globalAlpha = dim ? 0.6 : 1;
     if (hi) { ctx.fillStyle = c.t.color; ctx.fillRect(tx, ty - 8, tw2, 16); ctx.fillStyle = dkInk(c.t.color); }
@@ -192,9 +194,9 @@ dkDrawMap = function (cv, kind, S, mini) {
 function mapDrawSC(ctx, x, y, mini) {
   const w = mini ? 18 : 26, h = mini ? 11 : 15;
   ctx.save(); ctx.globalAlpha = 1; ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 4;
-  ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5;
+  ctx.fillStyle = '#EAB308'; ctx.strokeStyle = '#0E1116'; ctx.lineWidth = 1.5;
   ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - w / 2, y - h / 2, w, h, 3); else ctx.rect(x - w / 2, y - h / 2, w, h); ctx.fill(); ctx.stroke();
-  ctx.shadowBlur = 0; ctx.fillStyle = '#111'; ctx.font = `800 ${mini ? 8 : 10}px "JetBrains Mono",Consolas,ui-monospace,monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.shadowBlur = 0; ctx.fillStyle = '#0E1116'; ctx.font = `800 ${mini ? 8 : 10}px "IBM Plex Mono",ui-monospace,monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText('SC', x, y + 0.5); ctx.restore();
 }
 // screen-space unit normal of the track at frac (works for the flat and the tilted view)
@@ -208,12 +210,12 @@ function pitLanePt3(g, base, sv, X, Y, threeD) {
 }
 function m3Static(c, w, h, g, F, M, X, Y, K, s, yel, red, wet) {
   // background: dark venue with a soft spotlight around the circuit
-  const bg = c.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#0d0f14'); bg.addColorStop(1, '#1a1c22'); c.fillStyle = bg; c.fillRect(0, 0, w, h);
+  const bg = c.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#0E1116'); bg.addColorStop(1, '#1C2330'); c.fillStyle = bg; c.fillRect(0, 0, w, h);
   // ground plane: a perspective grid over an expanded area around the circuit
   const [bx0, by0, bx1, by1] = M.bx, ex = (bx1 - bx0) * 0.35, ey = (by1 - by0) * 0.35, gx0 = bx0 - ex, gx1 = bx1 + ex, gy0 = by0 - ey, gy1 = by1 + ey;
   const P = (x, y) => [X([x, y]), Y([x, y])];
   c.beginPath(); [[gx0, gy0], [gx1, gy0], [gx1, gy1], [gx0, gy1]].forEach((q, i) => { const [x, y] = P(q[0], q[1]); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.closePath();
-  const gg = c.createLinearGradient(0, Y([0, gy0]), 0, Y([0, gy1])); gg.addColorStop(0, '#16181e'); gg.addColorStop(1, '#23262d'); c.fillStyle = gg; c.fill();
+  const gg = c.createLinearGradient(0, Y([0, gy0]), 0, Y([0, gy1])); gg.addColorStop(0, '#161B22'); gg.addColorStop(1, '#1C2330'); c.fillStyle = gg; c.fill();
   c.strokeStyle = 'rgba(255,255,255,0.035)'; c.lineWidth = 1; const step = M.span / 14;
   for (let x = gx0; x <= gx1; x += step) { c.beginPath(); let [a, b] = P(x, gy0); c.moveTo(a, b); [a, b] = P(x, gy1); c.lineTo(a, b); c.stroke(); }
   for (let y = gy0; y <= gy1; y += step) { c.beginPath(); let [a, b] = P(gx0, y); c.moveTo(a, b); [a, b] = P(gx1, y); c.lineTo(a, b); c.stroke(); }
@@ -226,30 +228,30 @@ function m3Static(c, w, h, g, F, M, X, Y, K, s, yel, red, wet) {
   // pit lane: grey strip alongside the start straight
   c.strokeStyle = '#4b4f59'; c.lineWidth = 6; c.beginPath(); for (let k = 0; k <= 50; k++) { const [x, y] = pitLanePt3(g, 0, k / 50, X, Y, true); k ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();
   c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 1; c.setLineDash([3, 4]); c.stroke(); c.setLineDash([]);
-  const tw = Math.max(8, Math.min(15, w / 90)), base = red ? '#ef4444' : yel ? '#facc15' : '#e5373c';
+  const tw = Math.max(8, Math.min(15, w / 90)), base = red ? '#EF4444' : yel ? '#EAB308' : '#C9CDD4';
   // asphalt shoulder + shadow
   c.save(); c.translate(0, 3); path(); c.strokeStyle = 'rgba(0,0,0,0.55)'; c.lineWidth = tw + 8; c.stroke(); c.restore();
-  path(); c.strokeStyle = '#3b3e46'; c.lineWidth = tw + 7; c.stroke();
+  path(); c.strokeStyle = '#28303D'; c.lineWidth = tw + 7; c.stroke();
   // kerbs: red/white striped edges
-  path(); c.strokeStyle = '#d42a30'; c.lineWidth = tw + 3.5; c.stroke();
-  path(); c.strokeStyle = '#f4f4f4'; c.lineWidth = tw + 3.5; c.setLineDash([3, 3]); c.stroke(); c.setLineDash([]);
+  path(); c.strokeStyle = '#EF4444'; c.lineWidth = tw + 3.5; c.stroke();
+  path(); c.strokeStyle = '#E4E7EC'; c.lineWidth = tw + 3.5; c.setLineDash([3, 3]); c.stroke(); c.setLineDash([]);
   // racing surface
   path(); c.strokeStyle = base; c.lineWidth = tw; c.stroke();
   path(); c.strokeStyle = 'rgba(255,255,255,0.13)'; c.lineWidth = tw * 0.3; c.stroke();
   if (wet > 0.05) { path(); c.strokeStyle = `rgba(60,110,200,${Math.min(0.5, wet * 0.6)})`; c.lineWidth = tw; c.stroke(); }
   // DRS zones: green lines along both edges
-  if (mapDrsOn() && !yel && !red) { c.strokeStyle = '#3ddc62'; c.lineWidth = 2.2; F.drs.forEach(([a, b]) => { [1, -1].forEach(sd => { seg(a, b, sd * (tw / 2 + 5)); c.stroke(); }); }); }
+  if (mapDrsOn() && !yel && !red) { c.strokeStyle = '#22C55E'; c.lineWidth = 2.2; F.drs.forEach(([a, b]) => { [1, -1].forEach(sd => { seg(a, b, sd * (tw / 2 + 5)); c.stroke(); }); }); }
   // sector lines and chequered start line
   [1 / 3, 2 / 3].forEach(f => { const p = pointAt(g, f), n = m3Norm(g, f, X, Y), L = tw / 2 + 3; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(X(p) + n[0] * L, Y(p) + n[1] * L); c.lineTo(X(p) - n[0] * L, Y(p) - n[1] * L); c.stroke(); });
   const p0 = pointAt(g, 0), n0 = m3Norm(g, 0, X, Y), L0 = tw / 2 + 2, q = 2.5;
-  for (let k = -3; k < 3; k++) for (let j = 0; j < 2; j++) { const t = (k + 0.5) / 3 * L0, x = X(p0) + n0[0] * t + n0[1] * (j - 0.5) * q * 1.2, y = Y(p0) + n0[1] * t - n0[0] * (j - 0.5) * q * 1.2; c.fillStyle = (k + j) % 2 ? '#fff' : '#111'; c.fillRect(x - q / 2, y - q / 2, q, q); }
+  for (let k = -3; k < 3; k++) for (let j = 0; j < 2; j++) { const t = (k + 0.5) / 3 * L0, x = X(p0) + n0[0] * t + n0[1] * (j - 0.5) * q * 1.2, y = Y(p0) + n0[1] * t - n0[0] * (j - 0.5) * q * 1.2; c.fillStyle = (k + j) % 2 ? '#fff' : '#0E1116'; c.fillRect(x - q / 2, y - q / 2, q, q); }
   // vignette
   const vg = c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)'); c.fillStyle = vg; c.fillRect(0, 0, w, h);
 }
 // cars as team-coloured dots with broadcast tags "P | CODE", placed so tags don't overlap
 function m3Cars(ctx, w, h, list, kind, r0) {
   const fs = w < 520 ? 10 : 12, pd = fs * 0.5, bh = fs + 8;
-  ctx.font = `700 ${fs}px "Titillium Web",system-ui,sans-serif`; ctx.textBaseline = 'middle';
+  ctx.font = `700 ${fs}px "IBM Plex Mono",ui-monospace,monospace`; ctx.textBaseline = 'middle';
   // dots: far ones first so near ones sit on top
   const byDepth = list.slice().sort((a, b) => a.y - b.y);
   byDepth.forEach(({ c, x, y, dim, k }) => {
@@ -257,8 +259,8 @@ function m3Cars(ctx, w, h, list, kind, r0) {
     ctx.globalAlpha = dim ? 0.55 : 1;
     ctx.beginPath(); ctx.ellipse(x, y + r * 0.55, r * 1.1, r * 0.45, 0, 0, 6.283); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fill();
     ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fillStyle = c.t.color; ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = '#fff'; ctx.stroke();
-    if (hi) { ctx.beginPath(); ctx.arc(x, y, r + 3.5, 0, 6.283); ctx.lineWidth = 1.5; ctx.strokeStyle = c.fav && !c.player ? '#ffd400' : '#fff'; ctx.stroke(); }
-    if (kind === 'race' && (c.off > 0 || c.coastF != null)) { ctx.beginPath(); ctx.arc(x, y, r + (hi ? 6.5 : 4), 0, 6.283); ctx.lineWidth = 2.5; ctx.strokeStyle = c.off > 0 ? '#ef4444' : '#f59e0b'; if (c.coastF != null) ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]); }
+    if (hi) { ctx.beginPath(); ctx.arc(x, y, r + 3.5, 0, 6.283); ctx.lineWidth = 1.5; ctx.strokeStyle = c.fav && !c.player ? '#EAB308' : '#fff'; ctx.stroke(); }
+    if (kind === 'race' && (c.off > 0 || c.coastF != null)) { ctx.beginPath(); ctx.arc(x, y, r + (hi ? 6.5 : 4), 0, 6.283); ctx.lineWidth = 2.5; ctx.strokeStyle = c.off > 0 ? '#EF4444' : '#EAB308'; if (c.coastF != null) ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]); }
     ctx.globalAlpha = 1;
   });
   // tags: highlighted drivers first, then running order; skip a tag that would overlap one already placed
@@ -275,10 +277,10 @@ function m3Cars(ctx, w, h, list, kind, r0) {
     // stem from the tag to the dot
     const ax = Math.max(box.x, Math.min(box.x + bw, x)), ay = y < box.y ? box.y : y > box.y + bh ? box.y + bh : y;
     ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(x, y); ctx.stroke();
-    ctx.fillStyle = hi ? '#f2f2f2' : 'rgba(22,24,30,0.92)'; ctx.fillRect(box.x, box.y, bw, bh);
-    ctx.fillStyle = hi ? '#111' : '#fff'; ctx.fillText(num, box.x + pd, box.y + bh / 2 + 0.5);
+    ctx.fillStyle = hi ? '#E4E7EC' : 'rgba(22,24,30,0.92)'; ctx.fillRect(box.x, box.y, bw, bh);
+    ctx.fillStyle = hi ? '#0E1116' : '#fff'; ctx.fillText(num, box.x + pd, box.y + bh / 2 + 0.5);
     ctx.fillStyle = c.t.color; ctx.fillRect(box.x + pd + wn + 3.5, box.y + 4, 2, bh - 8);
-    ctx.fillStyle = hi ? '#111' : '#fff'; ctx.fillText(code, box.x + pd + wn + 9, box.y + bh / 2 + 0.5);
+    ctx.fillStyle = hi ? '#0E1116' : '#fff'; ctx.fillText(code, box.x + pd + wn + 9, box.y + bh / 2 + 0.5);
     ctx.globalAlpha = 1;
   });
   ctx.textBaseline = 'alphabetic';
@@ -339,10 +341,10 @@ drawTracer = function () {
   e.drs.forEach(([a, b], i) => { const bb = b < a ? b + 1 : b, n = Math.max(2, Math.ceil((bb - a) * 300)); ctx.beginPath();
     for (let j = 0; j <= n; j++) { const p = trmAt(a + (bb - a) * j / n); j ? ctx.lineTo(p[0] * k, p[1] * k) : ctx.moveTo(p[0] * k, p[1] * k); }
     ctx.strokeStyle = e.autoD ? 'rgba(57,211,83,0.45)' : 'rgba(57,211,83,0.85)'; ctx.lineWidth = 9; ctx.stroke();
-    const q = trmAt(a); ctx.fillStyle = '#39d353'; ctx.font = '700 11px system-ui,sans-serif'; ctx.fillText('DRS ' + (i + 1), q[0] * k + 8, q[1] * k - 8); });
-  if (TR.mode === 'drs' && TR.drsA != null) { const q = trmAt(TR.drsA); ctx.beginPath(); ctx.arc(q[0] * k, q[1] * k, 7, 0, 6.283); ctx.fillStyle = '#39d353'; ctx.fill(); }
-  ctx.font = '700 11px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  e.corners.forEach((c, i) => { const q = trmAt(c[0]); ctx.beginPath(); ctx.arc(q[0] * k, q[1] * k, 9, 0, 6.283); ctx.fillStyle = e.autoC ? 'rgba(42,45,56,0.85)' : '#2a2d38'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = e.autoC ? '#777' : '#fff'; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillText(String(c[1] != null ? c[1] : i + 1), q[0] * k, q[1] * k + 0.5); });
+    const q = trmAt(a); ctx.fillStyle = '#22C55E'; ctx.font = '700 11px "IBM Plex Mono",ui-monospace,monospace'; ctx.fillText('DRS ' + (i + 1), q[0] * k + 8, q[1] * k - 8); });
+  if (TR.mode === 'drs' && TR.drsA != null) { const q = trmAt(TR.drsA); ctx.beginPath(); ctx.arc(q[0] * k, q[1] * k, 7, 0, 6.283); ctx.fillStyle = '#22C55E'; ctx.fill(); }
+  ctx.font = '700 11px "IBM Plex Mono",ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  e.corners.forEach((c, i) => { const q = trmAt(c[0]); ctx.beginPath(); ctx.arc(q[0] * k, q[1] * k, 9, 0, 6.283); ctx.fillStyle = e.autoC ? 'rgba(42,45,56,0.85)' : '#28303D'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = e.autoC ? '#8B949E' : '#fff'; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillText(String(c[1] != null ? c[1] : i + 1), q[0] * k, q[1] * k + 0.5); });
   ctx.restore();
 };
 const _trm_init = initTracer;

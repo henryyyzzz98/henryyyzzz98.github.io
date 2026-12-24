@@ -8,7 +8,7 @@ function pgSeries(S, mode) {
   let list;
   if (mode === 'd') {
     const ds = S.drivers.filter(d => S.results.some(r => r.rows.some(x => x.id === d.id)));
-    list = (PG.all ? ds : ds.slice(0, 8)).map(d => ({ id: d.id, name: dkShort(d), team: d.team, col: (tmOf(d.team) || { color: '#888' }).color, f: x => x.id === d.id }));
+    list = (PG.all ? ds : ds.slice(0, 8)).map(d => ({ id: d.id, name: dkShort(d), team: d.team, col: (tmOf(d.team) || { color: '#8B949E' }).color, f: x => x.id === d.id }));
     // second driver of a team (in this list) is drawn dotted with hollow markers
     const seen = {}; list.forEach(s => { s.mate = !!seen[s.team]; seen[s.team] = 1; });
   } else list = (PG.all ? S.teams : S.teams.slice(0, 8)).map(t => ({ id: t.id, name: t.name, col: t.color, f: x => x.team === t.id, mate: false }));
@@ -107,8 +107,8 @@ function wxModal() {
   const tickEvery = Math.max(1, Math.round(n / 12));
   ser.forEach((b, i) => { if (i % tickEvery === 0 || i === n - 1) g += `<line x1="${X(i)}" x2="${X(i)}" y1="${T}" y2="${H - B}" class="wx-vl"/><text x="${X(i)}" y="${H - B + 18}" class="wx-xl">${kind === 'race' ? 'L' + b.x : b.x + 'm'}</text>`; });
   const bars = ser.map((b, i) => b.rain > 0.01 ? `<rect x="${X(i) - bw / 2}" y="${YW(b.rain)}" width="${bw}" height="${H - B - YW(b.rain)}" class="wx-bar ${i < now ? 'past' : ''}"/>` : '').join('');
-  const line = `<polyline fill="none" stroke="#f59e0b" stroke-width="2" points="${ser.map((b, i) => X(i) + ',' + YT(b.temp)).join(' ')}"/>`;
-  const nowL = `<line x1="${X(now)}" x2="${X(now)}" y1="${T}" y2="${H - B}" stroke="#facc15" stroke-width="2"/>`;
+  const line = `<polyline fill="none" stroke="#EAB308" stroke-width="2" points="${ser.map((b, i) => X(i) + ',' + YT(b.temp)).join(' ')}"/>`;
+  const nowL = `<line x1="${X(now)}" x2="${X(now)}" y1="${T}" y2="${H - B}" stroke="#EAB308" stroke-width="2"/>`;
   const iconsEvery = Math.max(1, Math.ceil(n / 40));
   const icons = `<div class="wx-icons">${ser.filter((_, i) => i % iconsEvery === 0).map((b, j) => `<span class="${j * iconsEvery <= now && now < (j + 1) * iconsEvery ? 'now' : ''}" title="${kind === 'race' ? 'Lap ' + b.x : b.x + ' min'}">${WX_ICON[b.icon]}</span>`).join('')}</div>`;
   // wind (observed)
@@ -119,9 +119,9 @@ function wxModal() {
   let wg = '';
   for (let v = 0; v <= wTop; v += 5) wg += `<line x1="${L}" x2="${WW - 20}" y1="${WY(v)}" y2="${WY(v)}" class="wx-gl"/><text x="${L - 6}" y="${WY(v) + 4}" class="wx-yl">${v}</text>`;
   for (let k = 0; k <= 12; k++) { const t = dur * k / 12; wg += `<text x="${WX(t)}" y="${WH - 14}" class="wx-xl">${dur < 900 ? Math.round(t) + 's' : Math.round(t / 60) + 'm'}</text>`; }
-  wg += `<polyline fill="none" stroke="#22c55e" stroke-width="2" points="${obs.map(o => WX(o.t) + ',' + WY(o.wind)).join(' ')}"/>${obs.map(o => `<circle cx="${WX(o.t)}" cy="${WY(o.wind)}" r="2.5" fill="#22c55e"/>`).join('')}`;
+  wg += `<polyline fill="none" stroke="#22C55E" stroke-width="2" points="${obs.map(o => WX(o.t) + ',' + WY(o.wind)).join(' ')}"/>${obs.map(o => `<circle cx="${WX(o.t)}" cy="${WY(o.wind)}" r="2.5" fill="#22C55E"/>`).join('')}`;
   const cur = obs[obs.length - 1], dir = cur.dir;
-  const compass = `<svg viewBox="-60 -60 120 120" class="wx-comp"><circle r="40" fill="none" stroke="#3b82f6" stroke-width="1.5"/><text y="-46" class="wx-cl">N</text><text y="56" class="wx-cl">S</text><text x="-52" y="4" class="wx-cl">W</text><text x="52" y="4" class="wx-cl">E</text><g transform="rotate(${dir})"><line y1="30" y2="-30" stroke="#3b82f6" stroke-width="3"/><path d="M0,-36 L-8,-22 L8,-22 Z" fill="#3b82f6"/></g></svg>`;
+  const compass = `<svg viewBox="-60 -60 120 120" class="wx-comp"><circle r="40" fill="none" stroke="#3B82F6" stroke-width="1.5"/><text y="-46" class="wx-cl">N</text><text y="56" class="wx-cl">S</text><text x="-52" y="4" class="wx-cl">W</text><text x="52" y="4" class="wx-cl">E</text><g transform="rotate(${dir})"><line y1="30" y2="-30" stroke="#3B82F6" stroke-width="3"/><path d="M0,-36 L-8,-22 L8,-22 Z" fill="#3B82F6"/></g></svg>`;
   const st = a => { const mn = Math.min(...a), mx = Math.max(...a), av = a.reduce((x, y) => x + y, 0) / a.length; return `Min ${mn.toFixed(1)} | Max ${mx.toFixed(1)} | Avg ${av.toFixed(1)}`; };
   const sess = kind === 'race' ? `Race | ${S.laps} laps` : `${/^SQ/.test(S.label) ? 'Sprint Qualifying' : 'Qualifying'} | ${Math.round((S.dur || 3600) / 60)} minutes`;
   return `<div class="dkx-mod wx-mod"><div class="dkx-hd"><div><h2>Weather Forecast</h2><div class="wx-sub">${esc(WK.track.name)} | ${sess}</div></div><span class="sp"></span><button class="dkx-x" data-a="hxclose">✕</button></div>
@@ -232,7 +232,7 @@ const prW = v => Math.max(4, Math.min(100, prDice() ? v / prMax() * 100 : (v - 5
 hxDriverProfile = function (id) {
   hxInitStats(G);
   const d = G.drivers[id], i = hxIdx(id), P = i >= 0 ? HX.prof[i] : null, H = i >= 0 ? HIST.drivers[i] : null;
-  const name = d ? d.name : H ? H[1] : id, tm = d && G.teams[d.team || d.hteam], col = tm ? tm.color : '#3b82f6';
+  const name = d ? d.name : H ? H[1] : id, tm = d && G.teams[d.team || d.hteam], col = tm ? tm.color : '#3B82F6';
   const tot = hxTotal('d', id, G), real = hxReal('d', id, G), game = hxGame('d', id, G);
   const now = [G.year, 7, 1];
   const left = [];
@@ -372,7 +372,7 @@ function tpPerf(t) { return t.aero * 0.4 + teamPower(G, t) * 0.35 + t.chassis * 
 hxTeamProfile = function (tid) {
   hxInitStats(G);
   const tm = G.teams[tid], cid = hxCid(G, tid), T = HX.tp[cid];
-  const name = tm ? (tm.full || tm.name) : T ? T[0] : tid, col = tm ? tm.color : '#3b82f6';
+  const name = tm ? (tm.full || tm.name) : T ? T[0] : tid, col = tm ? tm.color : '#3B82F6';
   const real = hxReal('t', tid, G), game = hxGame('t', tid, G), tot = hxTotal('t', tid, G);
   const teams = Object.values(G.teams), perfMax = Math.max(...teams.map(tpPerf)), perfMin = Math.min(...teams.map(tpPerf));
   const flagOf = t => { const X = HX.tp[hxCid(G, t.id)]; return X && X[1] ? dkFlag(X[1]) : ''; };

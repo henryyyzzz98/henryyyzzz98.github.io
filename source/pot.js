@@ -198,7 +198,7 @@ function potViewHtml(modal) {
   const S = potState(), rows = potRows(), pend = potPending(), after = Math.max(0, G.cal.length - Math.min(G.round, G.cal.length) - (pend ? 1 : 0));
   const rounds = G.results.filter(r => r.pot);
   const paid = rounds.reduce((a, r) => a + r.pot.total, 0);
-  const tc = t => (G.teams[t] || {}).color || '#888';
+  const tc = t => (G.teams[t] || {}).color || '#8B949E';
   const nm = r => `<span class="pot-dn" style="--tc:${tc(r.team)}">${esc(r.d.name)}</span>`;
   const stat = (l, v) => `<div class="pot-stat"><span>${l}</span><b>${v}</b></div>`;
   const allow = `<div class="pot-sc"><table class="dkfp pot-tab"><thead><tr><th class="l">Driver</th><th class="l hm">Team</th><th class="ra hm">Allowance</th><th class="ra">Chipped in</th><th class="ra">Left</th><th class="ra hm">Per race left</th><th class="ra">Pot points won</th></tr></thead><tbody>${rows.map(r => `<tr class="${potMine(r.id) ? 'me' : ''}"><td class="l">${nm(r)}${r.cur != null ? ` <span class="pot-cur">${r.cur} in this GP</span>` : ''}</td><td class="l hm">${esc((G.teams[r.team] || {}).name || '')}</td><td class="ra hm">${r.start}</td><td class="ra">${r.used}</td><td class="ra"><b>${r.left}</b></td><td class="ra hm">${after ? (r.left / after).toFixed(1) : '—'}</td><td class="ra">${r.won}</td></tr>`).join('')}</tbody></table></div>`;

@@ -11,7 +11,7 @@
 const KOS_T = ['J', 'F', 'S', 'N'];
 const KOS_TN = { J: 'Jungle', F: 'Fighter', S: 'Soldier', N: 'National' };
 const KOS_IC = { J: '🌿', F: '🥊', S: '🛡️', N: '🚩' };
-const KOS_COL = { J: '#2ecc71', F: '#e74c3c', S: '#9aa7b4', N: '#f1c40f' };
+const KOS_COL = { J: '#22C55E', F: '#EF4444', S: '#8B949E', N: '#EAB308' };
 const KOS_PERK = {
   J: ['Apex Instinct', 'no driver pace loss in damp or wet conditions; +15% cornering grip on street circuits; +20% error avoidance while the weather changes'],
   F: ['Relentless Assault', '+25% overtake success; +10% defensive hold when attacked; +15% more on street circuits'],

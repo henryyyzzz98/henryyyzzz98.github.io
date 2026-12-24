@@ -9,6 +9,7 @@ const BC = { race: null, buf: [], last: -1, prev: null, inPit: new Set(), outs: 
   clips: [], cam: null, replay: null, pendRep: null, comm: [], lastComm: 0, lastRadio: 0, cap: null, lastGfx: 0, nextAna: 0, started: false, ltg: {}, pairT: {}, q: [], lastS: '',
   mode: 'auto', hidden: false, cc: true, autoRep: true, finished: false };
 try { const s = JSON.parse(localStorage.getItem('pitwall_bc') || '{}'); ['mode', 'hidden', 'cc', 'autoRep'].forEach(k => { if (s[k] != null) BC[k] = s[k]; }); } catch (e) { }
+if (window.innerWidth < 900 && !localStorage.getItem('pitwall_bc')) BC.hidden = true; // the TV picture starts closed on a phone
 function bcSave() { try { localStorage.setItem('pitwall_bc', JSON.stringify({ mode: BC.mode, hidden: BC.hidden, cc: BC.cc, autoRep: BC.autoRep })); } catch (e) { } }
 function bcReset(R) {
   Object.assign(BC, { race: R, buf: [], last: -1, prev: null, inPit: new Set(), outs: new Set(), spin: new Set(), worn: new Set(), leader: null, fl: null, sc: 0, vsc: 0,
@@ -78,7 +79,7 @@ function bcEvent(R, ev) {
     case 'pass': {
       const { a, b, pos } = ev, lead = pos === 1;
       bcClip(ev, [a, b], `${bcCode(a)} on ${bcCode(b)}`);
-      if (pos <= 10 || fav(a) || fav(b)) bcCut({ kind: 'pass', cars: [a, b], tag: lead ? 'NEW LEADER' : 'OVERTAKE', col: '#1f9d55', text: `${bcName(a)} passes ${bcName(b)} for P${pos}`, prio: lead ? 4 : 3, hold: 4500 });
+      if (pos <= 10 || fav(a) || fav(b)) bcCut({ kind: 'pass', cars: [a, b], tag: lead ? 'NEW LEADER' : 'OVERTAKE', col: '#22C55E', text: `${bcName(a)} passes ${bcName(b)} for P${pos}`, prio: lead ? 4 : 3, hold: 4500 });
       if (lead) bcComm('pbp', pick([`${bcName(a)} takes the lead of the Grand Prix!`, `Into the lead goes ${bcName(a)}! ${bcName(b)} couldn't hold on.`]), 3);
       else if (pos <= 10 || fav(a)) bcComm('pbp', pick([`${bcName(a)} goes past ${bcName(b)} — that's P${pos}.`, `Lovely move from ${bcName(a)}, up to P${pos} at ${bcName(b)}'s expense.`, `${bcName(a)} makes it stick on ${bcName(b)}!`, `And ${bcName(b)} has to give way — ${bcName(a)} through into P${pos}.`]), 2);
       if (pos <= 8 && Math.random() < 0.45) {
@@ -91,15 +92,15 @@ function bcEvent(R, ev) {
     }
     case 'lead': break;
     case 'pit': {
-      const { a, pos } = ev; if (pos <= 8 || fav(a)) bcCut({ kind: 'pit', cars: [a], tag: 'PIT STOP', col: '#2d6cdf', text: `${bcName(a)} pits from P${pos} → ${tyre(a)}s`, prio: 2, hold: 4500 });
+      const { a, pos } = ev; if (pos <= 8 || fav(a)) bcCut({ kind: 'pit', cars: [a], tag: 'PIT STOP', col: '#3B82F6', text: `${bcName(a)} pits from P${pos} → ${tyre(a)}s`, prio: 2, hold: 4500 });
       if (pos <= 6 || fav(a)) bcComm('pbp', `${bcName(a)} peels into the pit lane from P${pos}.`, 1);
       bcRadio(R, a, 'eng', pick([`Box, box. ${tyre(a)}s.`, 'Box this lap, box this lap.', `Pit confirm. ${tyre(a)}s, ${tyre(a)}s.`]));
       break;
     }
     case 'out': {
       const { a, why } = ev; bcClip(ev, [a], `${bcCode(a)} · ${why}`);
-      if (/^Eliminated/.test(why)) { bcCut({ kind: 'inc', cars: [a], tag: 'ELIMINATED', col: '#c0392b', text: `${bcName(a)} is eliminated`, prio: 5, hold: 4500 }); bcComm('pbp', `${bcName(a)} is eliminated!`, 2); break; }
-      bcCut({ kind: 'inc', cars: [a], tag: 'RETIREMENT', col: '#c0392b', text: `${bcName(a)} is out — ${why}`, prio: 5, hold: 5500 });
+      if (/^Eliminated/.test(why)) { bcCut({ kind: 'inc', cars: [a], tag: 'ELIMINATED', col: '#EF4444', text: `${bcName(a)} is eliminated`, prio: 5, hold: 4500 }); bcComm('pbp', `${bcName(a)} is eliminated!`, 2); break; }
+      bcCut({ kind: 'inc', cars: [a], tag: 'RETIREMENT', col: '#EF4444', text: `${bcName(a)} is out — ${why}`, prio: 5, hold: 5500 });
       bcComm('pbp', pick([`Oh no — ${bcName(a)} is out of the race! ${why}.`, `That's the end of ${bcName(a)}'s afternoon. ${why}.`]), 3);
       const ds = standingsDrivers(G), p = ds.findIndex(d => d.id === a.d.id);
       if (p >= 0 && p < 3 && G.results.length) bcComm('ana', `A big blow for ${bcName(a)}'s championship — he came into this race P${p + 1} in the standings.`, 2);
@@ -108,7 +109,7 @@ function bcEvent(R, ev) {
     }
     case 'spin': {
       const { a, pos } = ev; bcClip(ev, [a], `${bcCode(a)} moment`);
-      if (pos <= 12 || fav(a)) bcCut({ kind: 'inc', cars: [a], tag: 'INCIDENT', col: '#c0392b', text: `${bcName(a)} has a moment from P${pos}`, prio: 4, hold: 4500 });
+      if (pos <= 12 || fav(a)) bcCut({ kind: 'inc', cars: [a], tag: 'INCIDENT', col: '#EF4444', text: `${bcName(a)} has a moment from P${pos}`, prio: 4, hold: 4500 });
       if (pos <= 12 || fav(a)) bcComm('pbp', pick([`${bcName(a)} has a moment! He's lost time there.`, `Big snap of oversteer for ${bcName(a)}!`, `${bcName(a)} off the road — he gets going again.`]), 2);
       if (Math.random() < 0.6) bcRadio(R, a, 'driver', pick(['Sorry guys, I lost the rear.', 'Snap oversteer, no warning.', 'I locked up, sorry.']));
       break;
@@ -130,7 +131,7 @@ function bcFinish(R) {
   const gp = WK.track.short;
   bcComm('pbp', `${bcName(w)} wins the ${gp}${R.sprint ? ' Sprint' : ' Grand Prix'}!`, 3);
   if (o[1] && o[2]) bcComm('ana', `${bcName(o[1])} second, ${bcName(o[2])} completes the podium.`, 2);
-  bcCut({ kind: 'lead', cars: [w], tag: 'CHEQUERED FLAG', col: '#e6ebf5', text: `${bcName(w)} wins${o[1] ? ` · ${bcName(o[1])} P2 · ` : ''}${o[2] ? bcName(o[2]) + ' P3' : ''}`, prio: 6, hold: 9000 });
+  bcCut({ kind: 'lead', cars: [w], tag: 'CHEQUERED FLAG', col: '#E4E7EC', text: `${bcName(w)} wins${o[1] ? ` · ${bcName(o[1])} P2 · ` : ''}${o[2] ? bcName(o[2]) + ' P3' : ''}`, prio: 6, hold: 9000 });
   bcRadio(R, w, 'eng', R.sprint ? 'P1 in the sprint! Great job.' : "P1! You've won the Grand Prix! Fantastic job!");
   if (Math.random() < 0.7) bcRadio(R, w, 'driver', pick(['YES! Woohoo! Thank you, guys!', 'What a car, what a team. Thank you!', 'Come on! We did it!']));
 }
@@ -179,13 +180,13 @@ function bcDirect() {
   // pit-window graphic every ~30 s
   if (now - BC.lastGfx > 30000 && R.laps - (ord[0] ? ord[0].laps : 0) > 6) {
     const cand = ord.slice(0, 8).concat(fav ? [fav] : []).filter(c => c.pitT <= 0 && c.wear > 0.42 && !c.finished).sort((a, b) => b.wear - a.wear)[0];
-    if (cand) { BC.lastGfx = now; BC.cam = { kind: 'pitwin', cars: [cand], tag: 'PIT WINDOW', col: '#2d6cdf', prio: 1, at: now, until: now + 6500 }; bcRefreshText(); return; }
+    if (cand) { BC.lastGfx = now; BC.cam = { kind: 'pitwin', cars: [cand], tag: 'PIT WINDOW', col: '#3B82F6', prio: 1, at: now, until: now + 6500 }; bcRefreshText(); return; }
   }
   let best = null;
   for (let i = 1; i < Math.min(ord.length, 14); i++) { const a = ord[i - 1], b = ord[i]; if (a.pitT > 0 || b.pitT > 0 || a.finished) continue; const g = bcGap(R, a, b); if (g < 1.1 && (!best || g - (i < 4 ? 0.3 : 0) < best.g)) best = { a, b, i, g }; }
-  if (best) BC.cam = { kind: 'battle', cars: [best.a, best.b], tag: `BATTLE FOR P${best.i}`, col: '#f59e0b', prio: 1, at: now, until: now + 7000 };
+  if (best) BC.cam = { kind: 'battle', cars: [best.a, best.b], tag: `BATTLE FOR P${best.i}`, col: '#EAB308', prio: 1, at: now, until: now + 7000 };
   else if (fav && Math.random() < 0.4) BC.cam = { kind: 'follow', cars: [fav], tag: 'FOLLOWING', col: fav.t.color, prio: 0, at: now, until: now + 6000 };
-  else BC.cam = { kind: 'lead', cars: [ord[0]], tag: 'RACE LEADER', col: '#e6ebf5', prio: 0, at: now, until: now + 6000 };
+  else BC.cam = { kind: 'lead', cars: [ord[0]], tag: 'RACE LEADER', col: '#E4E7EC', prio: 0, at: now, until: now + 6000 };
   bcRefreshText();
   if (now > BC.nextAna) { BC.nextAna = now + 14000; bcAnalysis(); }
 }
@@ -276,12 +277,12 @@ function bcDraw() {
   const tw = Math.max(10, Z * 0.0065);
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   const path = () => { ctx.beginPath(); g.P.forEach((p, i) => i ? ctx.lineTo(X(p), Y(p)) : ctx.moveTo(X(p), Y(p))); ctx.closePath(); };
-  path(); ctx.strokeStyle = '#c9b48a'; ctx.lineWidth = tw * 2.2; ctx.stroke(); // run-off
-  path(); ctx.setLineDash([tw * 0.5, tw * 0.5]); ctx.strokeStyle = '#d33'; ctx.lineWidth = tw * 1.18; ctx.stroke(); ctx.setLineDash([]); // kerbs
-  path(); ctx.strokeStyle = '#eee'; ctx.lineWidth = tw * 1.08; ctx.stroke();
-  path(); ctx.strokeStyle = (R.sc || R.vsc) && !rp ? '#4d4419' : '#3a3d42'; ctx.lineWidth = tw; ctx.stroke();
+  path(); ctx.strokeStyle = '#EAB308'; ctx.lineWidth = tw * 2.2; ctx.stroke(); // run-off
+  path(); ctx.setLineDash([tw * 0.5, tw * 0.5]); ctx.strokeStyle = '#EF4444'; ctx.lineWidth = tw * 1.18; ctx.stroke(); ctx.setLineDash([]); // kerbs
+  path(); ctx.strokeStyle = '#E4E7EC'; ctx.lineWidth = tw * 1.08; ctx.stroke();
+  path(); ctx.strokeStyle = (R.sc || R.vsc) && !rp ? '#4d4419' : '#28303D'; ctx.lineWidth = tw; ctx.stroke();
   // start line
-  const s0 = pointAt(g, 0); ctx.save(); ctx.translate(X(s0), Y(s0)); ctx.rotate(s0[2] + Math.PI / 2); const cw = tw / 6; for (let k = -3; k < 3; k++) for (let j = 0; j < 2; j++) { ctx.fillStyle = (k + j) % 2 ? '#fff' : '#111'; ctx.fillRect(k * cw, -cw + j * cw, cw, cw); } ctx.restore();
+  const s0 = pointAt(g, 0); ctx.save(); ctx.translate(X(s0), Y(s0)); ctx.rotate(s0[2] + Math.PI / 2); const cw = tw / 6; for (let k = -3; k < 3; k++) for (let j = 0; j < 2; j++) { ctx.fillStyle = (k + j) % 2 ? '#fff' : '#0E1116'; ctx.fillRect(k * cw, -cw + j * cw, cw, cw); } ctx.restore();
   // cars
   const ord = R.order();
   ord.slice().reverse().forEach(c => {
@@ -293,20 +294,20 @@ function bcDraw() {
     const L = tw * 0.95, Wd = tw * 0.38;
     ctx.save(); ctx.translate(x, y); ctx.rotate(p[2]);
     ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(-L / 2 + 2, -Wd / 2 + 2, L, Wd);
-    ctx.fillStyle = '#111'; ctx.fillRect(-L * 0.42, -Wd * 0.75, L * 0.18, Wd * 1.5); ctx.fillRect(L * 0.22, -Wd * 0.75, L * 0.18, Wd * 1.5); // wheels
+    ctx.fillStyle = '#0E1116'; ctx.fillRect(-L * 0.42, -Wd * 0.75, L * 0.18, Wd * 1.5); ctx.fillRect(L * 0.22, -Wd * 0.75, L * 0.18, Wd * 1.5); // wheels
     ctx.fillStyle = c.t.color; ctx.fillRect(-L / 2, -Wd / 2, L, Wd); ctx.fillRect(L / 2 - 2, -Wd * 0.8, 3, Wd * 1.6); // body + front wing
-    ctx.fillStyle = dkInk(c.t.color) === '#fff' ? '#eee' : '#222'; ctx.fillRect(-L * 0.05, -Wd * 0.22, L * 0.18, Wd * 0.44); // halo
+    ctx.fillStyle = dkInk(c.t.color) === '#fff' ? '#E4E7EC' : '#1C2330'; ctx.fillRect(-L * 0.05, -Wd * 0.22, L * 0.18, Wd * 0.44); // halo
     ctx.restore();
     const hi = focus.includes(c) || c.fav;
-    ctx.font = `bold ${hi ? 12 : 10}px ui-monospace,monospace`; ctx.textAlign = 'center';
+    ctx.font = `bold ${hi ? 12 : 10}px "IBM Plex Mono",ui-monospace,monospace`; ctx.textAlign = 'center';
     const lab = `${ord.indexOf(c) + 1} ${c.d.code}`, tw2 = ctx.measureText(lab).width + 8;
     ctx.fillStyle = hi ? c.t.color : 'rgba(0,0,0,.6)'; ctx.fillRect(x - tw2 / 2, y - tw * 1.05 - 13, tw2, 15);
     ctx.fillStyle = hi ? dkInk(c.t.color) : '#fff'; ctx.fillText(lab, x, y - tw * 1.05 - 2); ctx.textAlign = 'left';
   });
   // tags
-  ctx.font = 'bold 11px ui-monospace,monospace';
-  if (rp) { ctx.fillStyle = '#e10600'; ctx.fillRect(8, 8, 74, 18); ctx.fillStyle = '#fff'; ctx.fillText('⟲ REPLAY', 13, 21); ctx.fillStyle = 'rgba(0,0,0,.6)'; const s = `LAP ${rp.clip.lap} · ${rp.clip.label}`; ctx.fillRect(86, 8, ctx.measureText(s).width + 10, 18); ctx.fillStyle = '#fff'; ctx.fillText(s, 91, 21); }
-  else { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(8, 8, 52, 18); ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(17, 17, 4, 0, 6.3); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText('LIVE', 25, 21); }
+  ctx.font = 'bold 11px "IBM Plex Mono",ui-monospace,monospace';
+  if (rp) { ctx.fillStyle = '#FF2A4B'; ctx.fillRect(8, 8, 74, 18); ctx.fillStyle = '#fff'; ctx.fillText('⟲ REPLAY', 13, 21); ctx.fillStyle = 'rgba(0,0,0,.6)'; const s = `LAP ${rp.clip.lap} · ${rp.clip.label}`; ctx.fillRect(86, 8, ctx.measureText(s).width + 10, 18); ctx.fillStyle = '#fff'; ctx.fillText(s, 91, 21); }
+  else { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(8, 8, 52, 18); ctx.fillStyle = '#EF4444'; ctx.beginPath(); ctx.arc(17, 17, 4, 0, 6.3); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText('LIVE', 25, 21); }
 }
 
 // ---------- DOM ----------
@@ -322,7 +323,7 @@ deskLive = function (kind) {
   if (kind !== 'race' || DK.view === 'tele') return html;
   html = html.replace('<div class="dk-mapbox"><canvas id="cv"></canvas>', '<div class="dk-mapbox"><canvas id="cv"></canvas>' + bcCamHtml());
   html = html.replace('data-v="radio">Radio</button>', `data-v="radio">Radio</button><button class="${DK.evf === 'comm' ? 'on' : ''}" data-a="dkevf" data-v="comm">Commentary</button>`);
-  html = html.replace('<button data-a="dkmodal" data-v="weather">⛅ Weather Forecast</button>', '<button data-a="dkmodal" data-v="strategy">🛞 Tyre Strategy</button><button data-a="dkmodal" data-v="weather">⛅ Weather Forecast</button>');
+  html = html.replace('<button data-a="dkmodal" data-v="weather">Weather</button><i class="wxe"></i>', '<button data-a="dkmodal" data-v="strategy">Tyre strategy</button><button data-a="dkmodal" data-v="weather">Weather</button>');
   return html;
 };
 const _bc_dkUpdate = dkUpdate;
@@ -336,7 +337,7 @@ function bcUi() {
   bcDirect();
   const C = BC.cam, l3 = document.getElementById('bcl3');
   const rp = BC.hidden ? null : BC.replay;
-  const html = rp ? `<span class="bc-tag" style="background:#e10600">REPLAY</span><span class="bc-txt">Lap ${rp.clip.lap} · ${esc(rp.clip.label)}</span>`
+  const html = rp ? `<span class="bc-tag" style="background:#FF2A4B">REPLAY</span><span class="bc-txt">Lap ${rp.clip.lap} · ${esc(rp.clip.label)}</span>`
     : C && C.text ? `<span class="bc-tag" style="background:${C.col};color:${dkInk(C.col)}">${esc(C.tag)}</span><span class="bc-txt">${esc(C.text)}</span>${C.spark || ''}` : '';
   if (l3 && l3._h !== html) { l3.innerHTML = html; l3._h = html; l3.classList.toggle('on', !!html); }
   const cap = document.getElementById('bccap'), show = BC.cc && BC.cap && bcNow() - BC.cap.at < 7000;
@@ -345,7 +346,7 @@ function bcUi() {
   const rb = document.getElementById('bcrepb'); if (rb) rb.disabled = !BC.clips.length;
   if (DK.evf === 'comm') {
     const ev = document.getElementById('dkev');
-    const h = BC.comm.length ? BC.comm.slice(0, 60).map(e => `<div class="dkev bc-cm"><span class="tag" style="background:${e.who === 'pbp' ? '#b45309' : '#0e7490'}">${BC_VOICES[e.who]}</span><span class="lab">L${e.lap}</span><span>${esc(e.s)}</span></div>`).join('') : '<div class="dk-mut">The commentators will pick up the story once the lights go out.</div>';
+    const h = BC.comm.length ? BC.comm.slice(0, 60).map(e => `<div class="dkev bc-cm"><span class="tag" style="background:${e.who === 'pbp' ? '#EAB308' : '#0e7490'}">${BC_VOICES[e.who]}</span><span class="lab">L${e.lap}</span><span>${esc(e.s)}</span></div>`).join('') : '<div class="dk-mut">The commentators will pick up the story once the lights go out.</div>';
     if (ev && ev._h !== h) { ev.innerHTML = h; ev._h = h; }
   }
 }

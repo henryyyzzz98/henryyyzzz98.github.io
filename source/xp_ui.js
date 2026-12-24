@@ -15,9 +15,9 @@ hqHome = function () {
     const B = G.xp.board, pos = teamRank(G, G.player);
     const mine = teamDrivers(G, G.player);
     html += `<div class="grid g2" style="margin-top:12px"><div class="card"><h3>The board</h3><div class="row"><div class="sp"><div class="small mut">Target this season</div><div class="big">P${B.target}</div></div><div><div class="small mut">Currently</div><div class="big">P${pos || '—'}</div></div></div>
-      ${statBar('Confidence', B.conf, 100, 0, B.conf < 30 ? '#ff5b5b' : B.conf < 55 ? '#f5c518' : '#2ecc71')}<div class="small mut">${B.conf < 30 ? 'The board is losing patience. Finish below target and you could be sacked.' : B.conf < 55 ? 'The board wants to see progress.' : 'The board is happy with your work.'}</div></div>
+      ${statBar('Confidence', B.conf, 100, 0, B.conf < 30 ? '#EF4444' : B.conf < 55 ? '#EAB308' : '#22C55E')}<div class="small mut">${B.conf < 30 ? 'The board is losing patience. Finish below target and you could be sacked.' : B.conf < 55 ? 'The board wants to see progress.' : 'The board is happy with your work.'}</div></div>
       <div class="card"><h3>Driver mood</h3>${mine.map(d => `<div class="row" style="margin:6px 0"><span class="sp">${esc(d.name)}${d.no1 ? ' <span class="pill">No.1</span>' : ''}</span>${moraleFace(d.morale)}<span class="small mut" style="width:34px;text-align:right">${Math.round(d.morale)}</span></div>`).join('')}
-      ${mine.length === 2 ? statBar('Rivalry', G.xp.rivalry, 100, 0, '#ff8a3d') : ''}<div class="small mut">High rivalry means team orders may be ignored.</div></div></div>`;
+      ${mine.length === 2 ? statBar('Rivalry', G.xp.rivalry, 100, 0, '#EAB308') : ''}<div class="small mut">High rivalry means team orders may be ignored.</div></div></div>`;
   }
   return html;
 };
@@ -46,10 +46,10 @@ function hqCar() {
       return `<button class="sm" data-a="xppart" data-p="${pk}" data-size="${sk}" ${G.projects.length >= 3 || capLeft < cost || me.money < cost || G.round >= G.cal.length ? 'disabled' : ''}>${s.name} ${fmtM(cost)} · ${races}r</button>`; }).join('')}</div>`}</div>`;
   }).join('');
   const pr = puRules(G);
-  const pu = pr ? teamDrivers(G, G.player).map(d => { const st = puState(G, d.id); return `<div class="row" style="margin:5px 0"><span class="sp">${esc(d.name)}</span><span class="small">Unit ${st.units}/${pr.limit}</span><div class="bar" style="width:90px"><i style="width:${Math.min(100, st.wear * 100)}%;background:${st.wear > 0.8 ? '#ff5b5b' : '#2ecc71'}"></i></div><b class="small">${Math.round(st.wear * 100)}%</b></div>`; }).join('') : '<div class="small mut">No power-unit limits in this era.</div>';
+  const pu = pr ? teamDrivers(G, G.player).map(d => { const st = puState(G, d.id); return `<div class="row" style="margin:5px 0"><span class="sp">${esc(d.name)}</span><span class="small">Unit ${st.units}/${pr.limit}</span><div class="bar" style="width:90px"><i style="width:${Math.min(100, st.wear * 100)}%;background:${st.wear > 0.8 ? '#EF4444' : '#22C55E'}"></i></div><b class="small">${Math.round(st.wear * 100)}%</b></div>`; }).join('') : '<div class="small mut">No power-unit limits in this era.</div>';
   const atr = atrFactor(G);
   return `<div class="grid g2"><div class="card hl"><h3>Your car</h3>
-  ${statBar(`Aero (P${rankOf('aero')})`, me.aero)}${statBar(`Chassis (P${rankOf('chassis')})`, me.chassis)}${statBar(`Power (P${rankOf('power')})`, eng.power)}${statBar('Reliability', teamRel(G, me), 100, 60, '#4aa3ff')}
+  ${statBar(`Aero (P${rankOf('aero')})`, me.aero)}${statBar(`Chassis (P${rankOf('chassis')})`, me.chassis)}${statBar(`Power (P${rankOf('power')})`, eng.power)}${statBar('Reliability', teamRel(G, me), 100, 60, '#3B82F6')}
   <div class="small mut">Engine: ${esc(eng.name)}${me.works ? ' (works team)' : ' (customer)'}.</div></div>
   <div class="card"><h3>Grid pecking order</h3><table>${comp.map((c, i) => `<tr class="${c.t.id === me.id ? 'me' : ''}"><td>${i + 1}</td><td>${tbar(c.t.id)}${esc(c.t.name)}</td><td style="width:45%"><div class="bar"><i style="width:${clamp((c.s - 70) / 30, 0, 1) * 100}%;background:${c.t.color}"></i></div></td><td>${c.s.toFixed(1)}</td></tr>`).join('')}</table></div>
   <div class="card" style="grid-column:1/-1"><div class="row"><h3 class="sp">Design office</h3><span class="chip">${capLeft === Infinity ? 'No cost cap' : 'Cap left ' + fmtM(capLeft)}</span><span class="chip">Projects ${G.projects.length}/3</span>${atr !== 1 ? `<span class="chip">Wind tunnel allowance ${Math.round(atr * 100)}%</span>` : ''}</div>
@@ -112,11 +112,11 @@ function lapChart(r) {
   const x = i => 30 + i / (L - 1) * (W - 90), y = p => 12 + p / Math.max(1, N - 1) * (H - 30);
   const ids = [...new Set(r.lapPos.flat())];
   const hi = new Set(r.rows.filter(x2 => G.player ? x2.team === G.player : x2.id === G.follow).map(x2 => x2.id).concat(r.rows.slice(0, 3).map(x2 => x2.id)));
-  const lines = ids.map(id => { const pts = r.lapPos.map((ord, i) => ord.indexOf(id) >= 0 ? `${x(i).toFixed(1)},${y(ord.indexOf(id)).toFixed(1)}` : null).filter(Boolean); const row = r.rows.find(z => z.id === id); const col = row ? teamCol(row.team) : '#888';
+  const lines = ids.map(id => { const pts = r.lapPos.map((ord, i) => ord.indexOf(id) >= 0 ? `${x(i).toFixed(1)},${y(ord.indexOf(id)).toFixed(1)}` : null).filter(Boolean); const row = r.rows.find(z => z.id === id); const col = row ? teamCol(row.team) : '#8B949E';
     const isHi = hi.has(id); const lastI = r.lapPos.length - 1; const fp = r.lapPos[lastI].indexOf(id);
     return `<polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="${isHi ? 2.6 : 1.2}" opacity="${isHi ? 1 : 0.35}"/>${fp >= 0 && isHi ? `<text x="${x(lastI) + 6}" y="${y(fp) + 4}" font-size="11" fill="#fff" font-weight="700">${row ? esc(row.code) : ''}</text>` : ''}`; }).join('');
-  const grid = Array.from({ length: N }, (_, p) => p % 5 === 0 || p === N - 1 ? `<text x="8" y="${y(p) + 4}" font-size="10" fill="#8a93a6">${p + 1}</text>` : '').join('');
-  return `<div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:520px;background:#0e1016;border-radius:10px">${grid}${lines}<text x="${W - 60}" y="${H - 4}" font-size="10" fill="#8a93a6">lap ${L}</text></svg></div><div class="small mut">Position by lap. Highlighted: the podium and ${G.player ? 'your drivers' : 'your followed driver'}.</div>`;
+  const grid = Array.from({ length: N }, (_, p) => p % 5 === 0 || p === N - 1 ? `<text x="8" y="${y(p) + 4}" font-size="10" fill="#8B949E">${p + 1}</text>` : '').join('');
+  return `<div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:520px;background:#0E1116;border-radius:10px">${grid}${lines}<text x="${W - 60}" y="${H - 4}" font-size="10" fill="#8B949E">lap ${L}</text></svg></div><div class="small mut">Position by lap. Highlighted: the podium and ${G.player ? 'your drivers' : 'your followed driver'}.</div>`;
 }
 function strategyChart(r) {
   if (!r.stints) return '<div class="mut small">No strategy data.</div>';
@@ -127,7 +127,7 @@ function titleChart() {
   const top = standingsDrivers(G).slice(0, 6); const R = G.results.length;
   const cum = top.map(d => { let s = 0; return [0].concat(G.results.map(r => { const row = r.rows.find(x => x.id === d.id); const sp = r.sprint ? (r.sprint.find(x => x.id === d.id) || {}).pts || 0 : 0; s += (row ? row.pts : 0) + sp; return s; })); });
   const maxP = Math.max(1, ...cum.flat()); const W = 760, H = 300; const x = i => 40 + i / Math.max(1, R) * (W - 120), y = v => H - 24 - v / maxP * (H - 40);
-  return `<div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:520px;background:#0e1016;border-radius:10px">${[0, 0.25, 0.5, 0.75, 1].map(f => `<line x1="40" x2="${W - 80}" y1="${y(maxP * f)}" y2="${y(maxP * f)}" stroke="#1f2430"/><text x="6" y="${y(maxP * f) + 4}" font-size="10" fill="#8a93a6">${Math.round(maxP * f)}</text>`).join('')}
+  return `<div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:520px;background:#0E1116;border-radius:10px">${[0, 0.25, 0.5, 0.75, 1].map(f => `<line x1="40" x2="${W - 80}" y1="${y(maxP * f)}" y2="${y(maxP * f)}" stroke="#1C2330"/><text x="6" y="${y(maxP * f) + 4}" font-size="10" fill="#8B949E">${Math.round(maxP * f)}</text>`).join('')}
     ${top.map((d, i) => `<polyline points="${cum[i].map((v, k) => `${x(k).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="${teamCol(d.team)}" stroke-width="${i === 0 ? 3 : 2}" ${i % 2 ? 'stroke-dasharray="5 3"' : ''}/><text x="${x(R) + 6}" y="${y(cum[i][R]) + 4}" font-size="11" fill="#fff" font-weight="700">${esc(d.code)} ${d.pts}</text>`).join('')}</svg></div>`;
 }
 function titleStory() {
@@ -325,7 +325,7 @@ updateRaceUI = function (force) {
   const rd = document.getElementById('radar');
   if (rd) { const lap = RACE.leaderLap; let w = RACE.wet, tgt = RACE.wetTarget; const cells = [];
     for (let k = 1; k <= 10; k++) { const L2 = lap + k; RACE.plan.forEach(p => { if (p.lap === L2) tgt = p.target; }); w += (tgt - w) * 0.35; cells.push([L2, w]); }
-    rd.innerHTML = `<div class="radar">${cells.map(([L2, w2]) => `<div title="Lap ${L2}"><i style="height:${Math.max(6, w2 * 100)}%;background:${w2 > 0.6 ? '#2f7bef' : w2 > 0.22 ? '#3bb54a' : w2 > 0.05 ? '#8aa' : '#3a3f4b'}"></i><span>${L2}</span></div>`).join('')}</div><div class="small mut">${cells.some(c => c[1] > 0.22) ? 'Rain expected — inters territory in the blue/green laps.' : 'Dry for the next 10 laps (forecasts can change).'}</div>`; }
+    rd.innerHTML = `<div class="radar">${cells.map(([L2, w2]) => `<div title="Lap ${L2}"><i style="height:${Math.max(6, w2 * 100)}%;background:${w2 > 0.6 ? '#3B82F6' : w2 > 0.22 ? '#22C55E' : w2 > 0.05 ? '#8B949E' : '#28303D'}"></i><span>${L2}</span></div>`).join('')}</div><div class="small mut">${cells.some(c => c[1] > 0.22) ? 'Rain expected — inters territory in the blue/green laps.' : 'Dry for the next 10 laps (forecasts can change).'}</div>`; }
   // highlights
   const hl = document.getElementById('hlist');
   if (hl) hl.innerHTML = (RACE.highlights || []).map((c, i) => `<div class="row news"><span class="sp">L${c.lap} · ${esc(c.label)}</span><button class="sm" data-a="xpreplay" data-v="${i}">▶ Replay</button></div>`).join('') || 'Key moments appear here.';
@@ -365,7 +365,7 @@ function onboardHTML(c) {
   const drs = G.year >= 2011 && RACE.started && !RACE.sc && !RACE.vsc && ahead && !ahead.out && (ahead.dist - c.dist) / (RACE.L / c.curLT) < 1 && !brake && v > 250 && c.laps >= 2;
   const stints = (c.stints || []).map((s, i) => { const end = c.stints[i + 1] ? c.stints[i + 1].from : c.laps; return `<span style="background:${TYRES[s.tyre].col};color:#000;padding:0 5px;border-radius:4px;font-size:11px;font-weight:700">${s.tyre} ${end - s.from}</span>`; }).join(' ');
   return `<div class="row"><b style="color:${c.t.color}">P${pos}</b><b class="sp">🎯 ${esc(c.d.name)}</b>${tyreB(c.tyre)}</div>
-  <div class="obrow"><div class="obspeed"><b>${v}</b><span>km/h</span></div><div class="obgear">${gear}</div><div class="obbars"><div><span>THR</span><i style="width:${thr}%;background:#2ecc71"></i></div><div><span>BRK</span><i style="width:${brake ? 100 : 0}%;background:#ff3b3b"></i></div>${ersOn(G) ? `<div><span>ERS</span><i style="width:${c.battery || 0}%;background:#f5c518"></i></div>` : ''}</div>${drs ? '<div class="drs">DRS</div>' : ''}</div>
+  <div class="obrow"><div class="obspeed"><b>${v}</b><span>km/h</span></div><div class="obgear">${gear}</div><div class="obbars"><div><span>THR</span><i style="width:${thr}%;background:#22C55E"></i></div><div><span>BRK</span><i style="width:${brake ? 100 : 0}%;background:#EF4444"></i></div>${ersOn(G) ? `<div><span>ERS</span><i style="width:${c.battery || 0}%;background:#EAB308"></i></div>` : ''}</div>${drs ? '<div class="drs">DRS</div>' : ''}</div>
   <div class="small mut" style="margin-top:4px">Tyre history: ${stints} · last lap ${fmtTime(c.lastLap)}</div>`;
 }
 
@@ -375,9 +375,9 @@ wkResults = function () {
   ensureXP(G);
   const s = WK.applied.summary; const top = s.rows.slice(0, 3);
   const step = (r, h, n) => `<div class="pstep" style="--tc:${teamCol(r.team)}"><div class="pname">${flag(G.drivers[r.id] ? G.drivers[r.id].nat : '')} <b>${esc(surnameUpper(r.name).last)}</b><small>${esc(G.teams[r.team].name)}</small></div><div class="pblock" style="height:${h}px">${n}</div></div>`;
-  const podium = `<div class="podium ${G.xp.settings.motion ? 'anim' : ''}">${top[1] ? step(top[1], 70, 2) : ''}${step(top[0], 100, 1)}${top[2] ? step(top[2], 50, 3) : ''}${G.xp.settings.motion ? '<div class="confetti">' + Array.from({ length: 28 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${(i % 7) * 0.3}s;background:${['#ff3b3b', '#ffd400', '#2ecc71', '#4aa3ff', '#fff'][i % 5]}"></i>`).join('') + '</div>' : ''}</div>`;
+  const podium = `<div class="podium ${G.xp.settings.motion ? 'anim' : ''}">${top[1] ? step(top[1], 70, 2) : ''}${step(top[0], 100, 1)}${top[2] ? step(top[2], 50, 3) : ''}${G.xp.settings.motion ? '<div class="confetti">' + Array.from({ length: 28 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${(i % 7) * 0.3}s;background:${['#EF4444', '#EAB308', '#22C55E', '#3B82F6', '#fff'][i % 5]}"></i>`).join('') + '</div>' : ''}</div>`;
   const champ = s.clinched ? `<div class="champ-banner">🏆 ${esc(s.clinched.name.toUpperCase())} IS WORLD CHAMPION! <small>${esc(G.teams[s.clinched.team] ? G.teams[s.clinched.team].name : '')}</small></div>` : '';
-  const dotd = s.dotdCands ? (WK.dotd ? `<div class="card"><h3>Driver of the Day</h3>${WK.dotd.map((x, i) => `<div class="row" style="margin:4px 0"><span class="sp">${i === 0 ? '⭐ ' : ''}${esc(dname(x.id))}</span><div class="bar" style="width:45%"><i style="width:${x.pct}%;background:${i === 0 ? '#f5c518' : '#4a5468'}"></i></div><b class="small" style="width:40px;text-align:right">${x.pct}%</b></div>`).join('')}</div>`
+  const dotd = s.dotdCands ? (WK.dotd ? `<div class="card"><h3>Driver of the Day</h3>${WK.dotd.map((x, i) => `<div class="row" style="margin:4px 0"><span class="sp">${i === 0 ? '⭐ ' : ''}${esc(dname(x.id))}</span><div class="bar" style="width:45%"><i style="width:${x.pct}%;background:${i === 0 ? '#EAB308' : '#4a5468'}"></i></div><b class="small" style="width:40px;text-align:right">${x.pct}%</b></div>`).join('')}</div>`
     : `<div class="card"><h3>Vote: Driver of the Day</h3><div class="row">${s.dotdCands.map(id => `<button data-a="xpdotd" data-v="${id}">${esc(dname(id))}</button>`).join('')}</div></div>`) : '';
   const fan = (s.pred || s.fantasy) ? `<div class="card"><h3>Fan zone</h3>${s.pred ? `<div>🎯 Predictions: <b>+${s.pred.score}</b> pts</div>` : ''}${s.fantasy ? `<div>🏁 Fantasy: <b>${s.fantasy.total >= 0 ? '+' : ''}${s.fantasy.total}</b> pts <span class="small mut">${s.fantasy.lines.map(l => `${esc(l[0])} ${l[1]}`).join(' · ')}</span></div>` : ''}${s.milestone ? `<div class="small" style="margin-top:4px">${esc(s.milestone)}</div>` : ''}</div>` : (s.milestone ? `<div class="card"><div>${esc(s.milestone)}</div></div>` : '');
   const hl = RACE && RACE.highlights && RACE.highlights.length ? `<div class="card"><h3>🎬 Highlights</h3>${RACE.highlights.map((c, i) => `<div class="row news"><span class="sp">L${c.lap} · ${esc(c.label)}</span><button class="sm" data-a="xpreplaypost" data-v="${i}">▶ Watch</button></div>`).join('')}</div>` : '';
@@ -483,7 +483,7 @@ Object.assign(A, {
   xpft(el) { const T = G.xp.fan.fantasy; const P = fantasyPrices(G); const spent = T.drivers.reduce((s, x) => s + (P.drivers[x] || 0), 0); if (T.team !== el.dataset.v && spent + P.teams[el.dataset.v] > T.budget) return toast('Over budget'); T.team = T.team === el.dataset.v ? null : el.dataset.v; autosave(); const y = window.scrollY; render(); window.scrollTo(0, y); },
   xpfamous(el) { SETUP.year = +el.dataset.v; SETUP.team = null; SETUP.follow = null; SETUP.whatIf = null; render(); },
   xpwhatif(el) { SETUP.whatIf = el.dataset.v || null; const w = WHATIFS.find(x => x.id === SETUP.whatIf); if (w) { SETUP.year = w.start; SETUP.team = null; SETUP.follow = null; } render(); },
-  xpcustomteam(el) { SETUP.custom = el.checked ? { name: 'Lion City Racing', color: '#E4002B', engine: 'MER' } : null; render(); },
+  xpcustomteam(el) { SETUP.custom = el.checked ? { name: 'Lion City Racing', color: '#FF2A4B', engine: 'MER' } : null; render(); },
   xpset(el) { G.xp.settings[el.dataset.v] = el.checked; applyAccessibility(G); if (el.dataset.v === 'sound' && el.checked) SND.unlock(); autosave(); },
   xpsetcam(el) { G.xp.settings.cam = el.dataset.v; CAM.mode = el.dataset.v; autosave(); render(); },
   xptext(el) { G.xp.settings.text = el.dataset.v; applyAccessibility(G); autosave(); render(); }

@@ -43,9 +43,9 @@ function versionSection(t) {
 function viewTracer() {
   const t = TRACK_BY_ID[TR.id];
   const modes = [['auto', '🪄 Auto-trace'], ['draw', '➕ Add points'], ['adjust', '✋ Drag points'], ['erase', '🧽 Remove points']];
-  return `<div class="wrap"><div class="row"><h2 class="sp" style="margin:0">✏️ ${flag(t.cc)} ${esc(t.name)}${TR.ver !== -1 ? ` <span class="pill" style="background:#a8822e">${TR.ver === 'new' ? 'new version' : (TR.from + '–' + TR.to)}</span>` : ''}</h2><button data-a="tracerback">Cancel</button><button class="pri" data-a="tracersave" ${TR.pts.length >= 4 ? '' : 'disabled'}>Save layout</button></div>
+  return `<div class="wrap"><div class="row"><h2 class="sp" style="margin:0">✏️ ${flag(t.cc)} ${esc(t.name)}${TR.ver !== -1 ? ` <span class="pill" style="background:#EAB308">${TR.ver === 'new' ? 'new version' : (TR.from + '–' + TR.to)}</span>` : ''}</h2><button data-a="tracerback">Cancel</button><button class="pri" data-a="tracersave" ${TR.pts.length >= 4 ? '' : 'disabled'}>Save layout</button></div>
   <div class="grid g2" style="margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
-  <div><div class="cvbox" style="background:#11141b"><canvas id="tcv" style="touch-action:none"></canvas></div>
+  <div><div class="cvbox" style="background:#161B22"><canvas id="tcv" style="touch-action:none"></canvas></div>
   <div class="small ${TR.err ? 'bad' : 'mut'}" id="tmsg" style="margin-top:6px">${esc(TR.msg)}</div></div>
   <div class="card">${versionSection(t)}<h3 style="margin-top:12px">1 · Image</h3><label class="row"><input type="file" id="timg" accept="image/*,.svg" style="max-width:100%"></label>
   ${TR.img ? `<div class="row" style="margin-top:6px"><span class="small mut">Image opacity</span><input type="range" id="topac" min="0" max="100" value="${TR.opac ?? 70}"></div>` : ''}
@@ -79,25 +79,25 @@ function drawTracer() {
   const ctx = cv.getContext('2d'); const w = cv._w, dpr = cv._dpr; const k = w / 1000;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, w);
   // grid
-  ctx.strokeStyle = '#1b2030'; ctx.lineWidth = 1; for (let i = 0; i <= 10; i++) { ctx.beginPath(); ctx.moveTo(i * w / 10, 0); ctx.lineTo(i * w / 10, w); ctx.moveTo(0, i * w / 10); ctx.lineTo(w, i * w / 10); ctx.stroke(); }
+  ctx.strokeStyle = '#1C2330'; ctx.lineWidth = 1; for (let i = 0; i <= 10; i++) { ctx.beginPath(); ctx.moveTo(i * w / 10, 0); ctx.lineTo(i * w / 10, w); ctx.moveTo(0, i * w / 10); ctx.lineTo(w, i * w / 10); ctx.stroke(); }
   const f = trFit();
   if (f) { ctx.globalAlpha = (TR.opac ?? 70) / 100; ctx.fillStyle = '#fff'; ctx.fillRect(f.ox * k, f.oy * k, f.iw * f.s * k, f.ih * f.s * k); ctx.drawImage(TR.img, f.ox * k, f.oy * k, f.iw * f.s * k, f.ih * f.s * k); ctx.globalAlpha = 1; }
   const P = TR.pts;
   if (P.length >= 3) {
     const sp = trSpline(P); ctx.beginPath(); sp.forEach((p, i) => i ? ctx.lineTo(p[0] * k, p[1] * k) : ctx.moveTo(p[0] * k, p[1] * k)); ctx.closePath();
-    ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 7; ctx.stroke(); ctx.strokeStyle = '#ff2a2a'; ctx.lineWidth = 3.5; ctx.stroke();
-  } else if (P.length === 2) { ctx.beginPath(); ctx.moveTo(P[0][0] * k, P[0][1] * k); ctx.lineTo(P[1][0] * k, P[1][1] * k); ctx.strokeStyle = '#ff2a2a'; ctx.lineWidth = 3; ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 7; ctx.stroke(); ctx.strokeStyle = '#FF2A4B'; ctx.lineWidth = 3.5; ctx.stroke();
+  } else if (P.length === 2) { ctx.beginPath(); ctx.moveTo(P[0][0] * k, P[0][1] * k); ctx.lineTo(P[1][0] * k, P[1][1] * k); ctx.strokeStyle = '#FF2A4B'; ctx.lineWidth = 3; ctx.stroke(); }
   const many = P.length > 90, editing = TR.mode === 'adjust' || TR.mode === 'erase' || TR.mode === 'draw';
-  P.forEach((p, i) => { if (i && (!editing && many)) return; ctx.beginPath(); ctx.arc(p[0] * k, p[1] * k, i === 0 ? 7 : many ? 2.6 : (editing ? 6 : 4), 0, 6.283); ctx.fillStyle = i === 0 ? '#2ecc71' : many ? 'rgba(255,255,255,.85)' : '#fff'; ctx.fill(); if (!many || i === 0) { ctx.lineWidth = 1.5; ctx.strokeStyle = '#000'; ctx.stroke(); } });
-  if (many && P.length >= 3) { const sp = trSpline(P); ctx.beginPath(); sp.forEach((p, i) => i ? ctx.lineTo(p[0] * k, p[1] * k) : ctx.moveTo(p[0] * k, p[1] * k)); ctx.closePath(); ctx.strokeStyle = '#ff2a2a'; ctx.lineWidth = 2; ctx.stroke(); }
+  P.forEach((p, i) => { if (i && (!editing && many)) return; ctx.beginPath(); ctx.arc(p[0] * k, p[1] * k, i === 0 ? 7 : many ? 2.6 : (editing ? 6 : 4), 0, 6.283); ctx.fillStyle = i === 0 ? '#22C55E' : many ? 'rgba(255,255,255,.85)' : '#fff'; ctx.fill(); if (!many || i === 0) { ctx.lineWidth = 1.5; ctx.strokeStyle = '#000'; ctx.stroke(); } });
+  if (many && P.length >= 3) { const sp = trSpline(P); ctx.beginPath(); sp.forEach((p, i) => i ? ctx.lineTo(p[0] * k, p[1] * k) : ctx.moveTo(p[0] * k, p[1] * k)); ctx.closePath(); ctx.strokeStyle = '#FF2A4B'; ctx.lineWidth = 2; ctx.stroke(); }
   if (P.length >= 2) { // direction arrow
     const a = P[0], b = P[1]; const ang = Math.atan2(b[1] - a[1], b[0] - a[0]); const x = a[0] * k + Math.cos(ang) * 22, y = a[1] * k + Math.sin(ang) * 22;
-    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-6, -7); ctx.lineTo(-6, 7); ctx.closePath(); ctx.fillStyle = '#2ecc71'; ctx.fill(); ctx.restore();
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-6, -7); ctx.lineTo(-6, 7); ctx.closePath(); ctx.fillStyle = '#22C55E'; ctx.fill(); ctx.restore();
   }
   const pv = document.getElementById('tprev');
   if (pv) {
     if (P.length >= 3) { const sp = trSpline(P, 6); let mnx = 1e9, mny = 1e9, mxx = -1e9, mxy = -1e9; sp.forEach(([x, y]) => { mnx = Math.min(mnx, x); mny = Math.min(mny, y); mxx = Math.max(mxx, x); mxy = Math.max(mxy, y); }); const sc = 80 / Math.max(mxx - mnx, mxy - mny, 1);
-      pv.innerHTML = `<svg width="90" height="90" viewBox="0 0 90 90"><polygon points="${sp.map(([x, y]) => ((x - mnx) * sc + 5).toFixed(1) + ',' + ((y - mny) * sc + 5).toFixed(1)).join(' ')}" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cx="${((P[0][0] - mnx) * sc + 5).toFixed(1)}" cy="${((P[0][1] - mny) * sc + 5).toFixed(1)}" r="4" fill="#2ecc71"/></svg>`; }
+      pv.innerHTML = `<svg width="90" height="90" viewBox="0 0 90 90"><polygon points="${sp.map(([x, y]) => ((x - mnx) * sc + 5).toFixed(1) + ',' + ((y - mny) * sc + 5).toFixed(1)).join(' ')}" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cx="${((P[0][0] - mnx) * sc + 5).toFixed(1)}" cy="${((P[0][1] - mny) * sc + 5).toFixed(1)}" r="4" fill="#22C55E"/></svg>`; }
     else pv.innerHTML = '<div class="mut small">—</div>';
   }
 }
