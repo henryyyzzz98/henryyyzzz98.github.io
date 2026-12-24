@@ -2957,7 +2957,38 @@
    "versions": [
     "OMA"
    ]
+  },
+  {
+   "id": "emy1ga26d1ns",
+   "g": "rmy1ga26d",
+   "artist": "artms",
+   "date": "2027-01-10",
+   "time": "13:00",
+   "event": "대면팬싸",
+   "organizer": "HELLOLIVE",
+   "xlink": "https://x.com/hellolivetv/status/2135978786881495322",
+   "winners": 30,
+   "polas": [
+    {
+     "t": "signed",
+     "n": 30
+    }
+   ],
+   "members": [
+    "희진",
+    "하슬",
+    "김립",
+    "진솔",
+    "최리"
+   ],
+   "entryStart": "2026-12-24T15:00",
+   "entryEnd": "2026-12-26T23:59",
+   "announce": "2026-12-28T15:00",
+   "versions": [
+    "Regular"
+   ],
+   "polaroid": 30
   }
  ],
- "updated": "2026-12-23T09:24:10.699Z"
+ "updated": "2026-12-24T11:00:19.501Z"
 }
