@@ -573,6 +573,74 @@
     }
    ],
    "added": "2026-12-24T05:15:48.282Z"
+  },
+  {
+   "id": "2135978783484101118",
+   "url": "https://x.com/starlikemusicco/status/2135978783484101118",
+   "handle": "starlikemusicco",
+   "account": "스타라이크뮤직 Starlike Music",
+   "posted": "2026-12-24T06:00:01.000Z",
+   "text": "📢 \nCLOSE YOUR EYES - The 4th Mini Album [256th Note]\nPHOTO & MEET & VIDEO CALL EVENT\n\n해당 이벤트는 '켄신'님을 제외한 멤버 6명으로 진행됩니다.\n\n🗓 응모기간 : ~ 12.26(토) 23:59(KST)\n\n✨당첨자 특전\n💻포토 : 당첨자 전원 아티스트와 1:1 와이드 폴라로이드 / 당첨자 전원 신년 메세지 카드\n⭐대면 : 기명 사인지 / 당첨자 전원 신년 메세지 카드 / 당첨자 중 추첨 6명 사인 폴라로이드\n📱영통 : 기명 사인지 / 당첨자 전원 신년 메세지 카드 / 당첨자 중 멤버별 1명 추첨 사인 폴라로이드\n\n🎁 응모자 특전\n미공개 포토카드 6종 중 1종 증정\n➡️ 대면/포토 : 복주머니🙇🏻‍♂️ / 후면 손글씨 ver.\n➡️ 영통 : 붉은양🐑 / 후면 손그림 ver.\n\n🔗KOR : https://t.co/Q1rzLtfRyQ\n🔗ENG : https://t.co/5TNZr7RKCu\n🔗JPN : https://t.co/fW2nP192S8\n\n#CLOSEYOUREYES #클로즈유어아이즈\n#CYE #클유아\n#256thNote",
+   "images": [
+    "https://pbs.twimg.com/media/HaNNphhbsAAbzst.jpg",
+    "https://pbs.twimg.com/media/HaNNphiasAADSCC.jpg",
+    "https://pbs.twimg.com/media/HaNNphjbEAAIocY.jpg",
+    "https://pbs.twimg.com/media/HaNNphjbcAAIE-y.jpg"
+   ],
+   "events": [
+    {
+     "artist": "CLOSE YOUR EYES",
+     "date": "2027-01-02",
+     "time": "18:00",
+     "event": "기타",
+     "organizer": "Starlike Music",
+     "winners": 30,
+     "polaroid": 0,
+     "members": [],
+     "items": [
+      "256th Note Digging Ver."
+     ],
+     "entryStart": "2026-12-24 15:00",
+     "entryEnd": "2026-12-26 23:59",
+     "announce": "2026-12-27 15:00",
+     "notes": "Part 1 photo event: 5 winners per member, 1:1 wide polaroid shoot (not signed). Six members take part (all except Kenshin), but their names are not given in the text."
+    },
+    {
+     "artist": "CLOSE YOUR EYES",
+     "date": "2027-01-02",
+     "time": "",
+     "event": "대면팬싸",
+     "organizer": "Starlike Music",
+     "winners": 40,
+     "polaroid": 6,
+     "members": [],
+     "items": [
+      "256th Note Digging Ver."
+     ],
+     "entryStart": "2026-12-24 15:00",
+     "entryEnd": "2026-12-26 23:59",
+     "announce": "2026-12-27 15:00",
+     "notes": "Part 2 in-person fansign starts after Part 1 ends on 2027-01-02, so no exact time is given. Six members take part (all except Kenshin), but their names are not given in the text."
+    },
+    {
+     "artist": "CLOSE YOUR EYES",
+     "date": "2027-01-02",
+     "time": "",
+     "event": "개인영통",
+     "organizer": "Starlike Music",
+     "winners": 60,
+     "polaroid": 6,
+     "members": [],
+     "items": [
+      "256th Note Digging Ver."
+     ],
+     "entryStart": "2026-12-24 15:00",
+     "entryEnd": "2026-12-26 23:59",
+     "announce": "2026-12-27 15:00",
+     "notes": "Part 3 1:1 video call starts after Part 2 ends on 2027-01-02, so no exact time is given. 10 winners per member, and 1 winner per member gets a signed polaroid. Six members take part (all except Kenshin), but their names are not given in the text."
+    }
+   ],
+   "added": "2026-12-24T06:15:39.878Z"
   }
  ],
  "done": [
@@ -590,6 +658,6 @@
   "2134848631559892996",
   "2134846546286084345"
  ],
- "sinceId": "2135963809823215644",
- "updated": "2026-12-24T05:15:48.554Z"
+ "sinceId": "2135981746609135699",
+ "updated": "2026-12-24T06:15:40.848Z"
 }
