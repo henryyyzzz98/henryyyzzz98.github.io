@@ -760,6 +760,70 @@
     }
    ],
    "added": "2026-12-25T05:15:32.182Z"
+  },
+  {
+   "id": "2136371382816485759",
+   "url": "https://x.com/applemusic_m/status/2136371382816485759",
+   "handle": "applemusic_m",
+   "account": "애플뮤직 APPLE MUSIC",
+   "posted": "2026-12-25T08:00:04.000Z",
+   "text": "[📢] #제로베이스원 #ZEROBASEONE\nThe 7th Mini Album 「#FineControl」\nFAN SIGN & 1:1 VIDEO CALL EVENT OPEN💌\n\n📌~12/27 (일) 11:59PM\n\n🩶대면 당첨자 특전\n▶️친필 사인 폴라로이드 1매 (5명 추첨, 멤버 랜덤)\n\n🖤1:1 영상통화 당첨자 특전\n▶️친필 사인 폴라로이드 1매 (멤버별 1명, 총 5명 추첨 / 당첨된 멤버)\n\n🗓27/1/28 (목)\n\n🩶대면 8PM\nhttps://t.co/VXWhCJip7I\n\n🖤1:1 영상통화 10PM\n성한빈▶️https://t.co/KLxyo2z3zR\n김지웅▶️https://t.co/bbkkbBGijk\n석매튜▶️https://t.co/W3bsjkkV4N\n김태래▶️https://t.co/iWfG6w9hFU\n박건욱▶️https://t.co/tFnf2QaWlE",
+   "images": [
+    "https://pbs.twimg.com/media/HaXm8yZbQAA-aVz.jpg",
+    "https://pbs.twimg.com/media/HaXm8yka0AAbPZD.jpg",
+    "https://pbs.twimg.com/media/HaXm8x5bIAARN89.jpg",
+    "https://pbs.twimg.com/media/HaXm8x_aUAADTYP.jpg",
+    "https://pbs.twimg.com/media/HaXm8yjbMAAfFIX.jpg"
+   ],
+   "events": [
+    {
+     "artist": "ZEROBASEONE",
+     "date": "2027-01-28",
+     "time": "20:00",
+     "event": "대면팬싸",
+     "organizer": "Apple Music",
+     "winners": 50,
+     "polaroid": 5,
+     "members": [
+      "Sung Hanbin",
+      "Kim Jiwoong",
+      "Seok Matthew",
+      "Kim Taerae",
+      "Park Gunwook"
+     ],
+     "items": [
+      "Fine Control (Tempo Ver.)"
+     ],
+     "entryStart": "2026-12-25 17:00",
+     "entryEnd": "2026-12-27 23:59",
+     "announce": "2026-12-28 17:00",
+     "notes": "Venue to be announced to winners later; the 5 signed polaroids go to random members; entering and winning both events at once is allowed."
+    },
+    {
+     "artist": "ZEROBASEONE",
+     "date": "2027-01-28",
+     "time": "22:00",
+     "event": "개인영통",
+     "organizer": "Apple Music",
+     "winners": 75,
+     "polaroid": 5,
+     "members": [
+      "Sung Hanbin",
+      "Kim Jiwoong",
+      "Seok Matthew",
+      "Kim Taerae",
+      "Park Gunwook"
+     ],
+     "items": [
+      "Fine Control (Tempo Ver.)"
+     ],
+     "entryStart": "2026-12-25 17:00",
+     "entryEnd": "2026-12-27 23:59",
+     "announce": "2026-12-28 17:00",
+     "notes": "15 winners per member; the 5 signed polaroids go to one winner per member (from that member); separate entry link for each member."
+    }
+   ],
+   "added": "2026-12-25T08:15:35.352Z"
   }
  ],
  "done": [
@@ -777,6 +841,6 @@
   "2134848631559892996",
   "2134846546286084345"
  ],
- "sinceId": "2136341281928622349",
- "updated": "2026-12-25T06:15:30.148Z"
+ "sinceId": "2136371382816485759",
+ "updated": "2026-12-25T08:15:35.615Z"
 }
