@@ -709,6 +709,57 @@
     }
    ],
    "added": "2026-12-24T08:15:56.418Z"
+  },
+  {
+   "id": "2136326083154739519",
+   "url": "https://x.com/EVERLINESHOP/status/2136326083154739519",
+   "handle": "EVERLINESHOP",
+   "account": "EVERLINE",
+   "posted": "2026-12-25T05:00:03.000Z",
+   "text": "[📢] #HIIPE_Princess #하입프린세스\n[ARCH//PE 365]\n대면 / 영상통화 이벤트 공지\n\n* 해당 팬사인회는 공개 사인회로 진행됩니다.\n\n📌 12월 25일 (금) 14:00 (KST) ~ 12월 28일 (월) 13:59 (KST)\n\n✨ 응모자 전원 특전 미공개 포토카드\n✨ 당첨자 추첨 특전 사인 폴라로이드\n\n🔗 대면 : https://t.co/jqC1f7gxJ8\n🔗 영통 : https://t.co/jng8LH7ry3\n\n#ハイププリンセス #ハイピー\n#EVERLINE #에버라인",
+   "images": [
+    "https://pbs.twimg.com/media/HaW-VMqa8AAYgm_.jpg",
+    "https://pbs.twimg.com/media/HaW-VMtbMAAAStM.jpg",
+    "https://pbs.twimg.com/media/HaW-VM0awAAmFdm.jpg",
+    "https://pbs.twimg.com/media/HaW-VMsaYAAsEoi.jpg"
+   ],
+   "events": [
+    {
+     "artist": "H//PE Princess",
+     "date": "2027-01-10",
+     "time": "14:00",
+     "event": "대면팬싸",
+     "organizer": "EVERLINE",
+     "winners": 30,
+     "polaroid": 7,
+     "members": [],
+     "items": [
+      "ARCH//PE 365 album"
+     ],
+     "entryStart": "2026-12-25 14:00",
+     "entryEnd": "2026-12-28 13:59",
+     "announce": "2026-12-29 14:00",
+     "notes": "Part 1 public in-person fansign at EVERLINE Dongdaemun Hyundai City Outlet B1F; member names are not listed, and each album gives 1 of 7 unreleased photocards (A ver.)."
+    },
+    {
+     "artist": "H//PE Princess",
+     "date": "2027-01-10",
+     "time": "",
+     "event": "단체영통",
+     "organizer": "EVERLINE",
+     "winners": 15,
+     "polaroid": 7,
+     "members": [],
+     "items": [
+      "ARCH//PE 365 album"
+     ],
+     "entryStart": "2026-12-25 14:00",
+     "entryEnd": "2026-12-28 13:59",
+     "announce": "2026-12-29 14:00",
+     "notes": "Part 2 video call starts after the in-person fansign ends, so the exact time is not given; it is likely a group call but this is not stated, and each album gives 1 of 7 unreleased photocards (B ver.)."
+    }
+   ],
+   "added": "2026-12-25T05:15:32.182Z"
   }
  ],
  "done": [
@@ -726,6 +777,6 @@
   "2134848631559892996",
   "2134846546286084345"
  ],
- "sinceId": "2136133449690001800",
- "updated": "2026-12-24T16:15:27.043Z"
+ "sinceId": "2136326083154739519",
+ "updated": "2026-12-25T05:15:32.568Z"
 }
