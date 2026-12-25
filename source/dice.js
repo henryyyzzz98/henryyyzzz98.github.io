@@ -23,6 +23,11 @@ function diceRoll(i) {
   Object.values(G.teams).forEach(t => diceRollT(t, R));
   Object.values(G.drivers).filter(d => d.team && !d.retired).forEach(d => diceRollD(d, R));
 }
+// everybody who drives in a round rolls for it, with or without a contract (privateers, one-off entries, stand-ins); a driver who
+// was not there before starts from 0. ids: the drivers of round i
+function diceDrivers(i, ids) { const R = G.dice.rolls[i]; if (R) ids.forEach(id => { const d = G.drivers[id]; if (d && !R.d[id]) diceRollD(d, R); }); }
+// rounds of this season in which somebody raced without a roll (seasons that began before this rule): the rolls are made up for
+function diceMakeUp() { (G.results || []).forEach(x => { if (x.year === G.year && x.rows && x.round <= G.round) diceDrivers(x.round - 1, x.rows.map(q => q.id)); }); }
 function diceApply() {
   const S = G.dice; if (!S || !diceOn()) return;
   Object.entries(S.d).forEach(([id, v]) => { const d = G.drivers[id]; if (d) DICE_DS.forEach(([k]) => d[k] = v[k]); });
@@ -70,18 +75,35 @@ A.rd = (function (prev) { return function () { if (diceOn()) return toast('🎲 
 
 // ---------- the weekend: roll before every round ----------
 startWeekend = (function (prev) { return function () {
-  if (diceOn()) { diceInit(); diceRoll(G.round); diceApply(); }
+  if (diceOn()) { diceInit(); diceMakeUp(); diceRoll(G.round); diceApply(); }
   const r = prev.apply(this, arguments);
   if (WK && diceOn() && G.dice) {
-    // a driver who first appears this weekend starts from 0 and rolls now
-    const R = G.dice.rolls[G.round];
-    (WK.entries || []).forEach(e => { if (!G.dice.d[e.d.id]) diceRollD(e.d, R); if (e.t && !G.dice.t[e.t.id]) diceRollT(e.t, R); });
+    const R = G.dice.rolls[G.round], ent = WK.entries || [];
+    diceDrivers(G.round, ent.map(e => e.d.id)); ent.forEach(e => { if (e.t && !R.t[e.t.id]) diceRollT(e.t, R); });
     diceApply();
     WK.diceR = G.round; WK.diceStage = WK.stage; WK.diceShow = !G.dice.seen[G.round];
     render();
   }
   return r;
 }; })(startWeekend);
+// the drivers who join on race day roll when the race starts: a 1950s driver without a car of his own who may take over a team-mate's,
+// and a reserve for a driver who fell ill after qualifying (called from core.js, after the reserves have been put in the cars)
+function diceRace(race) {
+  if (race.G !== G || !WK || !diceOn() || !G.dice || G.dice.restored) return;
+  diceDrivers(WK.diceR != null ? WK.diceR : G.round, race.cars.flatMap(c => [c.d.id].concat(c.share || []))); diceApply();
+}
+// practice: the rookies and reserves who borrow a car for a session roll too; a junior who is in no driver list keeps his total in G.dice.j
+fpSubs = (function (prev) { return function (G0) {
+  const L = prev.apply(this, arguments); if (!L.length || G0 !== G || !diceOn() || !G.dice || G.dice.restored) return L;
+  const i = WK && WK.diceR != null ? WK.diceR : G.round, J = G.dice.j = G.dice.j || {};
+  diceDrivers(i, L.map(x => x.r.d.id)); diceApply();
+  L.forEach(({ r }) => {
+    const d = r.d; if (G.drivers[d.id]) return;
+    const v = J[d.id] = J[d.id] || { r: -1, s: DICE_DS.map(() => 0) }; if (v.r !== i) { v.r = i; v.s = v.s.map(x => x + d6p1()); }
+    r.d = Object.assign({}, d); DICE_DS.forEach(([k], n) => r.d[k] = v.s[n]);
+  });
+  return L;
+}; })(fpSubs);
 // development after a race doesn't touch the dice totals
 applyRaceResult = (function (prev) { return function (G0) { const out = prev.apply(this, arguments); try { if (G0 === G && diceOn()) diceApply(); } catch (e) { } return out; }; })(applyRaceResult);
 A.endseason = (function (prev) { return function () { if (G && G.dice && G.dice.year === G.year) diceRestore(); return prev.apply(this, arguments); }; })(A.endseason);
@@ -95,12 +117,13 @@ function diceCell(v, rev, k) { return rev ? `<b class="dz" style="--dl:${(k % 40
 function diceTables(i, rev, all) {
   const S = G.dice, R = S.rolls[i] || { d: {}, t: {} }, ent = WK && WK.entries ? WK.entries : [];
   const teams = all ? Object.keys(S.t).map(id => G.teams[id]).filter(Boolean) : [...new Set(ent.map(e => e.t.id))].map(id => G.teams[id]).filter(Boolean);
-  const drivers = all ? Object.keys(S.d).map(id => G.drivers[id]).filter(d => d && d.team) : ent.map(e => e.d);
+  const drivers = all ? Object.keys(S.d).map(id => G.drivers[id]).filter(Boolean) : ent.map(e => e.d);
+  const tm = {}; if (all) (G.results || []).forEach(x => { if (x.year === G.year) (x.rows || []).forEach(q => { if (q.team) tm[q.id] = q.team; }); }); ent.forEach(e => { tm[e.d.id] = e.t.id; });   // a driver without a contract: the team he drives for
   teams.sort((a, b) => diceSum(S.t[b.id], DICE_TS) - diceSum(S.t[a.id], DICE_TS));
   drivers.sort((a, b) => diceOvr(S.d[b.id]) - diceOvr(S.d[a.id]));
   let k = 0;
   const th = `<table class="dkfp dice-tab"><thead><tr><th class="l">Constructor</th>${DICE_TS.map(([, n, s]) => `<th class="ra" title="${n}">${s}</th>`).join('')}<th class="ra">Total</th></tr></thead><tbody>${teams.map(t => { const v = S.t[t.id], r = R.t[t.id]; return `<tr style="--tc:${t.color || '#555'};--ti:${dkInk(t.color || '#555')}"><td class="l">${esc(t.name)}</td>${DICE_TS.map(([kk], j) => `<td class="ra">${r ? diceCell(r[j], rev, k++) : ''}<span class="dt">${rev || all ? v[kk] : v[kk] - (r ? r[j] : 0)}</span></td>`).join('')}<td class="ra"><b>${rev || all ? diceSum(v, DICE_TS) : diceSum(v, DICE_TS) - (r ? r.reduce((s, x) => s + x, 0) : 0)}</b></td></tr>`; }).join('')}</tbody></table>`;
-  const dh = `<table class="dkfp dice-tab"><thead><tr><th class="l">Driver</th>${DICE_DS.map(([, n, s]) => `<th class="ra" title="${n}">${s}</th>`).join('')}<th class="ra">OVR</th></tr></thead><tbody>${drivers.map(d => { const v = S.d[d.id], r = R.d[d.id], t = G.teams[d.team] || {}, pre = {}; DICE_DS.forEach(([kk], j) => pre[kk] = v[kk] - (r && !(rev || all) ? r[j] : 0)); return `<tr style="--tc:${t.color || '#555'};--ti:${dkInk(t.color || '#555')}"><td class="l">${esc(d.name)}</td>${DICE_DS.map(([kk], j) => `<td class="ra">${r ? diceCell(r[j], rev, k++) : ''}<span class="dt">${pre[kk]}</span></td>`).join('')}<td class="ra"><b>${diceOvr(pre).toFixed(1)}</b></td></tr>`; }).join('')}</tbody></table>`;
+  const dh = `<table class="dkfp dice-tab"><thead><tr><th class="l">Driver</th>${DICE_DS.map(([, n, s]) => `<th class="ra" title="${n}">${s}</th>`).join('')}<th class="ra">OVR</th></tr></thead><tbody>${drivers.map(d => { const v = S.d[d.id], r = R.d[d.id], t = G.teams[d.team] || G.teams[tm[d.id]] || {}, pre = {}; DICE_DS.forEach(([kk], j) => pre[kk] = v[kk] - (r && !(rev || all) ? r[j] : 0)); return `<tr style="--tc:${t.color || '#555'};--ti:${dkInk(t.color || '#555')}"><td class="l">${esc(d.name)}</td>${DICE_DS.map(([kk], j) => `<td class="ra">${r ? diceCell(r[j], rev, k++) : ''}<span class="dt">${pre[kk]}</span></td>`).join('')}<td class="ra"><b>${diceOvr(pre).toFixed(1)}</b></td></tr>`; }).join('')}</tbody></table>`;
   return { th, dh };
 }
 function diceScreen() {

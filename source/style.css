@@ -1452,6 +1452,7 @@ span.wc-jk{cursor:default}
 .dice-tab td .dt{font-weight:600}
 @keyframes dzin{0%{opacity:0;transform:rotate(-200deg) scale(.4)}70%{opacity:1;transform:rotate(15deg) scale(1.15)}100%{transform:none}}
 .dice-screen h4,.dice-hq h4{margin:12px 0 4px}
+@media(max-width:600px){.dice-tab td,.dice-tab th{padding-left:3px;padding-right:3px}.dice-tab td.l{white-space:normal}.dice-tab td .dz{display:block;width:max-content;margin:0 0 2px auto}}
 /* results tables: centred columns, the 107% line */
 .dkfp th.c,.dkfp td.c{text-align:center}
 .dkqr tr.q107 td{background:#000!important;padding:3px 8px;border-top:2px dashed #FF2A4B;border-bottom:2px dashed #FF2A4B;text-align:center;color:#EF4444;font-weight:700;letter-spacing:.08em;font-size:11px}

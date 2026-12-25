@@ -84,6 +84,36 @@ function mapRings(ctx, c, x, y, r, hi, kind, a, b) {
   if (hi) { ctx.beginPath(); ctx.arc(x, y, r + a, 0, 6.283); ctx.lineWidth = 1.5; ctx.strokeStyle = c.fav && !c.player ? '#EAB308' : '#fff'; ctx.stroke(); }
   if (kind === 'race' && (c.off > 0 || c.coastF != null)) { ctx.beginPath(); ctx.arc(x, y, r + (hi ? b : 4), 0, 6.283); ctx.lineWidth = 2.5; ctx.strokeStyle = c.off > 0 ? '#EF4444' : '#EAB308'; if (c.coastF != null) ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]); }
 }
+// A race car's place on the track map goes by time, as in practice and qualifying: a car that needs a third of its lap to get
+// somewhere is drawn a third of the way round. By distance the cars shoot down the straights and crawl through the corners (five times
+// slower), and played fast that looks like sliding. laps: laps driven -> laps as drawn; the line is the same place in both.
+// Behind the Safety Car everybody runs at one speed, so there the two are the same.
+const MAP_EVEN = new WeakMap();
+function mapPlace(race, laps) {
+  const E = race.e5, v = E && E.ref && E.ref.v, now = race.t + (race.e9acc || 0); if (!v || !e5('e5Track')) return laps;
+  const N = v.length; let M = MAP_EVEN.get(race);
+  if (!M || now !== M.at) {   // once a frame, and only while the race goes on: the share of the lap time gone at each piece of the track
+    const cap = race.vsc ? race.L / (race.track.base * 1.4) * (race.track.base / E.ref.t) : race.sc || race.red ? 0.1 : Infinity;
+    if (!M || M.cap !== cap || M.v !== v) { const T = new Float64Array(N + 1); for (let j = 0; j < N; j++) T[j + 1] = T[j] + 1 / Math.min(v[j], cap); for (let j = 1; j <= N; j++) T[j] /= T[N]; T[N] = 1; M = { cap, v, T, C: M ? M.C : T.slice(), at: now, go: !!M }; MAP_EVEN.set(race, M); }
+    if (M.go) { const e = now > M.at ? 1 - Math.exp((M.at - now) / 8) : now > M.at - 1 ? 0 : 1; let d = 0;   // (a pause can take back a part of a step)
+       for (let j = 1; j <= N; j++) { const x = M.T[j] - M.C[j]; M.C[j] += x * e; if (Math.abs(x) > d) d = Math.abs(x); } if (d < 1e-5) M.go = false; }   // the change from one to the other is spread out
+    M.at = now;
+  }
+  const n = Math.floor(laps), x = (laps - n) * N, j = Math.min(N - 1, Math.floor(x)); return n + M.C[j] + (M.C[j + 1] - M.C[j]) * (x - j);
+}
+// The race moves on in steps, so even a steady lap is a little uneven. The drawn car keeps its own pace and is drawn towards the true
+// place within about half a second of race time; it never runs backwards. When the race puts a car further round in one go (a lapped
+// car let through behind the Safety Car), it is seen driving there; after any other jump it starts afresh.
+const MAP_CAR = new WeakMap(), MAP_GRID = new WeakMap();   // MAP_GRID: how much further back a car is drawn on the grid
+function mapSteady(race, c, f) {
+  const t = race.t + (race.e9acc || 0), q = MAP_CAR.get(c), dt = q ? t - q.t : 0, fresh = () => { MAP_CAR.set(c, { f, v: 0, t, n: 0, o: 0 }); return f; };
+  if (!q || dt < -1 || dt > 4) return fresh();
+  if (dt <= 0) { q.t = t; return q.f; }
+  q.o *= Math.exp(-dt / 12); const p = q.f + q.v * dt, d = f + q.o - p;   // o: how far he still has to go to his true place
+  if (Math.abs(d) > 0.02 + q.v * dt * 2) { if (d < 0 || d > 1.2 || !race.sc) return fresh(); q.o -= d; }
+  const to = f + q.o; q.t = t; if (q.n++ < 1) { q.v = Math.max(0, (to - q.f) / dt); return q.f = to; }
+  const k = Math.exp(-dt / 0.6), e = to - p; q.v = Math.max(0, q.v + (1 - k) * (1 - k) * e / dt); return q.f = Math.max(q.f, p + (1 - k * k) * e);
+}
 function dkDrawMap(cv, kind, S, mini) {
   if (!cv || !cv._w) return;
   const ctx = cv.getContext('2d'), w = cv._w, h = cv._h, dpr = cv._dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -139,10 +169,11 @@ function dkDrawMap(cv, kind, S, mini) {
     const s0 = pointAt(g, 0), q = mini ? 2 : 3; ctx.save(); ctx.translate(X(s0), Y(s0)); ctx.rotate(s0[2] + Math.PI / 2);
     for (let k = -3; k < 3; k++) for (let j = 0; j < 2; j++) { ctx.fillStyle = (k + j) % 2 ? '#fff' : '#0E1116'; ctx.fillRect(k * q, -q + j * q, q, q); } ctx.restore();
   }
+  const at = f => mini || kind !== 'race' ? f : mapPlace(RACE, f);   // (the small telemetry map shows the true place: its speeds go with it)
   // map wall: the lap of the driver you follow, coloured by his sectors
-  const fav = DK.view === 'watch' && !mini && !yel && !red && s5Fav(S); if (fav) { const o = s5Follow(kind, S, ord0, fav), fw = threeD ? Math.max(5, tw * 0.6) : lw + 1.5; full(); ctx.strokeStyle = '#4A5361'; ctx.lineWidth = fw; ctx.stroke(); if (o.f > 0.004) [0, 1, 2].forEach(i => { const b = Math.min(o.f, (i + 1) / 3); if (b <= i / 3) return; seg(i / 3, b); ctx.strokeStyle = b >= (i + 1) / 3 && { p: '#A855F7', g: '#22C55E', y: '#EAB308' }[o.ks[i]] || '#E4E7EC'; ctx.lineWidth = fw; ctx.stroke(); }); }
+  const fav = DK.view === 'watch' && !mini && !yel && !red && s5Fav(S); if (fav) { const o = s5Follow(kind, S, ord0, fav); o.f = at(o.f); const fw = threeD ? Math.max(5, tw * 0.6) : lw + 1.5; full(); ctx.strokeStyle = '#4A5361'; ctx.lineWidth = fw; ctx.stroke(); if (o.f > 0.004) [0, 1, 2].forEach(i => { const b = Math.min(o.f, (i + 1) / 3); if (b <= i / 3) return; seg(i / 3, b); ctx.strokeStyle = b >= (i + 1) / 3 && { p: '#A855F7', g: '#22C55E', y: '#EAB308' }[o.ks[i]] || '#E4E7EC'; ctx.lineWidth = fw; ctx.stroke(); }); }
   // local yellow flag sector (Race engine 2.0)
-  if (kind === 'race' && RACE.e2 && RACE.e2.yel && RACE.t < RACE.e2.yel.until && !yel && !red) { const f = RACE.e2.yel.f; seg(f - 0.035, f + 0.035); ctx.strokeStyle = RACE.e2.yel.dbl ? '#EAB308' : 'rgba(250,204,21,0.7)'; ctx.lineWidth = (mini ? 6 : 12) - 1; ctx.stroke(); }
+  if (kind === 'race' && RACE.e2 && RACE.e2.yel && RACE.t < RACE.e2.yel.until && !yel && !red) { const f = at(RACE.e2.yel.f); seg(f - 0.035, f + 0.035); ctx.strokeStyle = RACE.e2.yel.dbl ? '#EAB308' : 'rgba(250,204,21,0.7)'; ctx.lineWidth = (mini ? 6 : 12) - 1; ctx.stroke(); }
   // rain radar (Race engine 3.1): wetness by sector, the drying line, rain on the way
   if (kind === 'race' && !red) { const RR = e6Radar(RACE); if (RR && RR.show) {
     RR.sec.forEach((w, i) => { if (w > 0.03) { seg(i / 3, (i + 1) / 3); ctx.strokeStyle = `rgba(59,130,246,${(0.15 + w * 0.5).toFixed(2)})`; ctx.lineWidth = (mini ? 9 : 18); ctx.stroke(); } });
@@ -154,12 +185,15 @@ function dkDrawMap(cv, kind, S, mini) {
   const list = [];
   ord.forEach((c, i) => {
     let x, y, dim = false, p;
-    if (kind === 'race') { if (c.out) return; let frac = c.finished ? 0.002 * i : (RACE.started ? c.dist : c.dist * 2.6) / RACE.L;
-      if (c.pitInfo && !(c.pitT > 0) && !c.finished) { const rel = c.dist / RACE.L - c.pitInfo.base; if (rel >= 0 && rel < 2 * PIT_LEN) frac = c.pitInfo.base + PIT_LEN + rel / 2; else c.pitInfo = null; }
-      const rfp = RACE.red ? rfMapPos(RACE, c) : null; if (rfp && rfp.frac != null) frac = rfp.frac;
+    if (kind === 'race') { if (c.out) return;
+      // the grid is drawn wider than it is; the extra room goes away in the first seconds of the race
+      let frac = c.finished ? 0.002 * i : !RACE.started ? c.dist * 2.6 / RACE.L : at(c.dist / RACE.L);
+      if (!RACE.started) MAP_GRID.set(c, frac - at(c.dist / RACE.L)); else if (RACE.t < 50 && !c.finished) frac += (MAP_GRID.get(c) || 0) * Math.exp(-RACE.t / 8);
+      if (c.pitInfo && !(c.pitT > 0) && !c.finished) { const b = c.pitInfo.base, rel = c.dist / RACE.L - b; if (rel >= 0 && rel < 2 * PIT_LEN) { const end = at(b + 2 * PIT_LEN) - b; frac = b + PIT_LEN + (frac - b) / end * (end - PIT_LEN); } else c.pitInfo = null; }
+      const rfp = RACE.red ? rfMapPos(RACE, c) : null; if (rfp && rfp.frac != null) frac = rfp.box != null ? rfp.frac : at(rfp.frac);
+      if (RACE.started && !mini && !c.finished && !(c.pitT > 0) && !(rfp && rfp.box != null)) frac = mapSteady(RACE, c, frac); else if (!mini) MAP_CAR.delete(c);
       p = pointAt(g, frac); x = X(p); y = Y(p);
-      if (!RACE.started) { const n = m3Norm(g, frac, X, Y), sd = (c.grid % 2 ? -1 : 1) * 5; x += n[0] * sd; y += n[1] * sd; }
-      else if (c.e9 && c.e9.y && !(c.pitT > 0) && !c.finished && e9on('e92D')) { const n = m3Norm(g, frac, X, Y), sd = c.e9.y * (mini ? 0.45 : 0.9); x += n[0] * sd; y += n[1] * sd; } // Race engine 4.0: position across the track
+      const sd = RACE.started ? (RACE.t < 20 ? 5 * Math.exp(-RACE.t / 3) : 0) : 5; if (sd > 0.05) { const n = m3Norm(g, frac, X, Y), q = c.grid % 2 ? -sd : sd; x += n[0] * q; y += n[1] * q; }
       if (c.pitT > 0) {
         if (c.pitInfo && !mini) [x, y] = pitLanePt3(g, c.pitInfo.base, pitProgress(c), X, Y, threeD);
         else { const n = m3Norm(g, frac, X, Y); x += n[0] * PIT_OFF; y += n[1] * PIT_OFF; }
@@ -172,7 +206,7 @@ function dkDrawMap(cv, kind, S, mini) {
   // the safety car runs just ahead of the leader while it's deployed
   let scPt = null;
   const rfSC = kind === 'race' && RACE.red && RACE.red.phase === 'form' && !RACE.red.lights;
-  if (kind === 'race' && ((RACE.sc && RACE.started && !RACE.red) || rfSC)) { const lead = ord.find(c => !c.out && !c.finished && !(c.pitT > 0)); if (lead && (rfSC || scOnTrack(RACE, lead))) { const ld = rfSC ? ((rfMapPos(RACE, lead) || {}).frac || 0) * RACE.L : lead.dist; const p = pointAt(g, (ld + Math.min(90, RACE.L * 0.02)) / RACE.L); scPt = [X(p), Y(p)]; } }
+  if (kind === 'race' && ((RACE.sc && RACE.started && !RACE.red) || rfSC)) { const lead = ord.find(c => !c.out && !c.finished && !(c.pitT > 0)); if (lead && (rfSC || scOnTrack(RACE, lead))) { const ld = rfSC ? ((rfMapPos(RACE, lead) || {}).frac || 0) * RACE.L : lead.dist; const p = pointAt(g, at((ld + Math.min(90, RACE.L * 0.02)) / RACE.L)); scPt = [X(p), Y(p)]; } }
   if (threeD) { m3Cars(ctx, w, h, list, kind, r0); if (scPt) mapDrawSC(ctx, scPt[0], scPt[1], false); return; }
   const tags = [];
   for (let k = list.length - 1; k >= 0; k--) { const { c, x, y, dim, i } = list[k]; const hi = c.player || c.fav, r = hi ? r0 + 1.5 : r0;

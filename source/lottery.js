@@ -89,7 +89,7 @@ const lotLo = (cur, keys) => keys.reduce((b, k) => cur[k] < cur[b] ? k : b, keys
 const lotD6 = () => 1 + Math.floor(Math.random() * 6);
 
 // ---------- the roll ----------
-function lotEntries() { return weekendEntries(G).filter(e => e.d && e.t); }
+function lotEntries() { try { crPrune(G); crSeason(G); } catch (e) { } return weekendEntries(G).filter(e => e.d && e.t); }
 function lotRoll() {
   const ent = lotEntries(), tm = {}, cd = {}, d = {}, t = {};
   ent.forEach(e => { tm[e.d.id] = e.t.id; cd[e.d.id] = e.d.code || e.d.name.slice(0, 3).toUpperCase(); });

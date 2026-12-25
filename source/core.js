@@ -2340,6 +2340,7 @@ hxChain('raceInit', race => {
     news(G0, `🔁 ${was.name} fell ill after qualifying at ${race.track.short}; reserve ${d.name} raced instead, from the back of the grid.`);
   });
 });
+hxChain('raceInit', diceRace);   // Stat Dice Roll: nobody races without a roll (dice.js)
 
 // ---------------- head of strategy ----------------
 XP_ROLES.strat = { name: 'Head of Strategy', desc: 'Faster, better calls for your cars on auto: Safety Cars, rain, undercuts' };
