@@ -3756,7 +3756,44 @@
     "Regular"
    ],
    "polaroid": 20
+  },
+  {
+   "id": "emy2l8ep6o3r",
+   "g": "rmy2l8ep6",
+   "date": "2027-01-02",
+   "time": "18:00",
+   "event": "대면팬싸",
+   "organizer": "JUMPUP",
+   "xlink": "https://x.com/JumpUp_ent/status/2136341176194158779",
+   "winners": 30,
+   "polas": [
+    {
+     "t": "signed",
+     "n": 30
+    }
+   ],
+   "members": [
+    "서연",
+    "지우",
+    "유연",
+    "수민",
+    "나경",
+    "코토네",
+    "연지",
+    "마유",
+    "주빈",
+    "시온",
+    "채원",
+    "서아"
+   ],
+   "entryStart": "2026-12-25T15:00",
+   "entryEnd": "2026-12-27T23:59",
+   "announce": "2026-12-28T15:00",
+   "versions": [
+    "OMA"
+   ],
+   "polaroid": 30
   }
  ],
- "updated": "2026-12-24T14:23:22.697Z"
+ "updated": "2026-12-25T06:06:47.178Z"
 }
