@@ -342,7 +342,7 @@ function dkUpdate() {
     if (race) set('p3-pace', s5Pane(ord));
     else { set('dkpace', dkPace(kind, S, ord)); if (S.h2h) dkRun(kind, S, ord); else { const f = s5Ref(S, ord); set('s5chips', [f].concat(ord.filter(c => c !== f)).map(c => `<button class="${c === f ? 'on' : ''}" data-a="follow" data-v="${c.d.id}">${esc(c.d.code)}</button>`).join('')); set('s5drv', s5Drv(kind, S, ord)); } }
   } else {
-    set('dktable', dkOrderTable(kind, S, ord));
+    { const el = document.getElementById('dktable'), html = dkOrderTable(kind, S, ord); if (el && el._h !== html && !(DK._pd && el.contains(DK._pd))) { patchHtml(el, html); el._h = html; } }
     const f = s5Fav(S), box = document.getElementById('s5fol') || document.getElementById('s5bar');
     if (box) { if (box.hidden === !!f) { box.hidden = !f; if (box.id === 's5bar') dkSize(document.getElementById('cv')); } if (f) set(box.id, (box.id === 's5fol' ? s5FolHtml : s5BarHtml)(kind, S, ord, f)); }
     const o = document.querySelector('.dk-order'); if (o && o.dataset.c !== S5.col) o.dataset.c = S5.col;

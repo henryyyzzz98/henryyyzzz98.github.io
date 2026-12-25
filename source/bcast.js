@@ -59,7 +59,7 @@ function bcSample(R) {
   });
   if (lead && BC.leader && lead !== BC.leader && !BC.inPit.has(BC.leader) && !BC.leader.out && R.t > 8) bcEvent(R, { type: 'lead', a: lead, b: BC.leader });
   BC.leader = lead;
-  if (R.fastest && R.fastest.t !== BC.fl) { const first = BC.fl == null; BC.fl = R.fastest.t; if (!first || R.leaderLap > 3) bcEvent(R, { type: 'fl', a: R.fastest.c, t: R.fastest.t }); }
+  if (R.fastest && R.fastest.t !== BC.fl) { const first = BC.fl == null; BC.fl = R.fastest.t; if (!first || R.leaderLap > 3) bcEvent(R, { type: 'fl', a: R.fastest.c, best: R.fastest.t }); }
   if (R.sc && !BC.sc) bcEvent(R, { type: 'sc' }); if (!R.sc && BC.sc) bcEvent(R, { type: 'scin' }); BC.sc = R.sc ? 1 : 0;
   if (R.vsc && !BC.vsc) bcEvent(R, { type: 'vsc' }); BC.vsc = R.vsc ? 1 : 0;
   const togo = R.laps - (lead ? lead.laps : 0);
@@ -112,7 +112,7 @@ function bcEvent(R, ev) {
       if (Math.random() < 0.6) bcRadio(R, a, 'driver', pick(['Sorry guys, I lost the rear.', 'Snap oversteer, no warning.', 'I locked up, sorry.']));
       break;
     }
-    case 'fl': if (ev.a && (top(ev.a) || fav(ev.a))) { bcComm('ana', `Fastest lap for ${bcName(ev.a)}, a ${fmtTime(ev.t)}.`, 1); bcRadio(R, ev.a, 'eng', pick(['Fastest lap, nice job.', 'Purple! Fastest lap.', 'Great lap, that is the fastest of the race.'])); } break;
+    case 'fl': if (ev.a && (top(ev.a) || fav(ev.a))) { bcComm('ana', `Fastest lap for ${bcName(ev.a)}, a ${fmtTime(ev.best)}.`, 1); bcRadio(R, ev.a, 'eng', pick(['Fastest lap, nice job.', 'Purple! Fastest lap.', 'Great lap, that is the fastest of the race.'])); } break;
     case 'sc': bcComm('pbp', 'Safety car! The safety car is coming out, and the field will bunch right up.', 3); bcComm('ana', 'A cheap pit stop for anyone who still needs one — watch the pit lane.', 2); { const c = R.order().find(x => !x.out); if (c) bcRadio(R, c, 'eng', 'Safety car, safety car. Stay above the delta.'); } break;
     case 'scin': bcComm('pbp', 'Safety car in this lap — get ready for the restart!', 2); break;
     case 'vsc': bcComm('pbp', 'Virtual safety car deployed. Everyone has to slow down.', 2); break;
@@ -245,9 +245,12 @@ function bcDistAt(i, t) {
   const B = BC.buf; let lo = 0, hi = B.length - 1;
   if (t <= B[0].t) return B[0].d[i]; if (t >= B[hi].t) return B[hi].d[i];
   while (hi - lo > 1) { const m = (lo + hi) >> 1; if (B[m].t <= t) lo = m; else hi = m; }
-  const a = B[lo].d[i], b = B[hi].d[i], f = (t - B[lo].t) / (B[hi].t - B[lo].t || 1);
+  const a = B[lo].d[i], b = B[hi].d[i], dt = B[hi].t - B[lo].t || 1, f = (t - B[lo].t) / dt;
   if ((a < 0) !== (b < 0)) return f < 0.5 ? a : b;
-  return a + (b - a) * f;
+  // a curve through the samples: the speed at each one is the average of the speeds before and after it
+  const v = (b - a) / dt, sp = (x, y) => { const p = B[x] && B[y] && B[x].d[i], q = p != null && B[y].d[i]; return p == null || q == null || (p < 0) !== (q < 0) || (p < 0) !== (a < 0) ? v : (q - p) / (B[y].t - B[x].t || 1); };
+  const v0 = (v + sp(lo - 1, lo)) / 2 * dt, v1 = (v + sp(hi, hi + 1)) / 2 * dt, f2 = f * f, f3 = f2 * f;
+  return a * (2 * f3 - 3 * f2 + 1) + v0 * (f3 - 2 * f2 + f) + b * (3 * f2 - 2 * f3) + v1 * (f3 - f2);
 }
 
 // ---------- drawing the TV picture ----------
@@ -263,20 +266,26 @@ function bcDraw() {
   const focus = rp ? rp.clip.cars : (BC.cam ? BC.cam.cars : [R.order()[0]]);
   const pts = focus.filter(Boolean).map(c => { const d = distOf(c); return pointAt(g, Math.abs(d) / R.L); });
   if (!pts.length) return;
-  let cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
-  // smooth camera motion
-  const C = cv._cam || (cv._cam = { x: cx, y: cy });
-  const jump = Math.hypot(cx - C.x, cy - C.y) > 0.035; C.x = jump ? cx : C.x + (cx - C.x) * 0.5; C.y = jump ? cy : C.y + (cy - C.y) * 0.5;
-  const span = 0.075 + (pts.length > 1 ? Math.min(0.06, Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) * 1.4) : 0);
-  const Z = w / span, X = p => (p[0] - C.x) * Z + w / 2, Y = p => (p[1] - C.y) * Z + h / 2;
+  const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+  // the camera sits on the action without lag; when it turns to other cars close by it glides over, further away it cuts
+  const key = focus.map(c => c && c.d.id).join() + (rp ? 'r' : ''), dt = Math.min(100, Math.max(0, now - (cv._at || 0))); cv._at = now;
+  // the faster the race is played, the further the camera stands back: up close the ground would only flicker past
+  const wide = rp || PAUSED ? 0 : clamp(Math.sqrt(SPEED) * 0.75, 1, 6), wantS = (0.075 + (pts.length > 1 ? Math.min(0.06, Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) * 1.4) : 0));
+  let C = cv._cam; if (!C) C = cv._cam = { x: cx, y: cy, ox: 0, oy: 0, s: wantS, w: wide || 1, key };
+  if (C.key !== key) { C.key = key; C.ox = C.x - cx; C.oy = C.y - cy; if (Math.hypot(C.ox, C.oy) > 0.035) { C.ox = C.oy = 0; C.s = wantS; if (rp) C.w = 1; } }
+  const e = 1 - Math.exp(-dt / 140); C.ox -= C.ox * e; C.oy -= C.oy * e; C.s += (wantS - C.s) * e; if (rp) C.w = 1; else if (wide) C.w += (wide - C.w) * e;
+  const px = C.x, py = C.y; C.x = cx + C.ox; C.y = cy + C.oy;
+  const span = C.s * C.w, Z = w / span, X = p => (p[0] - C.x) * Z + w / 2, Y = p => (p[1] - C.y) * Z + h / 2;
   // grass
   const gr = ctx.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#3c5a2d'); gr.addColorStop(1, '#2b4421'); ctx.fillStyle = gr; ctx.fillRect(0, 0, w, h);
   if (R.wet > 0.05) { ctx.fillStyle = `rgba(40,70,120,${R.wet * 0.35})`; ctx.fillRect(0, 0, w, h); }
-  const tw = Math.max(10, Z * 0.0065);
+  const tw = Math.max(10, Z * 0.0065), rush = Math.hypot(C.x - px, C.y - py) * Z / tw;   // rush: how far the ground moves in a frame, in track widths
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   const path = () => { ctx.beginPath(); g.P.forEach((p, i) => i ? ctx.lineTo(X(p), Y(p)) : ctx.moveTo(X(p), Y(p))); ctx.closePath(); };
   path(); ctx.strokeStyle = '#EAB308'; ctx.lineWidth = tw * 2.2; ctx.stroke(); // run-off
-  path(); ctx.setLineDash([tw * 0.5, tw * 0.5]); ctx.strokeStyle = '#EF4444'; ctx.lineWidth = tw * 1.18; ctx.stroke(); ctx.setLineDash([]); // kerbs
+  const run = clamp((rush - 0.15) / 0.25, 0, 1); ctx.lineWidth = tw * 1.18;   // kerbs; at speed their stripes run into one colour
+  if (run > 0) { path(); ctx.globalAlpha = run; ctx.strokeStyle = '#ED7F28'; ctx.stroke(); }
+  if (run < 1) { path(); ctx.globalAlpha = 1 - run; ctx.setLineDash([tw * 0.5, tw * 0.5]); ctx.strokeStyle = '#EF4444'; ctx.stroke(); ctx.setLineDash([]); } ctx.globalAlpha = 1;
   path(); ctx.strokeStyle = '#E4E7EC'; ctx.lineWidth = tw * 1.08; ctx.stroke();
   path(); ctx.strokeStyle = (R.sc || R.vsc) && !rp ? '#4d4419' : '#28303D'; ctx.lineWidth = tw; ctx.stroke();
   // start line
@@ -286,7 +295,7 @@ function bcDraw() {
   ord.slice().reverse().forEach(c => {
     if (c.out && tt == null) return;
     const d = distOf(c); if (d == null) return;
-    const p = pointAt(g, Math.abs(d) / R.L); let x = X(p), y = Y(p);
+    const p = pointAt(g, Math.abs(d) / R.L), pa = pointAt(g, (Math.abs(d) - 4) / R.L), pb = pointAt(g, (Math.abs(d) + 4) / R.L); let x = X(p), y = Y(p); p[2] = Math.atan2(pb[1] - pa[1], pb[0] - pa[0]);   // it turns with the bend, not from one piece of track to the next
     if (d < 0) { const n = p[2] + Math.PI / 2; x += Math.cos(n) * tw * 1.6; y += Math.sin(n) * tw * 1.6; }
     if (x < -40 || y < -40 || x > w + 40 || y > h + 40) return;
     const L = tw * 0.95, Wd = tw * 0.38;

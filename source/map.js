@@ -264,24 +264,32 @@ function m3Cars(ctx, w, h, list, kind, r0) {
     mapRings(ctx, c, x, y, r, hi, kind, 3.5, 6.5);
     ctx.globalAlpha = 1;
   });
-  // tags: highlighted drivers first, then running order; skip a tag that would overlap one already placed
-  const placed = [], pri = list.slice().sort((a, b) => ((b.c.player || b.c.fav) ? 1 : 0) - ((a.c.player || a.c.fav) ? 1 : 0) || (b.c.off > 0) - (a.c.off > 0) || a.i - b.i);
-  const hit = (b) => placed.some(q => b.x < q.x + q.w + 2 && q.x < b.x + b.w + 2 && b.y < q.y + q.h + 2 && q.y < b.y + b.h + 2);
+  // Tags: highlighted drivers first, then running order. A tag stays on the side of its car where it is for as long as there is
+  // room; when it has to move it glides there, and a tag without room fades out. (Placed afresh every frame, they hopped around.)
+  const now = performance.now(), cv = ctx.canvas; if (!cv._tags || now - cv._tags.at > 400 || cv._tags.w !== w) cv._tags = { m: new Map(), at: now, w };
+  const T = cv._tags, dt = Math.max(0, now - T.at), ease = 1 - Math.exp(-dt / 75), fade = 1 - Math.exp(-dt / 60), placed = [], show = []; T.at = now;
+  const pri = list.slice().sort((a, b) => ((b.c.player || b.c.fav) ? 1 : 0) - ((a.c.player || a.c.fav) ? 1 : 0) || (b.c.off > 0) - (a.c.off > 0) || a.i - b.i);
+  const hit = (b, m = 2) => placed.some(q => b.x < q.x + q.w + m && q.x < b.x + b.w + m && b.y < q.y + q.h + m && q.y < b.y + b.h + m);
   pri.forEach(({ c, x, y, dim, i }) => {
     const hi = c.player || c.fav, num = String(i + 1), code = c.d.code || c.d.name.slice(0, 3).toUpperCase();
     const wn = ctx.measureText(num).width, wc = ctx.measureText(code).width, bw = pd * 2 + wn + 9 + wc, cands = [[-bw / 2, -bh - 10], [8, -bh - 4], [-bw - 8, -bh - 4], [8, 4], [-bw - 8, 4], [-bw / 2, 10]];
-    let box = null;
-    for (const [dx, dy] of cands) { const b = { x: Math.max(2, Math.min(w - bw - 2, x + dx)), y: Math.max(2, Math.min(h - bh - 2, y + dy)), w: bw, h: bh }; if (!hit(b)) { box = b; break; } }
-    if (!box) { if (!hi) return; box = { x: Math.max(2, Math.min(w - bw - 2, x - bw / 2)), y: Math.max(2, y - bh - 10), w: bw, h: bh }; }
-    placed.push(box);
-    ctx.globalAlpha = dim ? 0.65 : 1;
+    const at = k => ({ x: Math.max(2, Math.min(w - bw - 2, x + cands[k][0])), y: Math.max(2, Math.min(h - bh - 2, y + cands[k][1])), w: bw, h: bh });
+    // k: the side the tag is on (-1: hidden) · o: where it is drawn, from its car · a: how visible it is
+    let q = T.m.get(c), k = q && q.k >= 0 && !hit(at(q.k), -3) ? q.k : cands.findIndex((_, j) => !hit(at(j))); if (k < 0 && hi) k = 0;
+    if (!q) T.m.set(c, q = { k, since: now, o: null, a: k < 0 ? 0 : 1 }); else if (k !== q.k && now - q.since > (k < 0 ? 80 : q.k < 0 ? 450 : 260)) { q.k = k; q.since = now; }   // not back and forth
+    if (q.k >= 0) { const b = at(q.k), o = [b.x - x, b.y - y]; placed.push(b); if (!q.o || q.a < 0.03) q.o = o; else o.forEach((v, j) => { q.o[j] += (v - q.o[j]) * ease; }); }
+    q.a += ((q.k >= 0 ? 1 : 0) - q.a) * fade; if (q.a > 0.97) q.a = 1;
+    if (q.o && q.a > 0.03) show.push({ c, x, y, dim, hi, num, code, wn, bw, al: q.a, bx: x + q.o[0], by: y + q.o[1] });
+  });
+  show.reverse().forEach(({ c, x, y, dim, hi, num, code, wn, bw, al, bx, by }) => {   // the highlighted drivers on top
+    ctx.globalAlpha = (dim ? 0.65 : 1) * al;
     // stem from the tag to the dot
-    const ax = Math.max(box.x, Math.min(box.x + bw, x)), ay = y < box.y ? box.y : y > box.y + bh ? box.y + bh : y;
+    const ax = Math.max(bx, Math.min(bx + bw, x)), ay = y < by ? by : y > by + bh ? by + bh : y;
     ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(x, y); ctx.stroke();
-    ctx.fillStyle = hi ? '#E4E7EC' : 'rgba(22,24,30,0.92)'; ctx.fillRect(box.x, box.y, bw, bh);
-    ctx.fillStyle = hi ? '#0E1116' : '#fff'; ctx.fillText(num, box.x + pd, box.y + bh / 2 + 0.5);
-    ctx.fillStyle = c.t.color; ctx.fillRect(box.x + pd + wn + 3.5, box.y + 4, 2, bh - 8);
-    ctx.fillStyle = hi ? '#0E1116' : '#fff'; ctx.fillText(code, box.x + pd + wn + 9, box.y + bh / 2 + 0.5);
+    ctx.fillStyle = hi ? '#E4E7EC' : 'rgba(22,24,30,0.92)'; ctx.fillRect(bx, by, bw, bh);
+    ctx.fillStyle = hi ? '#0E1116' : '#fff'; ctx.fillText(num, bx + pd, by + bh / 2 + 0.5);
+    ctx.fillStyle = c.t.color; ctx.fillRect(bx + pd + wn + 3.5, by + 4, 2, bh - 8);
+    ctx.fillStyle = hi ? '#0E1116' : '#fff'; ctx.fillText(code, bx + pd + wn + 9, by + bh / 2 + 0.5);
     ctx.globalAlpha = 1;
   });
   ctx.textBaseline = 'alphabetic';

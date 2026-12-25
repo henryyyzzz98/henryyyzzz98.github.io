@@ -100,7 +100,10 @@ const _xr_tohq = A.tohq;
 A.tohq = function () { wkClear(); if (G) save(G); _xr_tohq.apply(this, arguments); };
 
 // During a live race or quali session, checkpoint every few seconds and when the app is hidden.
-setInterval(() => { if (VIEW === 'weekend' && !document.hidden) wkCheckpoint(); }, 4000);
+// (saving a race takes long enough to be seen as a hitch, so while the cars are moving it is done less often; hiding or closing the
+// page always saves)
+let WK_AT = 0;
+setInterval(() => { if (VIEW !== 'weekend' || document.hidden) return; const run = RACE && RACE.started && !RACE.done && !PAUSED && (WK.stage === 'race' || WK.stage === 'sprint'); if (run && Date.now() - WK_AT < 15000) return; WK_AT = Date.now(); wkCheckpoint(); }, 4000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) wkCheckpoint(); });
 window.addEventListener('pagehide', wkCheckpoint);
 

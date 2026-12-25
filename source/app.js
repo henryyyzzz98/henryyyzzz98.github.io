@@ -6,6 +6,29 @@ const flag = cc => FLAGS[cc] || (cc && /^[A-Z]{2}$/.test(cc) && cc !== 'XX' ? St
 const teamCol = tid => (G && G.teams[tid] ? G.teams[tid].color : '#8B949E');
 const tbar = tid => `<span class="tbar" data-tid="${tid}" style="background:${teamCol(tid)}"></span>`;
 function setHtml(el, html) { if (el._h !== html) { el.innerHTML = html; el._h = html; } }   // redraw only when the text changed
+// The same for a table that changes several times a second: only the cells that differ are touched, the rest of the page stays as it
+// is. (A flag emoji is swapped for a drawn flag after it is put in the page, so text with one is set the plain way.)
+function patchHtml(el, html) {
+  if (!el.firstChild || /\uD83C[\uDDE6-\uDDFF]/.test(html)) { el.innerHTML = html; return; }
+  const t = document.createElement('template'); t.innerHTML = html;
+  const sync = (a, b) => {   // make the children of a the same as those of b
+    let x = a.firstChild, y = b.firstChild;
+    while (y) {
+      const nx = x && x.nextSibling, ny = y.nextSibling;
+      if (!x) a.appendChild(y);
+      else if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName) a.replaceChild(y, x);
+      else if (x.nodeType !== 1) { if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue; }
+      else if (!x.isEqualNode(y)) {
+        for (const q of [...x.attributes]) if (!y.hasAttribute(q.name)) x.removeAttribute(q.name);
+        for (const q of y.attributes) if (x.getAttribute(q.name) !== q.value) x.setAttribute(q.name, q.value);
+        sync(x, y);
+      }
+      x = nx; y = ny;
+    }
+    while (x) { const nx = x.nextSibling; a.removeChild(x); x = nx; }
+  };
+  sync(el, t.content);
+}
 function toast(s) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = s; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
 function modal(html) { closeModal(); const m = document.createElement('div'); m.className = 'modal'; m.id = 'modal'; m.innerHTML = `<div class="card">${html}</div>`; m.addEventListener('click', e => { if (e.target === m) closeModal(); }); document.body.appendChild(m); }
 function closeModal() { const m = document.getElementById('modal'); if (m) m.remove(); }

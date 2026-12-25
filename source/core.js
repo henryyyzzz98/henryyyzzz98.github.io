@@ -2487,16 +2487,25 @@ Race.prototype.step = (function (prev) { return function (dt) {
   if (!this.e9rng) return prev.apply(this, arguments);
   this.e9acc += dt; let n = 0;
   while (this.e9acc >= E9_DT - 1e-9 && !this.done && n++ < 800) {
-    this.e9acc -= E9_DT; for (const c of this.cars) { recOf(c).pace = c.dist; if (c.e9) c.e9.yp = c.e9.y; }
+    this.e9acc -= E9_DT; for (const c of this.cars) { const q = recOf(c); q.pace0 = q.pace; q.pace = c.dist; q.pit0 = c.pitT; if (c.e9) { c.e9.yo = c.e9.yp; c.e9.yp = c.e9.y; } }
     const r0 = Math.random; Math.random = this.e9rng; try { prev.call(this, E9_DT); } finally { Math.random = r0; this.e9st = this.e9rng.st.a; }
   }
 }; })(Race.prototype.step);
-// the screen shows the cars between two fixed steps
+// The screen shows the cars between the fixed steps. A step gives a car one speed for a quarter of a second, so a straight line
+// between two steps would change speed in jerks; the curve below runs from the middle of the step before the last one to the
+// middle of the last one, and its speed never jumps.
+const e9Glide = (d0, d1, d2, a) => d0 * (1 - a) * (1 - a) / 2 + d1 * (0.5 + a - a * a) + d2 * a * a / 2;
 drawRace = (function (prev) { return function () {
   const R = RACE; if (!R || !R.e9rng || !R.started || R.done) return prev.apply(this, arguments);
-  const a = clamp(R.e9acc / E9_DT, 0, 1), saved = [];
-  for (const c of R.cars) if (recOf(c).pace != null && !c.out && c.dist - recOf(c).pace < R.L * 0.25 && c.dist >= recOf(c).pace) { saved.push([c, c.dist, c.e9 ? c.e9.y : null]); c.dist = recOf(c).pace + (c.dist - recOf(c).pace) * a; if (c.e9 && c.e9.yp != null) c.e9.y = c.e9.yp + (c.e9.y - c.e9.yp) * a; }
-  try { return prev.apply(this, arguments); } finally { saved.forEach(([c, d, y]) => { c.dist = d; if (y != null) c.e9.y = y; }); }
+  const a = clamp(R.e9acc / E9_DT, 0, 1), saved = [], near = (x, y) => x != null && y >= x && y - x < R.L * 0.25;
+  for (const c of R.cars) {
+    const q = recOf(c), d = c.dist, y = c.e9 ? c.e9.y : null, t = c.pitT; if (c.out || !near(q.pace, d)) continue;
+    saved.push([c, d, y, t]); const full = near(q.pace0, q.pace) && !(t > 0) && !(q.pit0 > 0);
+    c.dist = full ? e9Glide(q.pace0, q.pace, d, a) : q.pace + (d - q.pace) * a;
+    if (c.e9 && c.e9.yp != null) c.e9.y = full && c.e9.yo != null ? e9Glide(c.e9.yo, c.e9.yp, y, a) : c.e9.yp + (y - c.e9.yp) * a;
+    if (t > 0 && q.pit0 > t) c.pitT = q.pit0 + (t - q.pit0) * a;   // along the pit lane
+  }
+  try { return prev.apply(this, arguments); } finally { saved.forEach(([c, d, y, t]) => { c.dist = d; c.pitT = t; if (y != null) c.e9.y = y; }); }
 }; })(drawRace);
 // the start (AI tyre choices), qualifying and practice run from their own seeds
 if (A.startrace) { const _e9sr = A.startrace; A.startrace = function () { if (!e9on('e9Seed') || !G || !WK) return _e9sr.apply(this, arguments); const args = arguments; return e9With(e9Mulberry(e9SeedOf(G, 'start:' + WK.stage)), () => _e9sr.apply(this, args)); }; }
@@ -5019,7 +5028,7 @@ A.e17what = el => {
 
 // ---------------- onboard camera with the pit board ----------------
 let E17_ONB = false;
-function e17Box() { const cv = document.getElementById('cv'); if (!cv || !cv.parentNode) return null; const p = cv.parentNode; if (getComputedStyle(p).position === 'static') p.style.position = 'relative'; return p; }
+function e17Box() { const cv = document.getElementById('cv'); if (!cv || !cv.parentNode) return null; const p = cv.parentNode; if (!p._e17) { p._e17 = 1; if (getComputedStyle(p).position === 'static') p.style.position = 'relative'; } return p; }   // looked up once: asking for the style makes the browser work out the whole page
 A.e17onb = () => { E17_ONB = !E17_ONB; CAM.mode = E17_ONB ? 'onboard' : null; try { if (E17_ONB) { BC.mode = 'follow'; } } catch (e) { } try { updateRaceUI(); } catch (e) { } };
 function e17BoardLines(race, c) {
   if (recOf(c).board && recOf(c).board.lap >= c.laps - 1) return recOf(c).board.lines;
@@ -5044,7 +5053,7 @@ function e17Cockpit(id, car) {
 }
 drawRace = (function (prev) { return function () { const r = prev.apply(this, arguments); try { if (E17_ONB && e17on('e17Onb') && RACE && !REPLAY && !E13_VIEW && !document.getElementById('dk')) e17Cockpit('cv'); } catch (e) { } return r; }; })(drawRace);
 bcDraw = (function (prev) { return function () { const r = prev.apply(this, arguments); try { if (E17_ONB && e17on('e17Onb') && RACE && !BC.replay) e17Cockpit('bccam'); } catch (e) { } return r; }; })(bcDraw); // the pit wall's broadcast camera
-updateRaceUI = (function (prev) { return function () { const r = prev.apply(this, arguments); try { if (!e17on('e17Onb') || !RACE) return r; const box = e17Box(); if (!box) return r; let b = document.getElementById('e17ob'); if (!b) { b = document.createElement('div'); b.id = 'e17ob'; b.style.cssText = 'position:absolute;left:8px;bottom:8px;z-index:5'; box.appendChild(b); } b.innerHTML = `<button class="sm ${E17_ONB ? 'on' : ''}" data-a="e17onb" style="margin-bottom:6px">🎥 ${E17_ONB ? 'Leave the onboard camera' : 'Onboard camera'}</button>`; } catch (e) { } return r; }; })(updateRaceUI);
+updateRaceUI = (function (prev) { return function () { const r = prev.apply(this, arguments); try { if (!e17on('e17Onb') || !RACE) return r; const box = e17Box(); if (!box) return r; let b = document.getElementById('e17ob'); if (!b) { b = document.createElement('div'); b.id = 'e17ob'; b.style.cssText = 'position:absolute;left:8px;bottom:8px;z-index:5'; box.appendChild(b); } setHtml(b, `<button class="sm ${E17_ONB ? 'on' : ''}" data-a="e17onb" style="margin-bottom:6px">🎥 ${E17_ONB ? 'Leave the onboard camera' : 'Onboard camera'}</button>`); } catch (e) { } return r; }; })(updateRaceUI);
 
 // ----------------------------------------------------------------- [section: eng18.js]
 // ===================== RACE ENGINE 4.9 =====================

@@ -37,6 +37,7 @@ function musBtn() {
   let b = MUS.btn;
   if (!b) { b = document.createElement('button'); b.className = 'mus-btn'; b.type = 'button'; b.onclick = e => { e.stopPropagation(); MUS.on = !MUS.on; try { localStorage.setItem('cdMusic', MUS.on ? 'on' : 'off'); } catch (x) { } musBtn(); musTick(); }; document.body.appendChild(b); MUS.btn = b; }
   const k = musKind() || 'r', show = musShown() && !MUS.fail[k];
+  if (MUS.seen === (MUS.seen = [show, MUS.on, k].join())) return;   // this runs ten times a second
   b.style.display = show ? '' : 'none';
   b.textContent = MUS.on ? '🎵 Music on' : '🔇 Music off';
   b.title = MUS.on ? `Background music: ${MUS_TRK[k].credit}. Click to mute.` : 'Click to turn the background music on';
