@@ -168,14 +168,16 @@ function stHeadlines() {
     return out;
   }
   const [a, b] = ds;
-  if (a && b) {
+  if (lmL()) { if (a && b && G.land.done === done) out.push({ ic: '🗺️', title: left ? `${nm(a)} owns the most land` : `${a.name} is the ${G.year} world champion!`, text: `${a.pts} spaces to ${nm(b)}'s ${b.pts}${left ? ` with ${left} race${left === 1 ? '' : 's'} left` : ''}.`, hot: true }); }   // Land Monopoly counts spaces, not points
+  else if (a && b) {
     const gap = a.pts - b.pts;
     if (!left) out.push({ ic: '🏆', title: `${a.name} is the ${G.year} world champion!`, text: gap ? `Champion by ${gap} point${gap === 1 ? '' : 's'}.` : `Level on points with ${nm(b)} — the title goes to ${nm(a)} on countback.`, hot: true });
     else if (gap > maxLeft) out.push({ ic: '🏆', title: `${a.name} is the ${G.year} world champion!`, text: left ? `An unassailable ${gap}-point lead with ${left} race${left === 1 ? '' : 's'} still to go.` : `Champion by ${gap} points.`, hot: true });
     else if (left && gap > maxLeft - per) out.push({ ic: '🎯', title: `Match point for ${nm(a)}`, text: `${gap} points clear of ${nm(b)}. Leave ${roundTrack(G, done).short} more than ${maxLeft - per} points ahead and the title is his.`, hot: true });
     else out.push({ ic: '⚔️', title: gap <= per ? `Neck and neck: ${nm(a)} vs ${nm(b)}` : `${nm(a)} leads the championship`, text: `${a.pts} – ${b.pts} (${gap === 0 ? 'level on points' : gap + ' point' + (gap === 1 ? '' : 's')}) with ${left} race${left === 1 ? '' : 's'} left${ds[2] && a.pts - ds[2].pts <= per * 1.2 ? `, and ${nm(ds[2])} is still within ${a.pts - ds[2].pts}` : ''}.`, hot: gap <= per });
   }
-  if (ts[0] && ts[1]) { const g = ts[0].pts - ts[1].pts; out.push({ ic: '🏗️', title: `Constructors: ${ts[0].name} ${g > maxLeft * 2 ? 'are champions' : g < 20 ? `vs ${ts[1].name} is on a knife edge` : `lead by ${g}`}`, text: `${ts[0].pts} – ${ts[1].pts}.`, hot: false }); }
+  if (lmL()) { if (ts[0] && ts[1] && G.land.done === done) out.push({ ic: '🏗️', title: left ? `${ts[0].name} lead the constructors` : `${ts[0].name} are the constructors' champions`, text: `Their drivers own ${ts[0].pts} spaces, ${ts[1].name}'s ${ts[1].pts}.`, hot: false }); }
+  else if (ts[0] && ts[1]) { const g = ts[0].pts - ts[1].pts; out.push({ ic: '🏗️', title: `Constructors: ${ts[0].name} ${g > maxLeft * 2 ? 'are champions' : g < 20 ? `vs ${ts[1].name} is on a knife edge` : `lead by ${g}`}`, text: `${ts[0].pts} – ${ts[1].pts}.`, hot: false }); }
   // streaks
   const winners = G.results.map(r => (r.rows.find(x => x.pos === 1 && !x.out) || {}).id);
   let st = 1; for (let i = winners.length - 2; i >= 0 && winners[i] === winners[winners.length - 1]; i--) st++;
@@ -185,7 +187,7 @@ function stHeadlines() {
   // form: points from the last three rounds
   if (done >= 3) {
     const last = G.results.slice(-3), pts = {}; last.forEach(r => { r.rows.forEach(x => pts[x.id] = (pts[x.id] || 0) + x.pts); (r.sprint || []).forEach(x => pts[x.id] = (pts[x.id] || 0) + (x.pts || 0)); });
-    const f = Object.entries(pts).sort((x, y) => y[1] - x[1])[0]; if (f && f[1] > 0) out.push({ ic: '📈', title: `Form driver: ${stNm(f[0])}`, text: `${f[1]} points from the last three races.`, hot: false });
+    const f = Object.entries(pts).sort((x, y) => y[1] - x[1])[0]; if (f && f[1] > 0) out.push({ ic: '📈', title: `Form driver: ${stNm(f[0])}`, text: `${f[1]} ${lmL() ? 'spaces' : 'points'} from the last three races.`, hot: false });
     const slump = ds.slice(0, 5).find(d => G.results.slice(-2).every(r => { const x = r.rows.find(y => y.id === d.id); return x && x.pts === 0; }));
     if (slump) out.push({ ic: '📉', title: `${slump.name} is in a slump`, text: 'No points in the last two races.', hot: true });
   }
@@ -193,7 +195,7 @@ function stHeadlines() {
   const mates = Object.values(G.teams).map(t => teamDrivers(G, t.id)).filter(x => x.length === 2 && x[0].pts + x[1].pts >= 20).sort((x, y) => Math.abs(x[0].pts - x[1].pts) / (x[0].pts + x[1].pts) - Math.abs(y[0].pts - y[1].pts) / (y[0].pts + y[1].pts))[0];
   const close = mates && Math.abs(mates[0].pts - mates[1].pts) / (mates[0].pts + mates[1].pts) < 0.1;
   if (close) out.push({ ic: '🤜', title: `Civil war at ${G.teams[mates[0].team].name}`, text: `${nm(mates[0])} ${mates[0].pts} – ${mates[1].pts} ${nm(mates[1])}.`, hot: false });
-  const rook = ds.filter(d => d.rookie && d.team)[0]; if (rook) out.push({ ic: '🐣', title: `Rookie of the year race: ${rook.name} leads`, text: `P${ds.indexOf(rook) + 1} in the championship with ${rook.pts} points.`, hot: false });
+  const rook = ds.filter(d => d.rookie && d.team)[0]; if (rook) out.push({ ic: '🐣', title: `Rookie of the year race: ${rook.name} leads`, text: `P${ds.indexOf(rook) + 1} in the championship with ${rook.pts} ${lmL() ? 'spaces' : 'points'}.`, hot: false });
   return out;
 }
 

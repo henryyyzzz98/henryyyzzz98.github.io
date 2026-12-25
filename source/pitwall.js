@@ -33,7 +33,7 @@ function p3OnMsg(S, s, race) {
     if (/^⏱/u.test(s)) return p3RC(S, 'CHQ', s.replace(/^⏱\s*/u, '').toUpperCase());
     if (/Race restarted/.test(s)) { S.p3susp = null; return p3RC(S, 'GRN', 'RACE RESUMED — STANDING START'); }
     if (/Race resumed behind the Safety Car/.test(s)) { S.p3susp = null; return p3RC(S, 'SC', 'RACE RESUMED BEHIND THE SAFETY CAR — ROLLING START'); }
-    if (/wins!/.test(s)) return p3RC(S, 'CHQ', 'CHEQUERED FLAG');
+    if (/wins!|^🏁 Chequered flag/u.test(s)) return p3RC(S, 'CHQ', 'CHEQUERED FLAG');
     if (/Yellow flags/.test(s)) return p3RC(S, 'YEL', `DOUBLE YELLOW IN TRACK SECTOR ${1 + Math.floor(Math.random() * 3)}`);
     let m = s.match(/❌ (\w+) out: (.*)$/u);
     if (m) { const c = p3By(S, m[1]); if (c) { if (/crash|collid|contact|wall|accident|spun|spin/i.test(m[2])) S.p3med = { until: S.t + 90, dist: c.dist }; p3RC(S, 'YEL', `${p3Car(c)} STOPPED — ${m[2].toUpperCase()}`); } return; }

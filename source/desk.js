@@ -371,7 +371,7 @@ const _dk_lapDone2 = QualiLive.prototype.lapDone;
 QualiLive.prototype.lapDone = function (c, lt) { (c._lt = c._lt || []).push(lt); return _dk_lapDone2.call(this, c, lt); };
 
 document.addEventListener('keydown', e => {
-  if (!document.getElementById('dk') || e.target.closest && e.target.closest('input,textarea,select') || document.getElementById('modal')) return;
+  if (!document.getElementById('dk') || e.target.closest && e.target.closest('input,textarea,select') || document.getElementById('modal') || document.getElementById('lmside')) return;
   const kind = dkStage();
   if (kind === 'fp') { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); A.dkcont(); } return; }
   if (kind !== 'race' && kind !== 'quali') return;

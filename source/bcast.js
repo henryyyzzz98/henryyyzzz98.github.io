@@ -50,7 +50,7 @@ function bcSample(R) {
   R.cars.forEach(c => {
     if (c.out && !BC.outs.has(c)) { BC.outs.add(c); bcEvent(R, { type: 'out', a: c, why: c.out }); }
     if (c.out) return;
-    if (c.pitT > 0 && !BC.inPit.has(c)) { BC.inPit.add(c); bcEvent(R, { type: 'pit', a: c, pos: (pos.get(c) ?? 0) + 1 }); }
+    if (c.pitT > 0 && !BC.inPit.has(c) && !(R.short && !c.laps)) { BC.inPit.add(c); bcEvent(R, { type: 'pit', a: c, pos: (pos.get(c) ?? 0) + 1 }); }
     else if (c.pitT <= 0) BC.inPit.delete(c);
     const sp = c.spin > 0 || c.off > 0;
     if (sp && !BC.spin.has(c)) { BC.spin.add(c); bcEvent(R, { type: 'spin', a: c, pos: (pos.get(c) ?? 0) + 1 }); } else if (!sp) BC.spin.delete(c);
@@ -221,7 +221,7 @@ function bcAnalysis() {
   const opts = [];
   const toStop = ord.filter(c => c.stops === 0).length;
   if (R.laps - lead.laps > 8 && toStop > 3 && lead.laps > R.laps * 0.25 && !R.sprint) opts.push(`${toStop} cars still haven't stopped — the strategy picture will shake out over the next few laps.`);
-  if (!R.sprint && G.results.length && G.rules) {
+  if (!R.sprint && G.results.length && G.rules && !lmOn()) {
     const PT = (G.rules && G.rules.points) || POINTS, ds = standingsDrivers(G).slice(0, 3);
     const live = ds.map(d => { const c = R.cars.find(x => x.d.id === d.id); const pos = c && !c.out ? ord.indexOf(c) + 1 : 0; return { d, pts: d.pts + (pos && pos <= PT.length ? PT[pos - 1] : 0) }; }).sort((a, b) => b.pts - a.pts);
     if (live.length > 1) opts.push(`As they run, ${dkShort(live[0].d)} would ${live[0].d.id === ds[0].id ? 'extend the championship lead to' : 'take over the championship lead by'} ${live[0].pts - live[1].pts} point${live[0].pts - live[1].pts === 1 ? '' : 's'}.`);

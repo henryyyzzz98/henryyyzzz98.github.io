@@ -62,7 +62,7 @@ function rfGrid(race) {
 function rfGo(race, run) {
   run.forEach(c => {
     c.cross[c.laps] = race.t; c.outLap = true; c.rfIn = false;
-    if (race.ld || race.cw || c.cwPit) { c.cwPit = c.cwPit || new Set(); c.cwPit.add(c.laps + 1); }
+    if (race.ld || race.cw || (race.lm && race.lm.duel) || c.cwPit) { c.cwPit = c.cwPit || new Set(); c.cwPit.add(c.laps + 1); }
   });
 }
 const _rf2_restart = simRestart;

@@ -282,7 +282,7 @@ class Race {
       this.plan.filter(p => p.lap === n).forEach(p => { this.wetTarget = p.target; this.msg(p.target > 0.05 ? '🌧️ Rain is starting to fall!' : '🌤️ The rain has stopped, track drying', true); });
       if (this.sc) { this.scLapsLeft--; if (this.scLapsLeft <= 0) { this.sc = 0; this.flag = 'green'; this.msg('🟩 Safety car in — racing resumes!', true); } }
     }
-    if (n >= this.laps || this.chequered) { if (!this.chequered) { this.chequered = true; this.msg(`🏁 ${c.d.name} wins!`, true); } c.finished = true; c.finishT = tc; return; }
+    if (n >= this.laps || this.chequered) { if (!this.chequered) { this.chequered = true; this.msg(fmtByLaps(this) ? '🏁 Chequered flag. The best average lap wins.' : `🏁 ${c.d.name} wins!`, true); } c.finished = true; c.finishT = tc; return; }
     // incidents (crashes, spins, collisions, lock-ups, failures, punctures): see simcfg.js
     if (this.incidentsOn && simIncidents(this, c, n)) return;
     // pit decisions

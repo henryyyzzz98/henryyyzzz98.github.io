@@ -116,6 +116,7 @@ hxChain('raceInit', race => {
   } catch (e) { }
 });
 hxChain('onLap', (race, c, n) => {
+  if (race.laps < 15) return;   // a duel or a time trial, not a Grand Prix: nobody hands his car over
   if (!c.share || !c.share.length || c.out || c.finished || n < race.laps * 0.4 || n > race.laps * 0.85) return;
   const id = c.share[0], own = race.cars.find(x => x !== c && x.d.id === id);
   if (own && !own.out) return; // still racing his own car

@@ -83,7 +83,10 @@ function fmtCarryOn(race, W) {
   race.cars.forEach(c => { if (race.wet > 0.6) c.tyre = 'W'; else if (race.wet > 0.22) c.tyre = 'I'; c.used = new Set([c.tyre]); });
 }
 // timed sessions: every car runs all its laps after the leader has finished. on(race): it is one of them
+// (fmtByLaps: is this one of them? They are decided by the average lap, so a car in front has no lead to manage)
+const FMT_LAPS = [], fmtByLaps = race => FMT_LAPS.some(on => on(race));
 function fmtAllLaps(on) {
+  FMT_LAPS.push(on);
   const prev = Race.prototype.onLap;
   Race.prototype.onLap = function (c) {
     if (!on(this)) return prev.apply(this, arguments);
@@ -399,9 +402,9 @@ function fmtText(t, v, base) {
   const s = t.replace(/\{(\w+)\}/g, (m, k) => { const x = (v && v[k] != null) ? v[k] : base[k]; return x != null && x !== '' ? x : m; });
   return /\{\w+\}/.test(s) ? null : s;
 }
-// ---------- seasons where one format fills every round (Ladder, Time Hotel, King of Survival) ----------
+// ---------- seasons where one format fills every round (Ladder, Time Hotel, King of Survival, Land Monopoly) ----------
 // on(): the season runs · note: said in place of the weekend formats on the custom regulations page · lottery: said when the
-// Lottery Draw is ticked while the season runs
+// Lottery Draw is ticked while the season runs (left out: the Lottery Draw may run too)
 function fmtWholeSeason(on, note, lottery) {
   crCells = (function (prev) { return function (r, ctx) {
     const h = prev.apply(this, arguments);
@@ -411,7 +414,7 @@ function fmtWholeSeason(on, note, lottery) {
     for (; j < h.length; j++) { if (h.startsWith('<div', j)) depth++; else if (h.startsWith('</div>', j)) { depth--; if (depth === 0) { j += 6; break; } } }
     return h.slice(0, i) + `${head}<div class="small cr-note">${note}</div></div>` + h.slice(j);
   }; })(crCells);
-  document.addEventListener('change', e => {
+  if (lottery) document.addEventListener('change', e => {
     const el = e.target; if (!el || !el.dataset || el.dataset.lot !== 'on' || el.dataset.lctx !== 'game' || !on()) return;
     if (el.checked) { e.stopImmediatePropagation(); el.checked = false; toast(lottery); }
   }, true);

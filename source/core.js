@@ -44,7 +44,7 @@ SIM_UI.push(['Race engine 2.0', [
   ['e2Start', 'Launches and the Turn 1 scramble', 'bool'], ['e2Radio', 'Strategy radio calls', 'bool'], ['e2Era', 'Era calibration: retirements match real history', 'bool']]]);
 const e2 = k => !!simC(k);
 // a normal Grand Prix / Sprint (special weekend formats keep their own rules for strategy, starts and stewarding)
-const e2Std = r => !!r && !(r.wc || r.cc || r.ar || r.cw || r.th || r.elim || r.h2h || (r.kos && r.kos.duel) || (r.ld && r.ld.duel));
+const e2Std = r => !!r && !(r.wc || r.cc || r.ar || r.cw || r.th || r.elim || r.h2h || (r.kos && r.kos.duel) || (r.lm && r.lm.duel) || (r.ld && r.ld.duel));
 const e2Frac = (race, c) => { const L = race.L; return (((c.dist % L) + L) % L) / L; };
 const e2Near = (p, f, w) => { const d = Math.abs(p - f); return Math.min(d, 1 - d) <= w; };
 const e2Gap = (race, a, b) => (a.dist - b.dist) / (race.L / Math.max(1, b.curLT)); // seconds b is behind a
@@ -698,11 +698,11 @@ hxChain('onLap', (race, c, n) => {
   // race management
   if (e3('e3Manage') && c.auto && !c.player) {
     const left = race.laps - n;
-    C.manage = !race.sc && gA > 3 && gB > 3.5 && left > 3 && c.wear < 0.8 && !(C.cool && n <= C.cool);
+    C.manage = !fmtByLaps(race) && !race.sc && gA > 3 && gB > 3.5 && left > 3 && c.wear < 0.8 && !(C.cool && n <= C.cool);
     if (gB < 1.5 && b && b.curLT < c.curLT && left < 15) C.manage = false;
     // free stop for the fastest-lap point
     const fl = race.G.rules && race.G.rules.fl, pl = (race.track.pit || 21) + 3;
-    if (fl && left === 2 && !C.flS && i < 10 && gB > pl + 1 && !race.sc && race.slick && 'SMH'.includes(c.tyre) && e50FlStop(race, c, gB, pl)) { C.flS = true; c.pitReq = 'S'; race.msg(`⏱️ ${c.d.code} pits for softs — going for the fastest lap`, c.player || c.fav || i < 3); }
+    if (fl && left === 2 && !race.short && !C.flS && i < 10 && gB > pl + 1 && !race.sc && race.slick && 'SMH'.includes(c.tyre) && e50FlStop(race, c, gB, pl)) { C.flS = true; c.pitReq = 'S'; race.msg(`⏱️ ${c.d.code} pits for softs — going for the fastest lap`, c.player || c.fav || i < 3); }
   }
   if (C.cool && n <= C.cool) C.manage = true;
   // close fights feed rivalries
@@ -1115,7 +1115,7 @@ hxChain('onLap', (race, c, n) => {
   if (c === lead) {
     if (E.lead && E.lead !== c.d.id) E.lc++; E.lead = c.d.id;
     const b = ord[1], gB = b ? (c.dist - b.dist) / (race.L / Math.max(1, b.curLT)) : 99;
-    C.cruise = c.auto && !c.player && gB > 5 && race.laps - n > 2 && !race.sc && c.wear < 0.85;
+    C.cruise = !fmtByLaps(race) && c.auto && !c.player && gB > 5 && race.laps - n > 2 && !race.sc && c.wear < 0.85;
     // rain around the lap: sectors drift while it's wet; the dry line grows as it dries
     if (e4('e4Rain')) {
       if (race.wet > 0.03) { for (let i = 0; i < 3; i++) E.sec[i] = clamp(E.sec[i] * 0.8 + gauss() * 0.06, -0.25, 0.25); const wsec = E.sec.indexOf(Math.max(...E.sec)); if (Math.abs(E.sec[wsec]) > 0.15 && !E.secAnn) { E.secAnn = 1; race.msg(`🌧️ Sector ${wsec + 1} is much wetter than the rest of the lap`, false); } }
@@ -1910,7 +1910,7 @@ radioAction = (function (prev) { return function (race, id, act) {
 const E7_FUEL = { 1984: [220, 0.7], 1985: [220, 0.9], 1986: [195, 1.0], 1987: [195, 0.7], 1988: [150, 1.0] }; // litres, how tight it was
 const e7TurboFuel = (G0, t) => e7('e7Turbo') && E7_FUEL[G0.year] && e4Turbo(G0, t);
 hxChain('raceInit', race => {
-  if (race.refuel || race.sprint || !race.e2 || !race.e2.std || !E7_FUEL[race.G.year]) return;
+  if (race.refuel || race.sprint || race.short || !race.e2 || !race.e2.std || !E7_FUEL[race.G.year]) return;
   let n = 0; race.cars.forEach(c => { if (c.e2 && e7TurboFuel(race.G, c.t)) { c.e2.fuel -= 0.6 * E7_FUEL[race.G.year][1] * rnd(0.5, 1.2); recOf(c).fuelTight = 1; n++; } });
   if (n) race.msg(`⛽ Turbo fuel limit: ${E7_FUEL[race.G.year][0]} litres for the turbo cars — expect them to turn the boost down`, false);
 });
@@ -2470,7 +2470,8 @@ function e9HashU(s) { let h = 2166136261 >>> 0; s = String(s); for (let i = 0; i
 function e9Mulberry(a) { const st = { a: a | 0 }; const f = function () { let a = st.a = (st.a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; f.st = st; return f; }
 function e9RngAt(a) { const f = e9Mulberry(0); f.st.a = a | 0; return f; } // continue a stream from a saved state (background skipping, resumed races)
 function e9GameSeed(G0) { if (!G0) return 1; if (G0.e9seed == null) G0.e9seed = Math.floor(E9_RAND0() * 1e9); return G0.e9seed; }
-function e9SeedOf(G0, tag) { return e9HashU(e9GameSeed(G0) + ':' + G0.year + ':' + G0.round + ':' + tag); }
+// (WK.salt: set while one of several short races of a weekend starts, so that each has its own luck)
+function e9SeedOf(G0, tag) { return e9HashU(e9GameSeed(G0) + ':' + G0.year + ':' + G0.round + ':' + tag + (WK && WK.salt ? ':' + WK.salt : '')); }
 function e9With(rng, fn) { const r = Math.random; Math.random = rng; try { return fn(); } finally { Math.random = r; } }
 const E9_RACE = Race;
 Race = class extends E9_RACE {
@@ -3042,7 +3043,7 @@ e5TempTxt = (function (prev) { return function (c) {
   let h = prev.apply(this, arguments) || ''; if (!c) return h;
   try {
     if (c.e10 && c.e10.leak) h += ` <span class="e9bt" style="color:#EF4444" title="Slow puncture: ${c.e10.leak.tyre} down ${c.e10.leak.psi.toFixed(1)} psi">⚠ ${c.e10.leak.tyre} −${c.e10.leak.psi.toFixed(1)}psi</span>`;
-    if (e10on('e10Pred') && recOf(c).predicted && recOf(c).predicted.length) h += ` <span class="e9bt" style="color:#EAB308" title="Head of Strategy: predicted finishing position for each plan (simulated forward)">📋 ${recOf(c).predicted.map(x => `${x.k.replace('Box → ', 'box ')} P${x.pos}`).join(' · ')}</span>`;
+    if (!(RACE && RACE.short) && e10on('e10Pred') && !(RACE && RACE.short) && recOf(c).predicted && recOf(c).predicted.length) h += ` <span class="e9bt" style="color:#EAB308" title="Head of Strategy: predicted finishing position for each plan (simulated forward)">📋 ${recOf(c).predicted.map(x => `${x.k.replace('Box → ', 'box ')} P${x.pos}`).join(' · ')}</span>`;
   } catch (e) { }
   return h;
 }; })(e5TempTxt);
@@ -3149,7 +3150,7 @@ Race.prototype.aiPit = (function (prev) { return function (c) {
 }; })(Race.prototype.aiPit);
 A.e11plan = el => { const R = RACE; if (!R) return; const c = R.cars.find(x => x.d.id === el.dataset.d); if (!c) return; c.e11 = c.e11 || {}; c.e11.choice = el.dataset.v; c.auto = true; R.msg(`📋 ${c.d.code} switches to Plan ${el.dataset.v}`, false); updateRaceUI(); };
 e5TempTxt = (function (prev) { return function (c) {
-  let h = prev.apply(this, arguments) || ''; if (!c || !e11on('e11Plan') || !c.player || !c.e11 || !c.e11.plans) return h;
+  let h = prev.apply(this, arguments) || ''; if (!c || !e11on('e11Plan') || !c.player || !c.e11 || !c.e11.plans || (RACE && RACE.short)) return h;
   h = h.replace(/ <span class="e9bt" style="color:#EAB308"[^]*?<\/span>/, ''); // the plans replace the two-option prediction
   const ch = c.e11.choice || 'A';
   return h + ` <span class="e9bt" style="color:#EAB308" title="Head of Strategy: whole plans simulated forward, best first. Click to follow one (auto strategy).">📋 ${c.e11.plans.slice(0, 3).map(p => `<a data-a="e11plan" data-d="${c.d.id}" data-v="${p.k}" style="cursor:pointer;${p.k === ch ? 'text-decoration:underline;font-weight:700' : ''}">${p.k}: ${e11PlanTxt(p)}</a>`).join(' · ')}</span>`;
@@ -5720,7 +5721,7 @@ function e51PartCard() {
 const E51_SHORT = y => y >= 1984 && y <= 1984 ? 0.02 : y >= 1985 && y <= 1987 ? 0.04 : y === 1988 ? 0.05 : y >= 2014 && y <= 2018 ? 0.025 : y >= 2019 && y <= 2025 ? 0.015 : 0;
 hxChain('raceInit', race => {
   try {
-    if (!e51core('e51Fuel') || race.refuel || race.sprint || !race.e2 || !race.e2.std) return;
+    if (!e51core('e51Fuel') || race.refuel || race.sprint || race.short || !race.e2 || !race.e2.std) return;
     const s = E51_SHORT(race.G.year); if (!s) return;
     race.cars.forEach(c => { const X = e9C(c); if (!X.kgLap) return; X.fuel = X.kgLap * race.laps * (1 - s * (0.7 + 0.6 * e51R(c.d.id + ':fuel:' + race.G.round))); X.e51f = 1; });
     race.e51fuel = s;
@@ -6676,7 +6677,7 @@ function e55Donor(race, own) { // the running teammate who would give up his car
   const c = L.sort((a, b) => e55Rank(race.G, a.d) - e55Rank(race.G, b.d))[0]; return e55Rank(race.G, c.d) < e55Rank(race.G, own.d) - 1.5 ? c : null;
 }
 hxChain('onLap', race => { try {
-  if (!e55on('e55Share') || race.G.year > 1957 || !e55Std(race) || !race.e55 || race.chequered) return;
+  if (!e55on('e55Share') || race.G.year > 1957 || race.laps < 15 || !e55Std(race) || !race.e55 || race.chequered) return;
   race.cars.forEach(own => { if (!own.out || own.e55chk || own.handed) return; own.e55chk = 1;
     if (E55_HURT.test(String(own.out)) || race.leaderLap < 2 || race.leaderLap > race.laps * 0.78 || race.cars.some(c => c.t.id === own.t.id && c.share && c.share.length)) return;
     const c = e55Donor(race, own); if (!c) return;
