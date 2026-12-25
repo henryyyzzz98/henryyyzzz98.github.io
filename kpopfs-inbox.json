@@ -875,6 +875,80 @@
     }
    ],
    "added": "2026-12-25T09:15:41.312Z"
+  },
+  {
+   "id": "2136391710846365894",
+   "url": "https://x.com/Withmuu_twt/status/2136391710846365894",
+   "handle": "Withmuu_twt",
+   "account": "위드뮤 WITHMUU",
+   "posted": "2026-12-25T09:20:50.000Z",
+   "text": "[💿] Mark Lee Studio Album [WINDMILL] 팬사인회 이벤트 안내\n\n[ 🕒 응모 기간 ]\n12/25 (금) 18:00 ~ 12/27(일) 23:59 (KST)\n\n[ 🎁 응모자 특전 ]\n- 대면 : 위드뮤 단독 미공개 포토카드 2종 중 1종 랜덤 증정 (A ver.)\n- 포토회 : 위드뮤 단독 미공개 포토카드 2종 중 1종 랜덤 증정 (B ver.)\n- 영상통화: 위드뮤 단독 미공개 포토카드 2종 중 1종 랜덤 증정 (C ver.)\n\n[ 🎁 당첨자 특전 ]\n- 대면: 친필 사인 폴라로이드 1매 증정 (3명)\n- 포토회: 지정 포즈 폴라로이드 촬영 & 셀카 촬영\n- 영상통화: 친필 사인 폴라로이드 1매 증정 (3명)\n\n🤎 이벤트 일시: 1/11(월) 20:00 ~\n🤎 당첨자 발표: 12/28(월) 14:00 이후\n\n🔗KR https://t.co/Z3cbOepnK4\n🔗CN https://t.co/JHYGIfxiWO\n🔗JP https://t.co/f9vfWv0Ffb\n🔗GLOBAL https://t.co/U1ffXruKmg\n\nMark Lee 사인회 응모가 시작되었습니다!\n지금 #위드뮤 에서 확인해 주세요!\n\n#MarkLee #마크리 \n#WINDMILL_MarkLee.",
+   "images": [
+    "https://pbs.twimg.com/media/HaX8gXVboAA7q4Y.jpg",
+    "https://pbs.twimg.com/media/HaX8heJa4AAzLzr.jpg",
+    "https://pbs.twimg.com/media/HaX8iljaYAA8WLu.jpg",
+    "https://pbs.twimg.com/media/HaX8jjibsAEuKUD.jpg"
+   ],
+   "events": [
+    {
+     "artist": "Mark Lee",
+     "date": "2027-01-11",
+     "time": "20:00",
+     "event": "대면팬싸",
+     "organizer": "위드뮤",
+     "winners": 30,
+     "polaroid": 3,
+     "members": [
+      "Mark Lee"
+     ],
+     "items": [
+      "WINDMILL album"
+     ],
+     "entryStart": "2026-12-25 18:00",
+     "entryEnd": "2026-12-27 23:59",
+     "announce": "2026-12-28 14:00",
+     "notes": "Part 1 in-person fansign; 3 of the winners are drawn to get a signed polaroid; time may change."
+    },
+    {
+     "artist": "Mark Lee",
+     "date": "2027-01-11",
+     "time": "",
+     "event": "기타",
+     "organizer": "위드뮤",
+     "winners": 10,
+     "polaroid": 0,
+     "members": [
+      "Mark Lee"
+     ],
+     "items": [
+      "WINDMILL album"
+     ],
+     "entryStart": "2026-12-25 18:00",
+     "entryEnd": "2026-12-27 23:59",
+     "announce": "2026-12-28 14:00",
+     "notes": "Part 2 photo session (designated-pose polaroid and selfie), starts after part 1 ends, so exact time not given."
+    },
+    {
+     "artist": "Mark Lee",
+     "date": "2027-01-11",
+     "time": "",
+     "event": "개인영통",
+     "organizer": "위드뮤",
+     "winners": 15,
+     "polaroid": 3,
+     "members": [
+      "Mark Lee"
+     ],
+     "items": [
+      "WINDMILL album"
+     ],
+     "entryStart": "2026-12-25 18:00",
+     "entryEnd": "2026-12-27 23:59",
+     "announce": "2026-12-28 14:00",
+     "notes": "Part 3 1:1 video call via KakaoTalk or WeChat, starts after part 2 ends, so exact time not given; 3 of the winners are drawn to get a signed polaroid."
+    }
+   ],
+   "added": "2026-12-25T09:45:36.602Z"
   }
  ],
  "done": [
@@ -892,6 +966,6 @@
   "2134848631559892996",
   "2134846546286084345"
  ],
- "sinceId": "2136386710900765177",
- "updated": "2026-12-25T09:15:42.332Z"
+ "sinceId": "2136391710846365894",
+ "updated": "2026-12-25T09:45:36.895Z"
 }
