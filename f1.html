@@ -1455,6 +1455,7 @@ span.wc-jk{cursor:default}
 .dice-tab td .dt{font-weight:600}
 @keyframes dzin{0%{opacity:0;transform:rotate(-200deg) scale(.4)}70%{opacity:1;transform:rotate(15deg) scale(1.15)}100%{transform:none}}
 .dice-screen h4,.dice-hq h4{margin:12px 0 4px}
+@media(max-width:600px){.dice-tab td,.dice-tab th{padding-left:3px;padding-right:3px}.dice-tab td.l{white-space:normal}.dice-tab td .dz{display:block;width:max-content;margin:0 0 2px auto}}
 /* results tables: centred columns, the 107% line */
 .dkfp th.c,.dkfp td.c{text-align:center}
 .dkqr tr.q107 td{background:#000!important;padding:3px 8px;border-top:2px dashed #FF2A4B;border-bottom:2px dashed #FF2A4B;text-align:center;color:#EF4444;font-weight:700;letter-spacing:.08em;font-size:11px}
@@ -9605,6 +9606,36 @@ function mapRings(ctx, c, x, y, r, hi, kind, a, b) {
   if (hi) { ctx.beginPath(); ctx.arc(x, y, r + a, 0, 6.283); ctx.lineWidth = 1.5; ctx.strokeStyle = c.fav && !c.player ? '#EAB308' : '#fff'; ctx.stroke(); }
   if (kind === 'race' && (c.off > 0 || c.coastF != null)) { ctx.beginPath(); ctx.arc(x, y, r + (hi ? b : 4), 0, 6.283); ctx.lineWidth = 2.5; ctx.strokeStyle = c.off > 0 ? '#EF4444' : '#EAB308'; if (c.coastF != null) ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]); }
 }
+// A race car's place on the track map goes by time, as in practice and qualifying: a car that needs a third of its lap to get
+// somewhere is drawn a third of the way round. By distance the cars shoot down the straights and crawl through the corners (five times
+// slower), and played fast that looks like sliding. laps: laps driven -> laps as drawn; the line is the same place in both.
+// Behind the Safety Car everybody runs at one speed, so there the two are the same.
+const MAP_EVEN = new WeakMap();
+function mapPlace(race, laps) {
+  const E = race.e5, v = E && E.ref && E.ref.v, now = race.t + (race.e9acc || 0); if (!v || !e5('e5Track')) return laps;
+  const N = v.length; let M = MAP_EVEN.get(race);
+  if (!M || now !== M.at) {   // once a frame, and only while the race goes on: the share of the lap time gone at each piece of the track
+    const cap = race.vsc ? race.L / (race.track.base * 1.4) * (race.track.base / E.ref.t) : race.sc || race.red ? 0.1 : Infinity;
+    if (!M || M.cap !== cap || M.v !== v) { const T = new Float64Array(N + 1); for (let j = 0; j < N; j++) T[j + 1] = T[j] + 1 / Math.min(v[j], cap); for (let j = 1; j <= N; j++) T[j] /= T[N]; T[N] = 1; M = { cap, v, T, C: M ? M.C : T.slice(), at: now, go: !!M }; MAP_EVEN.set(race, M); }
+    if (M.go) { const e = now > M.at ? 1 - Math.exp((M.at - now) / 8) : now > M.at - 1 ? 0 : 1; let d = 0;   // (a pause can take back a part of a step)
+       for (let j = 1; j <= N; j++) { const x = M.T[j] - M.C[j]; M.C[j] += x * e; if (Math.abs(x) > d) d = Math.abs(x); } if (d < 1e-5) M.go = false; }   // the change from one to the other is spread out
+    M.at = now;
+  }
+  const n = Math.floor(laps), x = (laps - n) * N, j = Math.min(N - 1, Math.floor(x)); return n + M.C[j] + (M.C[j + 1] - M.C[j]) * (x - j);
+}
+// The race moves on in steps, so even a steady lap is a little uneven. The drawn car keeps its own pace and is drawn towards the true
+// place within about half a second of race time; it never runs backwards. When the race puts a car further round in one go (a lapped
+// car let through behind the Safety Car), it is seen driving there; after any other jump it starts afresh.
+const MAP_CAR = new WeakMap(), MAP_GRID = new WeakMap();   // MAP_GRID: how much further back a car is drawn on the grid
+function mapSteady(race, c, f) {
+  const t = race.t + (race.e9acc || 0), q = MAP_CAR.get(c), dt = q ? t - q.t : 0, fresh = () => { MAP_CAR.set(c, { f, v: 0, t, n: 0, o: 0 }); return f; };
+  if (!q || dt < -1 || dt > 4) return fresh();
+  if (dt <= 0) { q.t = t; return q.f; }
+  q.o *= Math.exp(-dt / 12); const p = q.f + q.v * dt, d = f + q.o - p;   // o: how far he still has to go to his true place
+  if (Math.abs(d) > 0.02 + q.v * dt * 2) { if (d < 0 || d > 1.2 || !race.sc) return fresh(); q.o -= d; }
+  const to = f + q.o; q.t = t; if (q.n++ < 1) { q.v = Math.max(0, (to - q.f) / dt); return q.f = to; }
+  const k = Math.exp(-dt / 0.6), e = to - p; q.v = Math.max(0, q.v + (1 - k) * (1 - k) * e / dt); return q.f = Math.max(q.f, p + (1 - k * k) * e);
+}
 function dkDrawMap(cv, kind, S, mini) {
   if (!cv || !cv._w) return;
   const ctx = cv.getContext('2d'), w = cv._w, h = cv._h, dpr = cv._dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -9660,10 +9691,11 @@ function dkDrawMap(cv, kind, S, mini) {
     const s0 = pointAt(g, 0), q = mini ? 2 : 3; ctx.save(); ctx.translate(X(s0), Y(s0)); ctx.rotate(s0[2] + Math.PI / 2);
     for (let k = -3; k < 3; k++) for (let j = 0; j < 2; j++) { ctx.fillStyle = (k + j) % 2 ? '#fff' : '#0E1116'; ctx.fillRect(k * q, -q + j * q, q, q); } ctx.restore();
   }
+  const at = f => mini || kind !== 'race' ? f : mapPlace(RACE, f);   // (the small telemetry map shows the true place: its speeds go with it)
   // map wall: the lap of the driver you follow, coloured by his sectors
-  const fav = DK.view === 'watch' && !mini && !yel && !red && s5Fav(S); if (fav) { const o = s5Follow(kind, S, ord0, fav), fw = threeD ? Math.max(5, tw * 0.6) : lw + 1.5; full(); ctx.strokeStyle = '#4A5361'; ctx.lineWidth = fw; ctx.stroke(); if (o.f > 0.004) [0, 1, 2].forEach(i => { const b = Math.min(o.f, (i + 1) / 3); if (b <= i / 3) return; seg(i / 3, b); ctx.strokeStyle = b >= (i + 1) / 3 && { p: '#A855F7', g: '#22C55E', y: '#EAB308' }[o.ks[i]] || '#E4E7EC'; ctx.lineWidth = fw; ctx.stroke(); }); }
+  const fav = DK.view === 'watch' && !mini && !yel && !red && s5Fav(S); if (fav) { const o = s5Follow(kind, S, ord0, fav); o.f = at(o.f); const fw = threeD ? Math.max(5, tw * 0.6) : lw + 1.5; full(); ctx.strokeStyle = '#4A5361'; ctx.lineWidth = fw; ctx.stroke(); if (o.f > 0.004) [0, 1, 2].forEach(i => { const b = Math.min(o.f, (i + 1) / 3); if (b <= i / 3) return; seg(i / 3, b); ctx.strokeStyle = b >= (i + 1) / 3 && { p: '#A855F7', g: '#22C55E', y: '#EAB308' }[o.ks[i]] || '#E4E7EC'; ctx.lineWidth = fw; ctx.stroke(); }); }
   // local yellow flag sector (Race engine 2.0)
-  if (kind === 'race' && RACE.e2 && RACE.e2.yel && RACE.t < RACE.e2.yel.until && !yel && !red) { const f = RACE.e2.yel.f; seg(f - 0.035, f + 0.035); ctx.strokeStyle = RACE.e2.yel.dbl ? '#EAB308' : 'rgba(250,204,21,0.7)'; ctx.lineWidth = (mini ? 6 : 12) - 1; ctx.stroke(); }
+  if (kind === 'race' && RACE.e2 && RACE.e2.yel && RACE.t < RACE.e2.yel.until && !yel && !red) { const f = at(RACE.e2.yel.f); seg(f - 0.035, f + 0.035); ctx.strokeStyle = RACE.e2.yel.dbl ? '#EAB308' : 'rgba(250,204,21,0.7)'; ctx.lineWidth = (mini ? 6 : 12) - 1; ctx.stroke(); }
   // rain radar (Race engine 3.1): wetness by sector, the drying line, rain on the way
   if (kind === 'race' && !red) { const RR = e6Radar(RACE); if (RR && RR.show) {
     RR.sec.forEach((w, i) => { if (w > 0.03) { seg(i / 3, (i + 1) / 3); ctx.strokeStyle = `rgba(59,130,246,${(0.15 + w * 0.5).toFixed(2)})`; ctx.lineWidth = (mini ? 9 : 18); ctx.stroke(); } });
@@ -9675,12 +9707,15 @@ function dkDrawMap(cv, kind, S, mini) {
   const list = [];
   ord.forEach((c, i) => {
     let x, y, dim = false, p;
-    if (kind === 'race') { if (c.out) return; let frac = c.finished ? 0.002 * i : (RACE.started ? c.dist : c.dist * 2.6) / RACE.L;
-      if (c.pitInfo && !(c.pitT > 0) && !c.finished) { const rel = c.dist / RACE.L - c.pitInfo.base; if (rel >= 0 && rel < 2 * PIT_LEN) frac = c.pitInfo.base + PIT_LEN + rel / 2; else c.pitInfo = null; }
-      const rfp = RACE.red ? rfMapPos(RACE, c) : null; if (rfp && rfp.frac != null) frac = rfp.frac;
+    if (kind === 'race') { if (c.out) return;
+      // the grid is drawn wider than it is; the extra room goes away in the first seconds of the race
+      let frac = c.finished ? 0.002 * i : !RACE.started ? c.dist * 2.6 / RACE.L : at(c.dist / RACE.L);
+      if (!RACE.started) MAP_GRID.set(c, frac - at(c.dist / RACE.L)); else if (RACE.t < 50 && !c.finished) frac += (MAP_GRID.get(c) || 0) * Math.exp(-RACE.t / 8);
+      if (c.pitInfo && !(c.pitT > 0) && !c.finished) { const b = c.pitInfo.base, rel = c.dist / RACE.L - b; if (rel >= 0 && rel < 2 * PIT_LEN) { const end = at(b + 2 * PIT_LEN) - b; frac = b + PIT_LEN + (frac - b) / end * (end - PIT_LEN); } else c.pitInfo = null; }
+      const rfp = RACE.red ? rfMapPos(RACE, c) : null; if (rfp && rfp.frac != null) frac = rfp.box != null ? rfp.frac : at(rfp.frac);
+      if (RACE.started && !mini && !c.finished && !(c.pitT > 0) && !(rfp && rfp.box != null)) frac = mapSteady(RACE, c, frac); else if (!mini) MAP_CAR.delete(c);
       p = pointAt(g, frac); x = X(p); y = Y(p);
-      if (!RACE.started) { const n = m3Norm(g, frac, X, Y), sd = (c.grid % 2 ? -1 : 1) * 5; x += n[0] * sd; y += n[1] * sd; }
-      else if (c.e9 && c.e9.y && !(c.pitT > 0) && !c.finished && e9on('e92D')) { const n = m3Norm(g, frac, X, Y), sd = c.e9.y * (mini ? 0.45 : 0.9); x += n[0] * sd; y += n[1] * sd; } // Race engine 4.0: position across the track
+      const sd = RACE.started ? (RACE.t < 20 ? 5 * Math.exp(-RACE.t / 3) : 0) : 5; if (sd > 0.05) { const n = m3Norm(g, frac, X, Y), q = c.grid % 2 ? -sd : sd; x += n[0] * q; y += n[1] * q; }
       if (c.pitT > 0) {
         if (c.pitInfo && !mini) [x, y] = pitLanePt3(g, c.pitInfo.base, pitProgress(c), X, Y, threeD);
         else { const n = m3Norm(g, frac, X, Y); x += n[0] * PIT_OFF; y += n[1] * PIT_OFF; }
@@ -9693,7 +9728,7 @@ function dkDrawMap(cv, kind, S, mini) {
   // the safety car runs just ahead of the leader while it's deployed
   let scPt = null;
   const rfSC = kind === 'race' && RACE.red && RACE.red.phase === 'form' && !RACE.red.lights;
-  if (kind === 'race' && ((RACE.sc && RACE.started && !RACE.red) || rfSC)) { const lead = ord.find(c => !c.out && !c.finished && !(c.pitT > 0)); if (lead && (rfSC || scOnTrack(RACE, lead))) { const ld = rfSC ? ((rfMapPos(RACE, lead) || {}).frac || 0) * RACE.L : lead.dist; const p = pointAt(g, (ld + Math.min(90, RACE.L * 0.02)) / RACE.L); scPt = [X(p), Y(p)]; } }
+  if (kind === 'race' && ((RACE.sc && RACE.started && !RACE.red) || rfSC)) { const lead = ord.find(c => !c.out && !c.finished && !(c.pitT > 0)); if (lead && (rfSC || scOnTrack(RACE, lead))) { const ld = rfSC ? ((rfMapPos(RACE, lead) || {}).frac || 0) * RACE.L : lead.dist; const p = pointAt(g, at((ld + Math.min(90, RACE.L * 0.02)) / RACE.L)); scPt = [X(p), Y(p)]; } }
   if (threeD) { m3Cars(ctx, w, h, list, kind, r0); if (scPt) mapDrawSC(ctx, scPt[0], scPt[1], false); return; }
   const tags = [];
   for (let k = list.length - 1; k >= 0; k--) { const { c, x, y, dim, i } = list[k]; const hi = c.player || c.fav, r = hi ? r0 + 1.5 : r0;
@@ -12818,7 +12853,7 @@ const lotLo = (cur, keys) => keys.reduce((b, k) => cur[k] < cur[b] ? k : b, keys
 const lotD6 = () => 1 + Math.floor(Math.random() * 6);
 
 // ---------- the roll ----------
-function lotEntries() { return weekendEntries(G).filter(e => e.d && e.t); }
+function lotEntries() { try { crPrune(G); crSeason(G); } catch (e) { } return weekendEntries(G).filter(e => e.d && e.t); }
 function lotRoll() {
   const ent = lotEntries(), tm = {}, cd = {}, d = {}, t = {};
   ent.forEach(e => { tm[e.d.id] = e.t.id; cd[e.d.id] = e.d.code || e.d.name.slice(0, 3).toUpperCase(); });
@@ -20592,6 +20627,11 @@ function diceRoll(i) {
   Object.values(G.teams).forEach(t => diceRollT(t, R));
   Object.values(G.drivers).filter(d => d.team && !d.retired).forEach(d => diceRollD(d, R));
 }
+// everybody who drives in a round rolls for it, with or without a contract (privateers, one-off entries, stand-ins); a driver who
+// was not there before starts from 0. ids: the drivers of round i
+function diceDrivers(i, ids) { const R = G.dice.rolls[i]; if (R) ids.forEach(id => { const d = G.drivers[id]; if (d && !R.d[id]) diceRollD(d, R); }); }
+// rounds of this season in which somebody raced without a roll (seasons that began before this rule): the rolls are made up for
+function diceMakeUp() { (G.results || []).forEach(x => { if (x.year === G.year && x.rows && x.round <= G.round) diceDrivers(x.round - 1, x.rows.map(q => q.id)); }); }
 function diceApply() {
   const S = G.dice; if (!S || !diceOn()) return;
   Object.entries(S.d).forEach(([id, v]) => { const d = G.drivers[id]; if (d) DICE_DS.forEach(([k]) => d[k] = v[k]); });
@@ -20639,18 +20679,35 @@ A.rd = (function (prev) { return function () { if (diceOn()) return toast('🎲 
 
 // ---------- the weekend: roll before every round ----------
 startWeekend = (function (prev) { return function () {
-  if (diceOn()) { diceInit(); diceRoll(G.round); diceApply(); }
+  if (diceOn()) { diceInit(); diceMakeUp(); diceRoll(G.round); diceApply(); }
   const r = prev.apply(this, arguments);
   if (WK && diceOn() && G.dice) {
-    // a driver who first appears this weekend starts from 0 and rolls now
-    const R = G.dice.rolls[G.round];
-    (WK.entries || []).forEach(e => { if (!G.dice.d[e.d.id]) diceRollD(e.d, R); if (e.t && !G.dice.t[e.t.id]) diceRollT(e.t, R); });
+    const R = G.dice.rolls[G.round], ent = WK.entries || [];
+    diceDrivers(G.round, ent.map(e => e.d.id)); ent.forEach(e => { if (e.t && !R.t[e.t.id]) diceRollT(e.t, R); });
     diceApply();
     WK.diceR = G.round; WK.diceStage = WK.stage; WK.diceShow = !G.dice.seen[G.round];
     render();
   }
   return r;
 }; })(startWeekend);
+// the drivers who join on race day roll when the race starts: a 1950s driver without a car of his own who may take over a team-mate's,
+// and a reserve for a driver who fell ill after qualifying (called from core.js, after the reserves have been put in the cars)
+function diceRace(race) {
+  if (race.G !== G || !WK || !diceOn() || !G.dice || G.dice.restored) return;
+  diceDrivers(WK.diceR != null ? WK.diceR : G.round, race.cars.flatMap(c => [c.d.id].concat(c.share || []))); diceApply();
+}
+// practice: the rookies and reserves who borrow a car for a session roll too; a junior who is in no driver list keeps his total in G.dice.j
+fpSubs = (function (prev) { return function (G0) {
+  const L = prev.apply(this, arguments); if (!L.length || G0 !== G || !diceOn() || !G.dice || G.dice.restored) return L;
+  const i = WK && WK.diceR != null ? WK.diceR : G.round, J = G.dice.j = G.dice.j || {};
+  diceDrivers(i, L.map(x => x.r.d.id)); diceApply();
+  L.forEach(({ r }) => {
+    const d = r.d; if (G.drivers[d.id]) return;
+    const v = J[d.id] = J[d.id] || { r: -1, s: DICE_DS.map(() => 0) }; if (v.r !== i) { v.r = i; v.s = v.s.map(x => x + d6p1()); }
+    r.d = Object.assign({}, d); DICE_DS.forEach(([k], n) => r.d[k] = v.s[n]);
+  });
+  return L;
+}; })(fpSubs);
 // development after a race doesn't touch the dice totals
 applyRaceResult = (function (prev) { return function (G0) { const out = prev.apply(this, arguments); try { if (G0 === G && diceOn()) diceApply(); } catch (e) { } return out; }; })(applyRaceResult);
 A.endseason = (function (prev) { return function () { if (G && G.dice && G.dice.year === G.year) diceRestore(); return prev.apply(this, arguments); }; })(A.endseason);
@@ -20664,12 +20721,13 @@ function diceCell(v, rev, k) { return rev ? `<b class="dz" style="--dl:${(k % 40
 function diceTables(i, rev, all) {
   const S = G.dice, R = S.rolls[i] || { d: {}, t: {} }, ent = WK && WK.entries ? WK.entries : [];
   const teams = all ? Object.keys(S.t).map(id => G.teams[id]).filter(Boolean) : [...new Set(ent.map(e => e.t.id))].map(id => G.teams[id]).filter(Boolean);
-  const drivers = all ? Object.keys(S.d).map(id => G.drivers[id]).filter(d => d && d.team) : ent.map(e => e.d);
+  const drivers = all ? Object.keys(S.d).map(id => G.drivers[id]).filter(Boolean) : ent.map(e => e.d);
+  const tm = {}; if (all) (G.results || []).forEach(x => { if (x.year === G.year) (x.rows || []).forEach(q => { if (q.team) tm[q.id] = q.team; }); }); ent.forEach(e => { tm[e.d.id] = e.t.id; });   // a driver without a contract: the team he drives for
   teams.sort((a, b) => diceSum(S.t[b.id], DICE_TS) - diceSum(S.t[a.id], DICE_TS));
   drivers.sort((a, b) => diceOvr(S.d[b.id]) - diceOvr(S.d[a.id]));
   let k = 0;
   const th = `<table class="dkfp dice-tab"><thead><tr><th class="l">Constructor</th>${DICE_TS.map(([, n, s]) => `<th class="ra" title="${n}">${s}</th>`).join('')}<th class="ra">Total</th></tr></thead><tbody>${teams.map(t => { const v = S.t[t.id], r = R.t[t.id]; return `<tr style="--tc:${t.color || '#555'};--ti:${dkInk(t.color || '#555')}"><td class="l">${esc(t.name)}</td>${DICE_TS.map(([kk], j) => `<td class="ra">${r ? diceCell(r[j], rev, k++) : ''}<span class="dt">${rev || all ? v[kk] : v[kk] - (r ? r[j] : 0)}</span></td>`).join('')}<td class="ra"><b>${rev || all ? diceSum(v, DICE_TS) : diceSum(v, DICE_TS) - (r ? r.reduce((s, x) => s + x, 0) : 0)}</b></td></tr>`; }).join('')}</tbody></table>`;
-  const dh = `<table class="dkfp dice-tab"><thead><tr><th class="l">Driver</th>${DICE_DS.map(([, n, s]) => `<th class="ra" title="${n}">${s}</th>`).join('')}<th class="ra">OVR</th></tr></thead><tbody>${drivers.map(d => { const v = S.d[d.id], r = R.d[d.id], t = G.teams[d.team] || {}, pre = {}; DICE_DS.forEach(([kk], j) => pre[kk] = v[kk] - (r && !(rev || all) ? r[j] : 0)); return `<tr style="--tc:${t.color || '#555'};--ti:${dkInk(t.color || '#555')}"><td class="l">${esc(d.name)}</td>${DICE_DS.map(([kk], j) => `<td class="ra">${r ? diceCell(r[j], rev, k++) : ''}<span class="dt">${pre[kk]}</span></td>`).join('')}<td class="ra"><b>${diceOvr(pre).toFixed(1)}</b></td></tr>`; }).join('')}</tbody></table>`;
+  const dh = `<table class="dkfp dice-tab"><thead><tr><th class="l">Driver</th>${DICE_DS.map(([, n, s]) => `<th class="ra" title="${n}">${s}</th>`).join('')}<th class="ra">OVR</th></tr></thead><tbody>${drivers.map(d => { const v = S.d[d.id], r = R.d[d.id], t = G.teams[d.team] || G.teams[tm[d.id]] || {}, pre = {}; DICE_DS.forEach(([kk], j) => pre[kk] = v[kk] - (r && !(rev || all) ? r[j] : 0)); return `<tr style="--tc:${t.color || '#555'};--ti:${dkInk(t.color || '#555')}"><td class="l">${esc(d.name)}</td>${DICE_DS.map(([kk], j) => `<td class="ra">${r ? diceCell(r[j], rev, k++) : ''}<span class="dt">${pre[kk]}</span></td>`).join('')}<td class="ra"><b>${diceOvr(pre).toFixed(1)}</b></td></tr>`; }).join('')}</tbody></table>`;
   return { th, dh };
 }
 function diceScreen() {
@@ -23640,6 +23698,7 @@ hxChain('raceInit', race => {
     news(G0, `🔁 ${was.name} fell ill after qualifying at ${race.track.short}; reserve ${d.name} raced instead, from the back of the grid.`);
   });
 });
+hxChain('raceInit', diceRace);   // Stat Dice Roll: nobody races without a roll (dice.js)
 
 // ---------------- head of strategy ----------------
 XP_ROLES.strat = { name: 'Head of Strategy', desc: 'Faster, better calls for your cars on auto: Safety Cars, rain, undercuts' };
