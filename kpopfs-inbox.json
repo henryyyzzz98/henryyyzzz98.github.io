@@ -824,6 +824,57 @@
     }
    ],
    "added": "2026-12-25T08:15:35.352Z"
+  },
+  {
+   "id": "2136386710900765177",
+   "url": "https://x.com/Makestarcorp/status/2136386710900765177",
+   "handle": "Makestarcorp",
+   "account": "MAKESTARCORP",
+   "posted": "2026-12-25T09:00:58.000Z",
+   "text": "AND2BLE 2nd Mini Album ‘Sequence 02: Attraction’ MEET&CALL EVENT IN TAIPEI\n\n📅이벤트 일시:\n- 1부 대면 팬사인회: 2027.01.23 (토) 17:00 (현지시간)\n- 2부 1:1 영상통화 이벤트: 2027.01.23 (토) 19:00 (현지시간)\n\n⏰응모기간: 2026.12.29 (월) 23:59 (KST) 까지\n\n📝대면 팬사인회\n🎁응모자 특전 - 미공개 메시지 셀카 포토카드 (상견니 ver., 총 5종)\n*앨범 1장당 1장 랜덤, 5종 중 랜덤 1종\n\n👉당첨자수 - 사인 당첨자 40명 + 관람 당첨자 160명 (총 200명)\n\n📱1:1 영상통화 이벤트\n🎁응모자 특전 - 미공개 셀카 포토카드 (딸기모찌 ver., 총 5종)\n*앨범 1장당 1장 랜덤, 5종 중 랜덤 1종\n\n👉당첨자수 - 멤버당 10명, 스페셜 3명 포함\n\n🔗https://t.co/WQKLlDj8aX\n\n#AND2BLE #앤더블\n#AND2BLE_Attraction",
+   "images": [
+    "https://pbs.twimg.com/media/HaX4YgdbcAAC5ql.jpg",
+    "https://pbs.twimg.com/media/HaX4YgcakAA3fxH.jpg",
+    "https://pbs.twimg.com/media/HaX4YgdacAAoYB_.jpg",
+    "https://pbs.twimg.com/media/HaX4Ygbb0AA4Bfz.jpg"
+   ],
+   "events": [
+    {
+     "artist": "AND2BLE",
+     "date": "2027-01-23",
+     "time": "18:00",
+     "event": "대면팬싸",
+     "organizer": "MAKESTAR",
+     "winners": 200,
+     "polaroid": 5,
+     "members": [],
+     "items": [
+      "Sequence 02: Attraction album"
+     ],
+     "entryStart": "2026-12-25 18:00",
+     "entryEnd": "2026-12-28 23:59",
+     "announce": "2026-12-29 17:00",
+     "notes": "Held in Taipei at 17:00 local time (18:00 KST); 40 signing winners plus 160 viewing winners; member names are not given in the text, so the list is empty; the post text says entries close 12/29 but the images say 12/28, so the image dates are used."
+    },
+    {
+     "artist": "AND2BLE",
+     "date": "2027-01-23",
+     "time": "20:00",
+     "event": "개인영통",
+     "organizer": "MAKESTAR",
+     "winners": 50,
+     "polaroid": 15,
+     "members": [],
+     "items": [
+      "Sequence 02: Attraction album"
+     ],
+     "entryStart": "2026-12-25 18:00",
+     "entryEnd": "2026-12-28 23:59",
+     "announce": "2026-12-29 17:00",
+     "notes": "Held in Taipei at 19:00 local time (20:00 KST); 1:1 video call of 2 min 30 sec, 10 winners per member including 3 special winners, and the special winners each get a signed polaroid (3 per member x 5 members = 15); member names are not given in the text, so the list is empty; entry dates follow the images, not the post text."
+    }
+   ],
+   "added": "2026-12-25T09:15:41.312Z"
   }
  ],
  "done": [
@@ -841,6 +892,6 @@
   "2134848631559892996",
   "2134846546286084345"
  ],
- "sinceId": "2136371382816485759",
- "updated": "2026-12-25T08:15:35.615Z"
+ "sinceId": "2136386710900765177",
+ "updated": "2026-12-25T09:15:42.332Z"
 }
