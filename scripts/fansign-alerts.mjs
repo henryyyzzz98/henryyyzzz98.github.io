@@ -79,9 +79,16 @@ function alertFor(group, mark, msLeft) {
   const who = all.length ? `\n👥 ${all.length >= full && !out.length ? `All ${full} members` : members.join(", ")}` + (out.length ? `\n🚫 Not attending: ${out.map(en).join(", ")}` : "") : "";
   const items = [...new Set(group.flatMap(e => e.versions || []))].map(v => String(v).replace(/\s*version$/i, ""));
   const entry = items.length ? `\n🎁 Entry item: ${items.join(", ")}` : "";
+  // theme line, only for themed fansigns; when just some of the sessions have it, their type is named
+  const typeOf = list => [...new Set(list.map(e => SHORT[e.event] || e.event))].join(" + ");
+  const themes = [...new Set(group.filter(e => e.themed).map(e => e.theme || "to be announced"))].map(t => {
+    const on = typeOf(group.filter(e => e.themed && (e.theme || "to be announced") === t));
+    return on === types ? t : `${t} (${on})`;
+  });
+  const theme = themes.length ? `\n🎀 Theme: ${themes.join(", ")}` : "";
   return {
     username: "Fansign Alerts",
-    content: `${icon} **${artms ? "ARTMS" : "tripleS"} · ${e0.organizer}** entry closes in **${left(msLeft)}** (<t:${unix(closes)}:t>)\n${types} · ${day} KST${link}${who}${entry}`,
+    content: `${icon} **${artms ? "ARTMS" : "tripleS"} · ${e0.organizer}** entry closes in **${left(msLeft)}** (<t:${unix(closes)}:t>)\n${types} · ${day} KST${link}${theme}${who}${entry}`,
     allowed_mentions: { parse: [] },
     flags: 4,   // no link preview
   };
