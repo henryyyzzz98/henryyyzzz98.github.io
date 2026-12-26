@@ -221,6 +221,7 @@ QualiLive = class extends QualiLive {
   step(dt) {
     if (!this.h2h) return super.step(dt);
     if (this.done) return;
+    if (this.lapMode) this.lapMode = this.ideal = this.cu = false;   // a session saved while it was mixed up with an elimination format
     super.step(dt);
     if (this.done) return;
     const X = this.h2h, cur = X.cur;

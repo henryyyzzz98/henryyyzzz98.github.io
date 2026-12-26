@@ -5,7 +5,7 @@
 function sqSameOn() { return !!(G && WK && WK.stage === 'squali' && G.cr && G.cr.sqfmt === 'same'); }
 const qPre = () => WK && WK.stage === 'squali' ? 'SQ' : 'Q';
 function qElim() {
-  if (!G || !WK || (WK.stage === 'squali' && !sqSameOn())) return false;
+  if (!G || !WK || WK.h2gp || (WK.stage === 'squali' && !sqSameOn())) return false;
   if (G.rules && G.rules.quali === 'elim') return true;
   // real 2016 season, "real format of each season": used at the first two rounds (Australia, Bahrain)
   const era = !(G.cr && G.cr.quali), H = HIST.years[2016];
@@ -160,7 +160,7 @@ QualiLive = class extends _q16_QualiLive {
     }
   }
 };
-function qLapElim() { return !!(G && WK && (WK.stage !== 'squali' || sqSameOn()) && G.rules && G.rules.quali === 'lapelim'); }
+function qLapElim() { return !!(G && WK && !WK.h2gp && (WK.stage !== 'squali' || sqSameOn()) && G.rules && G.rules.quali === 'lapelim'); }
 const _q16_qualiInfo2 = qualiInfo;
 qualiInfo = function (key) {
   const I = _q16_qualiInfo2.apply(this, arguments);

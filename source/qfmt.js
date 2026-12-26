@@ -1,7 +1,8 @@
 // ===================== QUALIFYING FORMATS FROM EVERY ERA =====================
 // Two-day timed (1950–95), single-lap (2003–04), aggregate single-lap (2005) and race-fuel Q3 (2006–09),
 // on top of the one-hour session, knockout and 2016 elimination the game already runs.
-const qFmt = () => (G && G.rules && G.rules.qfmt) || null;
+// (a Head To Head Grand Prix runs its own bracket, whatever the season's qualifying format is)
+const qFmt = () => WK && WK.h2gp ? 'h2h' : (G && G.rules && G.rules.qfmt) || null;
 const qTwoStage = () => ['twoday', 'onelap', 'agg'].includes(qFmt()) && WK && WK.stage === 'quali';
 const qSolo = () => ['onelap', 'agg'].includes(qFmt()) && WK && WK.stage === 'quali';
 const QF_LABEL = { twoday: ['Friday Qualifying', 'Saturday Qualifying'], onelap: ['Single-Lap Qualifying 1', 'Single-Lap Qualifying 2'], agg: ['Qualifying 1 (aggregate)', 'Qualifying 2 (aggregate)'] };

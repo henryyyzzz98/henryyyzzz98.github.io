@@ -159,14 +159,17 @@ function qualiInfo(key) {
 }
 // Cards the engine files add to the results page (stewards, protests, appeals); core.js puts them on the desk page.
 function speedButtons() { return [['pause', '❚❚ Pause'], [1, '1× real time'], [4, '4×'], [16, '16×'], [64, '64×'], [256, '256×']].map(([v, l]) => `<button class="sm spd ${(v === 'pause' ? PAUSED : (!PAUSED && SPEED === v)) ? 'on' : ''}" data-a="spd" data-v="${v}">${l}</button>`).join(''); }
+// A fault in one part of the live screen must not stop the clock, the cars or the rest of the screen. It is shown once.
+let LIVE_ERR = null;
+function liveTry(f) { try { return f(); } catch (e) { const m = String(e && e.message || e); if (LIVE_ERR !== m) { LIVE_ERR = m; console.error(e); toast('Something went wrong here: ' + m); } } }
 function startQualiLoop() {
   const QS = curQS(), Q = QS.live; if (!Q) return;
-  lastTs = performance.now(); lastUi = 0; sizeCanvas(); updateQualiUI();
+  lastTs = performance.now(); lastUi = 0; sizeCanvas(); liveTry(updateQualiUI);
   const loop = ts => {
     const dtReal = Math.min(0.1, (ts - lastTs) / 1000); lastTs = ts;
-    if (!PAUSED && !Q.done) { let simT = dtReal * SPEED; while (simT > 0 && !Q.done) { Q.step(Math.min(0.25, simT)); simT -= 0.25; } }
-    drawQuali(Q);
-    if (ts - lastUi > 200) { updateQualiUI(); lastUi = ts; }
+    if (!PAUSED && !Q.done) liveTry(() => { let simT = dtReal * SPEED; while (simT > 0 && !Q.done) { Q.step(Math.min(0.25, simT)); simT -= 0.25; } });
+    liveTry(() => drawQuali(Q));
+    if (ts - lastUi > 200) { lastUi = ts; liveTry(updateQualiUI); }
     if (Q.done) { finishQualiLive(); return; }
     raf = requestAnimationFrame(loop);
   };
@@ -220,17 +223,17 @@ const TYRE_LETTER = { S: ['S', '#EF4444'], M: ['M', '#EAB308'], H: ['H', '#E4E7E
 let SPEED = 16, PAUSED = false, lastTs = 0, lastUi = 0, raceBanner = '', LIGHTS = null;
 function startRaceLoop() {
   lastTs = performance.now(); lastUi = 0;
-  sizeCanvas(); updateRaceUI(true); updateGantry();
+  sizeCanvas(); liveTry(() => updateRaceUI(true)); updateGantry();
   const loop = ts => {
     const dtReal = Math.min(0.1, (ts - lastTs) / 1000); lastTs = ts;
     if (LIGHTS && LIGHTS.phase !== 'done') stepLights(ts);
-    if (RACE.started && !PAUSED && !RACE.done) {
+    if (RACE.started && !PAUSED && !RACE.done) liveTry(() => {
       // speed budget: at most ~9 ms of simulation per frame; anything left over carries into the next frames
       let simT = dtReal * SPEED + (window.SIMDEBT || 0); const step = 0.25, t0 = performance.now(); window.SIMDEBT = 0;
       while (simT > 0 && !RACE.done) { RACE.step(Math.min(step, simT)); simT -= step; if (checkAutoPause()) break; if (performance.now() - t0 > 9) { window.SIMDEBT = Math.min(simT, SPEED * 0.5); break; } }
-    }
-    drawRace();
-    if (ts - lastUi > 250) { updateRaceUI(); lastUi = ts; }
+    });
+    liveTry(drawRace);
+    if (ts - lastUi > 250) { lastUi = ts; liveTry(() => updateRaceUI()); }
     if (RACE.done) { updateRaceUI(true); finishRace(); return; }
     raf = requestAnimationFrame(loop);
   };
