@@ -1158,6 +1158,78 @@
     }
    ],
    "added": "2026-12-26T02:15:52.090Z"
+  },
+  {
+   "id": "2136688691867418856",
+   "url": "https://x.com/musicart_twt/status/2136688691867418856",
+   "handle": "musicart_twt",
+   "account": "뮤직아트 MUSICART",
+   "posted": "2026-12-26T05:00:56.000Z",
+   "text": "[💿] #JUNHEE #준희 LOVE METHOD MEET&CALL FAN SIGN EVENT\n\n📅27.1.2 (토)\n- 대면 사인회 : 18:00 (KST)\n- 포토회 : 1부 종료 후\n- 영상통화 사인회 : 2부 종료 후\n\n🖤대면 응모자 미공개 포토카드 A Ver. 3종\n🩶포토회 응모자 미공개 포토카드 B Ver. 3종\n🤍영상통화 응모자 미공개 포토카드 C Ver. 3종\n🎁대면 : 친필 사인 폴라로이드 1매 증정 (2명 추첨)\n🎁포토회 : 아티스트와 폴라로이드 촬영 1매\n🎁영상통화 : 친필 사인 폴라로이드 1매 증정 (1명 추첨)\n\n🛒~26.12.28 (월) 23:59 (KST)\n🔗https://t.co/DZ8VptptY7",
+   "images": [
+    "https://pbs.twimg.com/media/HacGrDpbEAAbcLu.jpg",
+    "https://pbs.twimg.com/media/HacGrcaa0AA4LPD.jpg"
+   ],
+   "events": [
+    {
+     "artist": "JUNHEE",
+     "date": "2027-01-02",
+     "time": "18:00",
+     "event": "대면팬싸",
+     "organizer": "MUSICART",
+     "winners": 15,
+     "polaroid": 2,
+     "members": [
+      "JUNHEE"
+     ],
+     "items": [
+      "LOVE METHOD album"
+     ],
+     "entryStart": "2026-12-26 14:00",
+     "entryEnd": "2026-12-28 23:59",
+     "announce": "2026-12-29 15:00",
+     "notes": "Part 1 of 3; 2 winners are drawn for a signed polaroid."
+    },
+    {
+     "artist": "JUNHEE",
+     "date": "2027-01-02",
+     "time": "",
+     "event": "기타",
+     "organizer": "MUSICART",
+     "winners": 7,
+     "polaroid": 0,
+     "members": [
+      "JUNHEE"
+     ],
+     "items": [
+      "LOVE METHOD album"
+     ],
+     "entryStart": "2026-12-26 14:00",
+     "entryEnd": "2026-12-28 23:59",
+     "announce": "2026-12-29 15:00",
+     "notes": "Photo session (포토회) starting after Part 1 ends, exact time not given; winners get a polaroid taken with the artist."
+    },
+    {
+     "artist": "JUNHEE",
+     "date": "2027-01-02",
+     "time": "",
+     "event": "단체영통",
+     "organizer": "MUSICART",
+     "winners": 10,
+     "polaroid": 1,
+     "members": [
+      "JUNHEE"
+     ],
+     "items": [
+      "LOVE METHOD album"
+     ],
+     "entryStart": "2026-12-26 14:00",
+     "entryEnd": "2026-12-28 23:59",
+     "announce": "2026-12-29 15:00",
+     "notes": "Video call fansign starting after Part 2 ends, exact time not given; group vs 1:1 format is not stated; 1 winner is drawn for a signed polaroid."
+    }
+   ],
+   "added": "2026-12-26T05:15:36.809Z"
   }
  ],
  "done": [
@@ -1175,6 +1247,6 @@
   "2134848631559892996",
   "2134846546286084345"
  ],
- "sinceId": "2136673361338233071",
- "updated": "2026-12-26T04:15:28.443Z"
+ "sinceId": "2136688691867418856",
+ "updated": "2026-12-26T05:15:37.236Z"
 }
