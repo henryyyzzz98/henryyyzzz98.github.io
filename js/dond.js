@@ -1853,24 +1853,28 @@ function generateGameLog() {
 
       if (offer) {
         output += `Banker's Offer: ${formatMoney(offer.offer)}\n`;
-
-        if (offer.unopenedCases && offer.unopenedCases.length > 0) {
-          output += "\nUnopened Cases and Amounts:\n";
-
-          offer.unopenedCases.forEach((gameCase) => {
-            const playerLabel = gameCase.isPlayerCase ? " (PLAYER'S CASE)" : "";
-
-            output +=
-              `Case #${gameCase.caseNumber} → ` +
-              `${formatMoney(gameCase.value)}${playerLabel}\n`;
-          });
-        }
       }
 
       const bankerHint = events.find((event) => event.type === "BANKER_HINT");
 
       if (bankerHint) {
-        output += `\nBanker's Hint: ${bankerHint.side} SIDE OF THE BOARD\n`;
+        output += `Banker's Hint: ${bankerHint.side} SIDE OF THE BOARD\n`;
+      }
+
+      /*
+                Super Chest bonus used on this offer
+            */
+
+      const boostUsed = events.find(
+        (event) => event.type === "SUPER_CHEST_BENEFIT_USED",
+      );
+
+      if (boostUsed) {
+        output += `Super Chest Bonus Used: +${boostUsed.boostPercent}%\n`;
+
+        output += `Boosted Offer: ${formatMoney(boostUsed.boostedOffer)}${
+          boostUsed.cappedAtTopPrize ? " (CAPPED AT THE TOP PRIZE LEFT)" : ""
+        }\n`;
       }
 
       /*
@@ -1896,7 +1900,79 @@ function generateGameLog() {
       }
 
       output += "\n";
+
+      /*
+                Super Chest (played after No Deal in round 3)
+            */
+
+      const chestStart = events.find(
+        (event) => event.type === "SUPER_CHEST_START",
+      );
+
+      const chestResult = events.find(
+        (event) => event.type === "SUPER_CHEST_RESULT",
+      );
+
+      if (chestStart && chestResult) {
+        output += "========================================\n";
+
+        output += "SUPER CHEST\n";
+
+        output += "========================================\n\n";
+
+        output += `Case Picked: Case #${chestResult.caseNumber}\n`;
+
+        output += `Bonus Won: +${chestResult.boostPercent}%\n`;
+
+        const usedEvent = gameLog.find(
+          (event) => event.type === "SUPER_CHEST_BENEFIT_USED",
+        );
+
+        output += `Bonus Used: ${
+          usedEvent ? `YES (ROUND ${usedEvent.round})` : "NO"
+        }\n`;
+
+        output += "\nAll Super Chest Cases:\n";
+
+        chestStart.values.forEach((chestCase) => {
+          const pickedLabel =
+            chestCase.caseNumber === chestResult.caseNumber ? " (PICKED)" : "";
+
+          output += `Case #${chestCase.caseNumber} → +${chestCase.value}%${pickedLabel}\n`;
+        });
+
+        output += "\n";
+      }
     });
+
+  /*
+        UNOPENED CASES
+        Listed once, as they stood when the game ended.
+    */
+
+  const unopened = cases.filter((gameCase) => !gameCase.opened);
+
+  if (unopened.length > 0) {
+    output += "========================================\n";
+
+    output += "UNOPENED CASES AND AMOUNTS\n";
+
+    output += "========================================\n\n";
+
+    unopened.forEach((gameCase) => {
+      let label = "";
+
+      if (gameCase.isPlayerCase) {
+        label = " (PLAYER'S CASE)";
+      } else if (gameCase.number === originalPlayerCase) {
+        label = " (ORIGINAL CASE, SWAPPED)";
+      }
+
+      output += `Case #${gameCase.number} → ${formatMoney(gameCase.value)}${label}\n`;
+    });
+
+    output += "\n";
+  }
 
   /*
         FINAL RESULT
@@ -1914,8 +1990,6 @@ function generateGameLog() {
 
   if (finalDecision) {
     output += `Final Decision: ${finalDecision.decision}\n`;
-
-    output += `Original Case: #${finalDecision.originalCase}\n`;
   }
 
   const gameEndEvents = gameLog.filter((event) => event.type === "GAME_END");
