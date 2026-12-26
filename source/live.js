@@ -8,9 +8,7 @@ const S5 = { rc: 'all', blue: true, pane: 'pace', qpane: 'graph', h2: 'h2match',
 try { Object.assign(S5, JSON.parse(localStorage.getItem('cd_s5') || '{}')); S5.menu = false; } catch (e) { }
 const s5Save = () => { try { localStorage.setItem('cd_s5', JSON.stringify({ rc: S5.rc, blue: S5.blue, pane: /^(wall|board)$/.test(S5.pane) ? 'pace' : S5.pane, qpane: S5.qpane })); } catch (e) { } };
 const s5Phone = () => window.innerWidth < 900;
-const s5Comp = () => G.year >= 1971;                       // dry compounds are shown from the slick-tyre years on
 const s5Ty = t => { const [l, c] = TYRE_LETTER[t] || ['?', '#8B949E']; return `<b style="color:${c}">${l}</b>`; };
-const s5Wet = t => t === 'I' || t === 'W';
 const s5Live = kind => kind === 'race' ? RACE : curQS().live;
 // surname in capitals, with an initial when two drivers in the session share it
 function s5Nm(c, S) {
@@ -34,8 +32,8 @@ const S5_ICO = {
 const s5Ico = (k, c = 'currentColor') => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${S5_ICO[k]}</svg>`;
 // a tyre: a ring in the colour of the compound; one with a loose end is a set that was used before
 function s5Tyre(t, used) {
-  const known = s5Comp() || s5Wet(t), [l, c] = known && TYRE_LETTER[t] || ['', '#8B949E'];
-  return `<svg class="tyi" viewBox="0 0 26 26" fill="none" stroke="${c}" stroke-width="3.2" role="img" aria-label="${known && TYRES[t] ? TYRES[t].name : 'Tyres'}${used ? ', used set' : ''}"><path d="M15.6 4.4a9 9 0 0 1 4 14.6M10.4 21.6a9 9 0 0 1-4-14.6M9 4.9a9 9 0 0 0-2.6 2.1M17 21.1a9 9 0 0 0 2.6-2.1"/>${used ? '<path d="M18.2 5.2l3-3M4.8 20.8l3-3" stroke-width="2.6"/>' : ''}<text x="13" y="17.2" text-anchor="middle">${l}</text></svg>`;
+  const [l, c] = TYRE_LETTER[t] || ['', '#8B949E'];
+  return `<svg class="tyi" viewBox="0 0 26 26" fill="none" stroke="${c}" stroke-width="3.2" role="img" aria-label="${TYRES[t] ? TYRES[t].name : 'Tyres'}${used ? ', used set' : ''}"><path d="M15.6 4.4a9 9 0 0 1 4 14.6M10.4 21.6a9 9 0 0 1-4-14.6M9 4.9a9 9 0 0 0-2.6 2.1M17 21.1a9 9 0 0 0 2.6-2.1"/>${used ? '<path d="M18.2 5.2l3-3M4.8 20.8l3-3" stroke-width="2.6"/>' : ''}<text x="13" y="17.2" text-anchor="middle">${l}</text></svg>`;
 }
 
 // ---------- mini sectors and gaps ----------
@@ -151,7 +149,7 @@ function s5Stints(kind, S, c) {
 function s5Bar(kind, S, c) {
   const L = s5Stints(kind, S, c), race = kind === 'race', N = race ? RACE.laps : S.dur < 1e5 ? S.dur : Math.max(600, S.t), W = 486, x = v => clamp(v / N, 0, 1) * W, lab = v => race ? v : Math.floor(v / 60);
   let bars = '', last = -99; const marks = [], end = L.length ? x(L[L.length - 1].to) : 0;
-  L.forEach((s, i) => { const a = x(s.from) + (i && race ? 1.5 : 0), b = x(s.to) - (i < L.length - 1 && race ? 1.5 : 0); if (s.to > s.from) bars += `<rect x="${a.toFixed(1)}" y="22" width="${Math.max(1.5, b - a).toFixed(1)}" height="10" rx="3" fill="${s5Comp() || s5Wet(s.tyre) ? TYRES[s.tyre].col : '#8B949E'}"/>`;
+  L.forEach((s, i) => { const a = x(s.from) + (i && race ? 1.5 : 0), b = x(s.to) - (i < L.length - 1 && race ? 1.5 : 0); if (s.to > s.from) bars += `<rect x="${a.toFixed(1)}" y="22" width="${Math.max(1.5, b - a).toFixed(1)}" height="10" rx="3" fill="${TYRES[s.tyre].col}"/>`;
     const p = x(s.from); if (p - last >= 22 && (end - p >= 22 || !p)) { marks.push([p, lab(s.from)]); last = p; } });
   if (end > 8 && (race || L[L.length - 1].n)) marks.push([end, lab(L[L.length - 1].to)]);
   return `<svg class="tyb" viewBox="0 0 ${W} 34" role="img" aria-label="Tyre stints of ${esc(c.d.name)}"><rect x="0" y="22" width="${W}" height="10" rx="3" fill="#28303D"/>${bars}${marks.map(([p, t]) => `<text x="${clamp(p, 5, W - 11).toFixed(1)}" y="13" text-anchor="middle">${t}</text>`).join('')}</svg>`;
@@ -159,8 +157,8 @@ function s5Bar(kind, S, c) {
 const s5TyTab = (kind, S, ord) => `<table class="s5t tyr"><tbody>${ord.map((c, i) => `${s5Tr(c, DK.tip === c.d.id ? 'hov' : '')}${s5Drv(c, i)}<td>${s5TyCell(kind, S, c)}</td><td>${s5Bar(kind, S, c)}</td></tr>${s5Phone() && DK.tip === c.d.id ? `<tr class="tiprow"><td colspan="3">${s5Tip(kind, S, c)}</td></tr>` : ''}`).join('')}</tbody></table>`;
 // the table under a driver on the Tyre tab: every set, how old it was, and his best lap on it
 function s5Tip(kind, S, c) {
-  const L = s5Stints(kind, S, c), race = kind === 'race', nm = t => s5Comp() || s5Wet(t) ? TYRES[t].name : 'Tyres', dot = t => `<i class="dt" style="border-color:${s5Comp() || s5Wet(t) ? TYRES[t].col : '#8B949E'}"></i>`;
-  const sets = race && c.player !== undefined && WK.sets && WK.sets[c.d.id] && s5Comp() ? ['S', 'M', 'H'].map(k => { const v = setsLeft(c.d.id, k); return v && (v.fresh || v.used) ? `<span>${s5Ty(k)} ${v.fresh} new${v.used ? `, ${v.used} used` : ''}</span>` : ''; }).join('') : '';
+  const L = s5Stints(kind, S, c), race = kind === 'race', nm = t => TYRES[t].name, dot = t => `<i class="dt" style="border-color:${TYRES[t].col}"></i>`;
+  const sets = race && c.player !== undefined && WK.sets && WK.sets[c.d.id] ? ['S', 'M', 'H'].map(k => { const v = setsLeft(c.d.id, k); return v && (v.fresh || v.used) ? `<span>${s5Ty(k)} ${v.fresh} new${v.used ? `, ${v.used} used` : ''}</span>` : ''; }).join('') : '';
   return `<table class="s5tip"><thead><tr><th><b><i style="background:${c.t.color}"></i>${esc(c.d.code)}</b></th><th>Compound</th>${race ? '<th>Total<br>age</th><th>Stint<br>age</th><th>Start<br>age</th>' : '<th>From</th><th>Laps</th>'}<th>Best<br>lap time</th></tr></thead><tbody>${L.map((s, i) => `<tr><td>#${i + 1}</td><td class="cp"><span>${dot(s.tyre)}${nm(s.tyre)}</span></td>${race ? `<td>${s.to - s.from + s.used}</td><td>${s.to - s.from}</td><td>${s.used || 'NEW'}</td>` : `<td>${fmtClock(s.from)}</td><td>${s.n}</td>`}<td>${s.best == null ? '--' : s5T(s.best) + (s.bl ? ` (${s.bl}L)` : '')}</td></tr>`).join('') || `<tr><td colspan="${race ? 6 : 5}">No laps yet</td></tr>`}</tbody></table>${sets ? `<div class="s5sets"><span class="mut">Sets left</span>${sets}</div>` : ''}`;
 }
 // the grid: of this race, or in practice and qualifying as it would be now
@@ -344,10 +342,10 @@ function s5Card(c, ord, first) {
   const T4 = e7TyreT(c), w = E5_WIN[c.tyre] || 100, b = ord[pos], a = ord[pos - 2], g = (x, y) => { const s = s5Gap(x, y); return s == null ? '1 lap' : s.toFixed(1); };
   const temps = T4 ? ['FL', 'FR', 'RL', 'RR'].map((k, i) => { const t = Math.round(T4[i].ts); return `<span class="s5tp ${t > w + 10 ? 'y' : t < w - 10 ? 'co' : ''}"><small>${k}</small>${t}°</span>`; }).join('') : c.e5 ? `<span class="s5tp"><small>Surface</small>${Math.round(c.e5.tsE)}°</span>` : '';
   const mn = modeNames(G), ers = ersOn(G), bt = s5BoxTy(c), nb = [a && !a.out ? `${esc(a.d.code)} ${g(a, c)}` : '', b && !b.out ? `${esc(b.d.code)} ${g(c, b)}` : ''];
-  const box = c.pitReq ? `<button class="s5box on" data-a="pit" data-d="${id}" data-v="">Boxing for ${esc(TYRES[c.pitReq].name.toLowerCase())}s: cancel</button>` : `<button class="s5box ${first ? 'pri' : ''}" data-a="pit" data-d="${id}" data-v="${bt}">Box this lap${s5Comp() || s5Wet(bt) ? ` (${bt})` : ''}</button>`;
+  const box = c.pitReq ? `<button class="s5box on" data-a="pit" data-d="${id}" data-v="">Boxing for ${esc(TYRES[c.pitReq].name.toLowerCase())}s: cancel</button>` : `<button class="s5box ${first ? 'pri' : ''}" data-a="pit" data-d="${id}" data-v="${bt}">Box this lap (${bt})</button>`;
   const bias = recOf(c).bias != null && e53on('e53Bias') ? `<span class="s5bb" title="Brake bias to the front. Best for him now: ${e53BiasOpt(RACE, c).toFixed(1)}%">Bias ${recOf(c).bias.toFixed(1)}% <small>best ${e53BiasOpt(RACE, c).toFixed(1)}</small><button data-a="e53bb" data-d="${id}" data-v="-0.5" aria-label="Move brake bias rearward">−</button><button data-a="e53bb" data-d="${id}" data-v="0.5" aria-label="Move brake bias forward">+</button></span>` : '';
   return `<section class="s5card" style="--tc:${c.t.color}">${hd(box)}${s5AskHtml(c)}
-    <div class="s5ci"><div class="s5t4">${temps}</div><div>${row('Tyres', `${s5Comp() || s5Wet(c.tyre) ? s5Ty(c.tyre) + ', ' : ''}${c.age} lap${c.age === 1 ? '' : 's'}, ${Math.round(c.wear * 100)}% worn`)}${row('Ahead / behind', nb.map(x => x || '–').join(' / '))}${row('If he boxes now', s5Rejoin(c, ord))}${row('Plan', s5Plan(c))}${e55CardRows(c, ord, row)}</div></div>
+    <div class="s5ci"><div class="s5t4">${temps}</div><div>${row('Tyres', `${s5Ty(c.tyre)}, ${c.age} lap${c.age === 1 ? '' : 's'}, ${Math.round(c.wear * 100)}% worn`)}${row('Ahead / behind', nb.map(x => x || '–').join(' / '))}${row('If he boxes now', s5Rejoin(c, ord))}${row('Plan', s5Plan(c))}${e55CardRows(c, ord, row)}</div></div>
     <div class="s5cr"><small>Pace</small>${seg([['save', 'Save'], ['std', 'Standard'], ['push', 'Push']], c.mode, 'mode')}</div>
     ${mn && c.ers ? `<div class="s5cr"><small class="${ers ? 'cy' : ''}">${ers ? 'ERS ' + Math.round(c.battery || 0) + '%' : 'Engine'}</small>${seg(Object.entries(mn), c.ers, 'xpers')}</div>` : ''}
     <div class="s5cr l"><small>Box for</small>${Object.keys(TYRES).map(k => `<button class="tb ${c.pitReq === k ? 'on' : ''}" data-a="pit" data-d="${id}" data-v="${c.pitReq === k ? '' : k}" title="Box for ${esc(TYRES[k].name)}">${s5Ty(k)}</button>`).join('')}<span class="sp"></span>${bias}<label class="dk-auto"><input type="checkbox" data-a="rauto" data-d="${id}" ${c.auto ? 'checked' : ''}> Auto</label></div></section>`;
