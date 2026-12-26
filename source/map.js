@@ -65,7 +65,6 @@ function pitProgress(c) { // where along the lane: drive in, stop at the box for
   return P.box + (el - tin - P.svc) / Math.max(0.1, drive - tin) * (1 - P.box);
 }
 hxChain('onPit', (race, c, comp, svc) => { c.pitInfo = { T: c.pitT, svc: svc || 0, base: c.dist / race.L, box: pitBox(race, c) }; });
-function mapDrsOn() { return drsOn(G); }
 const _mp_clearGeo = clearGeo; clearGeo = function () { _mp_clearGeo(); Object.keys(MAPF).forEach(k => delete MAPF[k]); };
 // rings around a car on the map: a highlighted driver (a: how far out), a car off the track or coasting (b: with both rings)
 function mapRings(ctx, c, x, y, r, hi, kind, a, b) {
@@ -103,8 +102,7 @@ function mapSteady(race, c, f) {
   const k = Math.exp(-dt / 0.6), e = to - p; q.v = Math.max(0, q.v + (1 - k) * (1 - k) * e / dt); return q.f = Math.max(q.f, p + (1 - k * k) * e);
 }
 // ---- the map on the live screen: a flat track, team-coloured cars and a name tag beside each one ----
-const MONO = '"Geist Mono",ui-monospace,monospace'; let MONO_AT = 0;   // (the corner numbers are drawn again once the font has arrived)
-try { document.fonts.addEventListener('loadingdone', () => { MONO_AT++; }); } catch (e) { }
+const MONO = '"Geist Mono",ui-monospace,monospace';
 const MAP_BAND = 8;   // the width of the track, in pixels (its dark edge is 3 more on either side)
 // how the circuit fits the panel: s the scale, X and Y from the circuit's own units to the screen
 function mapView(F, w, h) {
@@ -114,8 +112,8 @@ function mapView(F, w, h) {
 // the unit vector across the track at f, on the screen
 function mapNorm(g, f, X, Y, e = 0.0015) { const a = pointAt(g, f - e), b = pointAt(g, f + e), dx = X(b) - X(a), dy = Y(b) - Y(a), l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; }
 const mapPath = (c, g, X, Y) => { c.beginPath(); g.P.forEach((p, i) => i ? c.lineTo(X(p), Y(p)) : c.moveTo(X(p), Y(p))); c.closePath(); };
-const mapSeg = (c, g, X, Y, f0, f1, off = 0) => { c.beginPath(); const n = Math.max(2, Math.ceil((f1 - f0) * 600)); for (let k = 0; k <= n; k++) { const f = f0 + (f1 - f0) * k / n, p = pointAt(g, f), q = off ? mapNorm(g, f, X, Y) : [0, 0]; k ? c.lineTo(X(p) + q[0] * off, Y(p) + q[1] * off) : c.moveTo(X(p) + q[0] * off, Y(p) + q[1] * off); } };
-// The part that does not move is drawn once and kept: track, pit lane, DRS zones, corner numbers. With it a table of where the
+const mapSeg = (c, g, X, Y, f0, f1) => { c.beginPath(); const n = Math.max(2, Math.ceil((f1 - f0) * 600)); for (let k = 0; k <= n; k++) { const p = pointAt(g, f0 + (f1 - f0) * k / n); k ? c.lineTo(X(p), Y(p)) : c.moveTo(X(p), Y(p)); } };
+// The part that does not move is drawn once and kept: track, pit lane, finish line. With it a table of where the
 // track is (busy), so that a tag finds a free place beside it.
 function mapStatic(g, F, V, w, h, dpr, o) {
   const oc = document.createElement('canvas'); oc.width = w * dpr; oc.height = h * dpr; const c = oc.getContext('2d'), { X, Y } = V; c.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -124,28 +122,22 @@ function mapStatic(g, F, V, w, h, dpr, o) {
   c.setLineDash([3, 5]); c.strokeStyle = '#4A5361'; c.lineWidth = 2; c.beginPath(); for (let k = 0; k <= 40; k++) { const [x, y] = pitLanePt(g, 0, k / 40, X, Y); k ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); c.setLineDash([]);
   mapPath(c, g, X, Y); c.strokeStyle = '#28303D'; c.lineWidth = MAP_BAND + 6; c.stroke(); c.strokeStyle = o.red ? '#EF4444' : o.yel ? '#EAB308' : '#8B949E'; c.lineWidth = MAP_BAND; c.stroke();
   if (o.wet > 0.05) { c.strokeStyle = `rgba(59,130,246,${Math.min(0.5, o.wet * 0.6).toFixed(2)})`; c.stroke(); }
-  if (o.drs && !o.yel && !o.red) { c.strokeStyle = '#22C55E'; c.lineWidth = 2; F.drs.forEach(([a, b]) => [1, -1].forEach(sd => { mapSeg(c, g, X, Y, a, b, sd * (MAP_BAND / 2 + 1.6)); c.stroke(); })); }
-  [1 / 3, 2 / 3].forEach(f => { const p = pointAt(g, f), n = mapNorm(g, f, X, Y), L = MAP_BAND / 2 + 3; c.strokeStyle = '#E4E7EC'; c.lineWidth = 2; c.beginPath(); c.moveTo(X(p) + n[0] * L, Y(p) + n[1] * L); c.lineTo(X(p) - n[0] * L, Y(p) - n[1] * L); c.stroke(); });
   const p0 = pointAt(g, 0), n0 = mapNorm(g, 0, X, Y); c.save(); c.translate(X(p0), Y(p0)); c.rotate(Math.atan2(n0[1], n0[0]) - Math.PI / 2); for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) { c.fillStyle = (i + j) % 2 ? '#fff' : '#0E1116'; c.fillRect((j - 1) * 3, (i - 3) * 3, 3, 3); } c.restore();
   // busy: a sum table over squares of 4 pixels, so any box is looked up in one go
   const Q = 4, W = Math.ceil(w / Q) + 1, H = Math.ceil(h / Q) + 1, B = new Uint8Array(W * H), put = (x, y, r) => { for (let j = Math.floor((y - r) / Q); j <= (y + r) / Q; j++) for (let i = Math.floor((x - r) / Q); i <= (x + r) / Q; i++) if (i >= 0 && j >= 0 && i < W && j < H) B[j * W + i] = 1; };
   for (let k = 0; k < 900; k++) { const p = pointAt(g, k / 900); put(X(p), Y(p), MAP_BAND / 2 + 2); }
-  const table = () => { const S = new Uint32Array((W + 1) * (H + 1)); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) S[(j + 1) * (W + 1) + i + 1] = B[j * W + i] + S[j * (W + 1) + i + 1] + S[(j + 1) * (W + 1) + i] - S[j * (W + 1) + i];
-    return b => { const cl = (v, m) => Math.max(0, Math.min(m, v)), x0 = cl(Math.floor(b.x / Q), W), y0 = cl(Math.floor(b.y / Q), H), x1 = cl(Math.ceil((b.x + b.w) / Q), W), y1 = cl(Math.ceil((b.y + b.h) / Q), H), R = W + 1; return S[y1 * R + x1] - S[y0 * R + x1] - S[y1 * R + x0] + S[y0 * R + x0] > 0; }; };
-  let busy = table(); const fs = w < 520 ? 8.5 : 9.5, r = w < 520 ? 6.5 : 7.5, done = [];
-  c.font = `600 ${fs}px ${MONO}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-  F.corners.forEach(cn => { const p = pointAt(g, cn.f), n = mapNorm(g, cn.f, X, Y, 0.004); for (const d of [17, -17, 23, -23, 30, -30]) { const x = X(p) + n[0] * d, y = Y(p) + n[1] * d; if (x < r + 2 || y < r + 2 || x > w - r - 2 || y > h - r - 2 || busy({ x: x - r, y: y - r, w: r * 2, h: r * 2 }) || done.some(q => Math.hypot(q[0] - x, q[1] - y) < r * 2 + 2)) continue;
-    done.push([x, y]); c.beginPath(); c.arc(x, y, r, 0, 6.283); c.fillStyle = '#28303D'; c.fill(); c.fillStyle = '#E4E7EC'; c.fillText(String(cn.n), x, y + 0.5); break; } });
-  done.forEach(([x, y]) => put(x, y, r - 1)); busy = table(); return { oc, busy };
+  const S = new Uint32Array((W + 1) * (H + 1)), cl = (v, m) => Math.max(0, Math.min(m, v)), R = W + 1; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) S[(j + 1) * R + i + 1] = B[j * W + i] + S[j * R + i + 1] + S[(j + 1) * R + i] - S[j * R + i];
+  const busy = b => { const x0 = cl(Math.floor(b.x / Q), W), y0 = cl(Math.floor(b.y / Q), H), x1 = cl(Math.ceil((b.x + b.w) / Q), W), y1 = cl(Math.ceil((b.y + b.h) / Q), H); return S[y1 * R + x1] - S[y0 * R + x1] - S[y1 * R + x0] + S[y0 * R + x0] > 0; };
+  return { oc, busy };
 }
 function dkDrawMap(cv, kind, S) {
   if (!cv || !cv._w) return;
   const big = clamp(cv._w / 629, 1, 1.7), ctx = cv.getContext('2d'), w = cv._w / big, h = cv._h / big, dpr = cv._dpr * big, race = kind === 'race'; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);   // (lines and names grow with a big screen)
   const g = trackGeometry(S.track), F = mapFeatures(S.track), V = mapView(F, w, h), { X, Y } = V, yel = race && (RACE.sc || RACE.vsc), red = race && RACE.red, wet = Math.round((S.wet || 0) * 10) / 10;
-  const key = [S.track.geoKey || S.track.id, w, h, dpr, red ? 'r' : yel ? 'y' : '', wet, mapDrsOn(), MONO_AT].join('|');
+  const key = [S.track.geoKey || S.track.id, w, h, dpr, red ? 'r' : yel ? 'y' : '', wet].join('|');
   // the backdrop is fully painted, so a see-through corner means the browser dropped it: draw it again
   if (MAPF._bg && Date.now() - (MAPF._bg.chk || 0) > 2000) { MAPF._bg.chk = Date.now(); try { if (MAPF._bg.oc.getContext('2d').getImageData(1, 1, 1, 1).data[3] === 0) MAPF._bg = null; } catch (e) { MAPF._bg = null; } }
-  if (!MAPF._bg || MAPF._bg.key !== key) MAPF._bg = Object.assign({ key }, mapStatic(g, F, V, w, h, dpr, { yel, red, wet, drs: mapDrsOn() }));
+  if (!MAPF._bg || MAPF._bg.key !== key) MAPF._bg = Object.assign({ key }, mapStatic(g, F, V, w, h, dpr, { yel, red, wet }));
   ctx.fillStyle = '#161B22'; ctx.fillRect(0, 0, w, h); ctx.drawImage(MAPF._bg.oc, 0, 0, w, h); ctx.lineJoin = ctx.lineCap = 'round';
   const at = f => race ? mapPlace(RACE, f) : f, seg = (a, b) => mapSeg(ctx, g, X, Y, a, b);
   // local yellow flag sector (Race engine 2.0)
@@ -242,7 +234,7 @@ function trmSort() { if (TR.marks.corners) TR.marks.corners.sort((a, b) => a[0] 
 function trmPct(f) { return Math.round(f * 100) + '%'; }
 function trmPanel() {
   const e = trmEff(), few = TR.pts.length < 3, on = v => TR.mode === v, own = (auto, k, x = '') => pgBts([auto ? '' : pgBt('Use automatic', 'trmauto', { v: k }), x, pgBt('Clear', 'trmclr', { v: k })]);
-  return pgTx('Shown on the live map. DRS zones appear from 2011 to 2025.') + pgBts([pgBt('Place DRS zones', 'trmode', { v: 'drs' }, { on: on('drs'), off: few }), pgBt('Place corners', 'trmode', { v: 'corner' }, { on: on('corner'), off: few })])
+  return pgTx('DRS works in these zones, from 2011 to 2025, and the race messages use the turn numbers. The live map shows neither.') + pgBts([pgBt('Place DRS zones', 'trmode', { v: 'drs' }, { on: on('drs'), off: few }), pgBt('Place corners', 'trmode', { v: 'corner' }, { on: on('corner'), off: few })])
     + (on('drs') ? pgTx(TR.drsA != null ? 'Now tap where this zone ends, in driving direction.' : 'Tap where a zone starts, then where it ends.') : on('corner') ? pgTx('Tap the track to add a corner, or a corner to remove it.') : '')
     + `<h4>DRS zones<small>${e.autoD ? 'Automatic' : 'Your own'}</small></h4>${e.drs.map((z, i) => pgAct(`Zone ${i + 1}`, '', `<b>${trmPct(z[0])} to ${trmPct(z[1])}</b>${e.autoD ? '' : pgBt('✕', 'trmdeld', { v: i }, { title: 'Delete this zone' })}`)).join('') || pgTx('None.')}${own(e.autoD, 'drs')}
     <h4>Corners, ${e.corners.length}<small>${e.autoC ? 'Automatic' : 'Your own'}</small></h4><div class="pg-crn">${e.corners.map((c, i) => { const n = c[1] != null ? c[1] : i + 1; return `<span>${e.autoC ? `<b>${n}</b>` : `<input type="number" min="1" max="99" class="trm-n" data-ci="${i}" value="${n}" aria-label="Corner number">`}<small>${trmPct(c[0])}</small>${e.autoC ? '' : `<button data-a="trmdelc" data-v="${i}" aria-label="Delete corner">✕</button>`}</span>`; }).join('') || pgTx('None.')}</div>${own(e.autoC, 'corners', e.autoC ? '' : pgBt('Renumber from 1', 'trmrenum'))}`;
