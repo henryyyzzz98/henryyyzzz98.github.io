@@ -209,56 +209,7 @@ A.endseason = function () {
 };
 
 // ---------- real-world panels on the results screens ----------
-function hxRealPanel(G0, k, kind, sim) {
-  const r = hxRound(G0, k); if (!r) return '';
-  const lbl = r.ry === G0.year ? 'REAL WORLD' : `REAL WORLD · ${r.ry}`;
-  const row = (a, who, t, cmp) => `<div class="dkg-row"><span>${a}</span><b>${esc(who)}${t != null ? ` · ${fmtTime(t)}` : ''}${cmp || ''}</b></div>`;
-  const diff = (real, sim) => real != null && sim != null ? ` <em class="${sim - real <= 0 ? 'g' : 'r'}">(game ${sim - real <= 0 ? '−' : '+'}${Math.abs(sim - real).toFixed(3)})</em>` : '';
-  let h = '';
-  if (kind === 'q' && r.p) h += row('POLE POSITION', hxName(r.p[1]), r.p[0], sim ? diff(r.p[0], sim) : '');
-  if (kind === 'r') {
-    const t = roundTrack(G0, k);
-    if (t.realWin != null && t.realWin >= 0 && G0.timeline) h += row('WINNER', hxName(t.realWin), null);
-    if (r.p) h += row('POLE POSITION', hxName(r.p[1]), r.p[0]);
-    if (r.f) h += row('FASTEST LAP', hxName(r.f[1]) + (r.f[2] ? ` (lap ${r.f[2]})` : ''), r.f[0], sim ? diff(r.f[0], sim) : '');
-  }
-  if (!h) return '';
-  return `<section><div class="dk-h"><b>${lbl}</b></div><div class="dkg-body">${h}</div></section>`;
-}
-function hxMsPanel(s) {
-  if (!s || !s.ms || !s.ms.length) return '';
-  return `<section><div class="dk-h"><b>🎉 MILESTONES</b></div><div class="dkg-body">${s.ms.map(m => `<div class="dkx-ms" ${m.id ? `data-prof="${m.id}"` : `data-tprof="${m.tid}"`}><b>${esc(m.name)}</b><span>${esc(m.txt)}</span></div>`).join('')}</div></section>`;
-}
-function hxInject(html, extra, official) {
-  if (extra) html = html.replace('<div class="dk-resside">', '<div class="dk-resside">' + extra);
-  if (official) html = html.replace(/(<div class="dk-reshead">[\s\S]*?<h1>[\s\S]*?<\/h1>)/, `$1<div class="dkx-off">${esc(official)}</div>`);
-  return html;
-}
-// qualifying results
-const _hx_deskQualiRes = deskQualiRes;
-deskQualiRes = function () {
-  const html = _hx_deskQualiRes.apply(this, arguments);
-  try { const QS = WK && (WK.stage === 'squali' ? WK.SQ : WK.Q); const done = QS && QS.rounds && QS.rounds.length;
-    let best = null;
-    if (done) QS.rounds[QS.rounds.length - 1].res.forEach(x => { if (x.t != null && (best == null || x.t < best)) best = x.t; });
-    if (done && (QS.seRounds || QS.h2h)) { const p0 = QS.rounds[QS.rounds.length - 1].res[0]; best = p0 ? p0.t : null; } // Sector Elimination: pole is decided by the final three
-    const sq = WK.stage === 'squali' && !dkAcad(), r = hxRound(G, WK.round), fin = html.includes('data-a="tostage"') || /Results/.test(html.slice(0, 600));
-    let strip = `<div class="dkx-strip">${esc(hxOfficial(G, WK.round))}`;
-    if (!sq && r && r.p && fin) strip += `<span class="sp"></span><span><b class="dkx-rw">${r.ry === G.year ? 'REAL POLE' : 'REAL POLE ' + r.ry}</b> ${esc(hxName(r.p[1]))} · ${fmtTime(r.p[0])}${best != null ? ` <em class="${best - r.p[0] <= 0 ? 'g' : 'r'}">(game pole ${best - r.p[0] <= 0 ? '−' : '+'}${Math.abs(best - r.p[0]).toFixed(3)})</em>` : ''}</span>`;
-    strip += '</div>';
-    return html.replace(/(<div class="dk-fptitle">[\s\S]*?<\/span><\/div>)/, '$1' + strip);
-  } catch (e) { return html; }
-};
 // race results (live and archive)
-const _hx_dkRaceView = dkRaceView;
-dkRaceView = function (o) {
-  const html = _hx_dkRaceView.apply(this, arguments);
-  try { const s = G.results[o.k]; const fl = o.fastest ? o.fastest.t : null;
-    return hxInject(html, (o.sprint ? '' : hxRealPanel(G, o.k, 'r', fl)) + (o.sprint ? '' : hxMsPanel(s)), hxOfficial(G, o.k));
-  } catch (e) { return html; }
-};
-const _hx_deskGrid = deskGrid;
-deskGrid = function () { const html = _hx_deskGrid.apply(this, arguments); try { return hxInject(html, '', hxOfficial(G, WK.round)); } catch (e) { return html; } };
 
 // ---------- profiles ----------
 const HX_MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -275,7 +226,7 @@ function hxNext(tot, table, names) {
   const out = []; Object.keys(table).forEach(k => { const n = table[k].find(n => n > (tot[k] || 0)); if (n && n - (tot[k] || 0) <= (k === 'st' ? 15 : 5)) out.push(`${n - (tot[k] || 0)} more for ${names[k](n)}`); });
   return out.length ? `<div class="dk-mut dkx-next">Next: ${out.join(' · ')}</div>` : '';
 }
-function hxOpen(html) { hxClose(); const el = document.createElement('div'); el.className = 'dkx-ov'; el.id = 'dkx-ov'; el.innerHTML = html; document.body.appendChild(el); }
+function hxOpen(html) { hxClose(); const el = document.createElement('div'), live = dkStage(); el.className = live ? 'dkx-ov' : 'dkx-ov wpm'; el.id = 'dkx-ov'; el.innerHTML = live ? html : noEmo(html); document.body.appendChild(el); }
 function hxClose() { const el = document.getElementById('dkx-ov'); if (el) el.remove(); }
 A.hxclose = hxClose;
 document.addEventListener('click', ev => {

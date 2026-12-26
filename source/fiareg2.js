@@ -272,11 +272,3 @@ crcTestLeft = (function (prev) { return function (G0, tid) {
   if (G0.round > 0 || (G0.results || []).some(r => r.year === G0.year)) return 0;
   return Math.min(v, Math.max(0, 600 - ((crcTest(G0).laps[tid]) || 0))); // pre-season: three private + six collective days ≈ 600 laps
 }; })(crcTestLeft);
-// the broadcast-style starting grid screen gets the same parc fermé choice
-deskGrid = (function (prev) { return function (sprint) {
-  const h = prev.apply(this, arguments);
-  if (sprint || !fiaOn() || !G.player || WK.stage !== 'grid') return h;
-  const mine = myEntries(); if (!mine.length) return h;
-  const card = `<section class="dkg-pf"><div class="dk-h"><b>PARC FERMÉ</b></div><div class="dkg-body"><div class="dk-mut" style="margin-bottom:6px">Setups are locked from qualifying (Art. B3.5). Re-work a setup now (+15% setup quality) and that car starts from the pit lane.</div>${mine.map(e => WK.fiaPitStart && WK.fiaPitStart[e.d.id] ? `<div class="dk-mut">${esc(e.d.code)}: pit lane start</div>` : `<button data-a="fiapf" data-v="${e.d.id}" style="margin:2px 0">🔧 Change ${esc(e.d.code)}'s setup → pit lane start</button>`).join('')}</div></section>`;
-  return h.replace('<div class="dk-resside">', '<div class="dk-resside">' + card);
-}; })(deskGrid);

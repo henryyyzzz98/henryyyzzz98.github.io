@@ -31,21 +31,6 @@ const crAny = G0 => Object.keys(crOf(G0)).some(k => k !== 'ptsC' && k !== 'sprin
 
 // ---------- settings form ----------
 const CR_SECS = [['A', 'Section A · Sporting rules'], ['B', 'Section B · Technical rules'], ['C', 'Section C · Commercial rules']];
-function crForm(r, ctx) {
-  return CR_SECS.map(([sk, sl]) => { const defs = CR_DEF.filter(D => (D.sec || 'A') === sk); return defs.length ? `<div class="cr-sec">${sl}</div>${crCells(r, ctx, defs)}` : ''; }).join('');
-}
-function crCells(r, ctx, defs) {
-  const cells = defs.map(D => {
-    const on = r[D.k] != null, v = on ? r[D.k] : D.opts[0][0], o = D.opts.find(x => x[0] === v) || D.opts[0];
-    const sel = `<select data-crk="${D.k}" data-ctx="${ctx}" style="width:100%">${D.opts.map(([ov, ol]) => `<option value="${ov}" ${ov === v ? 'selected' : ''}>${esc(ol)}</option>`).join('')}</select>`;
-    const custom = on && D.k === 'pts' && v === 'custom' ? `<input data-crc="ptsC" data-ctx="${ctx}" value="${esc(r.ptsC || '25,18,15,12,10,8,6,4,2,1')}" style="width:100%;margin-top:4px" placeholder="25,18,15,12,10,8,6,4,2,1">` : '';
-    let note = on ? (o[2] || D.desc || '') : 'Real rules of each season';
-    if (on && D.need && !D.need(r)) note = D.needTxt + ' ' + note;
-    return `<div class="cr-cell ${on ? 'on' : ''}"><label class="cr-h"><input type="checkbox" data-crt="${D.k}" data-ctx="${ctx}" ${on ? 'checked' : ''}><b>${esc(D.name)}</b></label>
-      ${on ? sel + custom + (D.extra ? D.extra(r, ctx, v) : '') : ''}<div class="small ${on ? '' : 'mut'} cr-note">${esc(note)}</div></div>`;
-  }).join('');
-  return `<div class="cr-grid">${cells}</div>`;
-}
 function crTarget(ctx) { if (ctx === 'g') { G.cr = G.cr || {}; return G.cr; } SETUP.cr = SETUP.cr || {}; return SETUP.cr; }
 function crChanged(ctx) {
   if (ctx === 'g' && G) { crApply(G); G.crY = null; autosave(); }
@@ -58,18 +43,6 @@ document.addEventListener('change', ev => {
   else if (el.dataset.crc) { crTarget(el.dataset.ctx)[el.dataset.crc] = el.value; crChanged(el.dataset.ctx); }
 }, true);
 
-const _cr_viewSetup = viewSetup;
-viewSetup = function () {
-  const html = _cr_viewSetup.apply(this, arguments);
-  SETUP.cr = SETUP.cr || {};
-  const card = `<div class="card" style="margin-top:12px"><h3>Regulations</h3><div class="small mut" style="margin-bottom:8px">Tick a regulation to change it; unticked regulations follow the real rules of each season. They can be changed again from HQ during the game.</div>${crForm(SETUP.cr, 's')}</div>`;
-  return html.replace('<div class="row" style="margin:16px 0 40px">', card + '<div class="row" style="margin:16px 0 40px">');
-};
-const _cr_hqMenu = hqMenu;
-hqMenu = function () {
-  const n = Object.keys(crOf(G)).filter(k => k !== 'ptsC' && k !== 'sprintR' && k !== 'bestNv').length;
-  return _cr_hqMenu.apply(this, arguments) + `<div class="card" style="margin-top:12px"><div class="row"><h3 class="sp" style="margin:0">Regulations</h3><span class="chip">${n ? n + ' custom' : 'Real rules'}</span></div><div class="small mut" style="margin:6px 0 8px">Changes apply from the next session onwards. Points already scored stay as they are.</div>${crForm(crOf(G), 'g')}${crErsTable()}</div>`;
-};
 const _cr_startgame = A.startgame;
 A.startgame = function () {
   const r = _cr_startgame.apply(this, arguments);
@@ -215,12 +188,6 @@ function crCut() {
 }
 const _cr_togrid = A.togrid; A.togrid = function () { const r = _cr_togrid.apply(this, arguments); crCut(); return r; };
 const _cr_startrace = A.startrace; A.startrace = function () { crCut(); return _cr_startrace.apply(this, arguments); };
-const _cr_deskGrid = deskGrid;
-deskGrid = function (sprint) {
-  let html = _cr_deskGrid.apply(this, arguments);
-  if (!sprint && WK.crDnq && WK.crDnq.length) html = html.replace(/(<div class="dk-mut dkg-note">)/, `<div class="dk-mut dkg-note bad">🚫 Did not qualify (${WK.crLim}-car grid): ${WK.crDnq.map(id => esc(G.drivers[id] ? G.drivers[id].name : id)).join(', ')}</div>$1`);
-  return html;
-};
 // DNS: with every seat filled, a car occasionally fails to take the start
 hxChain('raceInit', race => {
   if (race.sprint || crOf(race.G).entReq !== 'exact') return;
@@ -324,17 +291,7 @@ function crErsDev(G0) {
 function crErsTable() {
   if (!G || crOf(G).ers !== 'open') return '';
   const rows = Object.values(G.teams).filter(t => !t.xt).map(t => ({ t, u: crErsU(G, t.id) })).sort((a, b) => (b.u.cap / 8 + b.u.mul / 2.5 + b.u.rel / 100) - (a.u.cap / 8 + a.u.mul / 2.5 + a.u.rel / 100));
-  return `<div class="cr-ers"><div class="small" style="margin:10px 0 4px"><b>🔋 ERS units</b> <span class="mut">· caps 8.0 MJ · 2.5x · 100</span></div><table class="small"><tr><th></th><th>Team</th><th>Capacity</th><th>Multiplier</th><th>Reliability</th></tr>${rows.map(({ t, u }, i) => `<tr class="${t.id === G.player ? 'me' : ''}"><td>${i + 1}</td><td>${tbar(t.id)}${esc(t.name)}</td><td>${u.cap.toFixed(2)} MJ</td><td>${u.mul.toFixed(2)}x</td><td>${u.rel.toFixed(1)}</td></tr>`).join('')}</table></div>`;
-}
-// the player's design office gets an ERS card when open ERS development is allowed
-function crErsCard() {
-  if (!G || G.spectator || crOf(G).ers !== 'open' || !G.teams[G.player]) return '';
-  const me = G.teams[G.player], u = crErsU(G, me.id), P = G.crErsProj, capLeft = capFor(G) - me.spent;
-  const btns = k => Object.entries(RD_SIZES).map(([sk, s]) => `<button class="sm" data-a="crers" data-k="${k}" data-size="${sk}" ${P || capLeft < s.cost || me.money < s.cost || G.round >= G.cal.length || u[k] >= CR_ERS_LIM[k] ? 'disabled' : ''}>${s.name} ${fmtM(s.cost)} · ${s.races}r</button>`).join('');
-  return `<div class="card" style="grid-column:1/-1"><div class="row"><h3 class="sp" style="margin:0">🔋 ERS development</h3><span class="chip">One ERS project at a time</span></div>
-    <div class="small mut" style="margin:4px 0 8px">Open ERS: build your own unit within the legal limits. A bigger battery lasts longer in overtake mode, a higher multiplier gives more speed and passing power, reliability lowers the failure risk when deploying.</div>
-    ${P ? `<div class="row news"><b class="sp">${RD_SIZES[P.size].name} ${CR_ERS_K[P.k].name}</b><span class="mut">${P.left} race${P.left > 1 ? 's' : ''} to go</span></div>` : ''}
-    <div class="grid g3">${Object.entries(CR_ERS_K).map(([k, K]) => `<div class="card" style="background:var(--panel2);padding:10px"><div class="row"><b class="sp">${K.name}</b><span class="small">${u[k].toFixed(K.dp)}${K.unit} / ${CR_ERS_LIM[k].toFixed(k === 'rel' ? 0 : 1)}${K.unit}</span></div><div class="row" style="margin-top:6px">${btns(k)}</div></div>`).join('')}</div></div>`;
+  return pgBox('ERS units', pgTable([['#', 8, 'n'], ['Team', 32], ['Capacity', 20, 'ra'], ['Multiplier', 20, 'ra'], ['Reliability', 20, 'ra']], rows.map(({ t, u }, i) => ({ col: t.color, tprof: t.id, me: t.id === G.player, c: [i + 1, `<b>${esc(t.name)}</b>`, u.cap.toFixed(2) + ' MJ', u.mul.toFixed(2) + 'x', u.rel.toFixed(1)] }))) + pgTx('The limits are 8.0 MJ, 2.5x and 100.'));
 }
 A.crers = function (el) {
   const s = RD_SIZES[el.dataset.size], me = G.teams[G.player];
@@ -342,7 +299,6 @@ A.crers = function (el) {
   me.money -= s.cost; me.spent += s.cost; G.crErsProj = { k: el.dataset.k, size: el.dataset.size, left: s.races };
   toast(`${s.name} ERS ${CR_ERS_K[el.dataset.k].name.toLowerCase()} project started`); autosave(); render();
 };
-{ const _cr_hqCar = hqCar; hqCar = function () { const h = _cr_hqCar.apply(this, arguments), c = crErsCard(); return c ? h.replace(/<\/div>\s*$/, c + '</div>') : h; }; }
 // every regulation starts ticked (first option) on a new game
 const _cr_newgame = A.newgame;
 // sensible starting values (closest to a modern championship); anything not listed takes its first option

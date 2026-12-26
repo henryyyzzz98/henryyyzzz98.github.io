@@ -4,6 +4,7 @@
 // of their own, their own FIA papers and a page in the calendar archive. The steps they share are here; every rule of
 // a format stays in its own file. "key" is the format's name on WK, on a race and on a saved result: wc, cc, ar or cw.
 
+const bcName = c => dkShort(c.d);   // a car's driver, as the reports name him
 const fmtEnt = id => WK.entries.find(e => e.d.id === id);
 
 // ---------- the seeding session ----------
@@ -173,47 +174,40 @@ function fmtLine(C, cat, ev, v, i) {
   const pool = fmtPool(C, cat, ev), can = t => fmtCanFill(C, t, v), list = i != null && pool[i] && can(pool[i]) ? [pool[i]] : pool.filter(can);
   return list.length ? fmtFill(C, pick(list), v) : null;
 }
-// say a line on the live commentary; the standard commentary is silent in these sessions. o: { who: 'pbp' | 'ana', prio }
-let FMT_SAYING = false;
-function fmtLive(s, o) { FMT_SAYING = true; try { bcComm(o.who || 'pbp', s, o.prio || 2); } finally { FMT_SAYING = false; } }
-bcComm = (function (prev) { return function () {
-  if (RACE && (RACE.wc || RACE.cc || RACE.ar || RACE.cw) && !FMT_SAYING) return; return prev.apply(this, arguments);
-}; })(bcComm);
-// keep a line for the hub: comm: the list, day: its day, max: how many lines are kept
+// keep a line for the format's tab: comm: the list, day: its day, max: how many lines are kept
 function fmtFeed(comm, s, day, max) { comm.push({ s, day }); if (comm.length > max) comm.shift(); }
 const fmtCommLines = (L, days) => L.map(x => `<div class="wc-cl"><small>${(days[x.day] || '').slice(0, 3).toUpperCase()}</small>${esc(x.s)}</div>`).join('');
-function fmtCommBox(key, n, days, cls) {   // the last n lines on the hub
+function fmtCommBox(key, n, days, cls) {   // the last n lines on the tab
   const c = (WK[key].comm || []).slice(-n).reverse(); if (!c.length) return '';
   return `<div class="wc-comm${cls}"><div class="wc-ch">🎙 Commentary</div>${fmtCommLines(c, days)}</div>`;
 }
 
 // ---------- the screens ----------
-// the name of the session at the top of the live timing page
-function fmtSessTitle(h) {
-  const ds = document.getElementById('dksess'); if (ds && ds._x !== h) { ds.innerHTML = h; ds._x = h; ds.title = ds.textContent; }
+// the name of the session, under the name of the Grand Prix on the live screen
+function fmtSessTitle(h) { const el = document.getElementById('s5sub'); if (el && el._h !== h) { setHtml(el, h); el.title = el.textContent; } }
+// what comes next, for the weekend page: code: its chip · name, text · dist: its length · rows: more details · day · prep: its
+// own Preparation page · sims: what else can be simulated [chip, name, value] · watch: false when it cannot be watched
+const fmtDay = d => ({ Thu: -1, Fri: 0, Sat: 1, Sun: 2 })[d], fmtBreak = () => !!WK && (WK.stage === 'grid' || WK.stage === 'wbreak');
+function fmtNext(key, o) {
+  const d = fmtDay(o.day), W = WK[key], T = (o.title || o.name).toUpperCase();
+  return { code: o.code, title: T, long: T, name: o.name, text: o.text, prepHtml: o.prep || '', watch: ['startrace'], sim: [key + 'sim', 'one'],
+    to: (o.sims || []).concat([[o.day.toUpperCase(), 'The end of ' + WC_DAYN[o.day], 'day'], ['END', 'The end of the weekend', 'all']].filter(x => o.day !== 'Sun' || x[2] === 'all')).map(([c, n, v]) => [c, n, '', v, key + 'sim']),
+    rows: [['lap', 'Distance', o.dist], ...(o.rows || []), ...wpCond(d, W.wet != null ? W.wet : WK.weather.start, null)] };
 }
-// the hub between the sessions and the results page. ready(W): the plan of the weekend is made · inner(): the panels under
-// the classification · head(summary): an extra note in the title line · ptsCell: how a driver's points are written
-function fmtScreens({ key, ready, hub, icon, name, inner, head = () => '', ptsCell = p => `<b>${p}</b>` }) {
-  const on = () => !!(WK && WK[key]);
-  viewWeekend = (function (prev) { return function () {
-    if (on() && ready(WK[key]) && (WK.stage === 'grid' || WK.stage === 'wbreak')) return hub();
-    return prev.apply(this, arguments);
-  }; })(viewWeekend);
-  deskRaceRes = (function (prev) { return function (sprint) {
-    if (sprint || !on() || !WK[key].cls || !WK.applied) return prev.apply(this, arguments);
-    const S = WK.applied.summary, last = G.round >= G.cal.length, pts = new Map(S.rows.map(r => [r.id, r.pts]));
-    const tbl = `<table class="dkfp"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th class="l">Result</th><th class="ra">Pts</th></tr></thead><tbody>${WK[key].cls.map((x, i) => {
-      const e = fmtEnt(x.id); return `<tr class="${isMine(e) ? 'me' : ''}" data-prof="${e.d.id}" style="--tc:${e.t.color};--ti:${dkInk(e.t.color)}"><td class="pos">P${String(i + 1).padStart(2, '0')}</td><td class="l">${dkFlag(e.d.nat)} ${dkNm(e.d.name)}</td><td class="l hm">${esc(e.t.name)}</td><td class="l">${esc(x.how)}</td><td class="ra">${ptsCell(pts.get(x.id) || 0)}</td></tr>`; }).join('')}</tbody></table>`;
-    return `<div class="dk dk-fp dk-res" id="dk"><div class="dk-fptitle">${icon} ${esc(WK.track.short)} Grand Prix — ${name}<span class="dk-mut">ROUND ${WK.round + 1} · ${G.year} · ${head(S)}CHAMPIONSHIP: ${standingsDrivers(G).slice(0, 3).map((d, i) => `${i + 1}. ${esc(d.code)} ${d.pts}`).join(' · ')}</span></div>
-    <div class="dk-fpbox">${tbl}${inner()}</div>
-    <div class="dk-fpfoot"><span class="dk-mut kbhint">ENTER or Continue to ${last ? 'see the season review' : 'return to HQ'}.</span><span class="sp"></span><button class="pri" data-a="${last ? 'endseason' : 'tohq'}" data-enter="1">Continue</button></div></div>`;
-  }; })(deskRaceRes);
+// Friday's practice in the formats that start with a one-lap session on Thursday
+const fmtFp2Next = (key, text) => ({ code: 'P2', title: 'P2', long: 'PRACTICE 2', name: 'Practice 2', prep: 'fp', watch: null, sim: [key + 'fp2'], to: [['END', 'The end of the weekend', '', 'all', key + 'sim']], text, rows: wpCond(0, WK.e11fp ? WK.e11fp[1] : 0, (WK.e12tt || { fp: [] }).fp[1], 7, 8) });
+// the results of the sessions so far: [id, day, code, name, rows] for the Results tab
+const fmtResults = (W, f) => W.seq.map((it, i) => { const R = W.res[i], x = R && R.rows && R.rows.length ? f(it) : null; return x && { id: 'S' + i, day: fmtDay(it.day), code: x[0], name: x[1], rows: R.rows }; }).filter(Boolean);
+const fmtMine = ids => { const L = ids.map(fmtEnt).filter(e => e && isMine(e)).map(e => esc(e.d.name)); return L.length ? `${L.join(' and ')} ${L.length > 1 ? 'take' : 'takes'} part.` : G.player ? 'None of your cars takes part.' : ''; };
+// the final result of a weekend format. inner(): the panels under the classification · ptsCell: how a driver's points are written
+function fmtFinal({ key, inner, ptsCell }) {
+  WK_FIN[key] = () => { if (!WK || !WK[key] || !WK[key].cls || !WK.applied) return null; const pts = new Map(WK.applied.summary.rows.map(r => [r.id, ptsCell ? ptsCell(r.pts || 0) : r.pts || 0]));
+    return { table: wpFinTable(WK[key].cls.map(x => ({ e: fmtEnt(x.id), how: x.how })), pts), more: inner() }; };
 }
 
-// the live board over the track map (none if the page has no map)
+// the live board, in its tab beside the driver list (none on a page without one)
 function fmtBoardEl(id, cls) {
-  const host = document.querySelector('.dk-mapbox'); if (!host) return null;
+  const host = document.getElementById('dkfmt'); if (!host) return null;
   let el = document.getElementById(id); if (!el) { el = document.createElement('div'); el.id = id; el.className = cls; host.appendChild(el); }
   return el;
 }
@@ -369,26 +363,6 @@ function fmtArchWK(r, k, key, S = r[key]) {
   const ents = Object.entries(S.ent || {}).map(([id, tid]) => ({ d: G.drivers[id], t: G.teams[tid] })).filter(e => e.d && e.t);
   return { [key]: S, entries: ents, track: TRACK_BY_ID[r.track] || roundTrack(G, k), round: k, stage: 'results', docs: null };
 }
-// the archive page: the tabs of the format (after the practice sessions, before the final classification) in place of the
-// standard ones. has(r, k): this result belongs to the format · body(r, k, tab): the page under a tab
-function fmtArchive({ title, has, tabs: tabsOf, body }) {
-  dkArchive = (function (prev) { return function () {
-    const k = DK2.arch && DK2.arch.k, r = k != null && G.results[k];
-    if (!r || !has(r, k)) return prev.apply(this, arguments);
-    const fps = ((r.arch || {}).fp || []).map((_, i) => ['fp' + i, 'FP' + (i + 1)]);
-    const tabs = [...fps, ...tabsOf(r), ['race', 'Final Classification']];
-    const want = DK2.arch.tab, tab = tabs.some(x => x[0] === want) ? want : 'race';
-    DK2.arch.tab = tab.startsWith('fp') ? tab : 'race';
-    let html; try { html = prev.apply(this, arguments); } finally { DK2.arch.tab = tab; }
-    const tabsH = `<span class="dk-tabs2">${tabs.map(([v, l]) => `<button class="${tab === v ? 'on' : ''}" data-a="dkarchtab" data-v="${v}">${l}</button>`).join('')}</span>`;
-    html = html.replace(/<span class="dk-tabs2">[\s\S]*?<\/span><span class="sp"><\/span>/, tabsH + '<span class="sp"></span>');
-    if (tab.startsWith('fp')) return html;
-    const nav = (html.match(/<div class="dk-pagebar">[\s\S]*?<button class="dk-backbtn"[^>]*>Back<\/button><\/div>/) || [''])[0];
-    const t = TRACK_BY_ID[r.track] || roundTrack(G, k);
-    const head = `<div class="dk-reshead">${dkFlag(t.cc, 'lg')}<div><h1>${title} - ${esc(t.short)}</h1><div class="dk-mut">${esc(t.name)} | Round ${k + 1} of ${G.cal.length} | ${G.year} | ${tabs.find(x => x[0] === tab)[1]}</div></div></div>`;
-    return `<div class="dk dk-fp dk-res dk-arch" id="dk">${nav}${head}<div class="dk-fpbox wc-archbox">${body(r, k, tab)}</div></div>`;
-  }; })(dkArchive);
-}
 const fmtArchPts = r => new Map((r.rows || []).map(x => [x.id, x.pts]));
 // the final classification; name(entry): the driver cell, days: day names of the commentary, cls: its extra classes
 function fmtArchClass(r, S, days, cls, name = e => `${dkFlag(e.d.nat)} ${esc(e.d.name)}`) {
@@ -403,17 +377,10 @@ function fmtText(t, v, base) {
   return /\{\w+\}/.test(s) ? null : s;
 }
 // ---------- seasons where one format fills every round (Ladder, Time Hotel, King of Survival, Land Monopoly) ----------
-// on(): the season runs · note: said in place of the weekend formats on the custom regulations page · lottery: said when the
+// on(): the season runs · name · lottery: said when the
 // Lottery Draw is ticked while the season runs (left out: the Lottery Draw may run too)
-function fmtWholeSeason(on, note, lottery) {
-  crCells = (function (prev) { return function (r, ctx) {
-    const h = prev.apply(this, arguments);
-    if (ctx !== 'g' || !on()) return h;
-    const head = '<div class="cr-cell on"><label class="cr-h"><b>🗓️ Weekend formats</b></label>', i = h.indexOf(head); if (i < 0) return h;
-    let depth = 0, j = i;
-    for (; j < h.length; j++) { if (h.startsWith('<div', j)) depth++; else if (h.startsWith('</div>', j)) { depth--; if (depth === 0) { j += 6; break; } } }
-    return h.slice(0, i) + `${head}<div class="small cr-note">${note}</div></div>` + h.slice(j);
-  }; })(crCells);
+function fmtWholeSeason(on, name, lottery) {
+  PLAN_WHOLE.push([on, name]);
   if (lottery) document.addEventListener('change', e => {
     const el = e.target; if (!el || !el.dataset || el.dataset.lot !== 'on' || el.dataset.lctx !== 'game' || !on()) return;
     if (el.checked) { e.stopImmediatePropagation(); el.checked = false; toast(lottery); }
@@ -424,14 +391,7 @@ function fmtGridBy(order, tie = () => 0) {
   const ix = id => { const i = order.indexOf(id); return i < 0 ? 999 : i; };
   WK.grid = WK.entries.slice().sort((a, b) => ix(a.d.id) - ix(b.d.id) || tie(a, b));
 }
-// the season planner. fmtPlannerCard puts the format's card above the list of rounds; fmtPlannerLock greys the list out
-// while the format runs (note: why); fmtPlannerBlock stops its switches
-function fmtPlannerCard(h, card) { const i = h.indexOf('<div class="row spp-tools">'); return i >= 0 ? h.slice(0, i) + card + h.slice(i) : card + h; }
-function fmtPlannerLock(h, note) {
-  const a = h.indexOf('<div class="row spp-tools">'), b = h.lastIndexOf('<div class="row" style="margin-top:14px">');
-  if (a < 0 || b < a) return h;
-  return h.slice(0, a) + `<div class="ld-lockn">🔒 ${note}</div><div class="ld-lock">` + h.slice(a, b) + '</div>' + h.slice(b);
-}
+// the switches of the season planner stop while a season format runs
 function fmtPlannerBlock(key, text) {
   ['sprtog', 'sprall'].forEach(act => { const prev = A[act]; A[act] = function () { if (SPRP && SPRP[key]) return toast(text); return prev.apply(this, arguments); }; });
 }

@@ -85,4 +85,3 @@ document.addEventListener('input', ev => {
 }, true);
 // entry points: the official documents window, the regulations settings and the FIA Docs tab
 docModal = (function (prev) { return function () { return prev.apply(this, arguments).replace('<button class="dkx-x" data-a="hxclose">', '<button class="doc-dl" data-a="regopen">📖 Regulations</button><button class="dkx-x" data-a="hxclose">'); }; })(docModal);
-crForm = (function (prev) { return function () { return `<div class="reg-cta"><button data-a="regopen">📖 Read the 2026 FIA Regulations</button><span class="dk-mut">All six sections, searchable. Rules marked <i class="reg-tag">In Chequered Decades</i> are the ones the game follows.</span></div>` + prev.apply(this, arguments); }; })(crForm);

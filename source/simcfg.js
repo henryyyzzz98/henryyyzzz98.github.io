@@ -253,11 +253,9 @@ const SIM_UI = [
 function simFmt(k, u) { const v = simC(k); if (u === 'tab3' || u === 'tab2') return v.map(r => r.join(' / ')).join('\n'); if (u === 'bool') return v; return u === '%' ? +(v * 100).toPrecision(6) : v; }
 function simPanel() {
   const n = Object.keys(G.sim || {}).length;
-  return `<div class="card" style="margin-top:12px"><div class="row"><h3 class="sp" style="margin:0">Simulation settings</h3><span class="chip">${n ? n + ' changed' : 'Defaults'}</span>${n ? '<button class="sm" data-a="simreset">Reset to defaults</button>' : ''}<button class="sm" data-a="simtog">${DK.simOpen ? 'Hide' : 'Show'}</button></div>
-    ${DK.simOpen ? `<div class="small mut" style="margin:6px 0 8px">The numbers behind the race simulation. Changes apply from the next session.</div><div class="sim-grid">${SIM_UI.map(([h, rows]) => `<div class="sim-g"><b>${h}</b>${rows.map(([k, l, u]) =>
-      u === 'bool' ? `<label class="row sim-r"><input type="checkbox" data-simk="${k}" ${simC(k) ? 'checked' : ''}> <span>${l}</span></label>`
-      : u && u.startsWith('tab') ? `<label class="sim-r"><span class="small mut">${l}</span><textarea data-simk="${k}" data-simu="${u}" rows="${simC(k).length}">${simFmt(k, u)}</textarea></label>`
-      : `<label class="row sim-r"><span class="sp small">${l}${u === '%' ? ' (%)' : ''}</span><input data-simk="${k}" data-simu="${u || ''}" value="${simFmt(k, u)}" class="${G.sim && G.sim[k] != null ? 'chg' : ''}"></label>`).join('')}</div>`).join('')}</div>` : ''}</div>`;
+  return pgH('Simulation settings', n ? `${n} changed` : 'As they came') + pgBox('', pgTx('The numbers behind the race simulation. Changes apply from the next session.') + pgBts([pgBt(DK.simOpen ? 'Hide them' : 'Show them', 'simtog'), n ? pgBt('Back to how they came', 'simreset') : '']) + (DK.simOpen ? `<div class="sim-grid">${SIM_UI.map(([h, rows]) => `<div class="sim-g"><b>${h}</b>${rows.map(([k, l, u]) =>
+      u === 'bool' ? pgSw(l, '', simC(k), `data-simk="${k}"`) : u && u.startsWith('tab') ? `<label class="sim-r tb"><span>${l}</span><textarea data-simk="${k}" data-simu="${u}" rows="${simC(k).length}">${simFmt(k, u)}</textarea></label>`
+      : `<label class="sim-r"><span>${l}${u === '%' ? ' (%)' : ''}</span><input data-simk="${k}" data-simu="${u || ''}" value="${simFmt(k, u)}" class="${G.sim && G.sim[k] != null ? 'chg' : ''}"></label>`).join('')}</div>`).join('')}</div>` : ''));
 }
 document.addEventListener('change', ev => {
   const el = ev.target; if (!el || !el.dataset || !el.dataset.simk || !G) return;
@@ -271,5 +269,3 @@ document.addEventListener('change', ev => {
 }, true);
 A.simreset = () => { G.sim = {}; autosave(); render(); };
 A.simtog = () => { DK.simOpen = !DK.simOpen; render(); };
-const _sim_hqMenu = hqMenu;
-hqMenu = function () { return _sim_hqMenu.apply(this, arguments) + simPanel(); };

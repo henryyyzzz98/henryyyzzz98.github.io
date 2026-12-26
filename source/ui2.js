@@ -36,16 +36,6 @@ function pgRender(S, mode) {
   const lab = labs.map(({ s, y0, y }) => `${Math.abs(y - y0) > 3 ? `<line x1="${xe + 7}" y1="${y0}" x2="${xe + 20}" y2="${y}" stroke="${s.col}" stroke-width="1"/>` : ''}<text x="${xe + 24}" y="${y + 6}" fill="${s.col}" class="pg-lab">${esc(s.name)}</text>`).join('');
   return `<div class="pg-wrap"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${grid}${lines}${lab}</svg></div>`;
 }
-function dkPointsGraph(mode) { return pgRender(dkSeasonData(null), mode); }
-function dkPointsGraphS(S, mode) { return pgRender(S, mode); }
-const _pg_deskStandings = deskStandings;
-deskStandings = function () {
-  if (DK2.panel !== 'graph') return _pg_deskStandings.apply(this, arguments);
-  const S = dkSeasonData(DK3.season) || dkSeasonData(null), mode = DK2.st;
-  return `<div class="dk dk-page pg-page" id="dk"><div class="pg-head"><h2>Points Progression${S.cur ? '' : ' · ' + S.year}</h2>
-    <div class="pg-btns"><button data-a="dkst2" data-v="graph">Back to Standings</button><button class="${mode === 'd' ? 'on' : ''}" data-a="dkst" data-v="d">Drivers</button><button class="${mode === 't' ? 'on' : ''}" data-a="dkst" data-v="t">Constructors</button><button class="${PG.all ? 'on' : ''}" data-a="pgall">${PG.all ? 'Top 8' : 'Show all'}</button></div></div>
-    ${pgRender(S, mode)}</div>`;
-};
 A.pgall = () => { PG.all = !PG.all; render(); };
 // the Drivers/Constructors buttons must keep the graph open
 const _pg_dkst = A.dkst;
@@ -66,7 +56,7 @@ function wxLog() {
   WXLOG.pts.push({ t, wind: e.wind, dir: e.dir });
 }
 const _wx_dkUpdate = dkUpdate;
-dkUpdate = function () { const r = _wx_dkUpdate.apply(this, arguments); try { wxLog(); } catch (e) { } return r; };
+dkUpdate = function () { const r = _wx_dkUpdate.apply(this, arguments); try { wxLog(); const el = document.getElementById('wxrain'); if (el && dkStage() === 'race') setHtml(el, e53RainMap()); } catch (e) { } return r; };
 function wxSeries(kind, S) {
   // returns buckets: { x label, wet 0..1, temp, icon }
   const out = [];
@@ -128,50 +118,17 @@ function wxModal() {
     <section><div class="wx-h"><b>Temperature &amp; track wetness</b><span class="dk-mut">Temp °C &nbsp;/&nbsp; Wet mm</span></div><svg viewBox="0 0 ${W} ${H}" class="wx-svg">${g}${bars}${line}${nowL}</svg>${icons}</section>
     <section><div class="wx-h"><b>Wind speed &amp; direction · observed</b><span class="dk-mut">km/h</span></div><div class="wx-wind"><svg viewBox="0 0 ${WW} ${WH}" class="wx-svg">${wg}</svg><div class="wx-cbox">${compass}<div>toward ${dkCompass(dir)}<br><b>${Math.round(dir)}° · ${Math.round(cur.wind)} km/h</b></div></div></div></section>
     <div class="wx-foot"><div><span class="wx-fi">🌡️</span><b>Temperature (°C)</b><div>${st(ser.map(b => b.temp))}</div></div><div><span class="wx-fi">💧</span><b>Track wetness (mm)</b><div>${st(ser.map(b => b.rain))}</div></div><div><span class="wx-fi">💨</span><b>Wind (observed) (km/h)</b><div>${st(obs.map(o => o.wind))}</div></div></div>
-    ${WK.forecast ? `<div class="dk-mut wx-note">${esc(WK.forecast)}</div>` : ''}
+    <div id="wxrain">${kind === 'race' ? e53RainMap() : ''}</div>${WK.forecast ? `<div class="dk-mut wx-note">${esc(WK.forecast)}</div>` : ''}
     <div class="wx-close"><button data-a="hxclose">Close · Esc</button></div>
   </div></div>`;
 }
 
-// ---------- GPS data: speed trap, cornering speeds, pit times ----------
-const GPSV = { tab: 'trap' };
+// ---------- every pit stop: the lap, the time in the box and in the pit lane ----------
 hxChain('onPit', (race, c, comp, svc) => { (c.pitLog || (c.pitLog = [])).push({ lap: c.laps + 1, svc, lane: c.pitT, comp }); });
-function gpsModal() {
-  const kind = dkStage(), S = kind === 'race' ? RACE : kind === 'quali' ? curQS().live : null; if (!S) return null;
-  const tabs = kind === 'race' ? [['trap', 'Speed Trap'], ['corner', 'Cornering Speeds'], ['pit', 'Pit Times']] : [['trap', 'Speed Trap'], ['corner', 'Cornering Speeds']];
-  if (!tabs.some(t => t[0] === GPSV.tab)) GPSV.tab = 'trap';
-  const cars = (kind === 'race' ? RACE.cars : S.cars).slice().sort((a, b) => a.d.name.localeCompare(b.d.name));
-  const prof = dkProf(S.track), lapOf = c => kind === 'race' ? (c.best || c.curLT) : (c.best || S.base || 90);
-  const avg = c => S.L / lapOf(c) * 3.6;
-  const row = (c, cells) => `<tr style="--tc:${c.t.color}"><td class="l"><i class="gps-sw"></i>${esc(dkShort(c.d))}</td><td class="l">${esc(c.t.full || c.t.name)}</td>${cells}</tr>`;
-  let head, body, title;
-  if (GPSV.tab === 'trap') {
-    title = 'Speed Trap';
-    const v = c => DK.vmax[c.d.id] || Math.round(avg(c) * prof.max);
-    const best = Math.max(...cars.map(v));
-    head = '<th class="ra">Top speed</th>'; body = cars.slice().sort((a, b) => v(b) - v(a)).map(c => row(c, `<td class="ra ${v(c) === best ? 'pu' : ''}">${v(c)} km/h</td>`)).join('');
-  } else if (GPSV.tab === 'corner') {
-    title = 'Cornering Speeds';
-    const r = c => { const s = seeded('cs' + c.d.id + WK.track.id), k = 1 + (c.d.craft - 85) / 900; return [0.5, 0.72, 0.93].map(f => Math.round(avg(c) * f * k * (0.985 + s() * 0.03))); };
-    head = '<th class="ra">Slow</th><th class="ra">Medium</th><th class="ra">Fast</th>';
-    const all = cars.map(r), bests = [0, 1, 2].map(i => Math.max(...all.map(x => x[i])));
-    body = cars.map((c, j) => row(c, all[j].map((x, i) => `<td class="ra ${x === bests[i] ? 'pu' : ''}">${x} km/h</td>`).join(''))).join('');
-  } else {
-    title = 'Pit Time';
-    const fast = Math.min(...cars.flatMap(c => (c.pitLog || []).map(p => p.svc)), 99);
-    head = '<th class="ra">Stops</th><th class="l">Stationary times</th><th class="ra">Time in pit lane</th>';
-    body = cars.map(c => { const P = c.pitLog || []; return row(c, `<td class="ra">${P.length || '--'}</td><td class="l">${P.length ? P.map(p => `<span class="gps-ps ${p.svc === fast ? 'pu' : ''}" title="Lap ${p.lap} → ${TYRES[p.comp] ? TYRES[p.comp].name : ''}">L${p.lap} ${p.svc.toFixed(1)}s</span>`).join(' ') : '--'}</td><td class="ra">${P.length ? P.reduce((a, p) => a + p.lane, 0).toFixed(1) + 's' : '--'}</td>`); }).join('');
-  }
-  return `<div class="dkx-mod gps-mod"><div class="dkx-hd"><div><h2>${title}</h2><div class="dk-mut">Wheel/Up-Down scroll, click outside to close</div></div><span class="sp"></span><button class="dkx-x" data-a="hxclose">✕</button></div>
-  <div class="gps-tabs">${tabs.map(([k, v]) => `<button class="${GPSV.tab === k ? 'on' : ''}" data-a="gpstab" data-v="${k}">${v}</button>`).join('')}</div>
-  <div class="gps-body"><table class="gps-t"><thead><tr><th class="l">Driver</th><th class="l">Team</th>${head}</tr></thead><tbody>${body}</tbody></table></div></div>`;
-}
-A.gpstab = el => { GPSV.tab = el.dataset.v; const h = gpsModal(); if (h) hxOpen(h); };
 const _ui2_dkmodal = A.dkmodal;
 A.dkmodal = function (el) {
   const v = el.dataset.v;
   if (v === 'weather') { const h = wxModal(); if (h) { hxOpen(h); return; } }
-  if (v === 'gps' || v === 'trap') { GPSV.tab = 'trap'; const h = gpsModal(); if (h) { hxOpen(h); return; } }
   return _ui2_dkmodal.apply(this, arguments);
 };
 // click outside / Esc closes these overlays
@@ -238,7 +195,7 @@ function hxDriverProfile(id) {
     const ini = name.split(' ').map(x => x[0]).slice(0, 2).join('');
     const bars = [['Pace', d.pace], ['Racecraft', d.craft], ['Consistency', d.cons], ['Wet Weather', d.wet], ['Tyre Management', d.tyre]];
     const s = seeded('style' + id), bal = Math.max(8, Math.min(92, 50 + (s() - 0.5) * 60 + (d.craft - 85))), trac = Math.max(8, Math.min(92, 40 + (d.tyre - 80) * 2 + (s() - 0.5) * 20));
-    left.push(`<div class="dp-top"><div class="dp-port" style="--tc:${col}"><span>${esc(ini)}</span><small>${d.num ? '#' + d.num : ''}</small></div><div class="dp-ovr">${Math.round(overall(d))}<small>OVR</small></div>
+    left.push(`<div class="dp-top"><div class="dp-port" style="--tc:${col};--ti:${dkInk(col)}"><span>${esc(ini)}</span><small>${d.num ? '#' + d.num : ''}</small></div><div class="dp-ovr">${Math.round(overall(d))}<small>OVR</small></div>
       <div class="dp-stats"><div class="dp-sh">STATS${prDice() ? ` <span title="Stat Dice Roll: this season's dice totals, out of a possible ${prMax()}">· 🎲 DICE TOTALS</span>` : ''}</div>${bars.map(([k, v]) => `<div class="dp-bar"><span>${k}</span><i><b style="width:${prW(v)}%"></b></i><em>${v}</em></div>`).join('')}${simC('e3Traits') && e3Traits(d).length ? `<div class="dp-sh" style="margin-top:8px">TRAITS</div><div class="e3tr">${e3Traits(d).map(k => `<span title="${esc(E3_TRAITS[k][2])}">${E3_TRAITS[k][0]} ${esc(E3_TRAITS[k][1])}</span>`).join('')}</div>` : ''}${e6EngLine(d)}</div></div>`);
     const starts = tot.st || 0;
     const info = [['Nationality', `${dkFlag(d.nat)} ${esc(d.nat)}`], ['Age', d.age], ['Career Stage', dpStage(d, starts)], ['Morale', dpMorale(d)]];
@@ -322,12 +279,6 @@ dkUpdate = function () {
   } catch (e) { }
   return r;
 };
-const _lcs_deskLive = deskLive;
-deskLive = function (kind) {
-  const html = _lcs_deskLive.apply(this, arguments);
-  if (kind !== 'race') return html;
-  return html.replace('<button class="ico" data-a="dkmodal" data-v="settings"', '<button class="ico" data-a="lcsopen" title="Live championship standings">🏆</button><button class="ico" data-a="dkmodal" data-v="settings"');
-};
 document.addEventListener('keydown', e => { if (e.key === 'Escape') LCS.open = false; });
 document.addEventListener('click', e => { if (e.target && e.target.id === 'dkx-ov') LCS.open = false; });
 
@@ -369,7 +320,7 @@ function hxTeamProfile(tid) {
   const real = hxReal('t', tid, G), game = hxGame('t', tid, G), tot = hxTotal('t', tid, G);
   const teams = Object.values(G.teams), perfMax = Math.max(...teams.map(tpPerf)), perfMin = Math.min(...teams.map(tpPerf));
   const flagOf = t => { const X = HX.tp[hxCid(G, t.id)]; return X && X[1] ? dkFlag(X[1]) : ''; };
-  const list = teams.slice().sort((a, b) => tpPerf(b) - tpPerf(a)).map(t => `<div class="tp-li ${t.id === tid ? 'on' : ''}" data-tprof="${t.id}" style="--tc:${t.color}"><div class="tp-ln"><i class="tp-sw"></i><b>${esc(t.full || t.name)}</b> ${flagOf(t)}</div><div class="tp-lb"><i style="width:${Math.round(30 + 70 * (tpPerf(t) - perfMin) / Math.max(1, perfMax - perfMin))}%"></i></div></div>`).join('');
+  const list = teams.slice().sort((a, b) => tpPerf(b) - tpPerf(a)).map(t => `<div class="tp-li ${t.id === tid ? 'on' : ''}" data-tprof="${t.id}" style="--tc:${t.color};--ti:${dkInk(t.color)}"><div class="tp-ln"><i class="tp-sw"></i><b>${esc(t.full || t.name)}</b> ${flagOf(t)}</div><div class="tp-lb"><i style="width:${Math.round(30 + 70 * (tpPerf(t) - perfMin) / Math.max(1, perfMax - perfMin))}%"></i></div></div>`).join('');
   let body = '';
   if (tm) {
     const pace = teams.slice().sort((a, b) => tpPerf(b) - tpPerf(a)).findIndex(t => t.id === tid) + 1, pos = standingsTeams(G).findIndex(t => t.id === tid) + 1;
@@ -378,7 +329,7 @@ function hxTeamProfile(tid) {
     const first = T && T[3] && T[3].length ? T[3][0][0] : null, seasons = T ? T[3].filter(r => r[0] < (G.hxStart || G.year)).length + (G.history || []).length + 1 : null;
     const bar = (k, v) => `<div class="tp-bar"><span>${k} <em>${Math.round(v)}/${prMax()}</em></span><i>${[...Array(10)].map((_, j) => `<b class="${j < Math.round(prDice() ? v / prMax() * 10 : (v - 50) / 5) ? 'on' : ''}"></b>`).join('')}</i></div>`;
     body = `<div class="tp-top" style="background:${col};color:${dkInk(col)}"><b>${esc(name)}</b> ${T && T[1] ? dkFlag(T[1]) : ''}<span class="sp"></span><span class="tp-badge">PACE ${pace}/${teams.length}</span>${pos && G.results.length ? `<span class="tp-badge">POS ${pos}</span>` : ''}</div>
-    <section class="tp-card tp-team"><div class="tp-mono" style="--tc:${col}">${esc((tm.name || '').split(' ').map(x => x[0]).slice(0, 2).join(''))}</div><div class="tp-tinfo"><div class="tp-k">CONSTRUCTOR</div><b class="tp-big">${esc(T ? T[0] : tm.name)}</b><div class="dk-mut">${first ? `First Grand Prix season ${first}` : 'New team'}${seasons ? ` · ${seasons} season${seasons === 1 ? '' : 's'}` : ''}${T && T[1] ? ` · ${esc(T[1])}` : ''}</div>
+    <section class="tp-card tp-team"><div class="tp-mono" style="--tc:${col};--ti:${dkInk(col)}">${esc((tm.name || '').split(' ').map(x => x[0]).slice(0, 2).join(''))}</div><div class="tp-tinfo"><div class="tp-k">CONSTRUCTOR</div><b class="tp-big">${esc(T ? T[0] : tm.name)}</b><div class="dk-mut">${first ? `First Grand Prix season ${first}` : 'New team'}${seasons ? ` · ${seasons} season${seasons === 1 ? '' : 's'}` : ''}${T && T[1] ? ` · ${esc(T[1])}` : ''}</div>
       <div class="tp-bars">${bar('Aero', tm.aero)}${bar('Chassis', tm.chassis)}${bar('Power', teamPower(G, tm))}${bar('Reliability', teamRel(G, tm))}</div></div></section>
     <section class="tp-card"><div class="tp-ct">Car &amp; Suppliers</div><div class="tp-kv2">
       <div><span>Registered Entries:</span> <b>${drivers.length}</b></div><div><span>Engine:</span> <b>${esc((car && car[1]) || eng.name || '')}</b></div>

@@ -143,22 +143,19 @@ function ldOrder() {
 }
 fmtSeasonOrder(G0 => ldOn(G0) && G0.ladder && G0.ladder.year === G0.year, () => ldOrder());
 // the HQ home page: the Ladder's own standings in place of the title fight and the championship tables
-function ldHqCard(n, me) {
-  const L = G.ladder; if (!L || L.year !== G.year) return '';
-  const ord = ldOrder(), rows = ord.slice(0, n).map((id, i) => { const d = ldD(id); if (!d) return ''; return `<tr class="${me(d) ? 'me' : ''}" style="${L.st[id] === 'in' || (L.fin && L.fin.includes(id)) ? '' : 'opacity:.5'}"><td>${i + 1}</td><td>${tbar(d.team)}${esc(d.name)}</td><td style="text-align:right">${L.st[id] === 'in' ? ldR1(L.P[id] || 0) + ' pts' : L.fin && L.fin[0] === id ? '🏆 Champion' : L.fin && L.fin.includes(id) ? 'finalist' : 'out'}</td></tr>`; }).join('');
-  return `<div class="card"><h3>🪜 The Ladder</h3><div class="mut small">${ldActive().length} drivers still on the Ladder</div><table>${rows}</table>${ord.length > n ? `<div class="small mut">+ ${ord.length - n} more in the Standings tab</div>` : ''}</div>`;
+function ldHqCard(n) {
+  const L = G.ladder; if (!L || L.year !== G.year) return ''; const ord = ldOrder().filter(ldD), inn = id => L.st[id] === 'in' || (L.fin && L.fin.includes(id));
+  return pgBox('The Ladder', pgTable([['#', 11, 'n'], ['Driver', 60], ['Ladder', 29, 'ra']], ord.slice(0, Math.max(n, 10)).map((id, i) => { const d = ldD(id); return { col: teamCol(d.team), prof: id, me: pgMe(d), cls: inn(id) ? '' : 'gone', c: [i + 1, pgNm(d.name), L.st[id] === 'in' ? ldR1(L.P[id] || 0) : L.fin && L.fin[0] === id ? 'Champion' : L.fin && L.fin.includes(id) ? 'Finalist' : 'Out'] }; })), `${ldActive().length} drivers left`);
 }
 // a driver's strength on paper (driver + car): AI choices and tie-breaks
 function ldProjS(id) { const d = ldD(id); if (!d) return 0; const t = G.teams[d.team] || (WK && (WK.entries.find(e => e.d.id === id) || {}).t) || {}; return (d.pace || 75) * 0.6 + ldCarAvg(t) * 0.4; }
 // ---------- the season planner: a whole-season toggle ----------
-viewSprintPlanner = (function (prev) { return function () {
-  const h = prev.apply(this, arguments);
-  if (!G || !G.timeline) return h;
-  if (SPRP.ld == null) SPRP.ld = !!(G.cr && (G.cr.ladder === G.year || G.cr.ladder === G.year - 1));
-  const P = ldPlan(G.cal.length), chips = P.map((p, i) => `<span class="ld-chip s${p.st}" title="Round ${i + 1}: ${esc(ldSubLabel(p))}">R${i + 1}<small>${p.st === 5 ? 'Finale' : 'S' + p.st}${p.st === 3 ? ' ' + p.half + '/2' : ''}</small></span>`).join('');
-  const card = `<div class="ld-plan ${SPRP.ld ? 'on' : ''}"><div class="ld-ph"><b>🪜 The Ladder</b><span class="dk-mut">a 5-stage competition that replaces the championship</span><span class="sp"></span><button class="${SPRP.ld ? 'pri' : ''}" data-a="ldtog">${SPRP.ld ? '✓ The Ladder is ON' : 'Turn The Ladder on'}</button></div>${SPRP.ld ? `<div class="dk-mut small">Every round runs as a standard Grand Prix (the round formats below are ignored). Stage 1 Mass Points Scramble → Stage 2 Risk Challenge → Stage 3 Apex Guard &amp; Attack → Stage 4 Points Hunter (cut to 6) → the Brain King Grand Finale. Stages 1–3 cut the field gradually (always an even number) to 10 for Stage 4. ${ldSpoilOff() ? 'Knocked-out drivers are out for the rest of the season.' : 'Knocked-out drivers keep racing as Spoilers.'}</div><div class="ld-chips">${chips}</div><div class="dk-mut small">Elimination plan for ${(() => { const n = Object.values(G.drivers).filter(d => d.team && !d.retired && d.crOut !== G.year).length; return n + ' drivers: ' + esc(ldCutTxt(n, P)); })()} → Stage 4 → top 6 to the Finale.</div><div class="ld-oo">${(G.cr || {}).oneoff === 'ban' ? '✓ One-off entries &amp; stand-ins are <b>banned</b>: the season line-up races every round.' : '⚠️ One-off entries &amp; stand-ins are allowed: new names can appear round by round.'} <button class="sm" data-a="ldoo">${(G.cr || {}).oneoff === 'ban' ? 'Allow them' : 'Ban them (recommended)'}</button></div><div class="ld-oo">${ldSpoilOff() ? '🚪 Spoiler pool <b>off</b>: an eliminated driver is out for the rest of the season and their car sits out.' : '🎭 Spoiler pool <b>on</b>: eliminated drivers keep racing as Spoilers (no Ladder points, but they take positions).'} <button class="sm" data-a="ldsp">${ldSpoilOff() ? 'Turn the Spoiler pool on' : 'Turn the Spoiler pool off'}</button></div>` : ''}</div>`;
-  return fmtPlannerCard(h, card);
-}; })(viewSprintPlanner);
+PLAN_FMT.push({ k: 'ld', ic: 'ladder', name: 'The Ladder', text: 'A 5-stage competition in place of the championship.', a: 'ldtog', when: () => G.timeline, init: () => { if (SPRP.ld == null) SPRP.ld = !!(G.cr && (G.cr.ladder === G.year || G.cr.ladder === G.year - 1)); },
+  lock: 'While The Ladder is on there are no other weekend formats and no qualifying: every grid follows the Ladder standings. The Lottery Draw pauses for the season.',
+  more: () => { const P = ldPlan(G.cal.length), n = Object.values(G.drivers).filter(d => d.team && !d.retired && d.crOut !== G.year).length, ban = (G.cr || {}).oneoff === 'ban', off = ldSpoilOff();
+    return `<p>Every round is a standard Grand Prix. Stage 1 is the Mass Points Scramble, stage 2 the Risk Challenge, stage 3 Apex Guard and Attack, stage 4 the Points Hunter, and the last round is the Brain King Grand Finale. The first three stages cut the field step by step to 10 drivers, and stage 4 cuts it to 6. With ${n} drivers: ${esc(ldCutTxt(n, P))}, then stage 4, then the top 6.</p>
+    <div class="ld-chips">${P.map((p, i) => `<span class="ld-chip s${p.st}" title="Round ${i + 1}: ${esc(ldSubLabel(p))}">${i + 1}<small>${p.st === 5 ? 'Finale' : 'S' + p.st}${p.st === 3 ? ' ' + p.half + '/2' : ''}</small></span>`).join('')}</div>
+    ${pgAct('One-off entries and stand-ins', ban ? 'Banned: the same drivers race every round' : 'Allowed: new names can appear from round to round', pgBt(ban ? 'Allow them' : 'Ban them', 'ldoo'))}${pgAct('Knocked-out drivers', off ? 'Out for the rest of the season' : 'They keep racing as Spoilers: no Ladder points, but they take positions', pgBt(off ? 'Let them race' : 'Send them home', 'ldsp'))}`; } });
 A.ldtog = () => { SPRP.ld = !SPRP.ld; render(); };
 A.ldsp = () => { G.cr = G.cr || {}; if (G.cr.ldSpoil === 'off') delete G.cr.ldSpoil; else G.cr.ldSpoil = 'off'; render(); };
 A.ldoo = () => { G.cr = G.cr || {}; if (G.cr.oneoff === 'ban') delete G.cr.oneoff; else G.cr.oneoff = 'ban'; render(); };
@@ -496,22 +493,22 @@ function ldSessRes(W) {
   });
   return out.join('');
 }
-function ldHub() {
-  const W = WK.ld, it = ldNext(W), t = WK.track;
-  const items = W.seq.map((x, i) => { const st = i < W.k ? 'done' : i === W.k ? 'now' : ''; return `<span class="${st === 'now' ? 'on' : ''} ${st}">${esc(LD_SN[x.t])}<small>${ldSessLaps(W, x.t)} laps${st === 'done' ? ' · done' : ''}</small></span>`; }).join('');
-  const n = it && W.lock ? ldSessIds(W, it.t).length : 0;
-  const step = it ? `Next: <b>${esc(LD_SN[it.t])}</b>${W.lock ? ` · ${n} cars` : ''} · every session is classified on best average lap${!W.lock ? ' · your calls below lock when the first session starts' : ''}` : 'All sessions done.';
-  const btn = it ? `<button data-a="ldsim" data-v="one">Sim this session</button><button data-a="ldsim" data-v="all">⏭ Sim the rest of the weekend</button><button class="pri" data-a="startrace" data-enter="1">Form up →</button>` : '';
-  const risk = W.st === 2 ? ldRiskTable(W, it && LD_RT.includes(it.t) ? LD_RT.indexOf(it.t) : null) : '';
-  document.body.classList.add('dk-on');
-  return `<div class="dk dk-fp" id="dk"><div class="dk-fptitle">🪜 The Ladder — ${esc(t.short)}<span class="dk-mut">ROUND ${W.r + 1} · ${G.year} · ${W.st === 5 ? 'THE BRAIN KING GRAND FINALE' : 'STAGE ' + W.st + ' · ' + esc(LD_STN[W.st].toUpperCase())}</span></div>
-  <div class="dk-fpbox"><div class="dk-mut heat-note">${step}</div><div class="wc-days">${items}</div>${ldPanel()}${risk}${ldSessRes(W)}</div>
-  <div class="dk-fpfoot"><span class="dk-mut kbhint">ENTER = form up for the next session.</span><span class="sp"></span>${btn}</div></div>`;
+function ldTab() {
+  const W = WK.ld, it = W.seq && ldNext(W);
+  return `${ldPanel()}${W.seq && W.st === 2 ? ldRiskTable(W, it && LD_RT.includes(it.t) ? LD_RT.indexOf(it.t) : null) : ''}${W.seq ? ldSessRes(W) : ''}`;
 }
-viewWeekend = (function (prev) { return function () {
-  if (WK && WK.ld && WK.ld.seq && (WK.stage === 'grid' || WK.stage === 'wbreak') && ldNext(WK.ld)) return ldHub();
-  return prev.apply(this, arguments);
-}; })(viewWeekend);
+const LD_CHIP = { s1a: 'S1', s1b: 'S2', rlow: 'LOW', rmed: 'MED', rhigh: 'HIGH', gd: 'GUARD', ar: 'RAID', scr: 'LAST', pair: 'PAIR', ph1: 'H1', ph2: 'H2', seg1: 'S1', seg2: 'S2', seg3: '1V1' };
+WKF.ld = {
+  on: () => !!(WK && WK.ld && ldOn()), own: true, nopts: true, name: 'The Ladder', tab: 'The Ladder', get first() { const t = this.codes()[0]; return [t[0], 'The first Ladder session', '']; },
+  at: () => [WK.ld.k, WK.ld.lock].join(), codes: () => (WK.ld.seq || ldSeqFor(WK.ld.st)).map(x => [LD_CHIP[x.t], null]),
+  next() {
+    const W = WK.ld, it = W.seq && fmtBreak() ? ldNext(W) : null; if (!it) return null; const ids = W.lock ? ldSessIds(W, it.t) : [], n = ldSessLaps(W, it.t), p = ldPanel(), nm = LD_SN[it.t].split(' · ');
+    return { code: LD_CHIP[it.t], title: nm[nm.length - 1].toUpperCase(), long: nm[nm.length - 1].toUpperCase(), name: LD_SN[it.t].replace(' · ', ': '), prepHtml: !W.lock && p.includes('ar-decs') ? p : '', watch: ['startrace'], sim: ['ldsim', 'one'], to: W.k < W.seq.length - 1 ? [['END', 'The end of the weekend', '', 'all', 'ldsim']] : [],
+      text: ['The best average lap wins the session. The Ladder tab shows what each place is worth.', W.lock ? fmtMine(ids) : 'Your calls are locked in when the first session starts.'], rows: [['lap', 'Distance', `1 out lap, ${n - 1} timed`], ids.length ? ['flag', 'Cars', ids.length] : null, ...wpCond(2, WK.weather.start, (WK.e12tt || {}).race)].filter(Boolean) };
+  },
+  results: () => WK.ld.seq ? WK.ld.seq.map(x => { const R = (WK.ld.sres || {})[x.t]; return R && R.length ? { id: 'S' + x.t, code: LD_CHIP[x.t], name: LD_SN[x.t].replace(' · ', ': '), rows: R } : null; }).filter(Boolean) : [],
+  html: ldTab
+};
 updateRaceUI = (function (prev) { return function () {
   const r = prev.apply(this, arguments);
   try { if (RACE && RACE.ld && RACE.ld.sess) { fmtSessTitle(`🪜 THE LADDER · ${esc(LD_SN[RACE.ld.sess].toUpperCase())} · ${RACE.cars.length} CARS`); } } catch (e) { }
@@ -630,7 +627,6 @@ function ldSay(cat, i, v, raw) {
 function ldSayRace(race, cat, i, v) {
   const s = ldSay(cat, i, v); if (!s) return;
   race.msg('🪜 ' + s, true);
-  if (race === RACE) { try { bcComm('pbp', s, 3); } catch (e) { } }
 }
 
 // ---------- the live board (the right-hand panel in the broadcast view) ----------
@@ -709,13 +705,6 @@ function ldPanel() {
   }
   return `<div class="ld-wk"><div class="ld-wkh"><b>🪜 The Ladder · Round ${W.r + 1} · ${W.st === 5 ? 'the Brain King Grand Finale' : 'Stage ' + W.st + ': ' + esc(ldSubLabel(L.plan[W.r]))}</b><span class="dk-mut">${ldActive().length} on the Ladder${W.last && W.st < 4 ? ` · last round of the stage: ${ldCutNow(W.st)} go` : W.last && W.st === 4 ? ' · last round of the stage: cut to the top 6' : ''}</span></div>${parts.length ? `<div class="ar-decs ld-decs">${parts.join('')}</div>` : ''}${info}</div>`;
 }
-viewWeekend = (function (prev) { return function () {
-  const h = prev.apply(this, arguments);
-  if (!WK || !WK.ld || !['fp', 'quali', 'grid'].includes(WK.stage) || (WK.ld.seq && WK.stage === 'grid')) return h;
-  const p = ldPanel(); if (!p) return h;
-  for (const k of ['<div class="dk-fpbox">', '<div class="dk-resgrid">']) { const i = h.indexOf(k); if (i >= 0) return h.slice(0, i) + p + h.slice(i); }
-  return h;
-}; })(viewWeekend);
 // the race result page: the Ladder after this round
 function ldNoPts(k) { const L = G && G.ladder; if (!ldOn() || !L || L.year !== G.year) return false; const h = L.hist.find(x => x.round === k + 1); return !!(h && h.st === 5); }
 // the Grand Finale: a classification without points
@@ -741,14 +730,6 @@ function ldResHtml(hst) {
   return `<div class="ld-res"><h3 class="grp-h">🪜 The Ladder after Round ${hst.round} <span class="dk-mut small">${hst.st === 5 ? 'Grand Finale' : 'Stage ' + hst.st}${hst.void ? ' · red flag before 25%: round voided' : ''}</span></h3>${extra}
   <table class="dkfp ld-tab"><thead><tr><th>#</th><th class="l">Driver</th><th class="ra">Before</th><th class="l">This round</th><th class="ra">Δ</th><th class="ra">Ladder</th></tr></thead><tbody>${rows.map((x, i) => { const d = ldD(x.id), t = G.teams[d.team] || { color: '#555' }, dv = ldR1(x.after - x.before); return `<tr class="${G.player && d.team === G.player ? 'me' : ''} ${L.st[x.id] === 'in' ? '' : 'ar-gone'}" style="--tc:${t.color};--ti:${dkInk(t.color)}"><td class="pos">${i + 1}</td><td class="l">${dkFlag(d.nat)} ${esc(d.name)}</td><td class="ra">${x.before}</td><td class="l small">${x.parts.map(p => `${esc(p[0])} <b>${p[1] >= 0 ? '+' : ''}${p[1]}</b>`).join(' · ')}</td><td class="ra"><b class="${dv >= 0 ? 'ld-up' : 'ld-dn'}">${dv >= 0 ? '+' : ''}${dv}</b></td><td class="ra"><b>${x.after}</b></td></tr>`; }).join('')}</tbody></table>${hst.el && hst.el.length ? `<div class="ld-elim">❌ Off the Ladder: ${hst.el.map(id => `<b>${esc(ldNm(id))}</b> <small>(${esc((L.outAt[id] || {}).how || '')})</small>`).join(', ')}</div>` : ''}</div>`;
 }
-deskRaceRes = (function (prev) { return function (sprint) {
-  const h = prev.apply(this, arguments);
-  if (sprint || !WK || !WK.ld || !WK.ld.res || !G.ladder) return h;
-  const hst = G.ladder.hist[G.ladder.hist.length - 1]; let h2 = WK.ld.st === 5 ? h : h.replace(/>Pts<\/th>/i, ' title="The change in Ladder points this round">Ladder Δ</th>');
-  const add = ldResHtml(hst) + (G.ladder.fin && WK.ld.st === 5 ? `<div class="ld-champ">🏆 ${esc(ldNm(G.ladder.fin[0]))} wins The Ladder and the ${G.year} World Championship</div>` : '');
-  const i = h2.lastIndexOf('<div class="dk-fpfoot">');
-  return i >= 0 ? h2.slice(0, i) + `<div class="dk-fpbox ld-resbox">${add}</div>` + h2.slice(i) : h2 + add;
-}; })(deskRaceRes);
 function ldRaceStand(k) {
   const L = G.ladder; if (!ldOn() || !L || L.year !== G.year) return null;
   const hi = L.hist.findIndex(h => h.round === k + 1); if (hi < 0) return null;
@@ -767,9 +748,8 @@ function ldHQ() {
 }
 const _ld_hqTabs = hqTabs;
 hqTabs = function () { const t = _ld_hqTabs.apply(this, arguments); if (ldOn() && !t.includes('ladder')) { const i = t.indexOf('standings'); t.splice(i + 1, 0, 'ladder'); } return t; };
-TAB_NAMES.ladder = '🪜 The Ladder';
-const _ld_viewHQ = viewHQ;
-viewHQ = function () { if (TAB === 'ladder' && ldOn()) return ldHQ(); return _ld_viewHQ.apply(this, arguments); };
+TAB_NAMES.ladder = 'The Ladder'; HQ_FMT.ladder = ldHQ;
+WK_MORE.push(() => { if (!WK || !WK.ld || !WK.ld.res || !G.ladder) return ''; const h = G.ladder.hist[G.ladder.hist.length - 1]; return ldResHtml(h) + (G.ladder.fin && WK.ld.st === 5 ? `<div class="ld-champ">${esc(ldNm(G.ladder.fin[0]))} wins The Ladder and the ${G.year} World Championship</div>` : ''); });
 
 // ---------- FIA documents ----------
 function ldDocs() {
@@ -845,17 +825,8 @@ A.ldtog = (function (prev) { return function () {
   prev.apply(this, arguments);
   if (SPRP.ld && G) { sprClearAll(); render(); }
 }; })(A.ldtog);
-viewSprintPlanner = (function (prev) { return function () {
-  const h = prev.apply(this, arguments);
-  return SPRP && SPRP.ld ? fmtPlannerLock(h, `While The Ladder is on, sprints, Head To Head, World Cup, Constructor's Challenge, Amazing Race and Class Wars weekends are off, there is no qualifying (each session's grid follows the Ladder standings), and the Lottery Draw is paused for the season.`) : h;
-}; })(viewSprintPlanner);
 // HQ: the weekend-format pickers and the clashing game-mode settings are locked during a Ladder season
-fmtWholeSeason(ldOn, '🪜 The Ladder runs this season: every round is a Ladder round, so the other weekend formats are off.', '🪜 The Lottery Draw is paused while The Ladder runs');
-viewWeekend = (function (prev) { return function () {
-  let h = prev.apply(this, arguments);
-  if (!WK || !WK.ld || WK.stage !== 'fp' || !ldOn()) return h;
-  return h.replace('Continue to Qualifying', 'Continue to the Ladder sessions').replace('Go to Qualifying →', 'On to the Ladder sessions →').replace('On to Grand Prix qualifying →', 'On to the Ladder sessions →').replace('>Skip to the race<', '>Skip to the Ladder sessions<');
-}; })(viewWeekend);
+fmtWholeSeason(ldOn, 'The Ladder', 'The Lottery Draw is paused while The Ladder runs');
 
 // ---------- FIA documents: a timing sheet for every Ladder session (each timed lap, the average, the gap, what it scored) ----------
 // what each driver's result in a session means: a note (role) and a status (points or outcome)

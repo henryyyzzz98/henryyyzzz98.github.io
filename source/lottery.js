@@ -297,28 +297,6 @@ function lotRules() {
     <div><b>Off-season reset:</b> permanent changes end with the season, and every constructor rating above ${LOT_R.reset} is cut to ${LOT_R.reset} before Round 1 of the next.</div>
   </div></div>`;
 }
-function viewLottery() {
-  const done = G.lot.applied === lotKey(), P = done ? G.lot.last : G.lot.pending;
-  if (!P) return '<div class="card">No roll.</div>';
-  const t = roundTrack(G, G.round), seq = lotSeq(P), shown = Math.min(LOTP.shown, seq.length), all = shown >= seq.length;
-  const vis = new Set(seq.slice(0, shown).map(x => x.join(':')));
-  const dbl = Object.values(P.eff.d).filter(e => e.dbl).length;
-  const head = `<div class="ld-head"><div><div class="wk-round">ROUND ${G.round + 1} OF ${G.cal.length} · ${G.year}</div><div class="ld-title">🎲 PRE-RACE ROLL</div>
-    <div class="mut">${flag(t.cc)} ${esc(t.short)} GP · ${P.order.length} drivers and ${P.torder.length} constructors roll a die${all && dbl ? ` · <b class="ld-y">${dbl} DOUBLE 6 MIRACLE${dbl > 1 ? 'S' : ''}</b>` : ''}</div></div>
-    <div class="row"><button class="sm ${LOTP.tab === 'roll' ? 'on' : ''}" data-a="lottab" data-v="roll">Roll</button><button class="sm ${LOTP.tab === 'sea' ? 'on' : ''}" data-a="lottab" data-v="sea">Season</button><button class="sm ${LOTP.tab === 'rules' ? 'on' : ''}" data-a="lottab" data-v="rules">Rules</button><button class="sm" data-a="lotset">⚙</button></div></div>`;
-  const back = `<div class="row" style="margin:14px 0 40px"><button data-a="lotback">‹ HQ</button><span class="sp"></span>${done ? '' : '<span class="small mut">The roll waits until you apply it.</span>'}</div>`;
-  if (LOTP.tab === 'sea') return head + lotSeason() + back;
-  if (LOTP.tab === 'rules') return head + lotRules() + back;
-  let ctl;
-  if (LOTP.phase === 'ready') ctl = `<div class="ld-ctl"><div class="small mut" style="text-align:center">The dice are waiting. How do you want to watch?</div><div class="row" style="justify-content:center"><button class="pri" data-a="lotgo" data-v="full">🎬 Watch every roll</button><button data-a="lotgo" data-v="quick">⏩ Quick roll</button><button data-a="lotgo" data-v="result">Straight to the result</button></div></div>`;
-  else if (LOTP.phase === 'rolling') ctl = `<div class="ld-ctl"><div class="row" style="justify-content:center"><button class="sm" data-a="lotgo" data-v="result">Skip to the result ›</button></div></div>`;
-  else if (!done) ctl = `<div class="ld-ctl"><div class="row" style="justify-content:center"><button class="pri" data-a="lotapply">✔ Apply the roll</button><button data-a="lotredraw">🎲 Roll again</button></div><div class="small mut" style="text-align:center;margin-top:6px">Nothing changes until you apply. You can roll again… but the fun is accepting your fate.</div></div>`;
-  else ctl = `<div class="ld-ctl"><div class="banner" style="text-align:center">✔ Applied — round-only changes come off after the race; ◆ changes last the rest of the season.</div><div class="row" style="justify-content:center;margin-top:8px"><button data-a="lotundo">↩ Undo the roll</button><button class="pri" data-a="lotcont">Continue to the weekend →</button></div></div>`;
-  const top = LOTP.phase === 'ready' ? '' : `<div class="grid g2 ld-grid2"><div class="card"><h3>Constructors <span class="small mut" style="text-transform:none;letter-spacing:0">◆ = rest of the season</span></h3><div id="ldT">${P.torder.map(tid => lotTeamRow(P, tid, vis.has('t:' + tid))).join('')}</div></div>
-    <div class="card"><h3>Drivers</h3><div id="ldD">${P.order.map(id => lotDrvRow(P, id, vis.has('d:' + id))).join('')}</div></div></div>`;
-  const stage = LOTP.phase === 'ready' ? `<div class="ld-cup">${[1, 2, 3, 4, 5, 6].map(r => lotDie(r, 'big n')).join('')}</div>` : '';
-  return head + stage + ctl + top + back;
-}
 function lotRedraw() { const y = window.scrollY; render(); window.scrollTo && window.scrollTo(0, y); }
 function lotStep() {
   clearTimeout(LOT_TIMER);
@@ -351,54 +329,12 @@ Object.assign(A, {
   lotopen() { lotOpen('gowk'); },
   lotview() { lotOpen(LOTP && LOTP.next || 'gowk'); LOTP.tab = 'sea'; lotRedraw(); }
 });
-render = (function (prev) {
-  return function () {
-    if (VIEW === 'lottery') {
-      if (!G || !lotOn() || (!G.lot.pending && G.lot.applied !== lotKey()) || !LOTP) { VIEW = 'hq'; return prev.apply(this, arguments); }
-      cancelAnimationFrame(raf);
-      $app().innerHTML = topBar(true) + `<div class="wrap"><div class="ld-page">${viewLottery()}</div></div>`;
-      return;
-    }
-    return prev.apply(this, arguments);
-  };
-})(render);
 
 // ---------- HQ reminder ----------
-hqHome = (function (prev) {
-  return function () {
-    const h = prev.apply(this, arguments);
-    if (!lotOn() || G.needTeam || G.round >= G.cal.length) return h;
-    let c;
-    if (G.lot.applied === lotKey() && G.lot.last) {
-      const P = G.lot.last, dbl = Object.entries(P.eff.d).filter(([, e]) => e.dbl).map(([id]) => esc(lotCode(id, { c: P.cd })));
-      const c6 = Object.values(P.d).filter(r => r === 6).length, c1 = Object.values(P.d).filter(r => r === 1).length;
-      c = `<div class="card ld-hq done"><div class="row"><span class="ld-mini">🎲</span><div class="sp"><b>Round ${G.round + 1} roll applied</b>${dbl.length ? ` <span class="ld-trig dbl">DOUBLE 6 · ${dbl.join(' ')}</span>` : ''}<div class="small mut">${c6} in Unstoppable Flow · ${c1} with the Yips</div></div><button class="sm" data-a="lotopen">View</button><button class="sm" data-a="lotview">Season</button><button class="sm" data-a="lotset" title="Lottery Draw settings">⚙</button></div></div>`;
-    } else {
-      c = `<div class="card ld-hq"><div class="row"><span class="ld-mini">🎲</span><div class="sp"><b>The pre-race roll is waiting</b><div class="small mut">Round ${G.round + 1}: one die for every driver and every constructor${G.lot.opt.auto ? ' · rolls automatically when the weekend starts' : ''}</div></div><button class="pri sm" data-a="lotopen">Roll the dice</button><button class="sm" data-a="lotview">Season</button><button class="sm" data-a="lotset" title="Lottery Draw settings">⚙</button></div></div>`;
-    }
-    return c + h;
-  };
-})(hqHome);
 
 // ---------- options: at new game, and any time during the save ----------
 let SETUP_LOT = lotDefaults();
 A.newgame = (function (prev) { return function () { SETUP_LOT = lotDefaults(); return prev.apply(this, arguments); }; })(A.newgame);
-function lotOptions(o, ctx) {
-  return `<div class="ld-opts"><label class="ld-opt"><input type="checkbox" data-lot="auto" data-lctx="${ctx}" ${o.auto ? 'checked' : ''}> <span class="sp">Roll automatically when the weekend starts (no dice screen)</span></label></div>
-    <details class="ld-det"><summary>The rules</summary>${lotRules()}</details>`;
-}
-function lotSetupCard() {
-  const o = SETUP_LOT;
-  return `<div class="card ld-setup" style="margin-top:12px"><h3>Gameplay mods</h3>
-  <label class="row ld-tog"><input type="checkbox" data-lot="on" data-lctx="setup" ${o.on ? 'checked' : ''}><span class="sp"><b>🎲 Lottery Draw</b><div class="small mut">Before every Grand Prix a die is rolled for every driver and every constructor: weekend form, setup windows, upgrades and design flaws — and the odd Double 6 miracle.</div></span></label>
-  ${o.on ? lotOptions(o, 'setup') : ''}</div>`;
-}
-viewSetup = (function (prev) {
-  return function () {
-    const html = prev.apply(this, arguments), mark = '<div class="row" style="margin:16px 0 40px">';
-    return html.includes(mark) ? html.replace(mark, lotSetupCard() + mark) : html + lotSetupCard();
-  };
-})(viewSetup);
 function lotKeepY(fn) { const y = window.scrollY; fn(); window.scrollTo && window.scrollTo(0, y); }
 document.addEventListener('change', e => {
   const el = e.target; if (!el || !el.dataset || !el.dataset.lot) return;
@@ -422,13 +358,6 @@ A.startgame = (function (prev) {
 
 // mid-save settings page
 const LOTS = { back: 'hq', dirty: 0 };
-function viewLotSet() {
-  return `<div class="ld-head"><div><div class="wk-round">${G.year} · ROUND ${Math.min(G.round + 1, G.cal.length)} OF ${G.cal.length}</div><div class="ld-title">⚙ LOTTERY DRAW SETTINGS</div>
-    <div class="mut">Turning it off stops the rolls. This season's permanent changes stay until the season ends.</div></div></div>
-  <div class="card ld-setup"><label class="row ld-tog"><input type="checkbox" data-lot="on" data-lctx="game" ${G.lot.on ? 'checked' : ''}><span class="sp"><b>🎲 Lottery Draw ${G.lot.on ? 'on' : 'off'}</b></span></label>
-  ${G.lot.on ? lotOptions(G.lot.opt, 'game') : ''}</div>
-  <div class="row" style="margin:14px 0 40px"><span class="sp"></span><button class="pri" data-a="lotsetdone">Done</button></div>`;
-}
 Object.assign(A, {
   lotset() {
     if (!G.lot) G.lot = lotFresh(G, false); else lotMig4(G);
@@ -445,21 +374,6 @@ Object.assign(A, {
     VIEW = 'hq'; render(); window.scrollTo && window.scrollTo(0, 0);
   }
 });
-render = (function (prev) {
-  return function () {
-    if (VIEW === 'lotset') {
-      if (!G || !G.lot) { VIEW = 'hq'; return prev.apply(this, arguments); }
-      $app().innerHTML = topBar(true) + `<div class="wrap"><div class="ld-page">${viewLotSet()}</div></div>`;
-      return;
-    }
-    return prev.apply(this, arguments);
-  };
-})(render);
-hqMenu = (function (prev) {
-  return function () {
-    const h = prev.apply(this, arguments), on = G.lot && G.lot.on;
-    const card = `<div class="card"><h3>Gameplay mods</h3><div class="row"><span class="sp"><b>🎲 Lottery Draw</b> <span class="chip">${on ? 'On' : 'Off'}</span><div class="small mut">${on ? 'Pre-race dice for every driver and constructor' : 'Roll a die for every driver and constructor before each Grand Prix.'}</div></span><button data-a="lotset">⚙ Settings</button></div></div>`;
-    const k = h.lastIndexOf('</div>');
-    return k >= 0 ? h.slice(0, k) + card + h.slice(k) : h + card;
-  };
-})(hqMenu);
+render = (function (prev) { return function () {   // a page whose roll is no longer there
+  if (VIEW === 'lottery' && (!G || !lotOn() || (!G.lot.pending && G.lot.applied !== lotKey()) || !LOTP) || VIEW === 'lotset' && (!G || !G.lot)) VIEW = 'hq'; return prev.apply(this, arguments);
+}; })(render);

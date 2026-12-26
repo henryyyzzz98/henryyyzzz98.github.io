@@ -104,7 +104,7 @@ simRestart = function (race) {
 function rfGantry(race, n) {
   if (typeof document === 'undefined' || race !== RACE) return;
   const gy = document.getElementById('gantry'); if (!gy) return;
-  if (n >= 0) { gy.classList.remove('gone'); gy.querySelectorAll('.glamp').forEach((el, i) => el.classList.toggle('on', i < n)); if (n > 0) try { SND.light(); } catch (e) { } return; }
+  if (n >= 0) { gy.classList.remove('gone'); gy.querySelectorAll('.glamp').forEach((el, i) => el.classList.toggle('on', i < n)); if (n === 1) race.red.lights.snd = SPEED === 1 && musLights(); if (n > 0 && !race.red.lights.snd) try { SND.light(); } catch (e) { } return; }
   gy.querySelectorAll('.glamp').forEach(el => el.classList.remove('on')); try { SND.go(); } catch (e) { }
   const m = document.getElementById('lomsg'); if (m) { m.textContent = 'LIGHTS OUT — THE RACE RESUMES!'; m.classList.add('show'); }
   setTimeout(() => { const g = document.getElementById('gantry'); if (g && !(RACE && RACE.red)) g.classList.add('gone'); const mm = document.getElementById('lomsg'); if (mm) mm.classList.remove('show'); }, 2200);

@@ -119,7 +119,7 @@ function lapTimeFor(G, c, track, o) {
 
 // ---------- Practice ----------
 const PROGRAMS = {
-  setup: { name: 'Setup work', desc: '+ setup confidence (race & quali pace)' },
+  setup: { name: 'Set-up work', desc: '+ setup confidence (race & quali pace)' },
   long: { name: 'Long runs', desc: '+ tyre knowledge (less tyre wear)' },
   quali: { name: 'Quali sims', desc: '+ one-lap preparation' }
 };

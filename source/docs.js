@@ -218,17 +218,11 @@ function docToast(doc) {
   el.className = 'show'; clearTimeout(docToast.t); docToast.t = setTimeout(() => { el.className = ''; }, 6000);
 }
 function docTab() {
-  let el = document.getElementById('doc-tab');
-  const n = WK && WK.docs ? WK.docs.list.length : 0, any = docSets().length;
-  if (!G || !any) { if (el) el.remove(); return; }
-  if (!el) { el = document.createElement('button'); el.id = 'doc-tab'; el.dataset.a = 'docopen'; el.title = 'FIA documents'; }
-  const unread = n ? n - (WK.docs.seen || 0) : 0;
-  const h = `<span class="dt-ic">📄</span><span class="dt-tx">FIA DOCS</span>${unread > 0 ? `<i>${unread}</i>` : ''}`; if (el._h !== h) { el.innerHTML = h; el._h = h; }
-  // sit inside the screen's own toolbar (broadcast, telemetry, standings, top bar); edge tab only as a fallback
-  const host = ['#dk .s5-top .dk-btns', '#dk.s5-stand .dk-pagehead', '#dk .dk-thead', '#dk .dk-map .dk-bar', '#dk .dk-fpfoot', '#dk', '#app .topbar'].map(q => document.querySelector(q)).find(Boolean);
-  if (host && host.id === 'dk') { if (el.parentNode !== document.body) document.body.appendChild(el); el.className = ''; return; }
-  if (host) { if (el.parentNode !== host) { host.insertBefore(el, host.classList.contains('dk-bar') ? host.querySelector('.dk-spd') : host.classList.contains('dk-fpfoot') && host.querySelector('.sp') ? host.querySelector('.sp').nextSibling : null); } el.className = 'docin'; }
-  else { if (el.parentNode !== document.body) document.body.appendChild(el); el.className = ''; }
+  let el = document.getElementById('doc-tab'); const n = WK && WK.docs ? WK.docs.list.length - (WK.docs.seen || 0) : 0, host = G && docSets().length && document.querySelector('#dk .s5-top .dk-btns');
+  document.querySelectorAll('.wp-docs[data-a="docopen"] b').forEach(b => { b.textContent = pgUnread() > 0 ? pgUnread() : ''; });
+  if (!host) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('button'); el.id = 'doc-tab'; el.className = 'docin'; el.dataset.a = 'docopen'; el.title = 'FIA documents'; }
+  const h = `<span class="dt-ic">📄</span><span class="dt-tx">FIA DOCS</span>${n > 0 ? `<i>${n}</i>` : ''}`; if (el._h !== h) { el.innerHTML = h; el._h = h; } if (el.parentNode !== host) host.insertBefore(el, null);
 }
 // global click handler for elements living outside #app (tab, toast)
 document.addEventListener('click', ev => {

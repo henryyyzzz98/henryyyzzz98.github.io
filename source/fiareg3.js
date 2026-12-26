@@ -122,18 +122,17 @@ function fiaRookRan(G0, wk, rows, session) {
   news(G0, `🎓 Rookies in FP1 at ${wk.track.short}: ${ran.map(({ e, sub }) => `${e.d.name} (${e.t.name}, ${sub.code}'s car)`).join(', ')} (Art. B1.7.3).`);
 }
 A.fiarook = function (el) { const id = el.dataset.v; WK.fiaRookies = WK.fiaRookies || {}; WK.fiaRookies[id] = !WK.fiaRookies[id]; render(); };
-// the player's choices, on both practice screens
-function fiaPracticeCard(dk) {
+// the player's choices, in Preparation before a practice session
+function fiaPracticeCard() {
   if (!fiaOn() || !G.player || !WK || WK.stage !== 'fp') return '';
   const mine = myEntries(); if (!mine.length) return '';
   let h = '';
-  if (WK.session === 1 && !WK.fiaRookDone) h += `<div class="${dk ? 'dk-fpd' : 'row'}" style="flex-wrap:wrap;gap:6px"><b>🎓 Rookie FP1 (Art. B1.7.3):</b>${mine.map(e => `<button class="${WK.fiaRookies && WK.fiaRookies[e.d.id] ? 'on' : ''}" data-a="fiarook" data-v="${e.d.id}">${esc(e.d.code)}'s car — ${2 - fiaRookLeft(G, e.d.id)}/2 done${WK.fiaRookies && WK.fiaRookies[e.d.id] ? `: ${esc(fiaRookieOf(G, e).name)} ✓` : ''}</button>`).join('')}<span class="${dk ? 'dk-mut' : 'small mut'}">A rookie drives instead: no setup gains for that car in FP1.</span></div>`;
+  if (WK.session === 1 && !WK.fiaRookDone) h += `<div class="card"><h3>Rookie in P1</h3><div class="small mut">Each car has to run a rookie in two first practices a season. A rookie finds no set-up for the car.</div>${mine.map(e => { const on = WK.fiaRookies && WK.fiaRookies[e.d.id]; return `<div class="row small"><span class="sp">${esc(e.d.code)}’s car: ${2 - fiaRookLeft(G, e.d.id)} of 2 done${on ? `<br><b>${esc(fiaRookieOf(G, e).name)} drives</b>` : ''}</span><button class="sm ${on ? 'on' : ''}" data-a="fiarook" data-v="${e.d.id}">${on ? 'Rookie' : 'Use a rookie'}</button></div>`; }).join('')}</div>`;
   const night = WK.sprint ? WK.session === 2 : WK.session === 3;
-  if (night && !WK.fiaNight) { const L = fiaCurfewLeft(G, G.player); h += `<div class="${dk ? 'dk-fpd' : 'row'}" style="flex-wrap:wrap;gap:6px"><b>🌙 Friday night (Art. B9.5.3):</b><button data-a="fianight">${L > 0 ? `Overnight work — ${L} of 5 exceptions left` : 'Break the curfew — both cars start from the pit lane'}</button><span class="${dk ? 'dk-mut' : 'small mut'}">Both cars +6% setup, +4% tyre knowledge.</span></div>`; }
-  else if (WK.fiaNight) h += `<div class="${dk ? 'dk-mut' : 'small mut'}">🌙 The team worked through the night${WK.fiaCurfewBreach ? ' — curfew breached, both cars will start from the pit lane' : ''}.</div>`;
-  return h ? (dk ? `<div class="dk-fpplan">${h}</div>` : `<div class="card" style="margin-top:12px">${h}</div>`) : '';
+  if (night && !WK.fiaNight) { const L = fiaCurfewLeft(G, G.player); h += `<div class="card"><h3>Work through the night</h3><div class="small mut">Both cars gain 6% set-up and 4% tyre know-how. ${L > 0 ? `The curfew allows it ${L} more time${L === 1 ? '' : 's'} this season.` : 'There are no exceptions left: both cars would start from the pit lane.'}</div><button class="sm" data-a="fianight">${L > 0 ? 'Work overnight' : 'Break the curfew'}</button></div>`; }
+  else if (WK.fiaNight) h += `<div class="card"><h3>Work through the night</h3><div class="small mut">The team worked overnight${WK.fiaCurfewBreach ? ' and broke the curfew, so both cars start from the pit lane' : ''}.</div></div>`;
+  return h;
 }
-deskPractice = (function (prev) { return function () { const h = prev.apply(this, arguments), c = fiaPracticeCard(true); return c ? h.replace('<div class="dk-fpbox">', c + '<div class="dk-fpbox">') : h; }; })(deskPractice);
 endSeason = (function (prev) { return function (G0) {
   try { if (fiaOn(G0)) { const R = fiaRook(G0); const short = Object.values(G0.drivers).filter(d => d.team && (R.n[d.id] || 0) < 2); if (short.length) news(G0, `🎓 Rookie FP1 sessions not completed for ${short.map(d => d.code).join(', ')} — teams fined (Art. B1.7.3).`); short.forEach(d => { const t = G0.teams[d.team]; if (t) t.money -= 0.05; }); } } catch (e) { }
   return prev.apply(this, arguments);
@@ -222,16 +221,5 @@ crChanged = (function (prev) { return function (ctx) {
   if (G && G._fiaCr) G._fiaCr = null;
   return prev.apply(this, arguments);
 }; })(crChanged);
-crCells = (function (prev) { return function (r, ctx, defs) {
-  const html = prev.apply(this, arguments);
-  if (!fiaPicked(r)) return html;
-  // swap each covered option's cell for a locked one, in place
-  return html.split('<div class="cr-cell').map((part, i) => {
-    if (!i) return part;
-    const m = part.match(/data-crt="([^"]+)"/), k = m && m[1];
-    if (k && FIA_OPEN[k] && FIA_LOCK[k]) { const fv = FIA_LOCK[k][1], D = CR_DEF.find(x => x.k === k), o = D && D.opts.find(x => x[0] === fv); const note = `<div class="small cr-note">📘 FIA rulebook (Art. ${FIA_LOCK[k][0]})${r.fia === 'on' ? ' from 2026' : ''}: ${o ? esc(o[1]) : esc(fv)}${r[k] != null ? ' — your choice replaces it' : ' unless you tick this'}.</div>`; const t = part.indexOf('</label>'); return '<div class="cr-cell' + (t >= 0 ? part.slice(0, t + 8) + note + part.slice(t + 8) : part); }
-    if (!k || !FIA_LOCK[k]) return '<div class="cr-cell' + part;
-    const D = CR_DEF.find(x => x.k === k), tail = part.lastIndexOf('</div></div>'), rest = tail >= 0 ? part.slice(tail + 12) : '';
-    return `<div class="cr-cell cr-lock"><label class="cr-h"><input type="checkbox" disabled aria-disabled="true"><b>${esc(D.name)}</b></label><div class="small cr-note">🔒 Set by the FIA rulebook (Art. ${FIA_LOCK[k][0]})${r.fia === 'on' ? ' from 2026; earlier seasons follow their real rules' : ''}.</div></div>` + rest;
-  }).join('');
-}; })(crCells);
+CR_WHY.push((k, r) => { if (!fiaPicked(r) || !FIA_LOCK[k]) return null; const [art, v] = FIA_LOCK[k], fr = r.fia === 'on'; if (!FIA_OPEN[k]) return { lock: [art, `Set by the FIA rulebook${fr ? ' from 2026. Earlier seasons follow their real rules' : ''}.`] };
+  const D = CR_DEF.find(x => x.k === k), o = D && D.opts.find(x => x[0] === v); return { note: `The FIA rulebook (${art})${fr ? ' from 2026' : ''}: ${o ? esc(o[1]) : esc(v)}${r[k] != null ? '. Your choice replaces it.' : '.'}` }; });

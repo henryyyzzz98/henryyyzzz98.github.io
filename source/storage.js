@@ -69,7 +69,7 @@ function pwStoreHTML() {
     <div class="pws-f"><button data-a="pwclean" data-v="orphan">Delete leftovers from old games</button><button class="pri" data-a="pwclose">Done</button></div></div>`;
 }
 Object.assign(A, {
-  pwstore() { let m = document.getElementById('pwstore'); if (!m) { m = document.createElement('div'); m.id = 'pwstore'; document.body.appendChild(m); } m.innerHTML = pwStoreHTML(); },
+  pwstore() { let m = document.getElementById('pwstore'); if (!m) { m = document.createElement('div'); m.id = 'pwstore'; m.className = 'wpm'; document.body.appendChild(m); } m.innerHTML = pwStoreHTML(); },
   pwclose() { const m = document.getElementById('pwstore'); if (m) m.remove(); },
   pwclean(el) {
     if (el.dataset.v === 'full') { Object.keys(localStorage).filter(k => /^pitwall_full_/.test(k)).forEach(k => { try { localStorage.removeItem(k); } catch (e) { } }); if (G) G.fullYears = []; DK4.cache = {}; }
@@ -80,11 +80,6 @@ Object.assign(A, {
 });
 // the overlay lives outside the app root, so route its clicks to the actions directly
 document.addEventListener('click', ev => { const t = ev.target.closest && ev.target.closest('#pwstore [data-a], #pwfull [data-a]'); if (!t) return; ev.stopPropagation(); const f = A[t.dataset.a]; if (f) f(t); }, true);
-// the title screen shows how full storage is
-slotsHtml = (function (prev) { return function () {
-  const h = prev.apply(this, arguments), U = pwUsage(), pct = U.total / 52428.8;
-  return h + `<div class="pws-line ${pct > 85 ? 'warn' : ''}"><span>Storage: ${pwMB(U.total)} of about 5 MB used${pct > 85 ? ' — nearly full, saves may fail' : ''}</span><button data-a="pwstore">Manage storage</button></div>`;
-}; })(slotsHtml);
 // saves report failure instead of failing quietly
 save = (function (prev) { return function (g) { const ok = prev.apply(this, arguments); if (!ok && !PW_FULL) { PW_FULL = true; setTimeout(pwBanner, 0); } return ok; }; })(save);
 
@@ -131,16 +126,10 @@ fixSave = (function (prev) { return function (g) { const r = prev.apply(this, ar
 // last chance before the new season's first weekend replaces the previous season's documents
 docsSync = (function (prev) { return function () { if (G && G.docArch && G.docArch.year !== G.year) dkRepairFromDocs(G); return prev.apply(this, arguments); }; })(docsSync);
 // the calendar note for a repaired season
-hqCalendar = (function (prev) { return function () {
-  let h = prev.apply(this, arguments);
-  const P = dkCurPast();
-  if (P && !P.full) { const A0 = dkLoadSeason(P.year); if (A0 && A0.rebuilt && A0.rebuilt.length) h = h.replace(/This season was played before detailed results were kept, so only the final classification of each race is available\./, `Only race classifications are available for this season — rounds ${A0.rebuilt.join(', ')} were rebuilt from the race documents after the browser's storage filled up.`); }
-  return h;
-}; })(hqCalendar);
 
 // ---------- live timing: keep the reader's scroll position when a panel is redrawn ----------
 // Panels like the Head To Head bracket are rebuilt on every update; without this they jump back to the start.
-const DK_KEEP = ['#dktable', '#dktable .h2wrap', '#dktable .h2b', '#dkttable', '#dkcross', '.h2box'];
+const DK_KEEP = ['#dktable', '#dkfmt', '#dkfmt .h2wrap', '#dkfmt .h2b', '#p3-rc', '#s5pit', '#p3-pace', '.h2box'];
 dkUpdate = (function (prev) { return function () {
   const saved = [];
   try { DK_KEEP.forEach(sel => document.querySelectorAll(sel).forEach((el, i) => { if (el.scrollLeft || el.scrollTop) saved.push([sel, i, el.scrollLeft, el.scrollTop]); })); } catch (e) { }

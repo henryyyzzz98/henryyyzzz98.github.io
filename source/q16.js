@@ -186,11 +186,9 @@ updateQualiUI = function () {
   try {
     const Q = curQS().live; if (!Q || !Q.elim || Q.h2h) return r;
     const nx = Q.nextElim(), left = Q.cars.filter(c => !c.elim).length;
-    // compact so the header keeps its size: "Q1 · 9:12 · OUT IN 0:45 · 18 LEFT"
     let txt = nx == null ? '' : `OUT IN ${fmtClock(nx)}`;
     if (Q.lapMode) txt = Q.so ? (Q.so.cur && !Q.so.finished ? `SHOOTOUT: ${Q.so.cur.d.code}` : 'SHOOTOUT') : Q.pend ? 'ELIMINATION DUE: LAPS FINISHING' : Q.armed ? `OUT IN ${fmtClock(nx)}` : 'SETTING TIMES';
-    const ds = document.getElementById('dksess');
-    if (ds) { const h = `${esc(Q.label)} · ${fmtClock(Q.clock())} · ${left} left${txt ? ` · <span class="q16">${txt}</span>` : ''}${Q.lapMode && Q.armed && !Q.so ? ` · every ${fmtTime(Q.elim.gap)}` : ''}`; if (ds._q16 !== h || ds._q16src !== ds._h) { ds.innerHTML = h; ds._q16 = h; ds._q16src = ds._h; } ds.title = ds.textContent; }
+    fmtSessTitle(`${left} LEFT${txt ? ` · <span class="q16">${txt}</span>` : ''}${Q.lapMode && Q.armed && !Q.so ? ` · every ${fmtTime(Q.elim.gap)}` : ''}`);
   } catch (e) { }
   return r;
 };

@@ -460,31 +460,31 @@ function ccBracket() {
   const K = W.sunKeys;
   return `<div class="wc-bracket">${col('Quarterfinals', K.filter(k => /^QF/.test(k)))}${col('Semifinals', K.filter(k => /^SF/.test(k)))}${col('Grand Final', K.filter(k => k === 'F'))}</div>`;
 }
-function ccHub() {
-  const W = WK.cc, t = WK.track, T = ccCurTie(), ph = T && ccPhase(T), day = !W.fp2 ? 'Thu' : T ? T.day : 'Sun';
-  let step, btn;
-  if (!W.fp2) {
-    step = `<b>Thursday done:</b> ${esc(ccTn(W.teams[0].key))} top the team seeding. ${W.teams.some(x => x.ally) ? 'Single-car entrants race as Privateer Alliances. ' : ''}<b>Friday</b> opens with FP2, then the Round 1 ties.`;
-    btn = `<button data-a="ccsim" data-v="all" title="Simulate every tie">⏭ Sim the whole weekend</button><button class="pri" data-a="ccfp2" data-enter="1">Friday: run FP2 →</button>`;
-  } else if (T && ph) {
-    const nm = ccPhaseName(T, ph), sc = `${esc(ccTn(T.a))} ${T.sc[T.a]}–${T.sc[T.b]} ${esc(ccTn(T.b))}`;
-    step = `<b>${WC_DAYN[T.day]}</b> — Next: <b>${esc(ccTieName(T))}</b> · ${esc(nm)} · ${sc}${T.fmt === 'gong' ? ` · Gong ${T.laps}/${CC_GONG}` : ''} · ${ph.t === 'bn' ? `out lap + ${ccPhaseLaps(T, ph) - 1} laps in clean air` : 'out lap + 1 flying lap, all four cars'}`;
-    btn = `<button data-a="ccsim" data-v="one">Sim this ${ph.t === 'bn' ? 'stint' : 'Starter'}</button><button data-a="ccsim" data-v="tie">Sim the tie</button><button data-a="ccsim" data-v="day">Sim the rest of ${WC_DAYN[T.day]}</button><button data-a="ccsim" data-v="all">⏭ Sim the weekend</button><button class="pri" data-a="startrace" data-enter="1">Form up →</button>`;
-  } else { step = 'All ties are done.'; btn = ''; }
-  const myCalls = T && ph && ph.t !== 'bn' ? [T.a, T.b].flatMap(k => ccTeam(k).ids).map(ccEnt).filter(e => e && isMine(e)).map(e => `<span class="cc-call"><b>${esc(e.d.code)}</b><button class="wc-jk ${W.mode[e.d.id] === 'push' ? 'on' : ''}" data-a="ccmode" data-d="${e.d.id}" data-v="push">🔥 Push</button><button class="wc-jk ${W.mode[e.d.id] === 'safe' ? 'on' : ''}" data-a="ccmode" data-d="${e.d.id}" data-v="safe">🛡 Safe</button></span>`).join('') : '';
-  const fri = W.order.filter(k => /^R1-/.test(k));
-  document.body.classList.add('dk-on');
-  return `<div class="dk dk-fp" id="dk"><div class="dk-fptitle">🎓 Constructor's Challenge — ${esc(t.short)}<span class="dk-mut">ROUND ${WK.round + 1} · ${G.year} · ${WC_DAYN[day].toUpperCase()} · ${W.teams.length} CONSTRUCTORS</span></div>
-  <div class="dk-fpbox"><div class="dk-mut heat-note">${step}</div>${myCalls ? `<div class="cc-calls"><span class="dk-mut">Your Starter calls:</span>${myCalls}</div>` : ''}${ccLotNote()}
-  <div class="wc-days">${['Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span class="${d === day ? 'on' : ''}">${WC_DAYN[d]}<small>${{ Thu: 'FP1 · Team Seeding', Fri: 'FP2 · Round 1 Ties', Sat: 'Repechage', Sun: 'Gong Knockouts' }[d]}</small></span>`).join('')}</div>
-  ${ccCommBox()}
-  <h3 class="grp-h">Friday · Round 1 ties (best of ${CC_BO} Starters)${W.bye ? ` · ${esc(ccTn(W.bye))} have a bye to Sunday` : ''}</h3><div class="cc-ties">${fri.map(k => ccTieCard(k)).join('')}</div>
-  <h3 class="grp-h">Saturday · Repechage</h3><div class="cc-ties">${W.repSkip ? '<div class="dk-mut small">No Repechage: fewer than two Friday losers.</div>' : ccTieCard('REP', 'Repechage')}</div>
-  <h3 class="grp-h">Sunday · knockouts on a ${CC_GONG}-lap Gong</h3>${ccBracket()}
-  <h3 class="grp-h">Thursday · team seeding</h3>${ccSeedTable()}
-  <div class="dk-mut wc-rules">Every tie is two constructors, two cars each. <b>Starter for 10</b>: all four cars, out lap + one flying lap — the fastest clean lap scores +10 and wins the Bonus Stint. A lock-up, spin or track-limits lap is an <b>Interrupt</b>: −5, and the Starter and Bonus go to the other team; if all four err, nobody scores. <b>Three Bonuses</b>: only the Starter winners run three laps in clean air — +5 Pace (two-car average under the tie target), +5 Consistency (teammates within ${CC_SPREAD.toFixed(2)} s; ${CC_SPREAD_WET.toFixed(2)} s wet), +5 ${ccEraB3()} (in the wet: Wet Line Mastery, no errors). Friday and the Repechage are best of ${CC_BO} Starters; Sunday's ties run until ${CC_GONG} timed laps, the Gong. A tie that is level goes to a one-lap Sudden Death Starter. In the wet, the Wet Weather rating carries the Starter lap and drivers under 70 risk twice the Interrupts. Pit stops are banned except weather emergencies. Points: P1/P2 the Final winners (by Starters won in the Final), P3/P4 the runners-up, P5–P8 the semifinal losers, P9–P10 the best Starter laps among the quarterfinal losers.</div>
-  <div class="dk-fpfoot"><span class="dk-mut kbhint">ENTER = ${!W.fp2 ? 'run FP2' : 'form up the next session'}.</span><span class="sp"></span>${btn}</div></div>`;
+function ccTab() {
+  const W = WK.cc; if (!W.teams.length) return '<p>The ties are set once every driver has run his seeding lap.</p>';
+  return `${ccLotNote()}${ccCommBox()}
+  <h3 class="grp-h">Friday: round 1 ties (best of ${CC_BO} Starters)${W.bye ? `. ${esc(ccTn(W.bye))} have a bye to Sunday` : ''}</h3><div class="cc-ties">${W.order.filter(k => /^R1-/.test(k)).map(k => ccTieCard(k)).join('')}</div>
+  <h3 class="grp-h">Saturday: repechage</h3><div class="cc-ties">${W.repSkip ? '<div class="dk-mut small">No Repechage: fewer than two Friday losers.</div>' : ccTieCard('REP', 'Repechage')}</div>
+  <h3 class="grp-h">Sunday: knockouts on a ${CC_GONG}-lap Gong</h3>${ccBracket()}
+  <h3 class="grp-h">Thursday: team seeding</h3>${ccSeedTable()}
+  <div class="dk-mut wc-rules">Every tie is two constructors, two cars each. <b>Starter for 10</b>: all four cars, out lap + one flying lap — the fastest clean lap scores +10 and wins the Bonus Stint. A lock-up, spin or track-limits lap is an <b>Interrupt</b>: −5, and the Starter and Bonus go to the other team; if all four err, nobody scores. <b>Three Bonuses</b>: only the Starter winners run three laps in clean air — +5 Pace (two-car average under the tie target), +5 Consistency (teammates within ${CC_SPREAD.toFixed(2)} s; ${CC_SPREAD_WET.toFixed(2)} s wet), +5 ${ccEraB3()} (in the wet: Wet Line Mastery, no errors). Friday and the Repechage are best of ${CC_BO} Starters; Sunday's ties run until ${CC_GONG} timed laps, the Gong. A tie that is level goes to a one-lap Sudden Death Starter. In the wet, the Wet Weather rating carries the Starter lap and drivers under 70 risk twice the Interrupts. Pit stops are banned except weather emergencies. Points: P1/P2 the Final winners (by Starters won in the Final), P3/P4 the runners-up, P5–P8 the semifinal losers, P9–P10 the best Starter laps among the quarterfinal losers.</div>`;
 }
+WKF.cc = {
+  on: () => !!(WK && WK.cc), own: true, name: 'Constructor’s Challenge', tab: 'Challenge', qname: () => 'Team seeding', qcode: 'SEED', first: ['R1', 'Round 1 ties', 'After the seeding'],
+  at: () => { const W = WK.cc, T = W.fp2 && W.teams.length ? ccCurTie() : null; return [W.k, W.fp2, T && [T.key, T.st, T.laps, T.pend, T.ph.length].join('.')].join(); },
+  days: () => [['P1', -1], ['SEED', -1], ['P2', 0], ['R1', 0], ['REP', 1], ['QF', 2], ['SF', 2], ['F', 2]],
+  qtext: () => ['One flying lap each, one car at a time. The times of a team’s two drivers are added up.', 'The order decides who meets whom on Friday.'],
+  next() {
+    const W = WK.cc; if (!W.teams.length || !fmtBreak()) return null;
+    if (!W.fp2) return fmtFp2Next('cc', [`${esc(ccTn(W.teams[0].key))} are the top seeds.${W.teams.some(x => x.ally) ? ' Teams with one car race together in an alliance.' : ''}`, 'The round 1 ties follow today: two teams, two cars each.']);
+    const T = ccCurTie(), ph = T && ccPhase(T); if (!T || !ph) return null; const bn = ph.t === 'bn', ids = [T.a, T.b].flatMap(k => ccTeam(k).ids), n = ccPhaseLaps(T, ph) - 1;
+    const calls = bn ? '' : ids.map(ccEnt).filter(e => e && isMine(e)).map(e => `<span class="cc-call"><b>${esc(e.d.name)}</b><button class="wc-jk ${W.mode[e.d.id] === 'push' ? 'on' : ''}" data-a="ccmode" data-d="${e.d.id}" data-v="push">Push</button><button class="wc-jk ${W.mode[e.d.id] === 'safe' ? 'on' : ''}" data-a="ccmode" data-d="${e.d.id}" data-v="safe">Safe</button></span>`).join('');
+    return fmtNext('cc', { code: T.key.replace(/^R1-.*/, 'R1').replace(/^(QF|SF)\d$/, '$1'), title: ccTieName(T).replace(/^Round 1 · /, ''), name: ccPhaseName(T, ph).replace(' · ', ': '), day: T.day, prep: calls ? `<h3 class="grp-h">How hard to push on the flying lap</h3><div class="cc-calls">${calls}</div>` : '',
+      text: [`${esc(ccTieName(T).replace(' · ', ', '))}: ${esc(ccTn(T.a))} against ${esc(ccTn(T.b))}. The score is ${T.sc[T.a]}–${T.sc[T.b]}${T.fmt === 'gong' ? `, with ${T.laps} of ${CC_GONG} laps run` : ''}.`, bn ? `${esc(ccTn(ph.team))} won the Starter and run ${wpNum(n)} laps in clean air for up to 15 points.` : 'All four cars run one flying lap. The fastest clean lap scores 10 points and wins the bonus stint. A mistake costs 5.', fmtMine(ids)],
+      dist: `1 out lap, ${n} timed`, sims: [['TIE', 'The end of this tie', 'tie']] });
+  },
+  html: ccTab
+};
 const ccEraB3 = () => { const y = G.year; return y < 1970 ? 'Slipstream Synergy (drafting and tow-breaking on the long straights)' : y >= 2010 ? 'Slipstream Synergy (a synchronised DRS / active-aero and battery swap)' : 'Slipstream Synergy (a straight-line tow exchange)'; };
 function ccLotNote() {
   if (!ccDice()) return '';
@@ -492,9 +492,9 @@ function ccLotNote() {
   if (!y.length && !s.length) return '';
   return `<div class="wc-dice">🎲 ${s.length ? `<b>Lottery 6:</b> ${s.map(t => esc(t.short || t.name)).join(', ')} — lethal in Bonus 1 (Pace). ` : ''}${y.length ? `<b>Weekend Yips (a 1):</b> ${y.map(id => esc(ccEnt(id).d.name)).join(', ')} — twice the Interrupt risk on Starters and shaky in Bonus 2.` : ''}</div>`;
 }
-// the hub and the results screen
-fmtScreens({
-  key: 'cc', ready: W => W.teams.length, hub: () => ccHub(), icon: '🎓', name: "Constructor's Challenge",
+// the results screen
+fmtFinal({
+  key: 'cc',
   inner: () => `<h3 class="grp-h">Sunday knockouts</h3>${ccBracket()}<h3 class="grp-h">Friday and Saturday</h3><div class="cc-ties">${WK.cc.order.filter(k => /^R1-|^REP$/.test(k)).map(k => ccTieCard(k)).join('')}</div>${ccCommBox()}`
 });
 
@@ -510,7 +510,6 @@ function ccFeed(s, day) {
 function ccSay(cat, ev, v, o = {}) {
   const s = ccLine(cat, ev, v || {}, o.i); if (!s) return null;
   if (o.feed) ccFeed(s);
-  if (RACE && RACE.cc && !CC_QUIET) fmtLive(s, o);
   return s;
 }
 function ccLapLine(ev, race, c, extra) {
@@ -603,8 +602,8 @@ fmtDocOpen('cc', ccPaper, ccPaperFinal, "Constructor's Challenge Seeding", 'FAST
 
 // ===================== The calendar archive =====================
 fmtKeep('cc', W => ({ teams: W.teams, bench: W.bench || [], bye: W.bye, order: W.order, k: W.order.length, ties: W.ties, rep: W.rep || null, repSkip: W.repSkip || 0, sun: W.sun || null, sunKeys: W.sunKeys || [], adv: W.adv || {}, cls: W.cls, comm: W.comm || [], fp2: 1, mode: {} }));
-fmtArchive({
-  title: "🎓 Constructor's Challenge", has: r => r.cc,
+ARCH_FMT.push({
+  title: "Constructor's Challenge", has: r => r.cc,
   tabs: () => [['ccseed', 'Team Seeding'], ['ccties', 'Friday & Saturday'], ['ccko', 'Knockouts']],
   body(r, k, tab) {
     const S = r.cc, keep = WK, was = CC_ARCH; WK = fmtArchWK(r, k, 'cc'); CC_ARCH = true;

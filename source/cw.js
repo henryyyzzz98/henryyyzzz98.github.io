@@ -396,7 +396,7 @@ function cwBoard() {
   const html = `<div class="wc-avh">🥄 ${esc(CW_NAME[it.t].toUpperCase())} · ${nT} TIMED LAPS</div><div class="ar-rb">${esc(sub)}</div>${rows}`;
   setHtml(el, html);
 }
-// ---------- the hub between sessions ----------
+// ---------- the decisions, the format's tab and the next session ----------
 function cwDecBox() {
   const W = WK.cw, it = cwNext(), D = W.dec, parts = [];
   if (it && it.t === 'pre' && W.bgSurv) {
@@ -441,31 +441,32 @@ function cwSpoons() {
   const chip = (id, cls) => { const e = cwEnt(id); const m = cwMasked(id) && !isMine(e); return `<span class="cw-chip ${cls} ${W.alive.includes(id) ? '' : 'gone'} ${isMine(e) ? 'me' : ''}" title="${m ? 'Masked Black Spoon' : esc(e.d.name)}">${m ? '🥄 ' + esc(cwCodeName(id)) : esc(e.d.code)}${W.black.includes(id) && !m ? ` <small>“${esc(cwCodeName(id))}”</small>` : ''}</span>`; };
   return `<div class="cw-spoons"><div><b>🤍 White Spoons</b> ${W.white.map(id => chip(id, 'w')).join('')}</div><div><b>🖤 Black Spoons</b> ${W.black.map(id => chip(id, W.rev.includes(id) ? 'w rv' : 'b')).join('')}</div>${W.pairs && W.pairs.length ? `<div><b>⚔️ Duels</b> ${W.pairs.map(p => `<span class="cw-chip ${p.win ? '' : 'pair'}">${esc(cwShow(p.b))} v ${esc(cwCode(p.w))}${p.win ? ` → <b>${esc(cwCode(p.win))}</b>` : ''} <small>${esc(p.how)}</small></span>`).join('')}</div>` : ''}${W.sqA ? `<div><b>👥 Squads</b> <span class="cw-chip">A: ${W.sqA.map(cwShow).map(esc).join(', ')}</span><span class="cw-chip">B: ${W.sqB.map(cwShow).map(esc).join(', ')}</span>${W.sqWin ? ` → Squad ${W.sqWin} through` : ''}${W.byeId ? ` · ⏭ ${esc(cwCode(W.byeId))} has a Sunday bye` : ''}</div>` : ''}${W.fin && W.fin.length ? `<div><b>🏁 Sunday</b> ${W.fin.map(id => chip(id, 'w')).join('')}</div>` : ''}</div>`;
 }
-function cwHub() {
-  const W = WK.cw, t = WK.track, it = cwNext(), day = !W.fp2 ? 'Thu' : it ? it.day : 'Sun';
-  let step, btn;
-  if (!W.fp2) {
-    step = `<b>Thursday done:</b> the class split is set — ${W.D} White Spoons (a Friday bye) and ${W.black.length} masked Black Spoons. <b>Friday</b>: FP2, then the Black Spoon Gauntlet.`;
-    btn = `<button data-a="cwsim" data-v="all">⏭ Sim the whole weekend</button><button class="pri" data-a="cwfp2" data-enter="1">Friday: run FP2 →</button>`;
-  } else if (it) {
-    const n = it.t === 'pre' ? 0 : cwIds(it).length, lap = it.t[0] === 'w' ? CW_TL.w : CW_TL[it.t];
-    step = `<b>${CW_DAYN[it.day]}</b> — Next: <b>${esc(cwItemLabel(it))}</b>${it.t === 'pre' ? ` · the ${W.bgSurv.length} Gauntlet survivors pick their White Spoon, #1 first` : ` · 1 out lap + ${lap} timed laps · ${n} cars`}${it.t === 'bg' && n > W.D ? ` · ${n - W.D} go home` : ''}${it.t === 'sv' ? ' · top 2 to Sunday' : ''}${it.t[0] === 'w' ? ' · the slowest goes home' : ''}`;
-    const wait = cwWaiting();
-    btn = `<button data-a="cwsim" data-v="one">${it.t === 'pre' ? 'Make the call-outs' : 'Sim this session'}</button><button data-a="cwsim" data-v="day">Sim the rest of ${CW_DAYN[it.day]}</button><button data-a="cwsim" data-v="all">⏭ Sim the weekend</button><button class="pri" data-a="startrace" data-enter="1">${it.t === 'pre' ? 'Make the call-outs →' : 'Form up →'}</button>`;
-    if (wait) step += ' · <b>make your call below first</b>';
-  } else { step = 'The Grand Final is over.'; btn = ''; }
+function cwTab() {
+  const W = WK.cw, it = W.seq.length && cwNext(); if (!W.seq.length) return '<p>The classes are split once every driver has run his seeding lap.</p>';
   const plan = `${Math.max(0, W.black.length - W.D)} out on Friday · ${W.D} duels · ${W.bye ? 'a Sunday bye, 3v3 squads' : W.D === 8 ? '4v4 squads' : '3v3 squads'} · ${W.nFin} finalists, ${W.nFin - 2} waves`;
-  document.body.classList.add('dk-on');
-  return `<div class="dk dk-fp" id="dk"><div class="dk-fptitle">🥄 Class Wars Grand Prix — ${esc(t.short)}<span class="dk-mut">ROUND ${WK.round + 1} · ${G.year} · ${CW_DAYN[day].toUpperCase()} · ${W.alive.length} STILL IN</span></div>
-  <div class="dk-fpbox"><div class="dk-mut heat-note">${step}</div>${cwLotNote()}
-  <div class="wc-days">${['Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span class="${d === day ? 'on' : ''}">${CW_DAYN[d]}<small>${{ Thu: 'FP1 · Class Seeding', Fri: 'FP2 · Black Spoon Gauntlet', Sat: 'Blind Class Duels · Squad Battle · Survival', Sun: 'Infinite Gauntlet · Grand Final' }[d]}</small></span>`).join('')}</div>
-  ${cwSpoons()}${cwDecBox()}${cwCommBox()}
+  return `${it && it.t === 'pre' ? cwDecBox() : ''}${cwLotNote()}${cwSpoons()}${cwCommBox()}
   <h3 class="grp-h">The kitchen so far <span class="dk-mut small">${plan}</span></h3>${cwStandBox()}
-  <div class="dk-mut wc-rules">Every round is decided by <b>best average lap</b> (one out lap, then timed laps, all the session's cars together); pit stops only for emergencies and weather. <b>Thursday</b>: one flying lap; the top ${W.D} are <b>🤍 White Spoons</b> (a Friday bye), the rest <b>🖤 Black Spoons</b> under codenames. <b>The Black Spoon Gauntlet</b> (Friday, ${CW_TL.bg} laps): the top ${W.D} survive. <b>The Blind Class Duels</b> (${CW_TL.duel} laps): the survivors call out a White Spoon, #1 first; car performance is <b>50% equalized</b> (in the rain Wet Weather carries 65% of the driver weighting); a Black Spoon who wins sheds the codename and gains <b>+3 Consistency</b>; the losers are classified P9 down by duel average. <b>The Squad Battle</b> (${CW_TL.sq} laps): snake-drafted squads on the squad's average, a Tyre Cliff on laps 7–9 (rain: no cliff, double spray); the winning squad goes through, the losers run a ${CW_TL.sv}-lap <b>Survival Shootout</b> (top 2 through). <b>The Infinite Gauntlet</b> (Sunday): back-to-back ${CW_TL.w}-lap waves on the same tyres, the slowest average out each wave; Wave 3's Tyre Cliff hits Tyre Management under 75. <b>The Grand Final</b>: ${CW_TL.gf} laps, fresh tyres, a fresh d6 form roll and a d10 Joker Lap (+2.5 s). Points 25–18–15–12–10–8–6–4–2–1.</div>
-  <div class="dk-fpfoot"><span class="dk-mut kbhint">ENTER = ${!W.fp2 ? 'run FP2' : 'the next step'}.</span><span class="sp"></span>${btn}</div></div>`;
+  <div class="dk-mut wc-rules">Every round is decided by <b>best average lap</b> (one out lap, then timed laps, all the session's cars together); pit stops only for emergencies and weather. <b>Thursday</b>: one flying lap; the top ${W.D} are <b>🤍 White Spoons</b> (a Friday bye), the rest <b>🖤 Black Spoons</b> under codenames. <b>The Black Spoon Gauntlet</b> (Friday, ${CW_TL.bg} laps): the top ${W.D} survive. <b>The Blind Class Duels</b> (${CW_TL.duel} laps): the survivors call out a White Spoon, #1 first; car performance is <b>50% equalized</b> (in the rain Wet Weather carries 65% of the driver weighting); a Black Spoon who wins sheds the codename and gains <b>+3 Consistency</b>; the losers are classified P9 down by duel average. <b>The Squad Battle</b> (${CW_TL.sq} laps): snake-drafted squads on the squad's average, a Tyre Cliff on laps 7–9 (rain: no cliff, double spray); the winning squad goes through, the losers run a ${CW_TL.sv}-lap <b>Survival Shootout</b> (top 2 through). <b>The Infinite Gauntlet</b> (Sunday): back-to-back ${CW_TL.w}-lap waves on the same tyres, the slowest average out each wave; Wave 3's Tyre Cliff hits Tyre Management under 75. <b>The Grand Final</b>: ${CW_TL.gf} laps, fresh tyres, a fresh d6 form roll and a d10 Joker Lap (+2.5 s). Points 25–18–15–12–10–8–6–4–2–1.</div>`;
 }
-fmtScreens({
-  key: 'cw', ready: W => W.seq.length, hub: () => cwHub(), icon: '🥄', name: 'Class Wars',
+const cwChip = it => ({ bg: 'BG', pre: 'DUEL', duel: 'DUEL', sq: 'SQUAD', sv: 'LAST', gf: 'F' })[it.t] || 'WAVE';
+WKF.cw = {
+  on: () => !!(WK && WK.cw), own: true, name: 'Class Wars', tab: 'Class Wars', qname: () => 'Class seeding', qcode: 'SEED', first: ['BG', 'Black Spoon Gauntlet', 'After practice 2'],
+  at: () => [WK.cw.k, WK.cw.fp2].join(), days: () => [['P1', -1], ['SEED', -1], ['P2', 0], ['BG', 0], ['DUEL', 1], ['SQUAD', 1], ['LAST', 1], ['WAVE', 2], ['F', 2]],
+  qtext: () => ['One flying lap each, one car at a time.', 'The fastest become White Spoons and have Friday off. The rest are Black Spoons and race under a code name.'],
+  next() {
+    const W = WK.cw; if (!W.seq.length || !fmtBreak()) return null;
+    if (!W.fp2) return fmtFp2Next('cw', [`There are ${wpNum(W.D)} White Spoons with a free Friday, and ${wpNum(W.black.length)} masked Black Spoons.`, 'The Black Spoon Gauntlet follows today.']);
+    const it = cwNext(); if (!it) return null; const wait = cwWaiting();
+    if (it.t === 'pre') return { code: 'DUEL', title: 'CALL-OUTS', long: 'CALL-OUTS', name: 'The call-outs', text: [`The ${wpNum(W.bgSurv.length)} survivors of the Gauntlet each pick a White Spoon to race. The winner of the Gauntlet picks first.`, wait ? 'It is your turn to pick.' : ''], rows: [], act: wait ? { label: '' } : { a: 'startrace', label: 'Make the call-outs' } };
+    const ids = cwIds(it), n = it.t[0] === 'w' ? CW_TL.w : CW_TL[it.t], out = it.t === 'bg' && ids.length > W.D ? ids.length - W.D : 0;
+    return fmtNext('cw', { code: cwChip(it), title: cwItemLabel(it).replace('Infinite Gauntlet · ', ''), name: cwItemLabel(it).replace(' · ', ', '), day: it.day, prep: cwDecBox(), dist: `1 out lap, ${n} timed`, rows: [['flag', 'Cars', ids.length + (out ? `, ${wpNum(out)} go out` : '')]],
+      text: [`One out lap, then ${wpNum(n)} timed laps together. ${it.t === 'duel' ? 'In every pair the better average lap wins.' : it.t === 'sq' ? 'The squad with the better average goes to Sunday.' : it.t === 'sv' ? 'The two best average laps go to Sunday.' : it.t[0] === 'w' ? 'The slowest average goes home.' : 'The best average lap wins.'}`, fmtMine(ids)] });
+  },
+  results: () => fmtResults(WK.cw, it => [cwChip(it), cwItemLabel(it).replace(' · ', ', ')]),
+  html: cwTab
+};
+fmtFinal({
+  key: 'cw',
   inner: () => `<h3 class="grp-h">The weekend, session by session</h3>${cwStandBox()}${cwCommBox()}`
 });
 // ===================== Class Wars commentary (culinary_class_wars_gp_commentary v1.1) =====================
@@ -475,7 +476,6 @@ function cwSay(cat, ev, v, o = {}) {
   const s = cwLine(cat, ev, v || {}, o.i); if (!s) return null;
   const W = WK && WK.cw;
   if (o.feed && W) { const it = W.seq[W.cur != null ? W.cur : W.k]; fmtFeed(W.comm, s, o.day || (!W.fp2 ? 'Thu' : it ? it.day : 'Sun'), 150); }
-  if (RACE && RACE.cw && !CW_QUIET) fmtLive(s, o);
   return s;
 }
 function cwLapComm(race, c, n) {
@@ -553,8 +553,8 @@ fmtDocOpen('cw', cwPaper, cwPaperFinal, 'Class Seeding', 'TOP WHITE SPOON');
 // ===================== The calendar archive =====================
 fmtKeep('cw', W => Object.assign(Object.fromEntries(['seq', 'res', 'alive', 'out', 'elim', 'seed', 'qorder', 'white', 'black', 'rev', 'codes', 'D', 'bye', 'byeId', 'nFin', 'bgSurv', 'pairs', 'byes', 'sqA', 'sqB', 'sqWin', 'sqLose', 'fin', 'gfRoll', 'joker', 'final', 'cls', 'comm', 'wear']
   .map(k => [k, W[k] === undefined ? null : W[k]])), { k: W.seq.length, fp2: 1, dec: {} }));
-fmtArchive({
-  title: '🥄 Class Wars Grand Prix', has: r => r.cw,
+ARCH_FMT.push({
+  title: 'Class Wars', has: r => r.cw,
   tabs: () => [['cwq', 'Class Seeding'], ['cwfri', 'Black Spoon Gauntlet'], ['cwsat', 'Saturday'], ['cwsun', 'Sunday']],
   body(r, k, tab) {
     const S = r.cw, A0 = r.arch || {}, keep = WK, was = CW_ARCH; WK = fmtArchWK(r, k, 'cw', Object.assign({}, S, { alive: [] })); CW_ARCH = true;

@@ -31,11 +31,7 @@ function sprCal(ctx) { // [{ name, real }] for the season being set up or played
   return Y.cal.map(c => ({ name: (TRACK_BY_ID[c[0]] && TRACK_BY_ID[c[0]].short) || c[1], real: !!c[5] }));
 }
 const sprPicked = (r, cal) => Array.isArray(r.sprintR) && G && G.sprPlanY === G.year ? r.sprintR : cal.map((x, i) => x.real ? i + 1 : 0).filter(Boolean);
-function sprPicker(r, ctx) {
-  const cal = sprCal(ctx), on = new Set(sprPicked(r, cal)), done = ctx === 'g' && G ? G.round : 0;
-  return `<div class="spr-pick">${cal.map((x, i) => `<button type="button" class="spr-r ${on.has(i + 1) ? 'on' : ''}" data-a="crspr" data-v="${i + 1}" data-ctx="${ctx}" ${i < done ? 'disabled title="Already run"' : ''}><small>R${i + 1}</small>${esc(x.name)}</button>`).join('')}</div>
-    <div class="small mut" style="margin-top:4px">${on.size} sprint${on.size === 1 ? '' : 's'} chosen${Array.isArray(r.sprintR) ? '' : ' (this season\'s real sprints)'}</div>`;
-}
+function sprPicker(r, ctx) { const cal = sprCal(ctx); return pgPick(cal, new Set(sprPicked(r, cal)), ctx === 'g' && G ? G.round : 0, 'crspr', { ctx }); }
 A.crspr = el => {
   const ctx = el.dataset.ctx, r = crTarget(ctx), cal = sprCal(ctx), set = new Set(sprPicked(r, cal)), n = +el.dataset.v;
   set.has(n) ? set.delete(n) : set.add(n); r.sprintR = [...set].sort((a, b) => a - b); if (ctx === 'g' && G) G.sprPlanY = G.year; crChanged(ctx);
@@ -89,29 +85,6 @@ function sppAvgLap(i) {
   return (SPP_LAP.m[key] = v);
 }
 let SPP_ADJ = 1.6;   // fuel, tyre wear and setup over a race, on average
-function sppDur(sec) { const m = Math.round(sec / 60); return m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : `${m}m`; }
-function viewSprintPlanner() {
-  const set = sprPlanSet(), months = [];
-  G.cal.forEach((c, i) => {
-    const t = roundTrack(G, i), ci = (G.calInfo && G.calInfo[i]) || {}, d = ci.date ? new Date(ci.date + 'T12:00:00Z') : null;
-    const mk = d ? d.toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' }) : 'Rounds';
-    let M = months[months.length - 1]; if (!M || M.k !== mk) months.push(M = { k: mk, cards: [] });
-    const mc = sprCWSet().has(i + 1), ar = !mc && sprARSet().has(i + 1), cc = !mc && !ar && sprCCSet().has(i + 1), wc = !mc && !ar && !cc && sprWCSet().has(i + 1), h2 = !mc && !ar && !cc && !wc && sprH2Set().has(i + 1), sp = !mc && !ar && !cc && !wc && !h2 && set.has(i + 1), real = !!ci.sprint;
-    const day = d ? `${String(new Date(d - 2 * 864e5).getUTCDate()).padStart(2, '0')}–${String(d.getUTCDate()).padStart(2, '0')}` : '';
-    M.cards.push(`<button class="spp-card ${sp ? 'on' : ''} ${h2 ? 'h2on' : ''} ${wc ? 'wcon' : ''} ${cc ? 'ccon' : ''} ${ar ? 'aron' : ''} ${mc ? 'cwon' : ''}" data-a="sprtog" data-v="${i + 1}">
-      <div class="spp-top"><span class="spp-rd">R${i + 1}</span><span class="spp-day">${day}</span>${real ? '<span class="spp-real" title="A sprint in the real season">REAL</span>' : ''}</div>
-      <div class="spp-mid">${trackSVG(t, 46)}<div><b>${flag(t.cc)} ${esc(ci.gp ? ci.gp + ' GP' : t.short)}</b><small>${esc(t.name)}</small><small>${t.laps} laps · ${(t.laps * t.km).toFixed(1)} km</small>${(() => { const L = sppAvgLap(i); return L ? `<small class="spp-lap" title="Expected average dry race lap for the field, and the race length at that pace">⏱ avg lap ~${fmtLap(L).replace(/\d$/, '')}</small><small class="spp-lap">⏳ race ≈ ${sppDur(L * t.laps)}</small>` : ''; })()}</div></div>
-      <div class="spp-fmt">${mc ? '🥄 CLASS WARS · Thu FP1 · Class Seeding · Fri FP2 · Black Spoon Gauntlet · Sat Blind Class Duels · Squad Battle · Sun Infinite Gauntlet · Grand Final' : ar ? '🧭 AMAZING RACE · Thu FP1 · Express Pass Quali · Fri FP2 · Leg 1 · Sat Legs 2–3 · Sun Final Leg' : cc ? '🎓 CONSTRUCTOR\'S CHALLENGE · Thu FP1 · Team Seeding · Fri FP2 · Ties · Sat Repechage · Sun Gong Knockouts' : wc ? '🏆 WORLD CUP · Thu FP1 · Seeding · Draw · Fri FP2 · Heat 1 · Sat Heats 2–3 · Sun Knockouts' : h2 ? '⚔️ HEAD TO HEAD · Fri FP1 · FP2 · Sat Round 1 · Sun Round 2 → P1 Match' : sp ? '⚡ SPRINT · FP1 · Sprint Quali · Sprint · Quali · Race' : 'STANDARD · FP1 · FP2 · FP3 · Quali · Race'}</div></button>`);
-  });
-  const K = sprKinds(), mcs = sprCWSet(), h2s = sprH2Set(), wcs = sprWCSet(), ars = new Set([...sprARSet()].filter(x => !mcs.has(x))), ccs = new Set([...sprCCSet()].filter(x => !ars.has(x) && !mcs.has(x))), n = [...set].filter(x => !h2s.has(x) && !wcs.has(x) && !ccs.has(x) && !ars.has(x) && !mcs.has(x)).length, nh = [...h2s].filter(x => !wcs.has(x) && !ccs.has(x) && !ars.has(x) && !mcs.has(x)).length, nw = [...wcs].filter(x => !ccs.has(x) && !ars.has(x) && !mcs.has(x)).length, nc = ccs.size, na = ars.size, nm = mcs.size;
-  const what = K.includes('cw') ? 'any weekend format: standard, sprint, Head To Head, World Cup, Constructor\'s Challenge, Amazing Race or Class Wars' : K.includes('ar') ? 'any weekend format: standard, sprint, Head To Head, World Cup, Constructor\'s Challenge or Amazing Race' : K.includes('cc') ? 'a standard weekend, a sprint weekend, a Head To Head Grand Prix, a World Cup or a Constructor\'s Challenge' : K.includes('wc') ? 'a standard weekend, a sprint weekend, a Head To Head Grand Prix or a World Cup weekend' : K.includes('sp') && K.includes('h2') ? 'a standard weekend, a sprint weekend or a Head To Head Grand Prix' : K.includes('h2') ? 'a Head To Head Grand Prix or a normal one' : 'a sprint weekend or a standard one';
-  return `<div class="spp">
-    <div class="spp-head"><div><div class="spp-kick">BETWEEN SEASONS</div><h2>${G.year} Season Planner</h2><div class="mut">${G.cal.length} rounds. Tap a weekend to make it ${what}.</div></div>
-      <div class="spp-sums">${K.includes('cw') ? `<div class="spp-sum cw"><b>${nm}</b><span>class wars</span><small>weekend${nm === 1 ? '' : 's'}</small></div>` : ''}${K.includes('ar') ? `<div class="spp-sum ar"><b>${na}</b><span>amazing</span><small>race</small></div>` : ''}${K.includes('cc') ? `<div class="spp-sum cc"><b>${nc}</b><span>constructor's</span><small>challenge</small></div>` : ''}${K.includes('wc') ? `<div class="spp-sum wc"><b>${nw}</b><span>world cup</span><small>weekend${nw === 1 ? '' : 's'}</small></div>` : ''}${K.includes('h2') ? `<div class="spp-sum h2"><b>${nh}</b><span>head to head</span><small>Grand Prix</small></div>` : ''}<div class="spp-sum"><b>${n}</b><span>sprint${n === 1 ? '' : 's'}</span><small>${G.cal.length - n - nh - nw - nc - na - nm} standard</small></div></div></div>
-    <div class="row spp-tools">${K.includes('sp') ? `<button class="sm" data-a="sprall" data-v="real">Real ${G.year} sprints</button><button class="sm" data-a="sprall" data-v="all">All sprints</button><button class="sm" data-a="sprall" data-v="none">No sprints</button>` : ''}${K.includes('h2') ? `<button class="sm" data-a="sprall" data-v="h2all">All Head To Head</button><button class="sm" data-a="sprall" data-v="h2none">No Head To Head</button>` : ''}${K.includes('wc') ? `<button class="sm" data-a="sprall" data-v="wcall">All World Cup</button><button class="sm" data-a="sprall" data-v="wcnone">No World Cup</button>` : ''}${K.includes('cc') ? `<button class="sm" data-a="sprall" data-v="ccall">All Constructor's Challenge</button><button class="sm" data-a="sprall" data-v="ccnone">No Constructor's Challenge</button>` : ''}${K.includes('ar') ? `<button class="sm" data-a="sprall" data-v="arall">All Amazing Race</button><button class="sm" data-a="sprall" data-v="arnone">No Amazing Race</button>` : ''}${K.includes('cw') ? `<button class="sm" data-a="sprall" data-v="cwall">All Class Wars</button><button class="sm" data-a="sprall" data-v="cwnone">No Class Wars</button>` : ''}<span class="sp"></span><button class="pri" data-a="sprdone">Confirm calendar & start ${G.year} →</button></div>
-    ${months.map(M => `<div class="spp-month"><div class="spp-mh">${esc(M.k)}</div><div class="spp-grid">${M.cards.join('')}</div></div>`).join('')}
-    <div class="row" style="margin-top:14px"><span class="sp"></span><button class="pri" data-a="sprdone">Confirm calendar & start ${G.year} →</button></div></div>`;
-}
 A.sprtog = el => {
   const s = sprPlanSet(), h = sprH2Set(), w = sprWCSet(), c = sprCCSet(), a = sprARSet(), m = sprCWSet(), n = +el.dataset.v, K = sprKinds(), cur = m.has(n) ? 'cw' : a.has(n) ? 'ar' : c.has(n) ? 'cc' : w.has(n) ? 'wc' : h.has(n) ? 'h2' : s.has(n) ? 'sp' : 'std';
   let nx = K[(K.indexOf(cur) + 1) % K.length]; if (!K.includes(cur)) nx = 'std';
@@ -136,7 +109,7 @@ A.sprdone = () => { G.cr = G.cr || {}; const mcr = [...sprCWSet()].sort((a, b) =
 const _spp_render = render;
 render = function () {
   if (VIEW === 'hq' && sprNeedPlan()) VIEW = 'sprplan';
-  if (VIEW === 'sprplan') { if (!sprNeedPlan()) VIEW = 'hq'; else { cancelAnimationFrame(raf); const again = !!document.querySelector('.spp-card'), y = window.scrollY; $app().innerHTML = topBar(true) + `<div class="wrap">${viewSprintPlanner()}</div>`; window.scrollTo && window.scrollTo(0, again ? y : 0); return; } }   // only jump to the top when the planner first opens
+  if (VIEW === 'sprplan' && !sprNeedPlan()) VIEW = 'hq';
   return _spp_render.apply(this, arguments);
 };
 const _spp_start = A.startgame;
@@ -172,19 +145,10 @@ crApply = function (G0) {
   return r;
 };
 // ---------- one driver profile everywhere: the Grid tab and market open the full profile, with the actions underneath ----------
-const _dp_open = openDriver;
-openDriver = function (id) {
-  if (!G || !G.drivers[id]) return _dp_open.apply(this, arguments);
-  let cap = ''; const m0 = modal; modal = h => { cap = h; };
-  try { _dp_open.apply(this, arguments); } finally { modal = m0; }
-  const k = cap.indexOf('Career:'), cut = k >= 0 ? cap.indexOf('</div>', k) + 6 : 0, act = cap.slice(cut).trim();
-  closeModal(); hxOpen(hxDriverProfile(id));
-  if (!act) return;
-  const ov = document.getElementById('dkx-ov'), host = ov && (ov.querySelector('.dp-info') || ov.querySelector('.dkx-body') || ov.firstElementChild);
-  if (!host) return;
-  const box = document.createElement('div'); box.className = 'dp-act'; box.dataset.id = id; box.innerHTML = act;
-  host.parentNode.insertBefore(box, host);
-};
+function openDriver(id) {
+  const d = G && G.drivers[id]; if (!d) return; closeModal(); hxOpen(hxDriverProfile(id));
+  const host = document.querySelector('#dkx-ov .dp-right'); if (host) { host.insertAdjacentHTML('afterbegin', driverDeal(d)); host.firstElementChild.dataset.id = id; }
+}
 // after an action from the profile: show any reply, otherwise refresh the profile
 document.addEventListener('click', ev => {
   const box = ev.target.closest && ev.target.closest('.dp-act'), b = ev.target.closest && ev.target.closest('[data-a]');

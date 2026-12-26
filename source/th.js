@@ -73,7 +73,6 @@ function thSay(cat, v, opt) {
   const H = G.hotel; if (H) { H.comm.push({ r: thRnd(), s }); if (H.comm.length > 300) H.comm.shift(); }
   if (opt && opt.race && RACE === opt.race) {
     if (opt.log !== false) opt.race.msg('🏨 ' + s, !!opt.big);
-    try { bcComm('pbp', s, opt.prio || 2); } catch (e) { }
   }
   return s;
 }
@@ -129,20 +128,14 @@ function thStandLD(S) {
 }
 
 // the HQ home page: the hotel's clocks in place of the title fight and the championship tables
-function thHqCard(n, me) {
-  const H = G.hotel; if (!H || H.year !== G.year) return '';
-  const ord = thOrder(), rows = ord.slice(0, Math.max(n, TH_FINALISTS + 6)).map((id, i) => { const d = thD(id); if (!d) return ''; return `<tr class="${me(d) ? 'me' : ''}" style="${H.st[id] === 'in' ? '' : 'opacity:.5'}"><td>${i + 1}</td><td>${tbar(d.team)}${esc(d.name)}</td><td style="text-align:right">${H.fin && H.fin[0] === id ? '🏆 ' : ''}${thHMS(H.T[id] || 0)}</td></tr>`; }).join('');
-  return `<div class="card"><h3>🏨 The Time Hotel</h3><div class="mut small">${H.fin ? '🏆 ' + esc(thNm(H.fin[0])) + ' is the champion.' : `${thActive().length} guests checked in · ${G.round < G.cal.length - 1 ? 'Daily Room Charge after Round ' + (G.round + 1) + ': ' + thCharge(G.round + 1) + ' min' : 'next: the Final Check-Out'}`}</div><table>${rows}</table>${ord.length > Math.max(n, TH_FINALISTS + 6) ? `<div class="small mut">+ ${ord.length - Math.max(n, TH_FINALISTS + 6)} more in the Standings tab</div>` : ''}</div>`;
+function thHqCard(n) {
+  const H = G.hotel; if (!H || H.year !== G.year) return ''; const ord = thOrder().filter(thD);
+  return pgBox('The Time Hotel', (H.fin ? pgTx(`${esc(thNm(H.fin[0]))} is the champion.`) : pgTx(G.round < G.cal.length - 1 ? `The room charge after round ${G.round + 1} is ${thCharge(G.round + 1)} minutes.` : 'Next is the Final Check-Out.')) + pgTable([['#', 11, 'n'], ['Driver', 60], ['Clock', 29, 'ra']], ord.slice(0, Math.max(n, TH_FINALISTS + 6)).map((id, i) => { const d = thD(id); return { col: teamCol(d.team), prof: id, me: pgMe(d), cls: H.st[id] === 'in' || H.fin && H.fin[0] === id ? '' : 'gone', c: [i + 1, pgNm(d.name), thHMS(H.T[id] || 0)] }; })), H.fin ? '' : `${thActive().length} guests`);
 }
 // ---------- the season planner ----------
-viewSprintPlanner = (function (prev) { return function () {
-  let h = prev.apply(this, arguments);
-  if (!G || !G.timeline) return h;
-  if (SPRP.th == null) SPRP.th = !!(G.cr && (G.cr.hotel === G.year || G.cr.hotel === G.year - 1));
-  const N = G.cal.length, card = `<div class="ld-plan th-plan ${SPRP.th ? 'on' : ''}"><div class="ld-ph"><b>🏨 The Time Hotel</b><span class="dk-mut">a championship of Time instead of points</span><span class="sp"></span><button class="${SPRP.th ? 'pri' : ''}" data-a="thtog">${SPRP.th ? '✓ The Time Hotel is ON' : 'Turn The Time Hotel on'}</button></div>${SPRP.th ? `<div class="dk-mut small">Everyone checks in with 24:00:00. Each weekend: a Time Trial of 3 timed laps, classified by the best average (pole wins the Master Key), the Paddock Menu (upgrades bought with Time), the Time Race (pit time, the Backmarker Bleed and DNFs drain the clock; the finish pays out), then the Secret Ledger and the Check-Out: a Daily Room Charge of 60 + 3 × the round number (63 minutes after Round 1, ${60 + 3 * N} by Round ${N}), and 3-lap Sudden-Death Duels whenever the field is above the Elimination Target Curve, which narrows it to ${TH_FINALISTS} by Round ${Math.max(1, N - 1)}. The last round is the Final Check-Out for the top ${TH_FINALISTS} clocks. Checked-out drivers keep racing as Guests.</div>` : ''}</div>`;
-  h = fmtPlannerCard(h, card);
-  return SPRP.th ? fmtPlannerLock(h, `While The Time Hotel is on, The Ladder and the sprint, Head To Head, World Cup, Constructor's Challenge, Amazing Race and Class Wars weekends are off, qualifying is the 3-lap best-average Time Trial, and the Lottery Draw is paused for the season.`) : h;
-}; })(viewSprintPlanner);
+PLAN_FMT.push({ k: 'th', ic: 'clock', name: 'The Time Hotel', text: 'A championship of time instead of points.', a: 'thtog', when: () => G.timeline, init: () => { if (SPRP.th == null) SPRP.th = !!(G.cr && (G.cr.hotel === G.year || G.cr.hotel === G.year - 1)); },
+  lock: 'While The Time Hotel is on there are no other weekend formats, and qualifying is the Time Trial. The Lottery Draw pauses for the season.',
+  more: () => { const N = G.cal.length; return `<p>Everyone checks in with 24 hours on the clock. Each weekend starts with a Time Trial of 3 timed laps, and the best average takes pole and the Master Key. The Paddock Menu sells upgrades for time. In the Time Race pit stops, slow cars and retirements drain the clock, and the finish pays it back. Then come the Secret Ledger and the Check-Out: a room charge of 60 minutes and 3 more for every round (63 after round 1, ${60 + 3 * N} by round ${N}), and sudden-death duels of 3 laps while there are too many guests. By round ${Math.max(1, N - 1)} only ${TH_FINALISTS} are left for the Final Check-Out. Drivers who have checked out keep racing as visitors.</p>`; } });
 A.thtog = () => { SPRP.th = !SPRP.th; if (SPRP.th) { SPRP.ld = false; sprClearAll(); } render(); };
 A.ldtog = (function (prev) { return function () { prev.apply(this, arguments); if (SPRP.ld) { SPRP.th = false; render(); } }; })(A.ldtog);
 fmtPlannerBlock('th', '🏨 The Time Hotel is on: every round is a Time Hotel round');
@@ -158,7 +151,7 @@ rdFmt = (function (prev) { return function (i) {
   if (thOn()) { const fin = i === G.cal.length - 1; return { k: 'th', ic: '🏨', s: fin ? 'FIN' : 'TH', l: fin ? 'The Time Hotel · the Final Check-Out' : 'The Time Hotel · Time Trial, Time Race, Check-Out' }; }
   return prev.apply(this, arguments);
 }; })(rdFmt);
-fmtWholeSeason(thOn, '🏨 The Time Hotel runs this season: every round is a Time Hotel weekend, so the other weekend formats are off.', '🏨 The Lottery Draw is paused while The Time Hotel runs');
+fmtWholeSeason(thOn, 'The Time Hotel', 'The Lottery Draw is paused while The Time Hotel runs');
 
 // ---------- the weekend ----------
 startWeekend = (function (prev) { return function () {
@@ -516,31 +509,26 @@ function thTTHtml(W) {
   const p1 = r.find(x => x.time != null);
   return `<div class="ld-res"><h3 class="grp-h">⏱ Saturday Time Trial — classification <span class="dk-mut small">🔑 Master Key: ${W.key ? esc(thNm(W.key)) : '—'}</span></h3><div class="ld-pairs">${r.map((x, i) => `<span class="cw-chip ${i === 0 ? 'w' : ''} ${W.lockout.includes(x.id) ? 'th-lo' : ''}">${i + 1}. ${esc(thCd(x.id))} ${x.time != null ? 'avg ' + fmtTime(x.time) + (x.cnt != null && x.cnt < 3 ? ' <small>(' + x.cnt + '/3 laps)</small>' : '') + (i && p1 ? ' <small>+' + (x.time - p1.time).toFixed(3) + '</small>' : '') : x.del ? 'deleted' : 'no time'}${thIn(x.id) ? '' : ' <small>guest</small>'}</span>`).join('')}</div></div>`;
 }
-function thHub() {
-  const W = WK.th, it = thNext(W), t = WK.track, H = G.hotel;
-  const items = W.seq.map((x, i) => { const st = i < W.k ? 'done' : i === W.k ? 'now' : ''; return `<span class="${st === 'now' ? 'on' : ''} ${st}">${x.t === 'tt' ? '⏱ Saturday Time Trial' : W.final ? '🏁 The Final Check-Out' : '🏨 The Time Race'}<small>${x.t === 'tt' ? 'out lap + 3 timed laps · best average' : (t.laps || '') + ' laps'}${st === 'done' ? ' · done' : ''}</small></span>`; }).join('') + (W.final ? '' : `<span>🧾 Secret Ledger &amp; Check-Out<small>after the race</small></span>`);
+function thTab() {
+  const W = WK.th, H = G.hotel;
   const fin = W.final ? `<div class="dk-mut small">The Final Check-Out: the top ${TH_FINALISTS} clocks after the Paddock Menu are the finalists. Every 10 minutes over the 4th finalist is a 0.5 s head start (and grid priority). The first finalist across the line is champion.${W.fin ? ' ' + W.fin.map(x => `${esc(thCd(x.id))} ${thHM(H.T[x.id])}${x.hs ? ' (+' + x.hs.toFixed(1) + ' s)' : ''}`).join(' · ') : ' Projected: ' + thRank().filter(thEntered).slice(0, TH_FINALISTS).map(id => esc(thCd(id)) + ' ' + thHM(H.T[id])).join(' · ')}</div>` : '';
-  const step = it ? `Next: <b>${it.t === 'tt' ? 'the Saturday Time Trial' : W.final ? 'the Final Check-Out' : 'the Time Race'}</b>${it.t === 'gp' && !W.lock ? ' · the Paddock Menu closes when the race forms up' : ''}` : '';
-  const btn = it ? `<button data-a="thsim" data-v="one">Sim this session</button><button data-a="thsim" data-v="all">⏭ Sim to the flag</button><button class="pri" data-a="startrace" data-enter="1">Form up →</button>` : '';
-  document.body.classList.add('dk-on');
-  return `<div class="dk dk-fp" id="dk"><div class="dk-fptitle">🏨 The Time Hotel — ${esc(t.short)}<span class="dk-mut">ROUND ${W.r + 1} · ${G.year} · ${thActive().length} GUESTS CHECKED IN · DAILY ROOM CHARGE ${thCharge()} MIN · TARGET AFTER THIS ROUND ${W.final ? TH_FINALISTS : thTarget(W.r + 1)}</span></div>
-  <div class="dk-fpbox"><div class="dk-mut heat-note">${step}</div><div class="wc-days">${items}</div>${fin}${it && it.t === 'gp' ? thMenuHtml(W) : ''}${thTTHtml(W)}${thClockTable()}</div>
-  <div class="dk-fpfoot"><span class="dk-mut kbhint">ENTER = form up.</span><span class="sp"></span>${btn}</div></div>`;
+  return `<p class="dk-mut">${thActive().length} guests are checked in. The room costs ${thCharge()} minutes a day, and ${W.final ? TH_FINALISTS : thTarget(W.r + 1)} may stay after this round.</p>${fin}${thTTHtml(W)}${thClockTable()}`;
 }
+WKF.th = {
+  on: () => !!(WK && WK.th && thOn()), own: true, nopts: true, name: 'The Time Hotel', tab: 'Time Hotel', first: ['TT', 'The Time Trial', 'After practice'],
+  at: () => [WK.th.k, WK.th.co].join(), codes: () => [['TT', docSched(WK).q[0]], ['RACE', null]],
+  next() {
+    const W = WK.th, it = fmtBreak() ? thNext(W) : null; if (!it || (thDuelNext(W) && W.co)) return null; const tt = it.t === 'tt', T = WK.e12tt || {};
+    return { code: tt ? 'TT' : 'RACE', title: tt ? 'TIME TRIAL' : 'RACE', long: tt ? 'TIME TRIAL' : 'RACE', name: tt ? 'The Time Trial' : W.final ? 'The Final Check-Out' : 'The Time Race', prepHtml: tt ? '' : thMenuHtml(W) && `<p class="dk-mut">What your drivers buy is paid from their clocks. The menu closes when the race starts.</p>${thMenuHtml(W)}`, watch: ['startrace'], sim: ['thsim', 'one'], to: tt ? [['R', W.final ? 'The Final Check-Out' : 'The Time Race', 'to the flag', 'all', 'thsim']] : [],
+      text: [tt ? 'One out lap, then three timed laps. The best average lap wins time, and the bottom three may not order from the Paddock Menu.' : 'Every place in the race pays or costs time on the clock. The Check-Out follows after the flag.', ''], rows: [['lap', 'Distance', tt ? '1 out lap, 3 timed' : `${WK.track.laps} laps`], ...wpCond(tt ? 1 : 2, WK.weather.start, tt ? T.q : T.race)] };
+  },
+  results: () => WK.th.sres.tt && Array.isArray(WK.th.sres.tt) ? [{ id: 'Stt', day: docSched(WK).q[0], code: 'TT', name: 'Time Trial', rows: WK.th.sres.tt.map(r => Object.assign({ avg: r.time }, r)) }] : [],
+  html: thTab
+};
 function thClockTable(lim) {
   const H = G.hotel, ord = thOrder(), W = WK && WK.th, show = lim ? ord.slice(0, lim) : ord;
   return `<table class="dkfp ld-tab th-tab"><thead><tr><th>#</th><th class="l">Driver</th><th class="l hm">Team</th><th class="ra">Clock</th><th class="l">Status</th></tr></thead><tbody>${show.map((id, i) => { const d = thD(id), t = G.teams[d.team] || { color: '#555', name: '' }; return `<tr class="${G.player && d.team === G.player ? 'me' : ''} ${H.st[id] === 'in' ? '' : 'ar-gone'}" style="--tc:${t.color};--ti:${dkInk(t.color)}"><td class="pos">${i + 1}</td><td class="l">${dkFlag(d.nat)} ${esc(d.name)}</td><td class="l hm">${esc(t.name)}</td><td class="ra"><b>${thHMS(H.T[id] || 0)}</b></td><td class="l small">${H.fin && H.fin[0] === id ? '🏆 Champion' : H.st[id] === 'in' ? (W && W.key === id ? '🔑 Master Key' : 'Checked in') + (W && W.menu[id] && thCost(W.menu[id]) && W.lock ? ' · ' + TH_ITEMS.filter(it => W.menu[id][it.k]).map(it => it.ic).join('') : '') : `Checked out · R${(H.outAt[id] || {}).round}: ${esc((H.outAt[id] || {}).how || '')}`}</td></tr>`; }).join('')}</tbody></table>${lim && ord.length > lim ? `<div class="dk-mut small">+ ${ord.length - lim} more in the HQ Time Hotel tab</div>` : ''}`;
 }
-viewWeekend = (function (prev) { return function () {
-  if (WK && WK.th && WK.stage === 'results' && !WK.th.final && (!WK.th.co || thDuelNext(WK.th))) {
-    const lab = !WK.th.co ? 'Continue to the Check-Out →' : 'Race the Check-Out Duel →';
-    return prev.apply(this, arguments).replace(/(data-a="tohq" data-enter="1">)Continue</, '$1' + lab + '<');
-  }
-  if (WK && WK.th && (WK.stage === 'grid' || WK.stage === 'wbreak') && thNext(WK.th) && !(thDuelNext(WK.th) && WK.th.co)) return thHub();
-  let h = prev.apply(this, arguments);
-  if (WK && WK.th && WK.stage === 'fp') h = h.replace('Continue to Qualifying', 'Continue to the Time Trial').replace('Go to Qualifying →', 'On to the Time Trial →').replace('On to Grand Prix qualifying →', 'On to the Time Trial →').replace('>Skip to the race<', '>Skip to the Time Trial<');
-  return h;
-}; })(viewWeekend);
 
 // ---------- the results page: the race's Time account, the Secret Ledger, the Check-Out ----------
 function thAccount(h) {
@@ -570,13 +558,6 @@ function thPostHtml() {
   }
   return `<div class="ld-res"><h3 class="grp-h">🏨 The Time Hotel — the weekend's Time account</h3>${thAccount(h)}</div>` + tail;
 }
-deskRaceRes = (function (prev) { return function (sprint) {
-  const h = prev.apply(this, arguments);
-  if (sprint || !WK || !WK.th || !G.hotel || !WK.th.settled) return h;
-  const h2 = WK.th.final ? h : h.replace(/>Pts<\/th>/i, ' title="Time gained or lost this weekend, in minutes">Time Δ</th>');
-  const i = h2.lastIndexOf('<div class="dk-fpfoot">');
-  return i >= 0 ? h2.slice(0, i) + `<div class="dk-fpbox ld-resbox">${thPostHtml()}</div>` + h2.slice(i) : h2 + thPostHtml();
-}; })(deskRaceRes);
 // the race results page in a Time Hotel season: clocks instead of points
 function thRaceStand(k) {
   const H = G.hotel; if (!thOn() || !H || H.year !== G.year) return null;
@@ -628,9 +609,9 @@ function thHQ() {
 }
 const _th_hqTabs = hqTabs;
 hqTabs = function () { const t = _th_hqTabs.apply(this, arguments); if (thOn() && !t.includes('hotel')) { const i = t.indexOf('standings'); t.splice(i + 1, 0, 'hotel'); } return t; };
-TAB_NAMES.hotel = '🏨 Time Hotel';
-const _th_viewHQ = viewHQ;
-viewHQ = function () { if (TAB === 'hotel' && thOn()) return thHQ(); return _th_viewHQ.apply(this, arguments); };
+TAB_NAMES.hotel = 'The Time Hotel'; HQ_FMT.hotel = thHQ;
+WK_MORE.push(() => WK && WK.th && G.hotel && WK.th.settled ? thPostHtml() : '');
+WK_GO.push(() => WK && WK.th && !WK.th.final ? !WK.th.co ? 'To the Check-Out' : thDuelNext(WK.th) ? 'Race the duel' : '' : '');
 
 // ---------- FIA documents ----------
 function thDocs() {

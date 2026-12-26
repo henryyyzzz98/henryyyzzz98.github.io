@@ -53,29 +53,11 @@ function dkCurPast() {
 // run a view function with the past season standing in for the live one, then put everything back
 function dkWith(P, fn) {
   const real = G;
-  G = Object.assign({}, real, { year: P.year, cal: P.cal, calInfo: P.calInfo, results: P.results, drivers: P.drivers, teams: P.teams, engines: P.engines, rules: P.rules, regs: P.regs, round: P.cal.length, calNext: null, timeline: P.timeline != null ? P.timeline : real.timeline, _past: true });
+  G = Object.assign({}, real, { year: P.year, cal: P.cal, calInfo: P.calInfo, results: P.results, drivers: P.drivers, teams: P.teams, engines: P.engines, rules: P.rules, regs: P.regs, round: P.cal.length, calNext: null, timeline: P.timeline != null ? P.timeline : real.timeline, _past: true, _now: real.year });
   try { return fn(); } finally { G = real; }
 }
 
 // calendar: season picker + past-season mode
-const _dk4_hqCalendar = hqCalendar;
-hqCalendar = function () {
-  const P = dkCurPast(); if (DK4.cy != null && !P) DK4.cy = null;
-  let html = P ? dkWith(P, () => _dk4_hqCalendar()) : _dk4_hqCalendar();
-  const years = dkPastYears();
-  if (years.length) {
-    const cur = P ? P.year : G.year;
-    const sel = `<select class="dk-season" data-dkc="dkcalyear">${[G.year, ...years].map(y => `<option value="${y}" ${y === cur ? 'selected' : ''}>${y}${y === G.year ? ' — current season' : ''}</option>`).join('')}</select>`;
-    html = html.replace(/<span class="dk-yr">\d+ SEASON<\/span>/, `<span class="dk-yr">SEASON</span>${sel}`);
-  }
-  if (P) {
-    html = html.replace(/<button data-a="editcal"[^>]*>[^<]*<\/button>/g, '');
-    if (!P.full && !DK2.arch) html = html.replace('<div class="dkc-wrap">', '<div class="dk-mut dk4-note">This season was played before detailed results were kept, so only the final classification of each race is available.</div><div class="dkc-wrap">');
-  }
-  return html;
-};
-const _dk4_calDraw = dkCalDraw;
-dkCalDraw = function () { const P = dkCurPast(); return P ? dkWith(P, () => _dk4_calDraw()) : _dk4_calDraw(); };
 Object.assign(A, {
   dkcalyear(el) { if (el.tagName !== 'SELECT') return; const y = +el.value; DK4.cy = y === G.year ? null : y; DK3.sel = DK4.cy == null ? null : 0; DK2.arch = null; render(); },
   dkarch(el) { const v = +el.dataset.v, P = dkCurPast(), R = P ? P.results : G.results; DK2.arch = v >= 0 && R[v] ? { k: v, tab: DK2.arch ? DK2.arch.tab : 'race' } : null; render(); },

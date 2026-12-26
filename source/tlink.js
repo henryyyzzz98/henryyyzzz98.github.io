@@ -24,6 +24,3 @@ new MutationObserver(ms => {
   for (const m of ms) for (const nd of m.addedNodes) { if (nd.nodeType !== 1) continue; const r = nd.parentNode && nd.matches && nd.matches('.tbar,[style*="--tc"]') ? nd.parentNode : nd; tlinkScan(r); }
 }).observe(document.documentElement, { childList: true, subtree: true });
 A.tplist = el => { const id = (el && el.dataset.v) || G.player || (standingsTeams(G)[0] || {}).id; if (id) hxOpen(hxTeamProfile(id)); };
-const tlinkBtn = (id, label = '🏎 Team List') => `<div class="row" style="margin:0 0 10px"><button class="sm" data-a="tplist" ${id ? `data-v="${id}"` : ''}>${label}</button><span class="small mut">Tip: click any team name to open its profile.</span></div>`;
-hqDrivers = (function (prev) { return function () { return tlinkBtn(G.player) + prev.apply(this, arguments); }; })(hqDrivers);
-hqTeam = (function (prev) { return function () { return tlinkBtn(G.player, '🏎 Team profile') + prev.apply(this, arguments); }; })(hqTeam);

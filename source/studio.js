@@ -1,15 +1,5 @@
 // ===== TRACK STUDIO & TRACER UI =====
 let TR = null, STUDIO_BACK = 'title', STUDIO_FILT = 'all';
-function viewStudio() {
-  const list = TRACKS.filter(t => STUDIO_FILT === 'all' || (STUDIO_FILT === 'cur' ? t.era === 'current' : STUDIO_FILT === 'custom' ? t.era === 'custom' : STUDIO_FILT === 'traced' ? !!(LIB.layouts[t.id] || layoutVersions(t.id).length) : (t.era !== 'current' && t.era !== 'custom')));
-  return `<div class="wrap"><div class="row"><span class="logo"><span class="lgc">CHEQUERED</span><b>DECADES</b></span><h2 style="margin:0 0 0 8px" class="sp">Track Studio</h2><button data-a="studioback">Back</button></div>
-  <div class="card" style="margin-top:12px"><div class="small">Tap 🔁 Laps to change any circuit's race length. Pick a circuit and tap ✏️ to trace its layout from an image (a track map screenshot works best). You can also create brand-new circuits. Layouts are saved in this browser and travel with your save code.</div>
-  <div class="row" style="margin-top:8px"><button class="pri" data-a="newcircuit" data-back="studio">+ New circuit</button><button data-a="tracksexport">📤 Export tracks</button><button data-a="tracksimport">📥 Import tracks</button></div>
-  <div class="small mut" style="margin-top:6px">Track Studio changes are saved in this browser only. Export them to move them to another device, back them up, or share them.</div></div>
-  <div class="card" style="margin-top:12px"><div class="row" style="margin-bottom:8px">${[['all', 'All'], ['cur', '2026'], ['hist', 'Historic'], ['custom', 'Custom'], ['traced', 'Traced']].map(([k, v]) => `<button class="sm ${STUDIO_FILT === k ? 'on' : ''}" data-a="studiofilt" data-v="${k}">${v}</button>`).join('')}</div>
-  ${list.map(t => `<div class="cal-item">${trackSVG(t, 44)} <span class="sp">${flag(t.cc)} <b>${esc(t.short)}</b><div class="mut small">${esc(t.name)} · ${t.km.toFixed(3)} km · <b class="${LIB.laps && LIB.laps[t.id] ? 'warn' : ''}">${t.laps} laps</b> · ${t.era === 'current' ? '2026' : t.era}${LIB.layouts[t.id] ? ' · <span class="good">traced</span>' : t.origPts ? '' : ' · <span class="warn">placeholder shape</span>'}${layoutVersions(t.id).length ? ` · <span class="good">${layoutVersions(t.id).length} dated version${layoutVersions(t.id).length > 1 ? 's' : ''}${defaultLink(t.id) ? ' (⭐ ' + defaultLink(t.id).from + '–' + defaultLink(t.id).to + ' is default)' : ''}</span>` : ''}</div></span>
-  <button class="sm" data-a="laps" data-v="${t.id}">🔁 Laps</button><button class="sm" data-a="trace" data-v="${t.id}" data-back="studio">✏️ Trace</button>${t.era === 'custom' ? `<button class="sm" data-a="delcircuit" data-v="${t.id}">🗑</button>` : ''}</div>`).join('') || '<div class="mut">Nothing here yet.</div>'}</div></div>`;
-}
 function editorPts(t) {
   if (!t.pts) return [];
   const g = trackGeometry(t); return g.P.filter((_, i) => i % 40 === 0).map(p => [p[0] * 900 + 50, p[1] * 900 + 50]);
@@ -27,39 +17,14 @@ function openTracer(id, back, ver) {
   VIEW = 'tracer'; render(); window.scrollTo(0, 0);
 }
 function versionSection(t) {
-  const vs = layoutVersions(t.id);
-  const real = (HIST.layouts && HIST.layouts[t.id]) || [];
-  const link = defaultLink(t.id);
-  const chips = [`<button class="sm ${TR.ver === -1 ? 'on' : ''}" data-a="trver" data-v="-1">Default${link ? ' = ' + link.from + '–' + link.to : ''}</button>`]
-    .concat(vs.map((v, k) => `<button class="sm ${TR.ver === k ? 'on' : ''}" data-a="trver" data-v="${k}">${link === v ? '⭐ ' : ''}${v.from}–${v.to}</button>`))
-    .concat([`<button class="sm ${TR.ver === 'new' ? 'on' : ''}" data-a="trver" data-v="new">+ New version</button>`]).join('');
-  const editingVersion = TR.ver !== -1;
-  return `<h3>Layout version</h3><div class="small mut" style="margin-bottom:6px">Circuits change over the years. Give a layout a year range and races in those years use it; any other year uses the default.</div>
-  <div class="row">${chips}</div>
-  ${editingVersion ? `<div class="row" style="margin-top:8px"><span class="small">Used from</span><input id="tfrom" type="number" min="1900" max="2200" value="${TR.from ?? ''}" style="width:84px"><span class="small">to</span><input id="tto" type="number" min="1900" max="2200" value="${TR.to ?? ''}" style="width:84px">${TR.ver !== 'new' ? '<button class="sm" data-a="trdelver">🗑 Delete version</button>' : ''}</div>
-  ${TR.ver !== 'new' ? (link === vs[TR.ver] ? `<div class="row" style="margin-top:6px"><span class="small good">⭐ This is also the default layout (used for every year without its own version).</span><button class="sm" data-a="trunlink">Stop using as default</button></div>` : `<div class="row" style="margin-top:6px"><button class="sm" data-a="trmakedef">⭐ Use as default for all other years</button></div>`) : '<div class="small mut" style="margin-top:6px">After saving, you can make this version the default too.</div>'}` : link ? `<div class="row" style="margin-top:6px"><span class="small good">The default follows the ⭐ ${link.from}–${link.to} version, so it updates whenever you edit that version.</span><button class="sm" data-a="trunlink">Unlink</button></div>` : `<div class="small mut" style="margin-top:6px">Editing the default layout${vs.length ? ` (used outside ${vs.map(v => v.from + '–' + v.to).join(', ')})` : ' (used for every year)'}.</div>`}
-  ${real.length ? `<div class="small mut" style="margin-top:8px">Real layouts at this circuit${editingVersion ? ' — tap one to use its years' : ''}:</div><div class="row" style="margin-top:4px">${real.map(r => `<button class="sm" ${editingVersion ? `data-a="trrealyrs" data-from="${r[1]}" data-to="${r[2]}"` : 'disabled'}>${r[1] === r[2] ? r[1] : r[1] + '–' + r[2]} · ${(+r[3]).toFixed(3)} km</button>`).join('')}</div>` : ''}`;
-}
-function viewTracer() {
-  const t = TRACK_BY_ID[TR.id];
-  const modes = [['auto', '🪄 Auto-trace'], ['draw', '➕ Add points'], ['adjust', '✋ Drag points'], ['erase', '🧽 Remove points']];
-  return `<div class="wrap"><div class="row"><h2 class="sp" style="margin:0">✏️ ${flag(t.cc)} ${esc(t.name)}${TR.ver !== -1 ? ` <span class="pill" style="background:#EAB308">${TR.ver === 'new' ? 'new version' : (TR.from + '–' + TR.to)}</span>` : ''}</h2><button data-a="tracerback">Cancel</button><button class="pri" data-a="tracersave" ${TR.pts.length >= 4 ? '' : 'disabled'}>Save layout</button></div>
-  <div class="grid g2" style="margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
-  <div><div class="cvbox" style="background:#161B22"><canvas id="tcv" style="touch-action:none"></canvas></div>
-  <div class="small ${TR.err ? 'bad' : 'mut'}" id="tmsg" style="margin-top:6px">${esc(TR.msg)}</div></div>
-  <div class="card">${versionSection(t)}<h3 style="margin-top:12px">1 · Image</h3><label class="row"><input type="file" id="timg" accept="image/*,.svg" style="max-width:100%"></label>
-  ${TR.img ? `<div class="row" style="margin-top:6px"><span class="small mut">Image opacity</span><input type="range" id="topac" min="0" max="100" value="${TR.opac ?? 70}"></div>` : ''}
-  <h3 style="margin-top:12px">2 · Shape</h3><div class="row">${modes.map(([k, v]) => `<button class="sm ${TR.mode === k ? 'on' : ''}" data-a="trmode" data-v="${k}" ${k === 'auto' && !TR.img ? 'disabled' : ''}>${v}</button>`).join('')}</div>
-  <div class="small mut" style="margin-top:6px">${({ auto: 'Tap anywhere on the track in the image. Works with solid lines, outlined tracks (like a black outline with a white centre line) and coloured maps — the tracer finds both edges of the track and follows the middle.', draw: TR.fresh ? 'Tap around the track in driving order. The loop closes itself.' : 'Tap near the line between two points to add a point there.', adjust: 'Drag any point to fine-tune the shape.', erase: 'Tap a point to remove it.' })[TR.mode]}</div>
-  ${TR.mode === 'auto' ? `<div class="row" style="margin-top:6px"><span class="small mut" style="width:110px">Ink sensitivity</span><input type="range" id="ttol" min="15" max="160" value="${TR.tol}"><b id="ttolv" class="small">${TR.tol}</b></div>
-  <div class="row"><span class="small mut" style="width:110px">Gap filling</span><input type="range" id="tgap" min="0" max="10" value="${TR.gap ?? 4}"><b id="tgapv" class="small">${TR.gap ?? 4}</b></div>
-  <div class="small mut">If the line comes out wrong, tap again after nudging these: lower ink sensitivity picks up fainter lines; more gap filling joins broken or double outlines.</div>` : ''}
-  <div class="row" style="margin-top:8px"><button class="sm" data-a="trundo" ${TR.undo.length ? '' : 'disabled'}>↶ Undo</button><button class="sm" data-a="trclear">Clear</button><button class="sm" data-a="trsimplify" ${TR.pts.length > 12 ? '' : 'disabled'}>Simplify</button></div>
-  <h3 style="margin-top:12px">3 · Start line & direction</h3><div class="small mut">The green dot is the start/finish line; the arrow shows racing direction.</div>
-  <div class="row" style="margin-top:6px"><button class="sm" data-a="trstart" data-v="-1">◀ Move start</button><button class="sm" data-a="trstart" data-v="1">Move start ▶</button><button class="sm" data-a="trrev">⇄ Reverse direction</button></div>
-  <h3 style="margin-top:12px">4 · Race length</h3><div class="row"><span class="small">${t.laps} laps · ${(t.laps * t.km).toFixed(1)} km${LIB.laps && LIB.laps[t.id] ? ' <span class="warn">(custom)</span>' : ''}</span><button class="sm" data-a="laps" data-v="${t.id}">Change laps</button></div>
-  <h3 style="margin-top:12px">Preview</h3><div class="row"><div id="tprev"></div><div class="small mut sp">${TR.pts.length} points${LIB.layouts[TR.id] ? '<br>Currently using a traced layout.' : ''}</div></div>
-  ${LIB.layouts[TR.id] && TR.ver === -1 ? '<button class="sm" style="margin-top:6px" data-a="trreset">Restore original default layout</button>' : ''}</div></div></div>`;
+  const vs = layoutVersions(t.id), real = (HIST.layouts && HIST.layouts[t.id]) || [], link = defaultLink(t.id), own = TR.ver !== -1, yrs = v => v.from === v.to ? v.from : `${v.from} to ${v.to}`;
+  let h = pgTx('Circuits change over the years. Races in a version’s years use it, and all other years use the default.')
+    + pgBts([pgBt(link ? `Default (${yrs(link)})` : 'Default', 'trver', { v: -1 }, { on: TR.ver === -1 }), ...vs.map((v, k) => pgBt(yrs(v), 'trver', { v: k }, { on: TR.ver === k })), pgBt('New version', 'trver', { v: 'new' }, { on: TR.ver === 'new' })]);
+  if (own) h += `<div class="pg-fld"><span>Used from</span><input id="tfrom" type="number" min="1900" max="2200" value="${TR.from ?? ''}"><span>to</span><input id="tto" type="number" min="1900" max="2200" value="${TR.to ?? ''}"></div>`
+    + (TR.ver === 'new' ? pgTx('Once it is saved, you can make it the default too.') : link === vs[TR.ver] ? pgTx('This version is also the default.') : '')
+    + (TR.ver === 'new' ? '' : pgBts([link === vs[TR.ver] ? pgBt('Stop using it as default', 'trunlink') : pgBt('Use as default', 'trmakedef'), pgBt('Delete version', 'trdelver')]));
+  else h += link ? pgTx(`The default follows the version of ${yrs(link)}, and changes with it.`) + pgBts([pgBt('Unlink', 'trunlink')]) : pgTx(vs.length ? 'You are editing the default layout.' : 'You are editing the default layout, used for every year.');
+  return h + (real.length ? `<h4>Real layouts here<small>${own ? 'Tap one for its years' : ''}</small></h4>${pgBts(real.map(r => `<button class="wp-bt" ${own ? `data-a="trrealyrs" data-from="${r[1]}" data-to="${r[2]}"` : 'disabled'}>${r[1] === r[2] ? r[1] : `${r[1]} to ${r[2]}`}, ${(+r[3]).toFixed(3)} km</button>`))}` : '');
 }
 function trPush() { TR.undo.push(JSON.stringify(TR.pts)); if (TR.undo.length > 40) TR.undo.shift(); }
 function trFit() {
@@ -224,15 +189,11 @@ Object.assign(A, {
   trdelver() { const vs = layoutVersions(TR.id); if (defaultLink(TR.id) === vs[TR.ver] && LIB.defVer) delete LIB.defVer[TR.id]; vs.splice(TR.ver, 1); saveLib(); applyLib(); clearGeo(); if (G) autosave(); toast('Version deleted'); openTracer(TR.id, TR.back, -1); },
   newcircuit(el) {
     const back = el.dataset.back || 'studio';
-    modal(`<div class="row"><h2 class="sp">New circuit</h2><button class="sm" data-a="close">✕</button></div>
-    <div class="grid" style="gap:8px"><label>Circuit name<input id="nc_name" style="width:100%" placeholder="e.g. Marina Bay Night Loop"></label>
-    <label>Grand Prix name<input id="nc_short" style="width:100%" placeholder="e.g. Singapore"></label>
-    <div class="row"><label class="sp">Country<select id="nc_cc" style="width:100%">${Object.keys(FLAGS).sort().map(c => `<option value="${c}" ${c === 'SG' ? 'selected' : ''}>${FLAGS[c]} ${c}</option>`).join('')}</select></label>
-    <label>Lap length (km)<input id="nc_km" type="number" step="0.001" min="1" max="30" value="5.000" style="width:110px"></label></div>
-    <div class="row"><label class="sp">Character<select id="nc_type" style="width:100%">${Object.entries(TRACK_TYPES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('')}</select></label>
-    <label>Rain chance %<input id="nc_rain" type="number" min="0" max="100" value="20" style="width:90px"></label></div>
-    <label>Race laps <span class="mut small">(leave blank for a standard ~305 km race)</span><input id="nc_laps" type="number" min="1" max="200" placeholder="auto" style="width:110px;display:block"></label>
-    <button class="pri" data-a="createcircuit" data-back="${back}">Create & trace layout →</button></div>`);
+    const fld = (l, h) => `<label class="pg-fld"><span>${l}</span>${h}</label>`;
+    modal(`<div class="row"><h2 class="sp">New circuit</h2><button data-a="close" aria-label="Close">✕</button></div>${fld('Circuit name', '<input id="nc_name" placeholder="Marina Bay Night Loop">')}${fld('Grand Prix name', '<input id="nc_short" placeholder="Singapore">')}
+    ${fld('Country', `<select id="nc_cc">${Object.keys(FLAGS).sort().map(c => `<option value="${c}" ${c === 'SG' ? 'selected' : ''}>${FLAGS[c]} ${c}</option>`).join('')}</select>`)}${fld('Lap length, km', '<input id="nc_km" type="number" step="0.001" min="1" max="30" value="5.000">')}
+    ${fld('Character', `<select id="nc_type">${Object.entries(TRACK_TYPES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('')}</select>`)}${fld('Chance of rain, %', '<input id="nc_rain" type="number" min="0" max="100" value="20">')}${fld('Race laps', '<input id="nc_laps" type="number" min="1" max="200" placeholder="Automatic, about 305 km">')}
+    <button class="pri" data-a="createcircuit" data-back="${back}">Create it and draw the layout</button>`);
   },
   createcircuit(el) {
     const v = id => document.getElementById(id).value.trim();

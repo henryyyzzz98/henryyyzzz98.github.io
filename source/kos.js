@@ -71,7 +71,6 @@ function kosSay(cat, v, opt) {
   if (K) { K.comm.push({ r: (WK && WK.kos ? WK.kos.r : G.round) + 1, s }); if (K.comm.length > 300) K.comm.shift(); }
   if (opt && opt.race && RACE === opt.race) {
     if (opt.log !== false) opt.race.msg('⚔️ ' + s, !!opt.big);
-    try { bcComm('pbp', s, opt.prio || 2); } catch (e) { }
   }
   return s;
 }
@@ -177,15 +176,10 @@ standingsDrivers = (function (prev) { return function (G0, upto, ptsOf) {
 }; })(standingsDrivers);
 
 // ---------- the season planner ----------
-viewSprintPlanner = (function (prev) { return function () {
-  let h = prev.apply(this, arguments);
-  if (!G || !G.timeline) return h;
-  if (SPRP.kos == null) SPRP.kos = !!(G.cr && G.cr.kos === G.year);
-  const N = G.cal.length, fs = N >= 6 ? N - 3 : N, dr = []; for (let i = 0; i < fs; i++) if ((i + 1) % 3 === 0) dr.push(i + 1);
-  const card = `<div class="ld-plan kos-plan ${SPRP.kos ? 'on' : ''}"><div class="ld-ph"><b>⚔️ King of Survival — Tribal War</b><span class="dk-mut">four Tribes, camps, bounties, raids and Sudden-Death eliminations</span><span class="sp"></span><button class="${SPRP.kos ? 'pri' : ''}" data-a="kostog">${SPRP.kos ? '✓ King of Survival is ON' : 'Turn King of Survival on'}</button></div>${SPRP.kos ? `<div class="dk-mut small">Every driver is drafted into the 🌿 Jungle, 🥊 Fighter, 🛡️ Soldier or 🚩 National Tribe, each with a permanent Passive Perk. Each weekend, knockout qualifying (Q1–Q3) ranks the Tribes by the average grid slot of their top two drivers: Apex Camp, two Standard Camps, Exile Camp. The Grand Prix pays 25-18-15-12-10-8-6-4-2-1 (+1 fastest lap) into each Tribe's Survival Pool; Exile Camp drivers hunt Apex cars: each genuine pass for position steals 2 points from the Apex pool (one per Apex car, three per driver a race). Mid-season newcomers race as Rogue Free Agents (Standard Camp, own perk, one bounty a race worth +2 championship points). Tribes are capped at ${Math.ceil(((G.kos && G.kos.S0) || 20) / 4) + 2} drivers. The #1 Tribe raids the #4 Tribe's garage after every race. Sudden-Death Sprints (5 laps, equalized cars, wet track) after Round${dr.length > 1 ? 's' : ''} ${dr.join(', ') || '—'}: the loser is eliminated and his car retired.${fs < N ? ` Before Round ${fs + 1}, the Pre-Finale Purge: +15 points for every survivor of the #1 Tribe, then only the top ${KOS_FLOOR} on points go through. Rounds ${fs + 1}–${N} are the Grand Finale: Tribes dissolve, the bottom two in Rounds ${fs + 1} and ${fs + 2} go out, and Round ${N} pays double.` : ''}</div>` : ''}</div>`;
-  h = fmtPlannerCard(h, card);
-  return SPRP.kos ? fmtPlannerLock(h, `While King of Survival is on, The Ladder, The Time Hotel and the sprint, Head To Head, World Cup, Constructor's Challenge, Amazing Race and Class Wars weekends are off, qualifying is always Q1–Q3 knockout, the points are 25-18-15-12-10-8-6-4-2-1 (+1 fastest lap) and the Lottery Draw is paused for the season.`) : h;
-}; })(viewSprintPlanner);
+PLAN_FMT.push({ k: 'kos', ic: 'sword', name: 'King of Survival', text: 'Four tribes, camps, raids and sudden-death eliminations.', a: 'kostog', when: () => G.timeline, init: () => { if (SPRP.kos == null) SPRP.kos = !!(G.cr && G.cr.kos === G.year); },
+  lock: 'While King of Survival is on there are no other weekend formats, qualifying is always Q1 to Q3, and the points are 25-18-15-12-10-8-6-4-2-1 with one more for the fastest lap. The Lottery Draw pauses for the season.',
+  more: () => { const N = G.cal.length, fs = N >= 6 ? N - 3 : N, dr = []; for (let i = 0; i < fs; i++) if ((i + 1) % 3 === 0) dr.push(i + 1);
+    return `<p>Every driver is drafted into the Jungle, Fighter, Soldier or National tribe, and each tribe has a perk of its own. Qualifying ranks the tribes by the grid places of their two best drivers: the Apex Camp, two Standard Camps and the Exile Camp. The Grand Prix pays its points into each tribe’s survival pool, and every pass by an Exile driver on an Apex car steals 2 of them. Drivers who join during the season race alone, as Rogue Free Agents. A tribe holds at most ${Math.ceil(((G.kos && G.kos.S0) || 20) / 4) + 2} drivers.</p><p>After every race the best tribe raids the garage of the last one. Sudden-death sprints of 5 laps follow after round${dr.length > 1 ? 's' : ''} ${dr.join(', ') || 'none'}: the loser is out and his car retires.${fs < N ? ` Before round ${fs + 1} every survivor of the best tribe gets 15 points, and only the top ${KOS_FLOOR} go on. In the Grand Finale the tribes dissolve, the bottom two go out in rounds ${fs + 1} and ${fs + 2}, and round ${N} pays double.` : ''}</p>`; } });
 A.kostog = () => { SPRP.kos = !SPRP.kos; if (SPRP.kos) { SPRP.ld = false; SPRP.th = false; sprClearAll(); } render(); };
 A.ldtog = (function (prev) { return function () { prev.apply(this, arguments); if (SPRP.ld) { SPRP.kos = false; render(); } }; })(A.ldtog);
 A.thtog = (function (prev) { return function () { prev.apply(this, arguments); if (SPRP.th) { SPRP.kos = false; render(); } }; })(A.thtog);
@@ -202,7 +196,7 @@ rdFmt = (function (prev) { return function (i) {
   if (kosOn()) { const f = kosIsFin(i), fin = i === G.cal.length - 1; return { k: 'kos', ic: '⚔️', s: f ? (fin ? 'KING' : 'FIN') : kosDR(i) ? 'SD' : 'KOS', l: f ? (fin ? 'King of Survival · the Final Round (double points)' : 'King of Survival · Grand Finale: the bottom two are eliminated') : kosDR(i) ? 'King of Survival · Tribal War + Sudden-Death Elimination' : 'King of Survival · Tribal War' }; }
   return prev.apply(this, arguments);
 }; })(rdFmt);
-fmtWholeSeason(kosOn, '⚔️ King of Survival runs this season: every round is a Tribal War weekend, so the other weekend formats are off.', '⚔️ The Lottery Draw is paused while King of Survival runs');
+fmtWholeSeason(kosOn, 'King of Survival', 'The Lottery Draw is paused while King of Survival runs');
 
 // ---------- the weekend: the line-up, knockout qualifying, the points ----------
 function kosRules() {
@@ -643,22 +637,9 @@ A.tohq = (function (prev) { return function () {
   }
   return prev.apply(this, arguments);
 }; })(A.tohq);
-viewWeekend = (function (prev) { return function () {
-  const W = WK && WK.kos;
-  if (W && WK.stage === 'results' && W.settled && ((W.raid && !W.raidDone) || (W.duel && !W.duel.done))) {
-    const lab = W.raid && !W.raidDone ? 'Execute the Tribal Raid →' : 'Race the Sudden-Death Sprint →';
-    return prev.apply(this, arguments).replace(/(data-a="tohq" data-enter="1">)Continue</, '$1' + lab + '<');
-  }
-  return prev.apply(this, arguments);
-}; })(viewWeekend);
 
-// ---------- the grid page: the camps ----------
-deskGrid = (function (prev) { return function (sprint) {
-  const h = prev.apply(this, arguments);
-  if (sprint || !WK || !WK.kos || !kosOn()) return h;
-  const box = `<div class="dk-fpbox kos-box">${kosCampHtml(true)}</div>`, i = h.lastIndexOf('<div class="dk-fpfoot">');
-  return i >= 0 ? h.slice(0, i) + box + h.slice(i) : h + box;
-}; })(deskGrid);
+// ---------- the weekend page: the tribes and their camps ----------
+WKF.kos = { on: () => !!(WK && WK.kos && kosOn()), name: 'King of Survival', tab: 'Survival', html: () => (WK.stage === 'grid' || WK.kos.finale ? kosCampHtml(true) : '<p>The camps for Sunday follow from the starting grid.</p>') + kosHQ() };
 const kosRowSt = T => `--tc:${KOS_COL[T]};--ti:${dkInk(KOS_COL[T])}`;
 function kosCampHtml(preview) {
   const W = WK.kos, K = G.kos;
@@ -696,12 +677,6 @@ function kosPostHtml() {
   const nxt = W.r === kosFinStart() - 1 && kosFinStart() < G.cal.length ? `<div class="dk-mut small">👑 After this round the Tribes dissolve: the Pre-Finale Purge gives every survivor of the #1 Tribe in the season's Survival standings +15 points, then the top ${KOS_FLOOR} on points go through to the Grand Finale${W.closed && W.bonus && W.bonus.T ? ` — +15 for ${KOS_TN[W.bonus.T]}: ${W.bonus.ids.map(id => esc(kosCd(id))).join(', ')}` : ''}${W.closed && W.cut.length ? ` — out: ${W.cut.map(id => esc(kosNm(id))).join(', ')}` : ''}.</div>` : '';
   return `<div class="ld-res"><h3 class="grp-h">⚔️ Tribal Survival Pool — Round ${W.r + 1}</h3>${pool}</div>${raid}${dr}${nxt}`;
 }
-deskRaceRes = (function (prev) { return function (sprint) {
-  const h = prev.apply(this, arguments);
-  if (sprint || !WK || !WK.kos || !G.kos || !WK.kos.settled) return h;
-  const i = h.lastIndexOf('<div class="dk-fpfoot">');
-  return i >= 0 ? h.slice(0, i) + `<div class="dk-fpbox ld-resbox">${kosPostHtml()}</div>` + h.slice(i) : h + kosPostHtml();
-}; })(deskRaceRes);
 
 // ---------- the broadcast view's right-hand panel ----------
 FMT_BOARD_IDS.push('kossb');
@@ -753,18 +728,16 @@ function kosHQ() {
   const dr = []; for (let i = 0; i < fs; i++) if ((i + 1) % 3 === 0) dr.push(i + 1);
   return `<div class="card ld-hq kos-hq"><h3>⚔️ King of Survival — Tribal War ${G.year}</h3><div class="dk-mut small">${kosAlive().length} of ${K.pool.length} drivers survive · Sudden-Death Sprints after Round${dr.length > 1 ? 's' : ''} ${dr.join(', ') || '—'} (while more than ${KOS_FLOOR} remain)${fs < N ? ` · Grand Finale Rounds ${fs + 1}–${N} for the top ${KOS_FLOOR}: bottom two out in Rounds ${fs + 1} and ${fs + 2}, double points in Round ${N}` : ''} · era: ${kosEra(G.year).tag} (base mechanical DNF rate ${Math.round(kosEra(G.year).dnf * 100)}%).</div>${nt ? `<div class="ld-oo">Next: Round ${G.round + 1} — ${esc(nt.name)}${nc ? ` · ${KOS_CIRC[nc].ic} ${KOS_CIRC[nc].n}: ${KOS_CIRC[nc].fx}` : ' · no circuit modifier'}${K.eff && K.eff.round === G.round ? ` · 🏴 ${kosRaidTxt(K.eff)}` : ''}</div>` : ''}${K.drafted ? kosTribeCards() : '<div class="dk-mut">The Tribe draft happens at the first weekend.</div>'}${rog.length ? `<div class="dk-mut small">Rogue Free Agents (no Tribe, Standard Camp, own perk, 1 bounty a race): ${rog.map(id => esc(kosNm(id)) + ' ' + (K.arch && K.arch[id] ? KOS_IC[K.arch[id]] + ' ' : '') + kosPts(id)).join(' · ')}</div>` : ''}${out.length ? `<div class="ld-res"><h3 class="grp-h">❌ Eliminated</h3>${out.map(id => `<div class="small">R${K.outAt[id].round} · <b>${esc(kosNm(id))}</b> — ${esc(K.outAt[id].how)}</div>`).join('')}</div>` : ''}${comm ? `<div class="wc-comm ld-comm"><div class="wc-ch">🎙 Tribal War commentary</div>${comm}</div>` : ''}</div>`;
 }
-function kosHqCard(n, me) {
-  const K = G.kos; if (!K || K.year !== G.year) return '';
-  const totals = T => K.hist.filter(x => !x.finale).reduce((s, x) => s + (x.sc[T] || 0), 0), al = kosAlive().sort((a, b) => kosPts(b) - kosPts(a)), fin = kosIsFin(G.round) || K.fin;
-  const tribes = fin ? '' : `<table>${KOS_T.filter(T => kosMembers(T).length).sort((a, b) => totals(b) - totals(a)).map((T, i) => `<tr><td>${i + 1}</td><td><span style="color:${KOS_COL[T]}">${KOS_IC[T]}</span> ${KOS_TN[T]} <span class="mut small">${kosMembers(T).length} left</span></td><td style="text-align:right">${totals(T)}</td></tr>`).join('')}</table>`;
-  const drv = (K.fin || al).slice(0, n).map((id, i) => { const d = kosD(id); return `<tr class="${me(d) ? 'me' : ''}"><td>${i + 1}</td><td>${tbar(d.team)}${esc(d.name)} <span class="small">${K.tr[id] ? KOS_IC[K.tr[id]] : ''}</span></td><td style="text-align:right">${K.fin && K.fin[0] === id ? '👑 ' : ''}${d.pts}</td></tr>`; }).join('');
-  return `<div class="card"><h3>⚔️ King of Survival</h3><div class="mut small">${K.fin ? '👑 ' + esc(kosNm(K.fin[0])) + ' is the King of Survival.' : `${al.length} drivers survive${fin ? ' · the Grand Finale' : ''}`}</div>${tribes ? `<div class="small mut" style="margin-top:6px">Tribal Survival Pool</div>${tribes}` : ''}<div class="small mut" style="margin-top:6px">Survivors' points</div><table>${drv}</table>${al.length > n ? `<div class="small mut">+ ${al.length - n} more in the Standings tab</div>` : ''}</div>`;
+function kosHqCard(n) {
+  const K = G.kos; if (!K || K.year !== G.year) return ''; const tot = T => K.hist.filter(x => !x.finale).reduce((s, x) => s + (x.sc[T] || 0), 0), al = kosAlive().sort((a, b) => kosPts(b) - kosPts(a)), fin = kosIsFin(G.round) || K.fin;
+  return pgBox('King of Survival', (K.fin ? pgTx(`${esc(kosNm(K.fin[0]))} is the King of Survival.`) : '') + (fin ? '' : pgTable([['#', 11, 'n'], ['Tribe', 60], ['Pool', 29, 'ra']], KOS_T.filter(T => kosMembers(T).length).sort((a, b) => tot(b) - tot(a)).map((T, i) => ({ col: KOS_COL[T], c: [i + 1, `<b>${KOS_TN[T]}</b> <small>${kosMembers(T).length} left</small>`, tot(T)] }))))
+    + pgTable([['#', 11, 'n'], ['Driver', 60], ['Points', 29, 'ra']], (K.fin || al).filter(kosD).slice(0, Math.max(n, 10)).map((id, i) => { const d = kosD(id); return { col: teamCol(d.team), prof: id, me: pgMe(d), c: [i + 1, `${pgNm(d.name)}${K.tr[id] && !fin ? ` <small>${KOS_TN[K.tr[id]]}</small>` : ''}`, d.pts] }; })), K.fin ? '' : `${al.length} drivers left`);
 }
 const _kos_hqTabs = hqTabs;
 hqTabs = function () { const t = _kos_hqTabs.apply(this, arguments); if (kosOn() && !t.includes('kos')) { const i = t.indexOf('standings'); t.splice(i + 1, 0, 'kos'); } return t; };
-TAB_NAMES.kos = '⚔️ Tribal War';
-const _kos_viewHQ = viewHQ;
-viewHQ = function () { if (TAB === 'kos' && kosOn()) return kosHQ(); return _kos_viewHQ.apply(this, arguments); };
+TAB_NAMES.kos = 'Tribal War'; HQ_FMT.kos = kosHQ;
+WK_MORE.push(() => WK && WK.kos && G.kos && WK.kos.settled ? kosPostHtml() : '');
+WK_GO.push(() => { const W = WK && WK.kos; return W && W.settled ? W.raid && !W.raidDone ? 'Run the raid' : W.duel && !W.duel.done ? 'Race the sprint' : '' : ''; });
 
 // ---------- FIA documents ----------
 function kosDocs() {

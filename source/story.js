@@ -14,7 +14,22 @@ function stRiv(S, a, b) { const k = stPair(a, b); return S.riv[k] || (S.riv[k] =
 
 // live overtakes feed rivalries (only races you watch)
 function storyPass(a, b) { try { const S = stEnsure(), r = stRiv(S, a.d.id, b.d.id); r.passes++; r.score += 0.5; r.last = G.results.length + 1; (r.pw || (r.pw = {}))[a.d.id] = ((r.pw || {})[a.d.id] || 0) + 1; } catch (e) { } }
-{ const _st_bcEvent = bcEvent; bcEvent = function (R, ev) { if (ev.type === 'pass' && !R.sprint && ev.pos <= 12) storyPass(ev.a, ev.b); return _st_bcEvent.apply(this, arguments); }; }
+// Who is where every half second: a car that got in front of another on the track passed him. Not in the pits or behind the Safety
+// Car, and one pass per pair every 10 s, as cars side by side swap places back and forth.
+const STP = { race: null };
+Race.prototype.step = (function (prev) { return function () { const r = prev.apply(this, arguments); if (this === RACE) try { storyWatch(this); } catch (e) { } return r; }; })(Race.prototype.step);
+function storyWatch(R) {
+  if (STP.race !== R) Object.assign(STP, { race: R, last: -1, prev: null, pit: new Set(), pair: {} });
+  if (R.t - STP.last < 0.5) return; STP.last = R.t; if (!R.started || R.chequered) return;
+  const ord = R.order().filter(c => !c.out), pos = new Map(ord.map((c, i) => [c, i])); let n = 0;
+  if (STP.prev && !R.sc && !R.vsc) ord.forEach((c, i) => {
+    const was = STP.prev.get(c); if (was == null || was <= i || c.pitT > 0 || STP.pit.has(c)) return;
+    ord.slice(i + 1).forEach(b => { const wb = STP.prev.get(b); if (wb == null || wb >= was || b.pitT > 0 || STP.pit.has(b) || n >= 3) return;
+      const k = c.d.id < b.d.id ? c.d.id + b.d.id : b.d.id + c.d.id, lt = STP.pair[k]; STP.pair[k] = R.t; if (lt != null && R.t - lt < 10) return;
+      n++; if (!R.sprint && i < 12) storyPass(c, b); });
+  });
+  STP.prev = pos; R.cars.forEach(c => { if (c.out) return; if (c.pitT > 0) { if (!(R.short && !c.laps)) STP.pit.add(c); } else STP.pit.delete(c); });
+}
 
 // ---------- after every Grand Prix ----------
 const _st_applyRaceResult = applyRaceResult;
@@ -201,45 +216,9 @@ function stHeadlines() {
 
 // ---------- Storylines page ----------
 const STV = { press: null };
-function hqStory() {
-  const S = stEnsure(), done = G.results.length;
-  const heads = stHeadlines();
-  const card = h => `<div class="st-head ${h.hot ? 'hot' : ''}"><span class="st-ic">${h.ic}</span><div><b>${esc(h.title)}</b>${h.text ? `<div class="dk-mut">${esc(h.text)}</div>` : ''}</div></div>`;
-  const riv = Object.values(S.riv).filter(r => stD(r.a) && stD(r.b)).sort((x, y) => y.score - x.score).slice(0, 6);
-  const rivHtml = riv.length ? `<table class="st-riv"><thead><tr><th class="l">Rivalry</th><th>Fights</th><th class="hm">Close finishes</th><th class="hm">Passes seen</th><th>Clashes</th><th class="ra">Points</th></tr></thead><tbody>${riv.map(r => {
-    const A = stD(r.a), B = stD(r.b), same = A.team && A.team === B.team, ah = r.ahead || {};
-    const ca = G.teams[A.team] ? G.teams[A.team].color : '#666', cb = G.teams[B.team] ? G.teams[B.team].color : '#666';
-    return `<tr><td class="l"><span class="st-sw" style="background:${ca}"></span><a data-prof="${A.id}">${esc(dkShort(A))}</a> <span class="dk-mut">${ah[A.id] || 0}–${ah[B.id] || 0}</span> <a data-prof="${B.id}">${esc(dkShort(B))}</a><span class="st-sw" style="background:${cb}"></span>${same ? ' <span class="st-pill">TEAM-MATES</span>' : ''}</td><td>${r.battles}</td><td class="hm">${r.close}</td><td class="hm">${r.passes}</td><td>${r.clashes ? '💥 ' + r.clashes : '–'}</td><td class="ra">${A.pts}–${B.pts}</td></tr>`; }).join('')}</tbody></table><div class="dk-mut st-note">Fights = finished next to each other in the top 10 (the numbers between the names are who came out ahead). Passes = overtakes between the two on track.</div>`
-    : '<div class="dk-empty">Rivalries form as drivers finish next to each other, clash on track and fight for the same places.</div>';
-  const mkt = S.mkt.length ? S.mkt.slice(0, 30).map(m => `<div class="st-mk"><span class="st-tag ${m.k}">${m.k === 'rumour' ? 'RUMOUR' : m.k === 'leave' ? 'DEPARTURE' : 'CONFIRMED'}</span><span class="dk-mut">R${m.r}</span><span>${esc(m.s)}</span></div>`).join('')
-    : '<div class="dk-empty">Quiet for now. Contract talk usually starts around a third of the way through the season.</div>';
-  const pr = STV.press == null ? done - 1 : Math.min(done - 1, Math.max(0, STV.press)), R = G.results[pr];
-  let press = '<div class="dk-empty">The press room opens after the first race.</div>';
-  if (R) {
-    const Q = R.press || [];
-    press = `<div class="st-prnav"><button data-a="stpress" data-v="${pr - 1}" ${pr > 0 ? '' : 'disabled'}>‹</button><b>R${R.round} · ${esc(R.gp || '')}</b><button data-a="stpress" data-v="${pr + 1}" ${pr < done - 1 ? '' : 'disabled'}>›</button></div>`
-      + (Q.length ? Q.map(x => { const d = stD(x.id), tm = G.teams[x.team]; return `<div class="st-q" style="--tc:${tm ? tm.color : '#666'}"><div class="st-qh"><a data-prof="${x.id}"><b>${esc(d ? d.name : x.id)}</b></a><span class="dk-mut">${esc(x.role)}${tm ? ' · ' + esc(tm.name) : ''}</span></div><div>“${esc(x.q)}”</div></div>`; }).join('') : '<div class="dk-mut">No quotes were recorded for this race.</div>');
-  }
-  return `<div class="dk dk-page" id="dk"><div class="dk-pagehead"><h1>Storylines</h1><span class="sp"></span><span class="dk-mut">${G.year} · Round ${done} of ${G.cal.length}</span><button data-a="tab" data-v="home">Back</button></div>
-  <div class="st-grid">
-    <section class="st-sec"><div class="dk-h"><b>HEADLINES</b></div><div class="st-body">${heads.map(card).join('')}</div></section>
-    <section class="st-sec"><div class="dk-h"><b>PRESS ROOM</b></div><div class="st-body">${press}</div></section>
-    <section class="st-sec"><div class="dk-h"><b>RIVALRIES</b></div><div class="st-body">${rivHtml}</div></section>
-    <section class="st-sec"><div class="dk-h"><b>DRIVER MARKET · ${G.year + 1}</b></div><div class="st-body">${mkt}</div></section>
-  </div></div>`;
-}
+const stQuotes = R => (R.press || []).map(x => { const d = stD(x.id), t = G.teams[x.team], c = t ? t.color : '#666'; return `<div class="pg-q" style="--tc:${c}"><b data-prof="${x.id}">${esc(d ? d.name : x.id)}</b><small>${esc(x.role)}${t ? ', ' + esc(t.name) : ''}</small><p>“${esc(x.q)}”</p></div>`; }).join('') || pgTx('No quotes were kept for this race.');
 Object.assign(A, {
   stpress(el) { STV.press = +el.dataset.v; render(); },
   stpressmod() { const r = G.results[G.results.length - 1]; if (!r || !r.press) return; STV.press = G.results.length - 1;
-    hxOpen(`<div class="dkx-mod"><div class="dkx-hd"><div><h2>Press Room · ${esc(r.gp || '')}</h2><div class="dk-mut">What the drivers said after the race</div></div><span class="sp"></span><button class="dkx-x" data-a="hxclose">✕</button></div><div class="dkx-body"><section>${r.press.map(x => { const d = stD(x.id), tm = G.teams[x.team]; return `<div class="st-q" style="--tc:${tm ? tm.color : '#666'}"><div class="st-qh"><b>${esc(d ? d.name : x.id)}</b><span class="dk-mut">${esc(x.role)}${tm ? ' · ' + esc(tm.name) : ''}</span></div><div>“${esc(x.q)}”</div></div>`; }).join('')}</section></div></div>`); },
+    hxOpen(`<div class="dkx-mod"><div class="dkx-hd"><div><h2>Press room</h2><div class="dk-mut">${esc(r.gp || '')}, after the race</div></div><span class="sp"></span><button class="dkx-x" data-a="hxclose" aria-label="Close">✕</button></div><div class="dkx-body pg-qs">${stQuotes(r)}</div></div>`); },
 });
-// press-room button on the race results page
-{
-  const _st_deskRaceRes = deskRaceRes;
-  deskRaceRes = function (sprint) {
-    const html = _st_deskRaceRes.apply(this, arguments);
-    const r = G.results[G.results.length - 1];
-    if (sprint || !r || !r.press || !r.press.length) return html;
-    return html.replace('<!--dkx-->', '<button data-a="stpressmod">📰 Press Room</button>');
-  };
-}

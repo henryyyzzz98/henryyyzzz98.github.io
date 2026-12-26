@@ -63,76 +63,11 @@ function rdFmt(i) {
   if (isSprintRound(G, i)) return { k: 'sp', ic: '⚡', s: 'SPR', l: 'Sprint' };
   return null;
 }
-function rdFmtTag(i, big) {
-  const F = rdFmt(i); if (!F) return '';
-  return big ? `<span class="pill rdf f-${F.k}">${F.ic} ${F.l}</span>` : `<span class="rdf f-${F.k}" title="${F.l} weekend">${F.ic} ${F.s}</span>`;
-}
 function dkMix(t) {
   const pr = dkProf(t), g = pr.g; const bins = [0, 0, 0, 0];
   for (let i = 0; i < pr.p.length; i++) { const ds = g.cum[i + 1] - g.cum[i], p = pr.p[i]; bins[p < 0.72 ? 0 : p < 1.0 ? 1 : p < 1.25 ? 2 : 3] += ds; }
   const tot = bins.reduce((a, b) => a + b, 0) || 1; return bins.map(b => Math.round(b / tot * 100));
 }
-const dkStars = n => { n = clamp(Math.round(n), 1, 5); return `<span class="dkstars">${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></span>`; };
-function deskCalendar() {
-  const n = G.cal.length; if (DK3.sel == null || DK3.sel >= n) DK3.sel = Math.min(G.round, n - 1);
-  const k = DK3.sel, t = roundTrack(G, k), res = G.results[k], rec = (G.trackRec && G.trackRec[t.id]) || [];
-  const list = G.cal.map((id, i) => { const tt = roundTrack(G, i), r = G.results[i];
-    return `<div class="dkcl ${i === k ? 'on' : ''} ${i < G.round ? 'done' : ''} ${i === G.round ? 'next' : ''}" data-a="dkcalsel" data-v="${i}"><span class="rn">R${String(i + 1).padStart(2, '0')}</span>${dkFlag(tt.cc)}<span class="nm">${esc(tt.short.toUpperCase())}</span>${dkAcad() ? '' : rdFmtTag(i)}${r ? `<span class="wn">${esc(r.rows[0].code || '')}</span>` : i === G.round ? '<span class="wn nx">NEXT</span>' : ''}</div>`; }).join('');
-  // records at this circuit (our simulated history)
-  const best = rec.filter(x => x.fl).sort((a, b) => a.fl[0] - b.fl[0])[0];
-  const lastW = rec.filter(x => x.w).slice(-1)[0], lastP = rec.filter(x => x.p).slice(-1)[0];
-  const realPrev = G.timeline ? (() => { for (let y = G.year - 1; y >= HIST_FIRST; y--) { const H = HIST.years[y]; const c = H && H.cal.find(c => c[0] === t.id); if (c && c[5] >= 0) return [histDriverName(c[5]), y]; } return null; })() : null;
-  const info = [['CIRCUIT LENGTH', `${t.km.toFixed(3)} km`], ['EVENT DISTANCE', `${t.laps} laps · ${(t.km * t.laps).toFixed(1)} km`], ['TURNS', dkTurns(t, k)],
-    ['LAP RECORD', best ? `${fmtTime(best.fl[0])} <span class="dk-mut">${esc(best.fl[1])} (${best.y})</span>` : '<span class="dk-mut">—</span>'],
-    ['PREVIOUS POLE', lastP ? `<i class="tsw" style="background:${lastP.p[3]}"></i>${esc(lastP.p[0])} (${lastP.y})` : '<span class="dk-mut">—</span>'],
-    ['PREVIOUS WINNER', lastW ? `<i class="tsw" style="background:${lastW.w[3]}"></i>${esc(lastW.w[0])} (${lastW.y})` : realPrev ? `📜 ${esc(realPrev[0])} (${realPrev[1]}, real)` : '<span class="dk-mut">—</span>']];
-  if (res) info.push(['THIS SEASON', `🏆 ${esc(res.rows[0].name)}`]);
-  if (G.timeline && t.realWin >= 0) info.push(['REAL WINNER ' + G.year, `📜 ${esc(histDriverName(t.realWin))}`]);
-  const mix = dkMix(t), mixRows = [['Low Speed', mix[0], '#00E5FF'], ['Medium Speed', mix[1], '#00E5FF'], ['High Speed', mix[2], '#3B82F6'], ['Straights', mix[3], '#EAB308']]
-    .map(([l, v, c]) => `<div class="dkc"><span>${l}</span><i><b style="width:${v}%;background:${c}"></b></i><em>${v}%</em></div>`).join('');
-  const wear = t.wear * ((G.rules && G.rules.wearMul) || 1), lvl = wear > 0.6 ? 'HIGH' : wear > 0.4 ? 'MEDIUM' : 'LOW', nb = clamp(Math.round(wear * 5 + 0.5), 1, 5);
-  const histRows = (which) => { const L = rec.filter(x => which === 'race' ? x.w : x.p).slice().reverse().slice(0, 8);
-    const sim = L.map(x => { const v = which === 'race' ? x.w : x.p; return `<div class="dkhr"><b>${x.y}</b><i class="tsw" style="background:${v[3]}"></i><span>${esc(v[0])}</span><em>${esc(v[2])}</em></div>`; }).join('');
-    let real = '';
-    if (G.timeline && which === 'race') { const out = []; for (let y = G.year - 1; y >= HIST_FIRST && out.length < 6; y--) { const H = HIST.years[y]; const c = H && H.cal.find(c => c[0] === t.id); if (c && c[5] >= 0 && !rec.some(x => x.y === y)) out.push(`<div class="dkhr real"><b>${y}</b><span>📜 ${esc(histDriverName(c[5]))}</span><em>real</em></div>`); } real = out.join(''); }
-    return sim + real || `<div class="dk-mut dkhe">No ${which === 'race' ? 'races' : 'qualifying sessions'} here yet.</div>`; };
-  const mineRows = (which) => { const L = rec.filter(x => x.me && (which === 'race' ? x.me.r : x.me.q)).slice().reverse().slice(0, 8);
-    return L.map(x => `<div class="dkhr"><b>${x.y}</b><span>${which === 'race' ? x.me.r : x.me.q}</span><em>${esc(x.me.team || '')}</em></div>`).join('') || `<div class="dk-mut dkhe">No ${G.player ? 'team' : 'driver'} ${which === 'race' ? 'race' : 'qualifying'} results here yet.</div>`; };
-  const who = G.player ? 'YOUR TEAM HISTORY' : G.follow && G.drivers[G.follow] ? `${esc(G.drivers[G.follow].name.toUpperCase())} HISTORY` : 'YOUR DRIVER HISTORY';
-  const btns = `${G.timeline ? '' : `${G.round === 0 ? `<button data-a="editcal" data-v="now">Edit this season</button>` : ''}<button data-a="editcal" data-v="next">${G.calNext ? 'Edit' : 'Plan'} next season</button>`}`;
-  return `<div class="dk dk-page dk-cal" id="dk"><div class="dk-pagehead"><div><h1>SCHEDULE</h1><div class="dk-mut">RACE WEEKEND PREVIEW</div></div><span class="sp"></span><span class="dk-yr">${G.year} SEASON</span>${btns}<button data-a="tab" data-v="home">Back</button></div>
-  <div class="dkc-wrap"><section class="dkc-list"><div class="dk-h"><b>SEASON CALENDAR</b><span class="sp"></span><span class="dk-mut">${n} rounds</span></div><div class="dk-scroll">${list}</div></section>
-  <div class="dkc-main">
-    <section class="dkc-hero"><div class="dkc-maptitle">${dkFlag(t.cc, 'lg')}<b>${esc(t.name)}</b>${dkAcad() ? '' : rdFmtTag(k, true)}</div><div class="dkc-mapbox"><canvas id="calmap"></canvas></div><div class="dkc-country">${dkFlag(t.cc)} ${esc(t.short.toUpperCase())}<span class="sp"></span>${res ? `<button class="pri" data-a="dkarch" data-v="${k}">View results ›</button>` : k === G.round ? '<span class="dk-mut">Next race</span>' : ''}</div></section>
-    <section class="dkc-info"><h2>${esc(dkGpName(G, k, t).toUpperCase())}</h2><div class="dkc-circ">${dkFlag(t.cc)} ${esc(t.name.toUpperCase())}</div>${info.map(([a, b]) => `<div class="dkc-row"><span>${a}</span><b>${b}</b></div>`).join('')}</section>
-    <section class="dkc-mix"><div class="dk-h"><b>TRACK ATTRIBUTE MIX</b></div><div class="dkc-body">${mixRows}</div></section>
-    <section class="dkc-deg"><div class="dk-h"><b>TYRE DEGRADATION</b></div><div class="dkc-body"><div class="dkc-lvl ${lvl.toLowerCase()}">${lvl}</div><div class="dk-mut">Wear multiplier <b>${(0.7 + wear * 0.9).toFixed(2)}x</b></div><div class="dkc-bars">${[0, 1, 2, 3, 4].map(i => `<i class="${i < nb ? 'on' : ''}"></i>`).join('')}</div><div>${lvl === 'HIGH' ? 'Tyre management is a key focus' : lvl === 'MEDIUM' ? 'A balance of pace and tyre care' : 'Push hard — tyres last well here'}</div></div></section>
-    <section class="dkc-dev"><div class="dk-h"><b>DEVELOPMENT RELEVANCE</b></div><div class="dkc-body">
-      <div class="dkc-dv"><div><b>Engine</b><span>Power and efficiency</span></div>${dkStars(t.pw * 5 + 0.3)}</div>
-      <div class="dkc-dv"><div><b>Chassis + Aero</b><span>Cornering platform</span></div>${dkStars(t.df * 5 + 0.3)}</div>
-      <div class="dkc-dv"><div><b>Tyre Management</b><span>Degradation control</span></div>${dkStars(t.wear * 5 + 0.5)}</div></div></section>
-    <section class="dkc-past"><div class="dk-h"><b>PAST RESULTS</b></div><div class="dk-seg2">${[['race', 'Race History'], ['quali', 'Qualifying History']].map(([v, l]) => `<button class="${DK3.ph === v ? 'on' : ''}" data-a="dkcalph" data-v="${v}">${l}</button>`).join('')}</div><div class="dk-scroll">${histRows(DK3.ph)}</div></section>
-    <section class="dkc-team"><div class="dk-h"><b>${who}</b></div><div class="dk-seg2">${[['race', 'Race Results'], ['quali', 'Qualifying Results']].map(([v, l]) => `<button class="${DK3.th === v ? 'on' : ''}" data-a="dkcalth" data-v="${v}">${l}</button>`).join('')}</div><div class="dk-scroll">${mineRows(DK3.th)}</div></section>
-    <section class="dkc-sec"><div class="dk-h"><b>SECTOR OVERVIEW</b></div><div class="dkc-secb"><div>${['#22C55E', '#3B82F6', '#EF4444'].map((c, i) => `<div class="dkc-s"><i style="background:${c}"></i><b>Sector ${i + 1}</b><span>${(t.km / 3).toFixed(2)} km</span></div>`).join('')}</div><div class="dkc-secmap"><canvas id="calsec"></canvas></div></div></section>
-  </div></div></div>`;
-}
-function dkDrawStatic(cv, t, sectors) {
-  if (!cv) return; dkSize(cv); if (!cv._w) return;
-  const ctx = cv.getContext('2d'), w = cv._w, h = cv._h; ctx.setTransform(cv._dpr, 0, 0, cv._dpr, 0, 0);
-  const g = trackGeometry(t), pad = sectors ? 10 : 22, s = Math.min(w, h) - pad * 2, ox = (w - s) / 2, oy = (h - s) / 2;
-  const X = p => ox + p[0] * s, Y = p => oy + p[1] * s;
-  if (sectors) ctx.clearRect(0, 0, w, h); else { DK._terr = null; ctx.drawImage(dkTerrain(w, h), 0, 0, w, h); }
-  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  if (sectors) {
-    const cols = ['#22C55E', '#3B82F6', '#EF4444'];
-    for (let sct = 0; sct < 3; sct++) { ctx.beginPath(); let first = true; for (let f = sct / 3; f <= (sct + 1) / 3 + 1e-9; f += 1 / 300) { const p = pointAt(g, f); if (first) { ctx.moveTo(X(p), Y(p)); first = false; } else ctx.lineTo(X(p), Y(p)); } ctx.strokeStyle = cols[sct]; ctx.lineWidth = 3.5; ctx.stroke(); }
-  } else {
-    const path = () => { ctx.beginPath(); g.P.forEach((p, i) => i ? ctx.lineTo(X(p), Y(p)) : ctx.moveTo(X(p), Y(p))); ctx.closePath(); };
-    path(); ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 16; ctx.stroke(); ctx.strokeStyle = '#E4E7EC'; ctx.lineWidth = 12; ctx.stroke(); ctx.strokeStyle = '#28303D'; ctx.lineWidth = 9; ctx.stroke();
-  }
-  const s0 = pointAt(g, 0); ctx.save(); ctx.translate(X(s0), Y(s0)); ctx.rotate(s0[2] + Math.PI / 2); for (let a = -3; a < 3; a++) for (let j = 0; j < 2; j++) { ctx.fillStyle = (a + j) % 2 ? '#fff' : '#0E1116'; ctx.fillRect(a * 2.5, -2.5 + j * 2.5, 2.5, 2.5); } ctx.restore();
-}
-function dkCalDraw() { if (!document.getElementById('calmap')) return; const t = roundTrack(G, DK3.sel); dkDrawStatic(document.getElementById('calmap'), t, false); dkDrawStatic(document.getElementById('calsec'), t, true); }
 
 // ---------- standings from any season (current or archived) ----------
 function dkSeasonData(y) {
@@ -158,16 +93,14 @@ function dkSeasonData(y) {
   const shown = teams.filter(t => t.pts > 0 || (starts[t.id] || 0) >= results.length * 0.3);
   return { year: y, cur: false, acad: !!A0.acad, n: A0.n, cal: A0.cal, results, drivers, teams: shown, allTeams: teams };
 }
-function deskStandings() {
-  const years = (G.histYears || []).filter(y => y !== G.year).sort((a, b) => b - a);
-  if (DK3.season != null && DK3.season !== G.year && !years.includes(DK3.season)) DK3.season = null;
-  const S = dkSeasonData(DK3.season) || dkSeasonData(null);
+// the championship table with a column for every round. mode: d (drivers) or t (constructors)
+function dkStandBody(S, mode) {
   const tmOf = id => (S.allTeams || S.teams).find(t => t.id === id);
   // stand-ins / one-offs have no contracted team: use the team they raced for most this season
   const raced = {}; S.results.forEach(r => r && [r.rows, r.sprint || []].forEach(rs => rs.forEach(x => { if (!x.team) return; const m = raced[x.id] = raced[x.id] || {}; m[x.team] = (m[x.team] || 0) + 1; })));
   const teamOf = d => { if (d.team && tmOf(d.team)) return d.team; const m = raced[d.id]; const best = m ? Object.entries(m).sort((a, b) => b[1] - a[1]).find(([t]) => tmOf(t)) : null; return best ? best[0] : (d.hteam && tmOf(d.hteam) ? d.hteam : null); };
   const tcell = (id, extra = '') => { const t = tmOf(id); return t ? `<td class="l tcell ${extra}" style="--tc:${t.color};--ti:${dkInk(t.color)}">${esc(t.name)}</td>` : `<td class="l ${extra}">—</td>`; };
-  const mode = DK2.st, done = S.results.length;
+  const done = S.results.length;
   const AC = !!S.acad;
   const LDS = S.cur && !AC && ldOn() && G.ladder && G.ladder.year === S.year ? G.ladder : (S.cur && !AC ? thStandLD(S) : null);
   const ldH = LDS ? new Map(LDS.hist.filter(h => h.st !== 5).map(h => [h.round, new Map(h.rows.map(r => [r.id, Math.round((r.after - r.before) * 10) / 10]))])) : null;
@@ -175,39 +108,21 @@ function deskStandings() {
   const flagsOf = LDS => LDS ? (LDS.v === 2 ? '' : '<th class="ldp0" title="Ladder seeding points (P₀)">P₀</th>') + S.cal.map((c, i) => `<th class="fl ${i < done ? '' : 'todo'}" title="R${i + 1} ${esc(c[0])}">${dkFlag(c[1])}</th><th class="ldd ${i < done ? '' : 'todo'}" title="R${i + 1}: ${LDS.isTH ? 'Time gained or lost (hh:mm:ss)' : LDS.tip || 'Ladder points gained or lost'}">±</th>`).join('') : S.cal.map((c, i) => AC ? `<th class="fl ac1 ${i < done ? '' : 'todo'}" title="R${i + 1} ${esc(c[0])} · Reverse Grid Race">${dkFlag(c[1])}<small>RG</small></th><th class="fl ac2 ${i < done ? '' : 'todo'}" title="R${i + 1} ${esc(c[0])} · Feature Race">${dkFlag(c[1])}<small>FR</small></th>` : `<th class="fl ${i < done ? '' : 'todo'}" title="R${i + 1} ${esc(c[0])}">${dkFlag(c[1])}</th>`).join(''); const flags = flagsOf(LDS);
   const nosp = res => Object.assign({}, res, { sprint: null }), rgRes = res => ({ fastest: null, sprint: null });
   const isMe = (team, id) => S.cur && (G.player ? team === G.player : id === G.follow);
-  let body;
-  if (DK2.panel === 'graph') body = S.cur ? dkPointsGraph(mode) : dkPointsGraphS(S, mode);
-  else if (DK2.panel === 'hist') body = dkHistory();
-  else if (mode === 'd') {
-    body = `<div class="dk-h"><b>Driver Championship ${S.year}</b>${S.cur ? '' : '<span class="dk-mut">final standings</span>'}</div><div class="dk-scroll"><table class="dkst ${DK2.modern ? 'modern' : 'classic'}"><thead><tr><th class="stk0">Pos</th><th class="l stk1">Driver</th><th></th><th class="l">Team</th>${LDS && LDS.isTH ? '<th class="pts" title="The Time Hotel clock">Clock</th>' : ''}${flags}${LDS && LDS.isTH ? '' : `<th class="pts">${LDS && LDS.col || 'Pts'}</th>`}</tr></thead><tbody>${S.drivers.map((d, i) => {
+  if (mode === 'd') return `<div class="dk-scroll"><table class="dkst ${DK2.modern ? 'modern' : 'classic'}"><thead><tr><th class="stk0">Pos</th><th class="l stk1">Driver</th><th></th><th class="l">Team</th>${LDS && LDS.isTH ? '<th class="pts" title="The Time Hotel clock">Clock</th>' : ''}${flags}${LDS && LDS.isTH ? '' : `<th class="pts">${LDS && LDS.col || 'Pts'}</th>`}</tr></thead><tbody>${S.drivers.map((d, i) => {
       const cells = S.cal.map((_, k) => { const res = S.results[k]; const r = res && res.rows.find(x => x.id === d.id);
         if (AC) { const s = res && res.sprint && res.sprint.find(x => x.id === d.id); return `<td class="rc ac1 ${dkResCls(s)}">${s ? dkResTxt(s, rgRes(res)) : ''}</td><td class="rc ac2 ${dkResCls(r)}">${r ? dkResTxt(r, nosp(res)) : ''}</td>`; }
         return `<td class="rc ${dkResCls(r)}">${r ? dkResTxt(r, res) : ''}</td>` + (LDS ? ldDc(k, d.id) : ''); }).join('');
       const p0 = LDS && LDS.v !== 2 ? `<td class="ldp0">${LDS.P0[d.id] != null ? LDS.P0[d.id] : '—'}</td>` : '';
       const tid = teamOf(d), t = tmOf(tid); return `<tr class="${isMe(d.team, d.id) ? 'me' : ''}" data-prof="${d.id}"><td class="pos" style="border-left:3px solid ${t ? t.color : '#28303D'}">${i + 1}</td><td class="l nm">${esc(d.name)}</td><td class="flc">${dkFlag(d.nat)}</td>${tid ? tcell(tid) : '<td class="l dim">—</td>'}${LDS && LDS.isTH ? `<td class="pts">${thHMS(G.hotel.T[d.id] || 0)}</td>` : ''}${p0}${cells}${LDS && LDS.isTH ? '' : `<td class="pts">${d.pts}</td>`}</tr>`; }).join('')}</tbody></table></div>`;
-  } else {
-    body = `<div class="dk-h"><b>Constructor Championship ${S.year}</b>${S.cur ? '' : '<span class="dk-mut">final standings</span>'}</div><div class="dk-scroll"><table class="dkst cons ${DK2.modern ? 'modern' : 'classic'}"><thead><tr><th class="stk0">Pos</th><th class="l stk1">Team</th><th class="l">Engine</th>${flagsOf(null)}<th class="pts">${LDS && LDS.tcol || 'Pts'}</th></tr></thead><tbody>${S.teams.map((t, i) => {
+  return `<div class="dk-scroll"><table class="dkst cons ${DK2.modern ? 'modern' : 'classic'}"><thead><tr><th class="stk0">Pos</th><th class="l stk1">Team</th><th class="l">Engine</th>${flagsOf(null)}<th class="pts">${LDS && LDS.tcol || 'Pts'}</th></tr></thead><tbody>${S.teams.map((t, i) => {
       const srt = rs => rs.filter(x => x.team === t.id).sort((a, b) => (a.out ? 99 : a.pos) - (b.out ? 99 : b.pos));
       const cells = S.cal.map((_, k) => { const res = S.results[k]; if (!res) return AC ? '<td class="rc ac1"></td><td class="rc ac2"></td>' : '<td class="rc"></td>'; const rs = srt(res.rows);
         if (AC) { const ss = srt(res.sprint || []); return `<td class="rc2 ac1">${ss.map(r => `<div class="${dkResCls(r)}">${dkResTxt(r, rgRes(res))}</div>`).join('')}</td><td class="rc2 ac2">${rs.map(r => `<div class="${dkResCls(r)}">${dkResTxt(r, nosp(res))}</div>`).join('')}</td>`; }
         return `<td class="rc2">${rs.map(r => `<div class="${dkResCls(r)}">${dkResTxt(r, res)}</div>`).join('')}</td>`; }).join('');
       return `<tr class="${S.cur && t.id === G.player ? 'me' : ''}" data-tprof="${t.id}"><td class="pos" style="border-left:3px solid ${t.color}">${i + 1}</td>${tcell(t.id, 'stk1')}<td class="l tcell" style="--tc:${t.engCol};--ti:${dkInk(t.engCol)}">${esc(t.eng)}</td>${cells}<td class="pts">${t.pts}</td></tr>`; }).join('')}</tbody></table></div>`;
-  }
-  const legend = [['c-1', '1st'], ['c-2', '2nd'], ['c-3', '3rd'], ['c-pts', 'Pts'], ['c-np', 'No pts'], ['c-ret', 'RET'], ['c-dsq', 'DSQ']];
-  const seasonSel = `<select class="dk-season" data-dkc="dkseason">${[G.year, ...years].map(y => `<option value="${y}" ${y === S.year ? 'selected' : ''}>${y}${y === G.year ? ' — current season' : ''}</option>`).join('')}</select>`;
-  return `<div class="dk dk-page" id="dk"><div class="dk-pagehead"><h1>Championship Standings</h1><span class="sp"></span><span class="dk-mut">${S.year} · Round ${done} of ${S.n}${G.spectator ? ' · Spectator' : ' · ' + esc(G.teams[G.player] ? G.teams[G.player].name : '')}</span><button data-a="tab" data-v="home">Back</button></div>
-  <div class="dk-pagebar"><span class="dk-tabs2">${[['d', 'Drivers'], ['t', 'Constructors']].map(([k, v]) => `<button class="${mode === k && DK2.panel === 'grid' ? 'on' : ''}" data-a="dkst" data-v="${k}">${v}</button>`).join('')}</span>
-    <button data-a="dkst2" data-v="legend">${DK2.legend ? 'Hide' : 'Show'} legend</button><button data-a="dkst2" data-v="color">${DK2.modern ? 'Modern' : 'Classic'} coloring</button><button data-a="dkst2" data-v="markers">Markers: ${DK_MARKERS[DK2.markers]}</button>
-    <span class="sp"></span>${seasonSel}<button class="${DK2.panel === 'graph' ? 'on' : ''}" data-a="dkst2" data-v="graph">Points Graph</button><button class="${DK2.panel === 'hist' ? 'on' : ''}" data-a="dkst2" data-v="hist">Champions</button></div>
-  <section class="dk-stbox">${body}</section>
-  ${DK2.legend && DK2.panel === 'grid' ? `<div class="dk-legend ${DK2.modern ? 'modern' : 'classic'}">${legend.map(([c, l]) => `<span class="${c}">${l}</span>`).join('')}${DK2.markers === 1 ? '<span class="dk-mut"><b>Bold</b> = pole · <i>Italic</i> = fastest lap</span>' : DK2.markers === 2 && !AC ? '<span class="dk-mut">Superscript = sprint finish</span>' : ''}${AC ? '<span class="dk-mut">RG = Reverse Grid Race · FR = Feature Race</span>' : ''}${(G.histYears || []).length ? '' : '<span class="dk-mut">Past seasons appear in the season menu once they have been played with this version.</span>'}</div>` : ''}</div>`;
 }
 
 // ---------- hooks ----------
-function hqCalendar() { return DK2.arch ? dkArchive() : deskCalendar(); }
-const _dk3_render = render;
-render = function () { _dk3_render(); if (document.getElementById('calmap')) requestAnimationFrame(dkCalDraw); };
-window.addEventListener('resize', () => { if (document.getElementById('calmap')) dkCalDraw(); });
 document.addEventListener('change', e => { const el = e.target.closest && e.target.closest('[data-dkc]'); if (!el) return; A[el.dataset.dkc](el); });
 Object.assign(A, {
   dkcalsel(el) { DK3.sel = +el.dataset.v; const sc = document.querySelector('.dkc-list .dk-scroll'); const top = sc ? sc.scrollTop : 0; render(); const s2 = document.querySelector('.dkc-list .dk-scroll'); if (s2) s2.scrollTop = top; },

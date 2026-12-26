@@ -405,7 +405,7 @@ function arBoard() {
   const html = `<div class="wc-avh">${it.t === 'ff' ? `⏩ FAST FORWARD · BEAT ${W.ffT ? fmtTime(W.ffT) : '—'}` : it.t === 'mat' ? '⚔️ PIT MAT HEAD-TO-HEAD · ONE LAP' : `🧭 ${esc(arLegLabel(it.n).toUpperCase())} · ${nT} TIMED LAPS`}</div>${rb}${rows}`;
   setHtml(el, html);
 }
-// the hub between sessions
+// the decisions, the format's tab and the next session
 const arDetName = d => d === 'pg' ? '⚡ Power & Glory' : d === 'ss' ? '🌿 Smooth & Steady' : '—';
 function arDecBox() {
   const W = WK.ar, it = arNext(); if (!it || it.t !== 'pre') return '';
@@ -442,37 +442,38 @@ function arStandBox() {
   }).join('')}</tbody></table>`;
 }
 const arCommBox = () => fmtCommBox('ar', 7, AR_DAYN, ' ar-comm');
-function arHub() {
-  const W = WK.ar, t = WK.track, it = arNext(), day = !W.fp2 ? 'Thu' : it ? it.day : 'Sun';
-  let step, btn;
-  if (!W.fp2) {
-    step = `<b>Thursday done:</b> ${esc(arEnt(W.pass).d.name)} takes pole and the <b>🎫 Express Pass</b>. One of Legs 2 and 3 is secretly a Non-Elimination Leg. <b>Friday</b> opens with FP2, then Leg 1.`;
-    btn = `<button data-a="arsim" data-v="all">⏭ Sim the whole weekend</button><button class="pri" data-a="arfp2" data-enter="1">Friday: run FP2 →</button>`;
-  } else if (it) {
-    const out = it.t === 'leg' && it.n < 4 ? Math.max(0, W.alive.length - W.plan[it.n]) : 0;
-    step = `<b>${AR_DAYN[it.day]}</b> — Next: <b>${esc(arItemLabel(it))}</b>${it.t === 'leg' ? ` · 1 out lap + ${AR_TL[it.n]} timed laps · ${arIds(it).length} cars${it.n < 4 ? ` · ${out} to be eliminated` : ''}` : it.t === 'pre' ? ' · the boards are played, then the Detours' : it.t === 'ff' ? ` · ${esc(arEnt(W.board[2].ff).d.name)} goes for it` : ` · ${W.matPair[it.n].map(arCode).join(' v ')}`}`;
-    const wait = it.t === 'pre' && it.n === 2 && W.alive.filter(arMine).some(id => W.dec.ff[id] === undefined);
-    btn = `<button data-a="arsim" data-v="one">${it.t === 'pre' ? 'Open the clue box' : 'Sim this session'}</button><button data-a="arsim" data-v="day">Sim the rest of ${AR_DAYN[it.day]}</button><button data-a="arsim" data-v="all">⏭ Sim the weekend</button><button class="pri" data-a="startrace" data-enter="1" ${wait ? 'title="Answer the Fast Forward offer first"' : ''}>${it.t === 'pre' ? 'Open the clue box →' : 'Form up →'}</button>`;
-    if (wait) step += ' · <b>answer the Fast Forward offer below first</b>';
-  } else { step = 'The race is over.'; btn = ''; }
+function arTab() {
+  const W = WK.ar; if (!W.seq.length) return '<p>The race starts once every driver has run his Express Pass lap.</p>';
   const nf = W.plan ? `Pit Mats: ${W.planE.join(' · ')} out after Legs 1, 2 and 3 → 8 finalists${W.nelSaved && W.nelSaved.leg === 3 ? ' (9 this time — the NEL saved one)' : ''}.` : '';
-  document.body.classList.add('dk-on');
-  return `<div class="dk dk-fp" id="dk"><div class="dk-fptitle">🧭 Amazing Race Grand Prix — ${esc(t.short)}<span class="dk-mut">ROUND ${WK.round + 1} · ${G.year} · ${AR_DAYN[day].toUpperCase()} · ${W.alive.length} STILL IN</span></div>
-  <div class="dk-fpbox"><div class="dk-mut heat-note">${step}</div>${arLotNote()}
-  <div class="wc-days">${['Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span class="${d === day ? 'on' : ''}">${AR_DAYN[d]}<small>${{ Thu: 'FP1 · Express Pass Qualifying', Fri: 'FP2 · Leg 1', Sat: 'Legs 2 & 3 · Pit Mat duels', Sun: 'The Final Leg' }[d]}</small></span>`).join('')}</div>
-  ${arDecBox()}${arCommBox()}
+  return `${W.fp2 ? arDecBox() : ''}${arLotNote()}${arCommBox()}
   <h3 class="grp-h">The race so far <span class="dk-mut small">${nf}</span></h3>${arStandBox()}
-  <div class="dk-mut wc-rules">Every session is decided by <b>best average lap</b> (one out lap, then timed laps, all cars together); pit stops only for emergencies and repairs. <b>Leg 1</b> (Friday, ${AR_TL[1]} laps). <b>Leg 2</b> (Saturday, ${AR_TL[2]} laps): the Leg 1 winner plays the <b>Yield</b> (+1.5 s on lap 1); the <b>Fast Forward</b> is offered in qualifying order (two triple-risk flying laps: beat the pole time cleanly to skip to Sunday, or start Leg 3 +4.0 s); a <b>Detour</b>; a <b>Roadblock</b> on laps 1–3 (Consistency, or Wet Weather in the rain, carries 80% of the lap). <b>Leg 3</b> (${AR_TL[3]} laps): the Leg 2 winner plays the <b>U-Turn</b> (+3.0 s); <b>the Intersection</b> pairs 1+12, 2+11… sharing laps 1–3; a Detour; a Tyre Management Roadblock (under 70: a tyre cliff on laps 5–7 unless Smooth & Steady). <b>The Final Leg</b> (Sunday, ${AR_TL[4]} laps): a Detour and a d10 Joker Lap (+2.5 s). <b>Detours</b>: ⚡ Power & Glory (+8 Pace, +6 Power/Aero; twice the dirty-air lock-up and overheating risk, early tyre wear) or 🌿 Smooth & Steady (+8 Consistency and Tyre Management, immune to late tyre cliffs, half the dirty-air loss; +5 Wet Weather in the rain). The pole sitter's <b>🎫 Express Pass</b> blocks one Yield or U-Turn, or takes the drawbacks off one Detour. After Legs 2 and 3 the last safe car and the first one out run a one-lap <b>Pit Mat Head-to-Head</b>. One of Legs 2 and 3 is a secret <b>Non-Elimination Leg</b>. Points 25–18–15–12–10–8–6–4–2–1.</div>
-  <div class="dk-fpfoot"><span class="dk-mut kbhint">ENTER = ${!W.fp2 ? 'run FP2' : 'the next session'}.</span><span class="sp"></span>${btn}</div></div>`;
+  <div class="dk-mut wc-rules">Every session is decided by <b>best average lap</b> (one out lap, then timed laps, all cars together); pit stops only for emergencies and repairs. <b>Leg 1</b> (Friday, ${AR_TL[1]} laps). <b>Leg 2</b> (Saturday, ${AR_TL[2]} laps): the Leg 1 winner plays the <b>Yield</b> (+1.5 s on lap 1); the <b>Fast Forward</b> is offered in qualifying order (two triple-risk flying laps: beat the pole time cleanly to skip to Sunday, or start Leg 3 +4.0 s); a <b>Detour</b>; a <b>Roadblock</b> on laps 1–3 (Consistency, or Wet Weather in the rain, carries 80% of the lap). <b>Leg 3</b> (${AR_TL[3]} laps): the Leg 2 winner plays the <b>U-Turn</b> (+3.0 s); <b>the Intersection</b> pairs 1+12, 2+11… sharing laps 1–3; a Detour; a Tyre Management Roadblock (under 70: a tyre cliff on laps 5–7 unless Smooth & Steady). <b>The Final Leg</b> (Sunday, ${AR_TL[4]} laps): a Detour and a d10 Joker Lap (+2.5 s). <b>Detours</b>: ⚡ Power & Glory (+8 Pace, +6 Power/Aero; twice the dirty-air lock-up and overheating risk, early tyre wear) or 🌿 Smooth & Steady (+8 Consistency and Tyre Management, immune to late tyre cliffs, half the dirty-air loss; +5 Wet Weather in the rain). The pole sitter's <b>🎫 Express Pass</b> blocks one Yield or U-Turn, or takes the drawbacks off one Detour. After Legs 2 and 3 the last safe car and the first one out run a one-lap <b>Pit Mat Head-to-Head</b>. One of Legs 2 and 3 is a secret <b>Non-Elimination Leg</b>. Points 25–18–15–12–10–8–6–4–2–1.</div>`;
 }
+const arChip = it => it.t === 'ff' ? 'L2' : it.n === 4 ? 'L4' : 'L' + it.n;
+WKF.ar = {
+  on: () => !!(WK && WK.ar), own: true, name: 'Amazing Race', tab: 'Amazing Race', qname: () => 'Express Pass qualifying', qcode: 'PASS', first: ['L1', 'Leg 1', 'After practice 2'],
+  at: () => [WK.ar.k, WK.ar.fp2].join(), days: () => [['P1', -1], ['PASS', -1], ['P2', 0], ['L1', 0], ['L2', 1], ['L3', 1], ['L4', 2]],
+  qtext: () => ['One flying lap each, one car at a time. The fastest driver gets the Express Pass.', 'The order also decides who is offered the Fast Forward first.'],
+  next() {
+    const W = WK.ar; if (!W.seq.length || !fmtBreak()) return null;
+    if (!W.fp2) return fmtFp2Next('ar', [`${esc(arEnt(W.pass).d.name)} has the Express Pass. Leg 1 follows today.`, 'One of legs 2 and 3 secretly sends nobody home.']);
+    const it = arNext(); if (!it) return null; const wait = it.t === 'pre' && it.n === 2 && W.alive.filter(arMine).some(id => W.dec.ff[id] === undefined);
+    if (it.t === 'pre') return { code: arChip(it), title: 'CLUE BOX', long: 'CLUE BOX', name: arItemLabel(it), text: ['The box holds the Detours of the next leg, and what the last winner may do to a rival.', wait ? 'Answer the Fast Forward offer first.' : ''], rows: [['flag', 'Still in', W.alive.length]], act: wait ? { label: '' } : { a: 'startrace', label: 'Open the clue box' } };
+    const ids = arIds(it), n = it.t === 'leg' ? AR_TL[it.n] : it.t === 'ff' ? 2 : 1, out = it.t === 'leg' && it.n < 4 ? Math.max(0, W.alive.length - W.plan[it.n]) : 0;
+    return fmtNext('ar', { code: arChip(it), title: it.t === 'leg' ? (it.n < 4 ? 'Leg ' + it.n : 'Final leg') : it.t === 'ff' ? 'Fast Forward' : 'Pit Mat', name: arItemLabel(it), day: it.day, dist: `1 out lap, ${n} timed`, rows: [['flag', 'Cars', ids.length + (out ? `, ${wpNum(out)} go out` : '')]],
+      text: [it.t === 'leg' ? `One out lap, then ${wpNum(n)} timed laps together. The best average lap wins${it.n < 4 ? ', and the slowest go home' : ' the Grand Prix'}.` : it.t === 'ff' ? `${esc(arEnt(W.board[2].ff).d.name)} tries to beat the pole time on one of two flying laps. If it works, the next stop is Sunday.` : `${W.matPair[it.n].map(id => esc(arEnt(id).d.name)).join(' against ')}. One lap decides who goes home.`, it.t === 'leg' ? fmtMine(ids) : ''] });
+  },
+  results: () => fmtResults(WK.ar, it => [arChip(it), arItemLabel(it)]),
+  html: arTab
+};
 function arLotNote() {
   if (!arDice()) return '';
   const y = WK.ar.qorder.filter(arYips), f = [...new Set(WK.ar.qorder.filter(arFlaw).map(id => arEnt(id).t.name))];
   if (!y.length && !f.length) return '';
   return `<div class="wc-dice">🎲 ${f.length ? `<b>Design Flaw:</b> ${f.map(esc).join(', ')} — double overheating and reliability risk on Power & Glory and the Fast Forward. ` : ''}${y.length ? `<b>Weekend Yips:</b> ${y.map(id => esc(arEnt(id).d.name)).join(', ')}.` : ''}</div>`;
 }
-fmtScreens({
-  key: 'ar', ready: W => W.seq.length, hub: () => arHub(), icon: '🧭', name: 'Amazing Race',
+fmtFinal({
+  key: 'ar',
   inner: () => `<h3 class="grp-h">The race, leg by leg</h3>${arStandBox()}${arCommBox()}`
 });
 
@@ -483,7 +484,6 @@ function arSay(cat, ev, v, o = {}) {
   const s = arLine(cat, ev, v || {}, o.i); if (!s) return null;
   const W = WK && WK.ar;
   if (o.feed && W) { const it = W.seq[W.cur != null ? W.cur : W.k]; fmtFeed(W.comm, s, o.day || (!W.fp2 ? 'Thu' : it ? it.day : 'Sun'), 150); }
-  if (RACE && RACE.ar && !AR_QUIET) fmtLive(s, o);
   return s;
 }
 // lap by lap: one line for each timed lap
@@ -561,8 +561,8 @@ fmtDocOpen('ar', arPaper, arPaperFinal, 'Express Pass Qualifying', 'EXPRESS PASS
 
 // ===================== The calendar archive =====================
 fmtKeep('ar', W => ({ seq: W.seq, k: W.seq.length, res: W.res, alive: W.alive, out: W.out, elim: W.elim, nel: W.nel, nelSaved: W.nelSaved || null, pass: W.pass, passUsed: W.passUsed, board: W.board, seed: W.seed, qorder: W.qorder, poleT: W.poleT, plan: W.plan, planE: W.planE, mat: W.mat || {}, matPair: {}, ffRes: W.ffRes || null, ffSkip: W.ffSkip, tpen: W.tpen, bump: W.bump, legWin: W.legWin || {}, final: W.final || [], cls: W.cls, comm: W.comm || [], fp2: 1, dec: { det: {}, ff: {}, passDet: {} } }));
-fmtArchive({
-  title: '🧭 Amazing Race Grand Prix', has: r => r.ar,
+ARCH_FMT.push({
+  title: 'Amazing Race', has: r => r.ar,
   tabs: r => [['arq', 'Qualifying'], ...[1, 2, 3, 4].filter(n => r.ar.res[r.ar.seq.findIndex(x => x.t === 'leg' && x.n === n)]).map(n => ['arleg' + n, n === 4 ? 'Final Leg' : 'Leg ' + n])],
   body(r, k, tab) {
     const S = r.ar, A0 = r.arch || {}, keep = WK, was = AR_ARCH; WK = fmtArchWK(r, k, 'ar'); AR_ARCH = true;

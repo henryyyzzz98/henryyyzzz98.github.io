@@ -23,10 +23,3 @@ A.togrid = function (q) {
   if (r107On() && WK && (WK.stage === 'quali' || WK.stage === 'squali')) { const sq = WK.stage === 'squali'; if (!(sq ? WK.done107s : WK.done107)) { if (sq) WK.done107s = true; else WK.done107 = true; apply107(sq); } }
   return _r107_togrid.apply(this, arguments);
 };
-// the grid page names the cars that did not qualify
-const _fy_deskGrid = deskGrid;
-deskGrid = function (sprint) {
-  let html = _fy_deskGrid.apply(this, arguments);
-  if (WK.dnq107 && WK.dnq107.length && WK.dnq107.sprint === !!sprint) html = html.replace(/(<div class="dk-mut dkg-note">)/, `<div class="dk-mut dkg-note bad">🚫 107% rule: ${WK.dnq107.map(x => `${esc(x.e.d.name)} (${x.pct.toFixed(1)}%)`).join(', ')} did not qualify — over 107% of the fastest ${WK.dnq107.ref} time.</div>$1`);
-  return html;
-};

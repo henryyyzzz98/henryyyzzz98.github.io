@@ -717,7 +717,7 @@ hxChain('onStep', (race, dt) => {
     if (c.out || c.finished || c.pitT > 0) continue; const L = race.L, p = (((c.dist % L) + L) % L) / L, d = Math.abs(p - E.debris.f);
     if (Math.min(d, 1 - d) < 0.004 && c._e3db !== c.laps) { c._e3db = c.laps; if (Math.random() < 0.012) { c.spin = Math.max(c.spin || 0, rnd(10, 16)); c.pitReq = c.pitReq || race.slick(c, race.laps - c.laps) || c.tyre; race.msg(`💥 ${c.d.code}: puncture from the debris at Turn ${E.debris.turn}`, true); } }
   }
-  if (e3('e3Pred') && race.t - E.predT > 4 && race.started && race.leaderLap >= 1 && DK.tab === 'pred' && RACE === race) { E.predT = race.t; try { E.pred = e3Predict(race); } catch (e) { } } // only while the tab is on screen (speed budget)
+  if (e3('e3Pred') && race.t - E.predT > 4 && race.started && race.leaderLap >= 1 && S5.pane === 'pred' && RACE === race) { E.predT = race.t; try { E.pred = e3Predict(race); } catch (e) { } } // only while the tab is on screen (speed budget)
 });
 
 // ---------------- partial failures ----------------
@@ -843,7 +843,6 @@ function e3Return(n) {
   });
 }
 // ---------------- qualifying: run timing, nerves, late showers, red-flag exposure ----------------
-const E3_QT = { early: 'Early', std: 'Standard', late: 'Late' };
 function e3ReturnFP() { // B6.3.8: the FP1 and FP2 returns, done once practice is over
   try { if (e3SetsOk() && !WK.e3ret && !WK.sprint) { WK.e3ret = 1; e3Return(4); } } catch (e) { }
 }
@@ -906,6 +905,7 @@ function e3Forecast(wk) {
   <div class="small" style="margin-top:6px">Qualifying rain chance: <b>${F.q}%</b> · Race start: <b>${F.start}</b></div>
   ${F.rows.length ? F.rows.map(p => `<div class="small" style="margin-top:4px">${p.rain ? '🌧️ Rain' : '🌤️ Drying'} likely around <b>lap ${p.lap}</b> (±${p.err}) · ${p.p}% confidence</div>`).join('') : '<div class="small mut" style="margin-top:6px">The radar shows no change expected in the race.</div>'}
   <div class="small mut" style="margin-top:8px">Radar confidence: <b>${conf}</b> — forecasts come from your Chief Race Engineer; a better engineer reads the radar more accurately.</div>
+  <div id="wxrain" style="margin-top:8px">${kind === 'race' ? e53RainMap() : ''}</div>
   <div class="row" style="margin-top:12px"><span class="sp"></span><button data-a="close">Close</button></div>`);
 }; }
 forecastText = (function (prev) { return function (w, track) {
@@ -938,14 +938,14 @@ function e3Predict(race) {
   }
   return base.map(b => ({ c: b.c, pos: avg[b.c.d.id] / N, win: (win[b.c.d.id] || 0) / N, pod: (pod[b.c.d.id] || 0) / N, stops: b.need })).sort((a, b) => a.pos - b.pos);
 }
-dkOrderTable = (function (prev) { return function (kind, S, ord) {
-  if (kind !== 'race' || DK.tab !== 'pred') return prev.apply(this, arguments);
-  const P = RACE.e3 && RACE.e3.pred; if (!P) return '<div class="dk-mut" style="padding:14px">Predictions start after the first lap.</div>';
+dkPred = (function (prev) { return function (kind, S, ord) {
+  const E = RACE.e3; if (E && RACE.started && !RACE.chequered && RACE.leaderLap >= 1 && RACE.t - (E.predT || 0) > 4) { E.predT = RACE.t; try { E.pred = e3Predict(RACE); } catch (e) { } }   // (also when the tab is opened while the race is paused)
+  const P = E && E.pred; if (!P) return '<div class="p3empty">Predictions start after the first lap</div>';
   const cur = RACE.order(), pc = x => `${Math.round(x * 100)}%`;
-  return `<table class="dkt"><thead><tr><th>Proj</th><th class="l">Driver</th><th class="l hm">Team</th><th>Now</th><th>Win</th><th>Podium</th><th>Stops left</th></tr></thead><tbody>${P.map((p, i) => { const c = p.c, now = cur.indexOf(c) + 1, dlt = now - (i + 1);
-    return `<tr class="${c.player || c.fav ? 'me' : ''}" style="--tc:${c.t.color};--ti:${dkInk(c.t.color)}" data-a="follow" data-v="${c.d.id}"><td>${i + 1}</td><td class="l">${esc(dkShort(c.d))}</td><td class="l hm">${esc(c.t.name)}</td><td>P${now}${dlt ? ` <span class="${dlt > 0 ? 'pu' : 'dk-mut'}">${dlt > 0 ? '▲' + dlt : '▼' + (-dlt)}</span>` : ''}</td><td>${pc(p.win)}</td><td>${pc(p.pod)}</td><td>${p.stops || '—'}</td></tr>`; }).join('')}</tbody></table>
-  <div class="dk-mut small" style="padding:6px 8px">Projected from pace, tyre wear, stops still needed and Safety Car chances · updates every few seconds</div>`;
-}; })(dkOrderTable);
+  return `<table class="s5t pr"><thead><tr><th>Finish</th><th>Driver</th><th class="hp">Team</th><th>Now</th><th>Win</th><th>Podium</th><th>Stops left</th></tr></thead><tbody>${P.map((p, i) => { const c = p.c, now = cur.indexOf(c) + 1, dlt = now - (i + 1);
+    return `<tr class="${s5Me(c) ? 'me' : ''}" data-a="follow" data-v="${c.d.id}"><td class="mut">${i + 1}</td><td><b class="s5cd" style="${s5Col(c)}">${esc(c.d.code)}</b></td><td class="hp">${esc(c.t.name)}</td><td>P${now}${dlt ? ` <span class="${dlt > 0 ? 'g' : 'mut'}">${dlt > 0 ? '▲' + dlt : '▼' + (-dlt)}</span>` : ''}</td><td>${pc(p.win)}</td><td>${pc(p.pod)}</td><td>${p.stops || '--'}</td></tr>`; }).join('')}</tbody></table>
+  <div class="mut s5-nt">Worked out from pace, tyre wear, the stops still needed and the chance of a Safety Car. Updated every few seconds.</div>`;
+}; })(dkPred);
 // qualifying: keep the last new soft for Q3 (B6.3.8a) — earlier runs go out on a used set instead
 { const prev = XPH.qualiSetPenalty; XPH.qualiSetPenalty = function (e, wet) {
   try {
@@ -1244,17 +1244,17 @@ function e4WhatIf(race, c) {
   });
   return { comp, stay, box };
 }
-dkOrderTable = (function (prev) { return function (kind, S, ord) {
+dkPred = (function (prev) { return function (kind, S, ord) {
   const html = prev.apply(this, arguments);
   try {
-    if (kind !== 'race' || DK.tab !== 'pred' || !e4('e4WhatIf') || !RACE || !RACE.e3 || !RACE.e3.pred || G.spectator) return html;
+    if (!e4('e4WhatIf') || !RACE || !RACE.e3 || !RACE.e3.pred || G.spectator) return html;
     const E = RACE.e4; if (!E) return html;
     if (!E.wiT || RACE.t - E.wiT > 6) { E.wiT = RACE.t; E.wi = RACE.cars.filter(c => c.player).map(c => ({ c, w: e4WhatIf(RACE, c) })).filter(x => x.w); }
     if (!E.wi || !E.wi.length) return html;
     const f = p => `P${Math.round(p.pos)} · win ${Math.round(p.win * 100)}% · podium ${Math.round(p.pod * 100)}%`;
     return `<div class="e4wi">${E.wi.map(({ c, w }) => { const better = w.box.pos < w.stay.pos - 0.3; return `<div class="e4wi-row" style="--tc:${c.t.color}"><b>${esc(c.d.code)}</b><span class="${better ? 'pu' : ''}">Box now (${TYRES[w.comp].name}): ${f(w.box)}</span><span class="${!better ? 'pu' : ''}">Stay out: ${f(w.stay)}</span><button class="sm" data-a="e4box" data-d="${c.d.id}" data-v="${w.comp}">Box now</button></div>`; }).join('')}</div>` + html;
   } catch (e) { return html; }
-}; })(dkOrderTable);
+}; })(dkPred);
 A.e4box = el => { const c = RACE && RACE.cars.find(x => x.d.id === el.dataset.d); if (c && !c.out) { c.pitReq = el.dataset.v; radio(RACE, c, 'Box, box — we are going for it.'); render(); } };
 
 // ----------------------------------------------------------------- [section: eng5.js]
@@ -1523,7 +1523,6 @@ Object.assign(FIA_APPLIED, { 'B5.13.4': 'Lapped cars may be waved past the Safet
 
 // ---------------- refuelling-era fuel loads ----------------
 const e6RefuelYear = G0 => G0 && G0.year >= 1994 && G0.year <= 2009;
-const E6_PLANS = { 1: '1 stop (heavy)', 2: '2 stops', 3: '3 stops (light)' };
 function e6Plan(e) { if (!WK) return 2; WK.fuelPlan = WK.fuelPlan || {}; if (!WK.fuelPlan[e.d.id]) { const t = WK.track, r = e6R(e.d.id + WK.round + G.year); WK.fuelPlan[e.d.id] = t.laps < 45 ? (r < 0.6 ? 1 : 2) : r < 0.15 ? 1 : r < 0.75 ? 2 : 3; } return WK.fuelPlan[e.d.id]; }
 const e6KgLap = track => Math.min(0.31 * track.km, 104 / track.laps);
 const e6FirstStint = (laps, plan) => Math.max(4, Math.round(laps / (plan + 1) * 1.05));
@@ -1687,7 +1686,6 @@ Race.prototype.retire = (function (prev) { return function (c, why, flag) {
 }; })(Race.prototype.retire);
 
 // ---------------- qualifying UI: fuel plans ----------------
-function e6FuelBtns(e) { return e6('e6Fuel') && e6RefuelYear(G) ? `<span class="dk-seg e6fu" title="Fuel load for the first stint: lighter is faster in qualifying${G.year >= 2006 ? ' (final part)' : ''} but has to stop sooner">${Object.entries(E6_PLANS).map(([k, v]) => `<button class="${e6Plan(e) === +k ? 'on' : ''}" data-a="e6fuel" data-d="${e.d.id}" data-v="${k}">${v}</button>`).join('')}</span>` : ''; }
 
 // ---------------- rain radar data for the map ----------------
 function e6Radar(race) {
@@ -1813,12 +1811,9 @@ function e7Shares(T, v, dir, bal) { // share of the lap's tyre work per corner (
   }
   const S = E.reduce((a, b) => a + b, 0) || 1; return E.map(x => 4 * x / S);
 }
-const E7_PRS = { '-1': 'Low', 0: 'Std', 1: 'High' };
 const e7Prescr = G0 => G0 && G0.year >= 2011; // Pirelli's minimum starting pressures
 function e7PressOf(e) { if (!WK) return 0; WK.e7p = WK.e7p || {}; const id = e.d.id; if (WK.e7p[id] == null) { const hot = WK.track && (WK.track.wear || 0.5) > 0.6, r = e7R(id + ':p:' + (WK.round || 0)); WK.e7p[id] = e7Prescr(G) ? (hot && r < 0.5 ? 1 : 0) : r < 0.25 ? -1 : r > 0.8 ? 1 : 0; } return WK.e7p[id]; }
 A.e7press = el => { WK.e7p = WK.e7p || {}; WK.e7p[el.dataset.d] = +el.dataset.v; render(); };
-function e7PressBtns(e) { if (!e7('e7Tyre4') || WK.stage === 'race') return ''; const pr = e7Prescr(G);
-  return `<div class="dkg-seg" title="Starting tyre pressure. Low: more grip, but more heat, wear and puncture risk. High: cooler and longer-lasting, but less grip.${pr ? ' From 2011 Pirelli sets a minimum, so Low is not allowed.' : ''}"><span class="dk-mut">Pressure</span>${[-1, 0, 1].map(k => `<button class="${e7PressOf(e) === k ? 'on' : ''}" data-a="e7press" data-d="${e.d.id}" data-v="${k}" ${pr && k < 0 ? 'disabled' : ''}>${E7_PRS[k]}</button>`).join('')}</div>`; }
 hxChain('raceInit', race => {
   if (!race.e5) return;
   const G0 = race.G, T = race.e5.T, dir = e7Dir(race.track, T);
@@ -2059,26 +2054,6 @@ if (A.endseason) { const _e7es = A.endseason; A.endseason = function () {
   return _e7es.apply(this, arguments);
 }; }
 // HQ ▸ Team: engineers and the reserve driver
-hqTeam = (function (prev) { return function () {
-  const h = prev.apply(this, arguments); if (typeof h !== 'string' || !G || !G.player) return h;
-  let add = '';
-  try {
-    const mine = myDriversOf(G);
-    if (e7('e7EngMkt') && e6('e6Eng')) {
-      const L = e7Mkt(G), me = G.teams[G.player];
-      add += `<div class="card"><h3>Race engineers</h3>${mine.map(d => { const E = e6Eng(G, d); return `<div class="row news"><div class="sp"><b>${esc(E.name)}</b><div class="small mut">${esc(d.name)} · ${E6_STYLE[E.style]} · chemistry ${Math.round(e6Fit(G, d) * 100)}% · ${E.yrs || 0} yr together</div></div><span class="pill">${e7EngRating(G, d)}</span></div>`; }).join('')}
-        <div class="small mut" style="margin:8px 0 4px">Engineer market — rating adds lap time (about 0.03s per 10 points); chemistry depends on the style and your driver's personality.</div>
-        ${L.map((c, i) => `<div class="row news"><div class="sp"><b>${esc(c.name)}</b><div class="small mut">${E6_STYLE[c.style]} style · $${c.cost}M</div></div><span class="pill">${c.rating}</span>${mine.map(d => `<button class="sm" data-a="e7hire" data-d="${d.id}" data-v="${i}" ${me.money < c.cost ? 'disabled' : ''}>For ${esc(d.code || d.name)}</button>`).join('')}</div>`).join('')}</div>`;
-    }
-    if (e7('e7Res')) {
-      e7ResEnsure(G); const rid = G.crRes && G.crRes[G.player], rd = rid && G.drivers[rid];
-      const pool = crPool(G, new Set(Object.values(G.drivers).filter(d => d.team).map(d => d.id).concat(Object.entries(G.crRes || {}).filter(([k]) => k !== '_y' && k !== G.player).map(([, v]) => v)))).slice(0, 5);
-      add += `<div class="card"><h3>Reserve driver</h3><div class="small mut" style="margin-bottom:6px">Races when a driver is ill or injured. A stand-in starts with no seat time (about 0.35s a lap, gone after ~250 laps).</div>${rd ? `<div class="row news"><b class="sp">${flag(rd.nat)} ${esc(rd.name)}</b><span class="pill">OVR ${overall(rd).toFixed(1)}</span></div>` : ''}
-        ${pool.filter(d => d.id !== rid).map(d => `<div class="row news"><span class="sp">${flag(d.nat)} ${esc(d.name)} <span class="small mut">age ${d.age}</span></span><span class="pill">OVR ${overall(d).toFixed(1)}</span><button class="sm" data-a="e7res" data-v="${d.id}">Make reserve</button></div>`).join('')}</div>`;
-    }
-  } catch (e) { console.warn(e); }
-  return add ? h.replace(/<\/div>\s*$/, add + '</div>') : h;
-}; })(hqTeam);
 
 // ---------------- self-tuning calibration ----------------
 // per 5-year era multipliers on retirements and overtaking, found by calib.html; stored in this browser
@@ -2198,11 +2173,6 @@ function e8Aim(e) { if (!WK) return 'auto'; WK.e8aim = WK.e8aim || {}; return WK
 function e8Shift(G0, d) { if (!e8('e8Bal') || !WK || !WK.e8set) return 0; return WK.e8set[d.id] || 0; }
 function e8CarBal(G0, d, t) { return clamp(e7Bal(G0, t) + e8Shift(G0, d), -0.15, 0.15); }
 A.e8aim = el => { WK.e8aim = WK.e8aim || {}; WK.e8aim[el.dataset.d] = el.dataset.v; render(); };
-function e8AimBtns(e) {
-  if (!e8('e8Bal') || !e7('e7Phys')) return '';
-  const b = e8CarBal(G, e.d, e.t), aim = e8Aim(e);
-  return `<span class="dk-seg" title="Balance aim for set-up runs. Front grip cures understeer, rear grip cures oversteer. Auto = the engineers' pick for this driver and circuit.">${Object.entries(E8_AIM).map(([k, v]) => `<button class="${aim === k ? 'on' : ''}" data-a="e8aim" data-d="${e.d.id}" data-v="${k}">${v}</button>`).join('')}</span><span class="dk-mut" title="Car balance now (team base plus this weekend's set-up). The driver prefers ${e8PrefTxt(e8Pref(e.d))}.">Balance ${b > 0.005 ? '+' : ''}${(b * 100).toFixed(0)} · likes ${e8Pref(e.d) > 0.02 ? 'rear' : e8Pref(e.d) < -0.02 ? 'front' : 'neutral'}</span>`;
-}
 // practice runs move the set-up towards the aim (set-up runs most)
 runPractice = (function (prev) { return function (G0, wk, session, programs) {
   const rows = prev.apply(this, arguments);
@@ -2280,14 +2250,6 @@ applyRaceResult = (function (prev) { return function (G0, race, wk) {
   } catch (e) { }
   return out;
 }; })(applyRaceResult);
-hqCar = (function (prev) { return function () {
-  const h = prev.apply(this, arguments); if (typeof h !== 'string' || !G || !G.player || !e8('e8BalUp') || !e7('e7Phys')) return h;
-  const me = G.teams[G.player], b = e7Bal(G, me), busy = G.projects.length >= 3 || me.money < 2 || G.round >= G.cal.length, run = G.projects.filter(p => p.e8b);
-  const card = `<div class="card"><h3>Car balance</h3><div class="big" style="font-size:20px">${b > 0.005 ? '+' : ''}${(b * 100).toFixed(0)}</div><div class="small mut">${e7BalTxt(b)} · − is understeer, + is oversteer. Your drivers prefer: ${myDriversOf(G).map(d => `${esc(d.code || d.name)} ${e8Pref(d) > 0.02 ? 'rear-led' : e8Pref(d) < -0.02 ? 'front-led' : 'neutral'}`).join(', ')}.</div>
-    <div class="row" style="margin-top:8px"><button class="sm" data-a="e8balup" data-v="1" ${busy ? 'disabled' : ''}>Front-grip package $2M · 2r</button><button class="sm" data-a="e8balup" data-v="-1" ${busy ? 'disabled' : ''}>Rear-grip package $2M · 2r</button></div>
-    <div class="small mut" style="margin-top:4px">Each package moves the balance by 3 points and uses a design-office slot.${run.length ? ` In progress: ${run.map(p => `${p.e8b > 0 ? 'front' : 'rear'} grip (${p.left}r)`).join(', ')}.` : ''}</div></div>`;
-  return h.replace(/<\/div>\s*$/, card + '</div>');
-}; })(hqCar);
 
 // ---------------- tyre pressure checks (2021+) ----------------
 hxChain('raceInit', race => {
@@ -2523,7 +2485,7 @@ startWeekend = (function (prev) { return function () { if (!e9on('e9Seed') || !G
 applyRaceResult = (function (prev) { return function (G0) { if (!e9on('e9Seed') || !G0) return prev.apply(this, arguments); const args = arguments; return e9With(e9Mulberry(e9SeedOf(G0, 'result:' + (args[1] && args[1].sprint ? 's' : 'r'))), () => prev.apply(this, args)); }; })(applyRaceResult);
 if (A.autorace) { const _e9ar = A.autorace; A.autorace = function () { if (!e9on('e9Seed') || !G || !WK) return _e9ar.apply(this, arguments); const args = arguments; return e9With(e9Mulberry(e9SeedOf(G, 'auto:' + WK.stage)), () => _e9ar.apply(this, args)); }; }
 // things that only run while a screen is open must not use the race's random numbers
-['e3Predict', 'bcComm', 'bcRadio', 'bcSample', 'bcFinish', 'bcReset'].forEach(n => { if (typeof window[n] === 'function') { const f = window[n]; window[n] = function () { const r = Math.random; Math.random = E9_RAND0; try { return f.apply(this, arguments); } finally { Math.random = r; } }; } });
+['e3Predict'].forEach(n => { if (typeof window[n] === 'function') { const f = window[n]; window[n] = function () { const r = Math.random; Math.random = E9_RAND0; try { return f.apply(this, arguments); } finally { Math.random = r; } }; } });
 A.e9seed = () => { const v = prompt('Game seed (a whole number). The same seed and the same choices give the same races.', G.e9seed); if (v == null) return; const n = parseInt(v, 10); if (isFinite(n)) { G.e9seed = Math.abs(n) % 1e9; toast('Seed set: ' + G.e9seed); render(); } };
 simPanel = (function (prev) { return function () { const h = prev.apply(this, arguments); return typeof h === 'string' && G ? h + `<div class="small" style="margin-top:6px">🎲 Game seed: <b>${e9GameSeed(G)}</b> <button class="sm" data-a="e9seed">Change</button> — with the seeded simulation on, every session comes from this seed, the season and the round.</div>` : h; }; })(simPanel);
 
@@ -2825,13 +2787,6 @@ applyRaceResult = (function (prev) { return function (G0) {
   } catch (e) { }
   return out;
 }; })(applyRaceResult);
-hqTeam = (function (prev) { return function () {
-  const h = prev.apply(this, arguments); if (typeof h !== 'string' || !G || !e10on('e10Rival')) return h;
-  try {
-    const S = e10Staff(G), rows = rivalTeams(G).map(t => { const ds = Object.values(G.drivers).filter(d => d.team === t.id); const er = ds.length ? Math.round(ds.reduce((a, d) => a + e7EngRating(G, d), 0) / ds.length) : '—'; return `<tr><td>${esc(t.name)}</td><td style="text-align:right">${S.t[t.id] ? S.t[t.id].strat : '—'}</td><td style="text-align:right">${er}</td></tr>`; }).join('');
-    return h.replace(/<\/div>\s*$/, `<div class="card"><h3>Rival staff</h3><table><tr><th>Team</th><th style="text-align:right">Head of strategy</th><th style="text-align:right">Race engineers (avg)</th></tr>${rows}</table><div class="small mut" style="margin-top:4px">Strategists decide how well rivals read Safety Cars and pit windows. Ratings change between seasons; rivals also hire from the engineer market.</div></div></div>`);
-  } catch (e) { return h; }
-}; })(hqTeam);
 
 // ---------------- strategy AI that plays races forward ----------------
 function e10PitLoss(race) { return (simC('pitLoss') || 21) * (race.track.pit || 21) / 21 + 2.5; }
@@ -3003,11 +2958,6 @@ runPractice = (function (prev) { return function (G0, wk, session) {
 }; })(runPractice);
 e8Ideal = (function (prev) { return function (G0, d) { const v = prev.apply(this, arguments); if (!e10on('e10Fb') || !e10on('e10Drv')) return v; const fb = e10Skills(d).fb; return clamp(v + (e7R(d.id + ':fb:' + G0.year + ':' + G0.round) - 0.5) * 0.08 * (1 - fb / 100), -0.06, 0.06); }; })(e8Ideal);
 A.e10copy = el => { const id = el.dataset.d, mid = el.dataset.v; WK.e8set = WK.e8set || {}; WK.e8set[id] = WK.e8set[mid] || 0; WK.e8aim = WK.e8aim || {}; WK.e8aim[id] = WK.e8aim[mid] || 'auto'; const e = WK.entries.find(x => x.d.id === id), m = WK.entries.find(x => x.d.id === mid); if (e && m) e.setup = Math.max(e.setup, m.setup * 0.9); toast('Set-up direction copied'); render(); };
-e8AimBtns = (function (prev) { return function (e) {
-  const h = prev.apply(this, arguments); if (!h || !e10on('e10Share') || !WK || !WK.entries) return h;
-  const m = WK.entries.find(x => x.t.id === e.t.id && x.d.id !== e.d.id); if (!m) return h;
-  return h + `<button class="sm" data-a="e10copy" data-d="${e.d.id}" data-v="${m.d.id}" title="Use ${esc(m.d.name)}'s set-up direction and some of the set-up work. Costs time if your driver likes a different balance.">Copy ${esc(m.d.code || m.d.name)}'s set-up</button>`;
-}; })(e8AimBtns);
 
 // ---------------- plank wear checks ----------------
 Race.prototype.finish = (function (prev) { return function () {
@@ -3176,12 +3126,6 @@ function e11Set(e) {
 }
 const e11Locked = () => WK && G && G.year >= 2003 && (WK.stage === 'grid' || WK.stage === 'race');
 A.e11set = el => { if (e11Locked() && !confirm('Changing the set-up after qualifying breaks parc fermé: the car starts from the pit lane. Go ahead?')) return; WK.e11s = WK.e11s || {}; const s = e11Set({ d: { id: el.dataset.d } }); s[el.dataset.k] = +el.dataset.v; if (e11Locked()) { WK.pfPit = WK.pfPit || {}; WK.pfPit[el.dataset.d] = 1; } render(); };
-function e11SetBtns(e) {
-  if (!e11on('e11Setup') || !e7('e7Phys') || !WK) return ''; const s = e11Set(e);
-  const seg = (k, lab) => `<span class="dk-mut" style="margin-left:6px">${lab}</span>${[-1, 0, 1].map(v => `<button class="${s[k] === v ? 'on' : ''}" data-a="e11set" data-d="${e.d.id}" data-k="${k}" data-v="${v}">${E11_LV[v]}</button>`).join('')}`;
-  return `<span class="dk-seg" title="Wing: more is quicker in corners, slower on the straights. Ride height: lower is faster${e11GE(G.year) ? ' (a lot, with ground-effect cars)' : ''} but bottoms out on bumps and wears the plank. Locked by parc fermé after qualifying from 2003.">${seg('wg', 'Wing')}${seg('rh', 'Ride')}</span>`;
-}
-e8AimBtns = (function (prev) { return function (e) { return (prev.apply(this, arguments) || '') + e11SetBtns(e); }; })(e8AimBtns);
 const E11_LT = new Map();
 function e11SetDelta(G0, d, t, track) {
   if (!e11on('e11Setup') || !e7('e7Phys') || !WK || WK.track !== track) return 0;
@@ -3227,12 +3171,6 @@ runPractice = (function (prev) { return function (G0, wk, session) {
   } catch (e) { }
   return rows;
 }; })(runPractice);
-function fpTalkHtml(e, done) {
-  const T = WK.fpSay && WK.fpSay[e.d.id], on = x => x.a === 'e8aim' ? e8Aim(e) === x.v : e11Set(e)[x.k] === x.v;
-  if (!T) return done || WK.fp.length ? '' : `<span class="dk-fptalk dk-mut">Run a session with the ${PROGRAMS.setup.name} plan to hear what he thinks of the car.</span>`;
-  const say = T.say.filter(x => !done || x.a === 'e11set'); // the balance can only be worked on in practice
-  return `<span class="dk-fptalk"><b>📻 After ${WK.sprint ? 'practice' : 'FP' + T.s}</b>${say.length ? say.map(x => `<span>“${esc(x.txt)}” <button class="${on(x) ? 'on' : ''}" data-a="${x.a}" data-d="${e.d.id}" ${x.k ? `data-k="${x.k}" ` : ''}data-v="${x.v}">${esc(x.lab)}</button></span>`).join('') : T.say.length ? '' : "<span>“The car feels fantastic. Don't touch anything!”</span>"}</span>`;
-}
 hxMul('speedMul', (m, race, c, dt) => { if (m === 0 || !e11on('e11Setup') || !race.e9t || c._e9j == null || !recOf(c).setup) return m; return m * (1 - 0.012 * recOf(c).setup.wg * (race.e9t.sw[c._e9j] - 0.4)); }); // top speed against cornering speed
 hxChain('raceInit', race => { if (WK && race.G === G) race.cars.forEach(c => { recOf(c).setup = Object.assign({}, e11Set(c)); }); });
 
@@ -3447,18 +3385,17 @@ Race.prototype.aiPit = (function (prev) { return function (c) {
   } catch (e) { }
   return comp;
 }; })(Race.prototype.aiPit);
-dkOrderTable = (function (prev) { return function (kind, S, ord) {
+dkPred = (function (prev) { return function (kind, S, ord) {
   const html = prev.apply(this, arguments);
   try {
-    if (kind !== 'race' || DK.tab !== 'pred' || !e12on('e12Log') || !RACE || !RACE.e12log || !RACE.e12log.length) return html;
+    if (!e12on('e12Log') || !RACE || !RACE.e12log || !RACE.e12log.length) return html;
     return html + `<div class="dk-h" style="margin-top:8px"><b>STRATEGY LOG</b> <span class="dk-mut">why each team made its call</span></div><div class="small" style="max-height:220px;overflow:auto">${RACE.e12log.slice(0, 25).map(x => `<div>L${x.lap} · <b>${esc(x.code)}</b> (${esc(x.t)}) ${esc(x.s)}</div>`).join('')}</div>`;
   } catch (e) { return html; }
-}; })(dkOrderTable);
+}; })(dkPred);
 
 // ---------------- wet set-up ----------------
 function e12WetSet(e) { if (!WK) return false; WK.e12w = WK.e12w || {}; const id = e.d.id; if (WK.e12w[id] == null) { const F = WK.e11f || [], lapH = (WK.track.base || 90) * WK.track.laps / 3600; WK.e12w[id] = !!(e.t.id !== (G && G.player) && F.some(f => f.k > 0.5 && f.from < 53 + lapH && f.to > 53)); } return WK.e12w[id]; }
 A.e12wet = el => { const id = el.dataset.d; if (e11Locked() && !confirm('Changing the set-up after qualifying breaks parc fermé: the car starts from the pit lane. Go ahead?')) return; WK.e12w = WK.e12w || {}; WK.e12w[id] = !e12WetSet({ d: { id }, t: { id: G.player } }); if (e11Locked()) { WK.pfPit = WK.pfPit || {}; WK.pfPit[id] = 1; } render(); };
-e8AimBtns = (function (prev) { return function (e) { const h = prev.apply(this, arguments) || ''; if (!e12on('e12Wet') || !WK) return h; return h + `<button class="sm ${e12WetSet(e) ? 'on' : ''}" data-a="e12wet" data-d="${e.d.id}" title="Wet set-up: about 0.6s a lap quicker in the rain, 0.3s slower in the dry. Locked after qualifying from 2003.">🌧️ Wet set-up</button>`; }; })(e8AimBtns);
 lapTimeFor = (function (prev) { return function (G0, c, track, o) {
   let lt = prev.apply(this, arguments);
   try {
@@ -3501,12 +3438,6 @@ applyRaceResult = (function (prev) { return function (G0, race) {
   } catch (e) { }
   return out;
 }; })(applyRaceResult);
-hqCar = (function (prev) { return function () {
-  const h = prev.apply(this, arguments); if (typeof h !== 'string' || !G || !G.player || !e12on('e12Aero') || !e7('e7Phys')) return h;
-  const me = G.teams[G.player], a = e12Aero(G, me), busy = G.projects.length >= 3 || me.money < 3 || G.round >= G.cal.length, run = G.projects.filter(p => p.e12a);
-  return h.replace(/<\/div>\s*$/, `<div class="card"><h3>Aero efficiency</h3><div class="small mut">Downforce ×${a.kL.toFixed(3)} · drag ×${a.kD.toFixed(3)} this season. A low-drag car is quicker on the straights and at power circuits; a high-downforce car in the corners.</div>
-    <div class="row" style="margin-top:8px">${Object.entries(E12_AERO).map(([k, p]) => `<button class="sm" data-a="e12aero" data-v="${k}" ${busy ? 'disabled' : ''}>${p.name} $3M · 3r</button>`).join('')}</div>${run.length ? `<div class="small mut" style="margin-top:4px">In progress: ${run.map(p => `${E12_AERO[p.e12a].name} (${p.left}r)`).join(', ')}.</div>` : ''}</div></div>`);
-}; })(hqCar);
 
 // ---------------- appeals and right of review ----------------
 // A changed classification. rsRank sorts the finishers again and returns what moved: old position → the row's new values.
@@ -3554,12 +3485,6 @@ A.e12review = el => {
   news(G, `⚖️ Right of review granted: ${c.d.name}'s penalty is ${cut === c.penalty + cut && c.penalty === 0 ? 'withdrawn' : `reduced by ${cut}s`} after new evidence. The classification has been amended — ${c.d.code} now P${row.pos}.`);
   toast('Right of review granted — classification amended'); autosave(); render();
 };
-wkResults = (function (prev) { return function () {
-  const h = prev.apply(this, arguments); if (!e12on('e12Rev') || !RACE || !RACE.result || G.spectator) return h;
-  const mine = RACE.result.filter(r => r.c && r.c.player && r.c.penalty > 0);
-  if (!mine.length && !RACE.e12txt) return h;
-  return `<div class="card" style="margin-bottom:10px"><b>⚖️ Stewards' decisions</b><div class="small ${RACE.e12txt ? '' : 'mut'}">${RACE.e12txt ? esc(RACE.e12txt) : "Time penalties can't be appealed under the International Sporting Code, but you can ask the stewards for a right of review if you have a significant new element. Most requests are refused."}</div>${mine.map(r => `<div class="row" style="margin-top:6px"><span class="sp">${esc(r.c.d.name)}: ${r.c.penalty}s penalty${r.c.penWhy ? ` (${esc(r.c.penWhy)})` : ''}</span>${RACE.e12rev ? '' : `<button class="sm" data-a="e12review" data-d="${r.id}">Request a right of review</button>`}</div>`).join('')}</div>` + h;
-}; })(wkResults);
 applyRaceResult = (function (prev) { return function (G0, race) { const out = prev.apply(this, arguments); try { if (e12on('e12Rev') && race && race.result && !race.sprint) { const pen = race.result.filter(r => r.c && !r.c.player && r.c.penalty >= 5); if (pen.length && e7R(G0.year + ':' + G0.round + ':ar') < 0.3) { const r = pen[0]; news(G0, `⚖️ ${r.c.t.name} asked for a right of review of ${r.c.d.name}'s ${r.c.penalty}s penalty — refused, no significant new element.`); } } } catch (e) { } return out; }; })(applyRaceResult);
 
 // a committed plan moves on to its next stop, or is dropped after an unplanned stop or when a Safety Car changes the race
@@ -3828,12 +3753,6 @@ applyRaceResult = (function (prev) { return function (G0, race) {
 }; }
 A.e13corr = () => { const me = G.teams[G.player]; if (G.projects.length >= 3 || me.money < 4 || G.round >= G.cal.length) return toast('Not possible right now'); me.money -= 4; me.spent += 4; G.projects.push({ area: 'aero', size: 'minor', left: 4, e13: 1 }); toast('Correlation programme started'); autosave(); render(); };
 A.e13copy = () => { const me = G.teams[G.player], L = rivalTeams(G).sort((a, b) => b.aero - a.aero)[0]; if (!L || L.aero <= me.aero || G.projects.length >= 3 || me.money < 2.5 || G.round >= G.cal.length) return toast('Not possible right now'); me.money -= 2.5; me.spent += 2.5; G.projects.push({ area: 'aero', size: 'minor', left: 3, e13cp: { id: L.id, name: L.name, aero: L.aero } }); toast(`Copying ${L.name}'s concept`); autosave(); render(); };
-hqCar = (function (prev) { return function () {
-  const h = prev.apply(this, arguments); if (typeof h !== 'string' || !G || !G.player || !e13on('e13Corr')) return h;
-  const me = G.teams[G.player], L = rivalTeams(G).sort((a, b) => b.aero - a.aero)[0], busy = G.projects.length >= 3 || G.round >= G.cal.length, run = G.projects.filter(p => p.e13 || p.e13cp);
-  return h.replace(/<\/div>\s*$/, `<div class="card"><h3>Wind tunnel correlation</h3><div class="small mut">${Math.round(e13Corr(G, G.player) * 100)}% of new parts work as the tunnel promised; the rest deliver less, or nothing. Rivals copy a part that works after 3–5 races.</div>
-    <div class="row" style="margin-top:8px"><button class="sm" data-a="e13corr" ${busy || me.money < 4 ? 'disabled' : ''}>Correlation programme $4M · 4r</button>${L && L.aero > me.aero ? `<button class="sm" data-a="e13copy" ${busy || me.money < 2.5 ? 'disabled' : ''}>Copy ${esc(L.name)}'s concept $2.5M · 3r</button>` : ''}</div>${run.length ? `<div class="small mut" style="margin-top:4px">In progress: ${run.map(p => p.e13 ? `correlation (${p.left}r)` : `copy of ${esc(p.e13cp.name)} (${p.left}r)`).join(', ')}</div>` : ''}</div></div>`);
-}; })(hqCar);
 
 // ---------------- qualifying pace per season ----------------
 const E13_QP = {"1950":0.9914,"1951":0.998,"1952":1.0042,"1953":0.999,"1954":0.9965,"1955":1.0027,"1956":1.0033,"1957":1.0034,"1958":0.993,"1959":1.0048,"1960":0.9958,"1961":0.9986,"1962":1.0042,"1963":1.0044,"1964":1.001,"1965":0.9992,"1966":0.9992,"1967":1.004,"1968":1.0009,"1969":1.006,"1971":1.0114,"1972":1.0154,"1973":1.0006,"1974":1.0041,"1976":1.0012,"1977":1.0053,"1978":1.0022,"1979":0.9963,"1980":1.0034,"1981":1.0042,"1982":1.0013,"1983":1.0082,"1984":1.0174,"1985":1.0088,"1986":1.0145,"1987":1.0119,"1988":1.0126,"1989":1.001,"1990":1.004,"1991":1.004,"1992":1.0061,"1993":1.0124,"1994":1.0038,"1995":1.0033,"1996":1.0032,"1997":1.0031,"1998":1.0018,"1999":0.9978,"2000":1.0021,"2001":1.0032,"2002":1.0041,"2003":0.9863,"2004":0.9912,"2005":0.9918,"2006":0.9893,"2007":0.9855,"2008":0.9923,"2009":0.9863,"2010":1.0012,"2011":0.9994,"2012":0.9976,"2013":0.9986,"2014":1.0014,"2015":1.0019,"2016":1.0037,"2018":1.0053,"2019":1.0048,"2020":1.0056,"2021":1.0042,"2022":0.9972,"2023":1.003,"2025":0.996}; // year → multiplier on qualifying lap times (simulated vs real pole times)
@@ -3873,13 +3792,13 @@ hxChain('onLap', race => {
     } catch (e) { }
   });
 });
-dkOrderTable = (function (prev) { return function (kind, S, ord) {
+dkPred = (function (prev) { return function (kind, S, ord) {
   const html = prev.apply(this, arguments);
   try {
-    if (kind !== 'race' || DK.tab !== 'pred' || !e13on('e13Eng') || !RACE || !RACE.e13eng || !RACE.e13eng.length) return html;
+    if (!e13on('e13Eng') || !RACE || !RACE.e13eng || !RACE.e13eng.length) return html;
     return html + `<div class="dk-h" style="margin-top:8px"><b>YOUR ENGINEER</b> <span class="dk-mut">why each call for your cars</span></div><div class="small" style="max-height:200px;overflow:auto">${RACE.e13eng.slice(0, 20).map(x => `<div>L${x.lap} · <b>${esc(x.code)}</b> ${esc(x.s)}</div>`).join('')}</div>`;
   } catch (e) { return html; }
-}; })(dkOrderTable);
+}; })(dkPred);
 
 // ---------------- International Court of Appeal ----------------
 // Under the International Sporting Code, drive-through, stop-go and time penalties can't be appealed; disqualifications can
@@ -3919,13 +3838,6 @@ applyRaceResult = (function (prev) { return function (G0, race) {
   } catch (e) { }
   return out;
 }; })(applyRaceResult);
-wkResults = (function (prev) { return function () {
-  const h = prev.apply(this, arguments); if (!e13on('e13ICA') || !RACE || !RACE.result || G.spectator) return h;
-  const dq = RACE.result.filter(r => r.c && r.c.player && /Disqualified/i.test(r.c.out || ''));
-  if (!dq.length) return h;
-  const done = id => (G.e13ica || []).some(x => x.y === G.year && x.r === G.round - 1 && x.id === id);
-  return `<div class="card" style="margin-bottom:10px"><b>🏛️ International Court of Appeal</b><div class="small mut">Disqualifications can be appealed (legal costs $0.5M; hearing in 2–4 races; most appeals are dismissed).</div>${dq.map(r => `<div class="row" style="margin-top:6px"><span class="sp">${esc(r.c.d.name)}: ${esc(r.c.out)}</span>${done(r.id) ? '<span class="chip">Appeal lodged</span>' : `<button class="sm" data-a="e13ica" data-d="${r.id}">Appeal to the ICA</button>`}</div>`).join('')}</div>` + h;
-}; })(wkResults);
 
 // ---------------- highlights from skipped races ----------------
 // "Sim to end": the background thread gets the replay buffer and the clips in progress too, so their highlights survive
@@ -3967,16 +3879,6 @@ A.e13season = el => {
     closeModal(); VIEW = 'hq'; autosave(); render();
   }).catch(e => { E13_BUSY = false; closeModal(); toast('Background simulation failed: ' + String(e && e.message || e).slice(0, 80)); });
 };
-hqHome = (function (prev) { return function () {
-  const h = prev.apply(this, arguments); if (typeof h !== 'string' || !G || G.needTeam) return h;
-  let card = '';
-  try {
-    const left = G.cal.length - G.round;
-    if (e13on('e13Season') && left > 0 && typeof Worker === 'function') card += `<div class="card"><h3>⏩ Simulate ahead</h3><div class="small mut">Run whole weekends in a background thread (practice, qualifying and the race, with your auto-strategy). Same result as simulating them here.</div><div class="row" style="margin-top:8px">${left > 1 ? `<button class="sm" data-a="e13season" data-v="1">Next round</button>` : ''}${left > 3 ? `<button class="sm" data-a="e13season" data-v="3">Next 3 rounds</button>` : ''}<button class="sm" data-a="e13season" data-v="all">Rest of the season (${left})</button></div></div>`;
-    if (e13on('e13HL') && E13_HL.length) card += `<div class="card"><h3>🎬 Highlights from simulated rounds</h3>${E13_HL.slice().reverse().slice(0, 8).map(H => { const ri = E13_HL.indexOf(H); return `<div class="small" style="margin-top:4px"><b>R${H.round + 1} ${esc(H.short)}</b>${H.win ? ` · ${esc(H.win)} won` : ''}</div>${H.clips.length ? H.clips.map((c, i) => `<div class="row news"><span class="sp">L${c.lap} · ${esc(c.label)}</span><button class="sm" data-a="e13hl" data-r="${ri}" data-v="${i}">▶ Watch</button></div>`).join('') : '<div class="small mut">No clips.</div>'}`; }).join('')}<div class="small mut" style="margin-top:4px">Kept for this session.</div></div>`;
-  } catch (e) { }
-  return card + h;
-}; })(hqHome);
 
 // ----------------------------------------------------------------- [section: eng14.js]
 // ===================== RACE ENGINE 4.5 =====================
@@ -4062,9 +3964,6 @@ Race.prototype.doPit = (function (prev) { return function (c, comp) {
   return prev.call(this, c, comp);
 }; })(Race.prototype.doPit);
 hxChain('raceInit', race => { try { if (e14on('e14Cmp') && race.G === G && !race.sprint) { const t = e14CmpTxt(race.track, race.G.year); if (t) race.msg('🛞 ' + t, false); } } catch (e) { } });
-e8AimBtns = (function (prev) { return function (e) { const h = prev.apply(this, arguments) || ''; try { if (e14on('e14Cmp') && WK && WK.track && G && e.t && e.t.id === G.player && !WK.e14shown) { const t = e14CmpTxt(WK.track, G.year); if (t) { WK.e14shown = 1; return h + `<div class="small mut" style="margin-top:4px">🛞 ${esc(t)}.</div>`; } } } catch (er) { } return h; }; })(e8AimBtns);
-startWeekend = (function (prev) { return function () { const r = prev.apply(this, arguments); try { if (WK) delete WK.e14shown; } catch (e) { } return r; }; })(startWeekend);
-render = (function (prev) { return function () { try { if (WK) delete WK.e14shown; } catch (e) { } return prev.apply(this, arguments); }; })(render);
 
 // ---------------- wet tyre allocation ----------------
 const e14WetAl = y => y >= 2007 ? { I: 4, W: 3 } : null;
@@ -4133,12 +4032,6 @@ applyRaceResult = (function (prev) { return function (G0, race) {
   } catch (e) { }
   return out;
 }; })(applyRaceResult);
-hqCar = (function (prev) { return function () {
-  const h = prev.apply(this, arguments); if (typeof h !== 'string' || !G || !G.player || !e14on('e14Tok')) return h;
-  const A = e14Ar(G), X = A.t[G.player], me = G.teams[G.player]; if (!X) return h;
-  const pct = clamp((me.aero - X.base) / Math.max(0.5, X.ceil - X.base), 0, 1), L = rivalTeams(G).sort((a, b) => A.t[b.id].ceil - A.t[a.id].ceil)[0];
-  return h.replace(/<\/div>\s*$/, `<div class="card"><h3>Aero development race</h3><div class="small mut">This season's concept: ${Math.round(pct * 100)}% developed (aero ${me.aero.toFixed(1)} of a ceiling near ${X.ceil.toFixed(1)}). Gains slow as you get closer. Major aero upgrades: ${Math.min(X.tok, E14_TOK)} of ${E14_TOK} tokens used${X.tok >= E14_TOK ? ' — further parts bring only small gains' : ''}.${L ? ` The strongest concept looks like ${esc(L.name)}'s: copying it raises your ceiling, worth more early in the season.` : ''}</div></div></div>`);
-}; })(hqCar);
 
 // ---------------- season highlights reel ----------------
 let E14_REEL = { y: null, items: [] };
@@ -4162,14 +4055,10 @@ A.e14reel = el => {
   sizeCanvas(); E13_VIEW = { prev: prevR }; play();
   const loop = () => { if (!document.getElementById('cv')) { REPLAY = null; RACE = prevR; E13_VIEW = null; return; } if (!REPLAY) play(); if (!REPLAY) { closeModal(); RACE = prevR; E13_VIEW = null; return; } try { drawRace(); } catch (e) { } requestAnimationFrame(loop); }; requestAnimationFrame(loop);
 };
-const e14ReelCard = () => !e14on('e14Reel') || !E14_REEL.items.length || E14_REEL.y !== G.year ? '' : `<div class="card"><h3>🎞️ Season highlights reel</h3>${E14_REEL.items.slice(0, 8).map(it => { const c = it.H.clips[it.i]; return `<div class="small">R${it.H.round + 1} ${esc(it.H.short)} · L${c.lap} · ${esc(c.label)}</div>`; }).join('')}<button class="sm" data-a="e14reel" data-v="8" style="margin-top:6px">▶ Play the reel</button><div class="small mut" style="margin-top:4px">From the races of this session, watched or simulated.</div></div>`;
-viewSeasonEnd = (function (prev) { return function () { const h = prev.apply(this, arguments); try { return h + e14ReelCard(); } catch (e) { return h; } }; })(viewSeasonEnd);
-hqHome = (function (prev) { return function () { const h = prev.apply(this, arguments); try { if (typeof h === 'string' && G && !G.needTeam && G.round >= G.cal.length) return e14ReelCard() + h; } catch (e) { } return h; }; })(hqHome);
 
 // ---------------- HQ open during background seasons ----------------
 const E14_SEASON = "(function(){ G = JSON.parse(D.g); WK = null; RACE = null; const HL = []; let k = 0; const of = finishRace; finishRace = function () { try { if (RACE && !RACE.sprint && D.hl) HL.push({ round: G.round, short: RACE.track.short, track: JSON.parse(JSON.stringify(RACE.track)), L: RACE.L, laps: RACE.laps, cars: RACE.cars.map(c => ({ id: c.d.id, team: c.t.id, code: c.d.code })), clips: (RACE.highlights || []).slice(-6), win: RACE.result && RACE.result[0] ? RACE.result[0].c.d.name : '' }); } catch (e) { } return of.apply(this, arguments); }; try { while (k < D.n && G.round < G.cal.length) { calRunRace(); k++; postMessage({ prog: k, n: D.n, round: G.round }); } } finally { finishRace = of; } return { g: JSON.stringify(G), hl: HL, k }; })()";
 let E14_BG = null; // { n, k, t0 }
-function e14Banner() { if (!E14_BG) return ''; const p = Math.round(E14_BG.k / E14_BG.n * 100); return `<div class="card hl" id="e14bg"><h3>⏩ Simulating ${E14_BG.n} round${E14_BG.n > 1 ? 's' : ''} in the background</h3><div class="small mut">${E14_BG.k} of ${E14_BG.n} done. You can look around HQ; changes wait until it finishes.</div><div class="bar" style="margin-top:8px"><i style="width:${Math.max(4, p)}%"></i></div><button class="sm" data-a="e14cancel" style="margin-top:8px">Cancel</button></div>`; }
 const E14_OK = new Set(['tab', 'e14cancel', 'e13hl', 'xpreplayclose', 'e14reel', 'closemodal', 'modalclose']);
 document.addEventListener('click', e => { if (!E14_BG) return; const el = e.target.closest && e.target.closest('[data-a]'); if (!el) return; const a = el.dataset.a; if (E14_OK.has(a) || /^(hx|dk|prof|tprof|dprof|show|view|open)/i.test(a)) return; e.stopPropagation(); e.preventDefault(); toast('Wait for the background simulation to finish (or cancel it)'); }, true);
 A.e14cancel = () => { if (!E14_BG) return; try { if (E12_W) E12_W.terminate(); } catch (e) { } E12_W = null; E14_BG = null; E13_BUSY = false; toast('Background simulation cancelled — nothing changed'); render(); };
@@ -4177,7 +4066,7 @@ if (A.e13season) { const _e14ss = A.e13season; A.e13season = el => {
   if (!e14on('e14HQ')) return _e14ss(el);
   if (E13_BUSY || E14_BG) return; const n = el.dataset.v === 'all' ? G.cal.length - G.round : +el.dataset.v; if (!n || G.round >= G.cal.length) return;
   const w = e12Worker(); if (!w) return noThreads();
-  if (!w.e14p) { const om = w.onmessage; w.onmessage = e => { if (e.data && e.data.prog != null) { if (E14_BG) { E14_BG.k = e.data.prog; const b = document.getElementById('e14bg'); if (b) b.outerHTML = e14Banner(); } return; } om(e); }; w.e14p = 1; }
+  if (!w.e14p) { const om = w.onmessage; w.onmessage = e => { if (e.data && e.data.prog != null) { if (E14_BG) { E14_BG.k = e.data.prog; const b = document.getElementById('e14bg'); if (b) b.outerHTML = pgBgRun(); } return; } om(e); }; w.e14p = 1; }
   E13_BUSY = true; E14_BG = { n, k: 0, t0: performance.now() }; const g0 = JSON.stringify(G); render();
   w.ev(E14_SEASON, { g: g0, n, hl: e13on('e13HL') }).then(res => {
     const t0 = E14_BG ? E14_BG.t0 : performance.now(); E13_BUSY = false; E14_BG = null; G = JSON.parse(res.g); WK = null; RACE = null; try { hxEnsure(G); } catch (e) { }
@@ -4186,7 +4075,6 @@ if (A.e13season) { const _e14ss = A.e13season; A.e13season = el => {
     autosave(); render();
   }).catch(e => { E13_BUSY = false; const was = E14_BG; E14_BG = null; if (was) toast('Background simulation failed: ' + String(e && e.message || e).slice(0, 80)); render(); });
 }; }
-hqHome = (function (prev) { return function () { const h = prev.apply(this, arguments); return E14_BG && typeof h === 'string' ? e14Banner() + h.replace(/<div class="card"><h3>⏩ Simulate ahead[\s\S]*?<\/div><\/div><\/div>/, '') : h; }; })(hqHome);
 
 // ---------------- engineer advice you can answer ----------------
 { const _e14el = e13EngLog; e13EngLog = function (race, c, s, radioToo) {
@@ -4270,16 +4158,6 @@ Race.prototype.finish = (function (prev) { return function () {
   } catch (e) { }
   return r;
 }; })(Race.prototype.finish);
-wkResults = (function (prev) { return function () {
-  const h = prev.apply(this, arguments); if (!e14on('e14Prot') || !RACE || !RACE.result || RACE.sprint) return h;
-  let card = '';
-  const P = RACE.e14prot; if (P && !P.pending) card += `<div class="small" style="margin-top:4px">📝 ${esc(P.by)} protested ${esc(P.tgt)} for ${esc(P.why)} — <b>${P.up ? (P.pen === 'dsq' ? 'upheld: disqualified' : `upheld: +${P.pen}s`) : 'dismissed'}</b>.</div>`;
-  if (!G.spectator && !RACE.e14mine && !(RACE.e15hear && !RACE.e15hear.done)) { // one hearing at a time
-    const fin = RACE.result.filter(r => r.time != null), mine = fin.findIndex(r => r.c && r.c.player);
-    if (mine > 0) { const a = fin[mine - 1]; if (a && !a.c.player) card += `<div class="row" style="margin-top:6px"><span class="sp small">Protest ${esc(a.c.d.name)} (ahead of your best car) — fee $0.1M:</span>${E14_PROT.filter(p => !p.y || G.year >= p.y).slice(0, 4).map(p => `<button class="sm" data-a="e14protest" data-d="${a.id}" data-v="${p.k}" title="${esc(p.why)}">${p.k === 'yellow' ? 'Yellow flags' : p.k === 'limits' ? 'Track limits' : p.k === 'release' ? 'Unsafe release' : p.k === 'flex' ? 'Flexi-wing' : p.k === 'fuel' ? 'Fuel flow' : 'Floor'}</button>`).join('')}</div>`; }
-  }
-  return card ? `<div class="card" style="margin-bottom:10px"><b>📝 Protests</b>${card}</div>` + h : h;
-}; })(wkResults);
 
 // ---------------- weather radar quality by era ----------------
 const E14_RAD = [[1950, { see: 1, err: 0.25 }], [1980, { see: 2, err: 0.2 }], [1995, { see: 3, err: 0.12 }], [2005, { see: 4, err: 0.07 }], [2013, { see: 6, err: 0.03 }]];
@@ -4402,12 +4280,6 @@ A.e14protest = el => {
   R.e15hear = { by: me.name, tgt: row.c.d.code, tgtId: id, k, mine: 1, why: (E14_PROT.find(p => p.k === k) || {}).why };
   toast('Protest lodged — choose your evidence for the hearing'); autosave(); render();
 };
-wkResults = (function (prev) { return function () {
-  const h = prev.apply(this, arguments); if (!e15on('e15Hear') || !RACE || !RACE.e15hear) return h;
-  const H = RACE.e15hear, P = E14_PROT.find(p => p.k === H.k) || {}, over = X => `<div class="small">${esc(X.by)} vs ${esc(X.tgt || '')}: ${esc((E14_PROT.find(p => p.k === X.k) || {}).why || '')} — evidence: ${esc((E15_EV[X.ev] || {}).name || '')} — <b>${X.up ? 'upheld, the classification has been amended' : 'dismissed'}</b>.</div>`;
-  if (H.done) return `<div class="card" style="margin-bottom:10px"><b>⚖️ Stewards' hearing</b>${RACE.e15old ? over(RACE.e15old) : ''}${over(H)}</div>` + h;
-  return `<div class="card" style="margin-bottom:10px"><b>⚖️ Stewards' hearing</b><div class="small mut">${H.mine ? `Your protest against ${esc(H.tgt)}` : `${esc(H.by)} protests your car ${esc(H.tgt)}`} for ${esc(P.why || '')}. Choose what to show the stewards: it changes the odds. If you leave without choosing, the case is heard without evidence.</div><div class="row" style="margin-top:6px">${Object.keys(E15_EV).map(k => `<button class="sm" data-a="e15ev" data-v="${k}">${E15_EV[k].name}</button>`).join('')}</div></div>` + h;
-}; })(wkResults);
 
 // ---------------- engineer trust ----------------
 function e15Tr(G0) { G0 = G0 || G; if (!G0.e15tr) G0.e15tr = { v: 60, n: 0 }; return G0.e15tr; }
@@ -4437,7 +4309,6 @@ hxChain('onLap', race => {
     });
   } catch (e) { }
 });
-e8AimBtns = (function (prev) { return function (e) { const h = prev.apply(this, arguments) || ''; return h; }; })(e8AimBtns);
 
 // ---------------- team radio restrictions by era ----------------
 function e15RadioMode(y) { if (!e15on('e15Radio')) return 'full'; return y < 1985 ? 'board' : y === 2016 ? 'restricted' : 'full'; }
@@ -4470,13 +4341,6 @@ A.e15dir = el => { const k = el.dataset.v; G.e15dir = { y: G.year, k }; if (k ==
   } catch (e) { }
   return A;
 }; }
-hqCar = (function (prev) { return function () {
-  const h = prev.apply(this, arguments); if (typeof h !== 'string' || !G || !G.player) return h;
-  let add = '';
-  if (e15on('e15Dir')) { const cur = G.e15dir && G.e15dir.y === G.year ? G.e15dir.k : null; add += `<div class="card"><h3>Development direction for ${G.year + 1}</h3><div class="small mut">Evolve this concept (a safe start, a lower ceiling) or start a new one (about 1.5 aero points slower at first, a much higher ceiling; it uses one aero token this season).</div><div class="row" style="margin-top:8px"><button class="sm ${cur === 'evolve' ? 'on' : ''}" data-a="e15dir" data-v="evolve">Evolve</button><button class="sm ${cur === 'new' ? 'on' : ''}" data-a="e15dir" data-v="new">New concept</button></div></div>`; }
-  if (e15on('e15Trust')) { const T = e15Tr(); add += `<div class="card"><h3>Engineer trust</h3><div class="small mut">${T.v}/100 after ${T.n} call${T.n === 1 ? '' : 's'} judged. ${T.v >= 70 ? 'High: your engineer calls the window early and with confidence.' : T.v < 40 ? 'Low: calls come late and are left to you.' : 'Average.'} It moves with whether you follow the calls and how they turn out.</div></div>`; }
-  return add ? h.replace(/<\/div>\s*$/, add + '</div>') : h;
-}; })(hqCar);
 
 // ---------------- driver fatigue in long races ----------------
 function e15Fat(race, c) {
@@ -4508,11 +4372,8 @@ function e15Load() {
     E14_REEL = { y: G.year, items: G.e15hl.items.map(p => e15Unpack(Object.assign({}, p, { track: G.e15hl.tracks[p.track] }))).filter(x => x.H.track) }; } catch (e) { }
 }
 { const _e15ra2 = e14ReelAdd; e14ReelAdd = function () { e15Load(); const r = _e15ra2.apply(this, arguments); try { e15Save(); } catch (e) { } return r; }; }
-viewSeasonEnd = (function (prev) { return function () { e15Load(); return prev.apply(this, arguments); }; })(viewSeasonEnd);
-hqHome = (function (prev) { return function () { e15Load(); return prev.apply(this, arguments); }; })(hqHome);
 if (A.e14reel) { const _e15rl = A.e14reel; A.e14reel = el => { e15Load(); return _e15rl(el); }; }
 // last season's reel stays one more season
-viewSeasonEnd = (function (prev) { return function () { const h = prev.apply(this, arguments); try { if (G.e15hl && G.e15hl.items.length) G.e15prev = JSON.parse(JSON.stringify(G.e15hl)); } catch (e) { } return h; }; })(viewSeasonEnd);
 
 // ---------------- background championship what-ifs ----------------
 const E15_RUN = "(function(){ G = JSON.parse(D.g); WK = null; RACE = null; G.e9seed = D.seed; let n = 0; while (G.round < G.cal.length && n++ < 40) calRunRace(); const dr = Object.values(G.drivers).filter(d => d.pts != null).sort((a, b) => b.pts - a.pts || (b.wins || 0) - (a.wins || 0)).slice(0, 6).map(d => [d.id, d.pts]); const tm = Object.values(G.teams).filter(t => t.pts != null).sort((a, b) => b.pts - a.pts).slice(0, 4).map(t => [t.id, t.pts]); return { dr, tm }; })()";
@@ -4534,14 +4395,6 @@ function e15Finish() {
   G.e15odds = { y: G.year, r: R.r, n, sec: Math.round((performance.now() - R.t0) / 1000), dr: Object.entries(dc).sort((a, b) => b[1] - a[1]).map(([id, c]) => [id, Math.round(c / n * 100), Math.round(dp[id].reduce((a, b) => a + b, 0) / dp[id].length)]), tm: Object.entries(tc).sort((a, b) => b[1] - a[1]).map(([id, c]) => [id, Math.round(c / n * 100)]) };
   E15_W.workers.forEach(endWorker); E15_W = null; autosave(); render();
 }
-function e15Card() {
-  if (!e15on('e15What') || !G || G.needTeam) return '';
-  if (E15_W) return `<div class="card" id="e15bg"><h3>🔮 Championship what-ifs</h3><div class="small mut">Running the rest of the season ${E15_W.n} times with different luck: ${E15_W.done} of ${E15_W.n} done.</div><div class="bar" style="margin-top:8px"><i style="width:${Math.max(4, Math.round(E15_W.done / E15_W.n * 100))}%"></i></div><button class="sm" data-a="e15stop" style="margin-top:8px">Stop</button></div>`;
-  if (G.round >= G.cal.length) return '';
-  const O = G.e15odds && G.e15odds.y === G.year ? G.e15odds : null, nm = id => (G.drivers[id] && G.drivers[id].name) || (G.teams[id] && G.teams[id].name) || id;
-  return `<div class="card"><h3>🔮 Championship what-ifs</h3>${O ? `<div class="small">After round ${O.r} (${O.n} runs of the rest of the season${O.r !== G.round ? ' — before the latest results' : ''}):</div>${O.dr.slice(0, 5).map(([id, p, avg]) => `<div class="row small"><span class="sp">${esc(nm(id))}</span><b>${p}%</b><span class="mut" style="margin-left:6px">~${avg} pts</span></div>`).join('')}<div class="small mut" style="margin-top:4px">Constructors: ${O.tm.slice(0, 3).map(([id, p]) => `${esc(nm(id))} ${p}%`).join(' · ')}</div>` : '<div class="small mut">How likely is each title? Run the rest of the season many times in background threads, with different luck each time.</div>'}<div class="row" style="margin-top:8px"><button class="sm" data-a="e15what" data-v="8">8 runs</button><button class="sm" data-a="e15what" data-v="20">20 runs</button></div></div>`;
-}
-hqHome = (function (prev) { return function () { const h = prev.apply(this, arguments); try { if (typeof h === 'string' && G && !G.needTeam && !E14_BG) return h + e15Card(); } catch (e) { } return h; }; })(hqHome);
 ['e15stop', 'e15what', 'e15ev'].forEach(k => E14_OK.add(k));
 
 // ----------------------------------------------------------------- [section: eng16.js]
@@ -4597,7 +4450,6 @@ if (A.e13ica) { const _f = A.e13ica; A.e13ica = el => { const me = G.teams[G.pla
 if (A.e14protest) { const _f = A.e14protest; A.e14protest = el => { const me = G.teams[G.player], m0 = me ? me.money : 0, had = RACE && RACE.e14mine; _f(el); if (e16on('e16Legal') && RACE && RACE.e14mine && !had) { e16Refund(me, m0, 0.1); e16Legal('protest', 'protest'); autosave(); render(); } }; }
 if (A.e12review) { const _f = A.e12review; A.e12review = el => { const had = RACE && RACE.e12rev; _f(el); if (RACE && RACE.e12rev && !had) { e16Legal('review', 'right of review'); autosave(); render(); } }; }
 if (A.e15ev) { const _f = A.e15ev; A.e15ev = el => { const had = RACE && RACE.e15hear && RACE.e15hear.done; _f(el); if (RACE && RACE.e15hear && RACE.e15hear.done && !had) { e16Legal(el.dataset.v === 'telemetry' ? 'telemetry' : el.dataset.v, 'hearing evidence'); autosave(); render(); } }; }
-hqFinance = (function (prev) { return function () { const h = prev.apply(this, arguments); try { if (!e16on('e16Legal') || typeof h !== 'string') return h; const L = G.e16legal && G.e16legal.y === G.year ? G.e16legal : null; return h.replace(/<\/div>\s*$/, `<div class="card"><h3>⚖️ Legal costs</h3><div class="small mut">${L ? `${fmtM(L.total)} this season: ${L.items.slice(0, 5).map(x => `R${x.r} ${esc(x.why)} ${fmtM(x.cost)}`).join(' · ')}` : 'None this season.'} Legal costs are excluded from the cost cap (Financial Regulations), so they don't use up your cap.</div></div></div>`); } catch (e) { return h; } }; })(hqFinance);
 
 // ---------------- hearings for in-race investigations ----------------
 const E16_IEV = { onboard: { name: 'Onboard video', re: /COLLISION|TRACK|ADVANTAGE|FORCING|DRIVING/, m: 0.72 }, tele: { name: 'Telemetry', re: /RELEASE|YELLOW|BLUE|SPEED|PIT/, m: 0.7 }, stmt: { name: 'Driver statement', re: /./, m: 0.9 } };
@@ -4649,11 +4501,6 @@ applyRaceResult = (function (prev) { return function (G0, race) {
   return out;
 }; })(applyRaceResult);
 A.e16hire = el => { const me = G.teams[G.player], src = G.teams[el.dataset.v]; if (!me || !src || me.money < 2.5 || G.round >= G.cal.length) return toast('Not possible right now'); const M = e16Mv(G); if (M.list.some(m => m.to === G.player && !m.done)) return toast('Someone is already on gardening leave to join you'); me.money -= 2.5; M.list.push({ from: src.id, to: G.player, at: G.round + 3, y: G.year }); news(G, `🧑‍🔬 You hire a senior aerodynamicist from ${src.name}: three races of gardening leave, then their concept knowledge arrives.`); autosave(); render(); };
-hqCar = (function (prev) { return function () {
-  const h = prev.apply(this, arguments); if (typeof h !== 'string' || !G || !G.player || !e16on('e16Staff')) return h;
-  const A = e14Ar(G), me = A.t[G.player]; const best = Object.values(G.teams).filter(t => t.id !== G.player && A.t[t.id] && A.t[t.id].ceil > (me ? me.ceil : 0)).sort((a, b) => A.t[b.id].ceil - A.t[a.id].ceil).slice(0, 3); const pend = e16Mv(G).list.filter(m => !m.done && (m.to === G.player || m.from === G.player));
-  return h.replace(/<\/div>\s*$/, `<div class="card"><h3>Aerodynamicists</h3><div class="small mut">Staff carry concept knowledge: hiring from a team with a stronger concept raises your ceiling by a quarter of the difference after three races of gardening leave ($2.5M).${pend.length ? ' Pending: ' + pend.map(m => m.to === G.player ? `joining from ${esc(G.teams[m.from].name)} (R${m.at + 1})` : `leaving for ${esc(G.teams[m.to].name)} (R${m.at + 1})`).join(', ') + '.' : ''}</div>${best.length ? `<div class="row" style="margin-top:8px">${best.map(t => `<button class="sm" data-a="e16hire" data-v="${t.id}">Hire from ${esc(t.name)}</button>`).join('')}</div>` : ''}</div></div>`);
-}; })(hqCar);
 
 // ---------------- driver fitness training ----------------
 function e16Fit(G0, d) {
@@ -4670,11 +4517,6 @@ applyRaceResult = (function (prev) { return function (G0, race) {
   return out;
 }; })(applyRaceResult);
 runPractice = (function (prev) { return function (G0, wk) { const rows = prev.apply(this, arguments); try { if (e16on('e16Fit') && G0.e16train && wk) wk.entries.forEach(e => { if (G0.e16train[e.d.id]) e.setup = Math.max(0, (e.setup || 0) - 0.02); }); } catch (er) { } return rows; }; })(runPractice); // less simulator time
-hqCar = (function (prev) { return function () {
-  const h = prev.apply(this, arguments); if (typeof h !== 'string' || !G || !G.player || !e16on('e16Fit')) return h;
-  const ds = myDriversOf(G);
-  return h.replace(/<\/div>\s*$/, `<div class="card"><h3>Driver fitness</h3><div class="small mut">Fitter drivers tire less in long and hot races. A programme adds about 2.5 fitness a race ($0.15M per driver a race) but takes simulator time (a little less set-up gain in practice).</div>${ds.map(d => `<div class="row small" style="margin-top:4px"><span class="sp">${esc(d.name)}: fitness ${Math.round(e16Fit(G, d))}</span><button class="sm ${G.e16train && G.e16train[d.id] ? 'on' : ''}" data-a="e16fit" data-d="${d.id}">${G.e16train && G.e16train[d.id] ? 'Programme on' : 'Start programme'}</button></div>`).join('')}</div></div>`);
-}; })(hqCar);
 
 // ---------------- wet qualifying timing ----------------
 // wetness through the qualifying hour from the weekend's weather fronts (hour 30 = Saturday's qualifying)
@@ -4701,18 +4543,9 @@ QualiLive = class extends QualiLive {
     } catch (e) { }
   }
 };
-// your drivers still in qualifying, and the session coming up (1, 2, 3; 0 when it is one session)
-const qMine = () => { const Q = curQS(); return Q && Q.stage <= 3 ? myEntries().filter(e => !Q.alive || Q.alive.includes(e)) : []; };
+// the part of qualifying coming up (1, 2, 3; 0 when it is one session)
 const qNext = key => { const I = qualiInfo(key); return I.single ? 0 : I.stage; };
 A.e16qt = el => { WK.e16qt = WK.e16qt || {}; WK.e16qt[el.dataset.d] = el.dataset.v; render(); };
-wkQuali = (function (prev) { return function (key) {
-  const h = prev.apply(this, arguments);
-  try {
-    if (!e16on('e16WetQ') || !WK || G.spectator || !WK.e11f || !WK.e11f.length) return h; const L = curQS(); if (L && L.live && !L.live.done) return h;
-    const soon = e16RainSoon(WK, key + (qNext(key) || 1)), mine = qMine(); if (soon == null) return h; // on a dry day the early, standard and late runs above are enough
-    return `<div class="card"><h3>🌦️ Qualifying timing</h3><div class="small mut">The radar shows rain ${soon ? `about ${soon} minutes after the start of the session` : 'at the start of the session'}. Early runners get the driest track.</div>${mine.map(e => { const v = (WK.e16qt && WK.e16qt[e.d.id]) || 'normal'; return `<div class="row small" style="margin-top:4px"><span class="sp">${esc(e.d.name)}</span>${['early', 'normal', 'late'].map(k => `<button class="sm ${v === k ? 'on' : ''}" data-a="e16qt" data-d="${e.d.id}" data-v="${k}">${k === 'early' ? 'Go early' : k === 'late' ? 'Go late' : 'Normal'}</button>`).join('')}</div>`; }).join('')}</div>` + h;
-  } catch (e) { return h; }
-}; })(wkQuali);
 
 // ---------------- single-race what-ifs ----------------
 const E16_RACE = "(function(){ G = JSON.parse(D.g); const o = wkUnpack(JSON.parse(D.w)); WK = o.wk; RACE = null; G.e9seed = D.seed; A.startrace(true); try { cancelAnimationFrame(raf); } catch (e) { } RACE.started = true; let n = 0; while (!RACE.done && n++ < 400000) { RACE.step(0.25); RACE.events.length = 0; } return RACE.result.slice(0, 10).map(r => r.time != null ? r.id : null); })()";
@@ -4754,14 +4587,7 @@ A.e16vid = el => { e15Load && e15Load(); const v = el.dataset.v; let list = [];
   else if (v === 'race' && RACE && RACE.highlights) { const H = e14Pack(RACE); list = H.clips.map((c, i) => ({ H, i })); }
   else if (v === 'hl') { const H = E13_HL[+el.dataset.r]; if (H) list = [{ H, i: +el.dataset.i }]; }
   e16Rec(list, v === 'reel' ? `season-${G.year}-highlights` : v === 'race' ? `${(RACE && RACE.track.short || 'race').replace(/\W+/g, '-')}-${G.year}-highlights` : 'highlight'); };
-const e16VidBtn = h => typeof h === 'string' && e16on('e16Video') ? h.replace(/(<button class="sm" data-a="e14reel" data-v="8"[^>]*>[^<]*<\/button>)/, '$1 <button class="sm" data-a="e16vid" data-v="reel" style="margin-top:6px">🎥 Save as video</button>') : h;
-viewSeasonEnd = (function (prev) { return function () { return e16VidBtn(prev.apply(this, arguments)); }; })(viewSeasonEnd);
-hqHome = (function (prev) { return function () { return e16VidBtn(prev.apply(this, arguments)); }; })(hqHome);
 // the race's clips, to watch again or save, on the results page
-function rsClips() {
-  const H = RACE && !RACE.sprint && RACE.highlights; if (!H || !H.length) return '';
-  return `<div class="card"><b>🎬 Highlights</b>${H.map((c, i) => `<div class="row small" style="margin-top:4px"><span class="sp">Lap ${c.lap} · ${esc(c.label)}</span><button class="sm" data-a="xpreplaypost" data-v="${i}">▶ Watch</button></div>`).join('')}${e16on('e16Video') ? '<button class="sm" data-a="e16vid" data-v="race" style="margin-top:8px" title="Recorded in your browser as a WebM file">🎥 Save as video</button>' : ''}</div>`;
-}
 
 // ---------------- pit board messages by era ----------------
 // before team radio the pit board was the only message: position, gap, laps to go, and the classic codes
@@ -4781,8 +4607,8 @@ updateRaceUI = (function (prev) { return function () {
   const r = prev.apply(this, arguments);
   try {
     if (!e16on('e16Board') || !RACE || e15RadioMode(RACE.G.year) !== 'board') return r;
-    const rl = document.getElementById('rl'), cv = document.getElementById('cv'); if (!rl && !cv) return r; let el = document.getElementById('e16pb'); if (!el) { el = document.createElement('div'); el.id = 'e16pb'; if (rl) rl.parentNode.insertBefore(el, rl); else { const wl = window.innerWidth < 900 && document.querySelector('.s5-wall'), p = wl || cv.parentNode; if (getComputedStyle(p).position === 'static') p.style.position = 'relative'; el.style.cssText = wl ? 'padding:4px 12px 12px' : 'position:absolute;left:12px;top:52px;z-index:5;max-width:55%'; p.appendChild(el); } }
-    const cs = RACE.cars.filter(c => recOf(c).board && !c.out); el.innerHTML = cs.length ? `<div class="small mut" style="margin-bottom:4px">📋 Pit board (no team radio before 1985)</div><div class="row" style="gap:8px;flex-wrap:wrap">${cs.map(c => `<div style="background:#0E1116;border:3px solid ${c.t.color};font:700 15px/1.15 var(--mono);color:#fff;padding:5px 9px;letter-spacing:1px;min-width:92px">${esc(c.d.code)}<br>${recOf(c).board.lines.map(esc).join('<br>')}</div>`).join('')}</div>` : '';
+    const host = document.getElementById('s5board'); if (!host) return r; let el = document.getElementById('e16pb'); if (!el) { el = document.createElement('div'); el.id = 'e16pb'; el.innerHTML = '<div></div>'; host.appendChild(el); }
+    const cs = RACE.cars.filter(c => recOf(c).board && !c.out); setHtml(el.firstChild, cs.length ? `<div class="row" style="gap:8px;flex-wrap:wrap">${cs.map(c => `<div style="background:#0E1116;border:3px solid ${c.t.color};font:700 15px/1.15 var(--mono);color:#fff;padding:5px 9px;letter-spacing:1px;min-width:92px">${esc(c.d.code)}<br>${recOf(c).board.lines.map(esc).join('<br>')}</div>`).join('')}</div>` : '');
   } catch (e) { }
   return r;
 }; })(updateRaceUI);
@@ -4810,11 +4636,11 @@ drawRace = (function (prev) { return function () {
 //  · Championship what-ifs from any round: replay the title from any round of the season with different luck.
 //  · Onboard camera with the pit board: a cockpit view of the car you follow; the pit board shows as it passes the pits.
 
-Object.assign(SIM_DEF, { e17QGap: true, e17Ev: true, e17Cap: true, e17Mor: true, e17Aero: true, e17Strat: true, e17Heat: true, e17Law: true, e17Any: true, e17Onb: true });
+Object.assign(SIM_DEF, { e17QGap: true, e17Ev: true, e17Cap: true, e17Mor: true, e17Aero: true, e17Strat: true, e17Heat: true, e17Law: true, e17Any: true });
 SIM_UI.push(['Race engine 4.8', [
   ['e17QGap', 'Qualifying gaps per era', 'bool'], ['e17Ev', 'Evidence from the race data', 'bool'], ['e17Cap', 'Video captions', 'bool'],
   ['e17Mor', 'Morale from refused calls', 'bool'], ['e17Aero', 'Named aerodynamicists', 'bool'], ['e17Strat', 'Strategy what-ifs before the start', 'bool'],
-  ['e17Heat', 'Heat and humidity', 'bool'], ['e17Law', 'Legal team', 'bool'], ['e17Any', 'Championship what-ifs from any round', 'bool'], ['e17Onb', 'Onboard camera with the pit board', 'bool']]]);
+  ['e17Heat', 'Heat and humidity', 'bool'], ['e17Law', 'Legal team', 'bool'], ['e17Any', 'Championship what-ifs from any round', 'bool']]]);
 const e17on = simOn;
 
 // ---------------- qualifying gaps per era ----------------
@@ -4885,8 +4711,6 @@ A.e17law = el => { const t = +el.dataset.v; G.e17law = { y: G.year, t }; toast(E
 { const _l = e16Legal; e16Legal = function (kind, why) { const c = _l.apply(this, arguments); try { const t = e17Tier(); if (c && t) { const back = +(c * (t === 1 ? 0.2 : 0.4)).toFixed(3), me = G.teams[G.player], L = G.e16legal; me.money += back; L.total = +(L.total - back).toFixed(3); if (L.items[0]) L.items[0].cost = +(L.items[0].cost - back).toFixed(3); return c - back; } } catch (e) { } return c; }; }
 { const _ica = e13IcaResolve; e13IcaResolve = function (G0) { const t = e17Tier(), k = [1, 1.3, 1.6][t], save = Object.assign({}, E13_ICA_P); if (t) Object.keys(E13_ICA_P).forEach(x => E13_ICA_P[x] = Math.min(0.6, E13_ICA_P[x] * k)); try { return _ica.apply(this, arguments); } finally { Object.assign(E13_ICA_P, save); } }; }
 applyRaceResult = (function (prev) { return function (G0, race) { const out = prev.apply(this, arguments); try { if (race && !race.sprint && G0 === G && e17Tier() && G0.cal.length) { const fee = E17_LAW[e17Tier()].fee / G0.cal.length, me = G0.teams[G0.player]; if (me) { me.money -= fee; const L = G0.e16legal && G0.e16legal.y === G0.year ? G0.e16legal : (G0.e16legal = { y: G0.year, total: 0, items: [] }); L.total = +(L.total + fee).toFixed(3); L.retainer = +((L.retainer || 0) + fee).toFixed(3); } } } catch (e) { } return out; }; })(applyRaceResult);
-hqFinance = (function (prev) { return function () { const h = prev.apply(this, arguments); try { if (!e17on('e17Law') || typeof h !== 'string' || G.spectator) return h; const t = e17Tier();
-  return h.replace(/<\/div>\s*$/, `<div class="card"><h3>🧑‍⚖️ Legal team</h3><div class="small mut">${E17_LAW[t].name}. A legal team improves your odds at hearings (as the accused and as the accuser), right-of-review requests and the Court of Appeal, and does much of the work in house (lower costs per case). The retainer is a legal cost, so it is outside the cost cap.</div><div class="row" style="margin-top:8px">${E17_LAW.map((L, i) => `<button class="sm ${i === t ? 'on' : ''}" data-a="e17law" data-v="${i}">${L.name}${L.fee ? ` ${fmtM(L.fee)}/season` : ''}</button>`).join('')}</div></div></div>`); } catch (e) { return h; } }; })(hqFinance);
 
 // ---------------- video captions ----------------
 hxChain('onStep', race => { try { if (!e17on('e17Cap') || !race.highlights || !race.highlights.length) return; const h = race.highlights[race.highlights.length - 1]; if (h.msgs || !h.frames || !h.frames.length) return; const a = h.frames[0].t, b = h.frames[h.frames.length - 1].t; h.msgs = (race.log || []).filter(x => x.t >= a - 2 && x.t <= b + 2).slice(0, 8).map(x => ({ t: x.t, s: String(x.s).slice(0, 90) })).reverse(); } catch (e) { } });
@@ -4899,9 +4723,9 @@ function e17Caption() {
   const msgs = (clip.msgs || []).filter(m => m.t <= t + 1 && m.t >= t - 10).slice(-2);
   ctx.save(); ctx.setTransform(cv._dpr || 1, 0, 0, cv._dpr || 1, 0, 0);
   ctx.fillStyle = 'rgba(0,0,0,.62)'; ctx.fillRect(0, h - 58 - msgs.length * 16, w, 58 + msgs.length * 16);
-  ctx.fillStyle = '#fff'; ctx.font = '700 13px "JetBrains Mono",ui-monospace,monospace'; ctx.fillText(`${RACE.track.short || ''} ${RACE.G ? RACE.G.year : ''} · LAP ${clip.lap} · ${clip.label}`, 12, h - 38 - msgs.length * 16);
-  ctx.font = '600 12px "JetBrains Mono",ui-monospace,monospace'; ctx.fillStyle = '#EAB308'; ctx.fillText(`P1 ${ix[0] || ''}   P2 ${ix[1] || ''}   P3 ${ix[2] || ''}`, 12, h - 20 - msgs.length * 16);
-  ctx.font = '12px "JetBrains Mono",ui-monospace,monospace'; ctx.fillStyle = '#E4E7EC'; msgs.forEach((m, i) => ctx.fillText(m.s, 12, h - 10 - (msgs.length - 1 - i) * 16));
+  ctx.fillStyle = '#fff'; ctx.font = '700 13px "Geist Mono",ui-monospace,monospace'; ctx.fillText(`${RACE.track.short || ''} ${RACE.G ? RACE.G.year : ''} · LAP ${clip.lap} · ${clip.label}`, 12, h - 38 - msgs.length * 16);
+  ctx.font = '600 12px "Geist Mono",ui-monospace,monospace'; ctx.fillStyle = '#EAB308'; ctx.fillText(`P1 ${ix[0] || ''}   P2 ${ix[1] || ''}   P3 ${ix[2] || ''}`, 12, h - 20 - msgs.length * 16);
+  ctx.font = '12px "Geist Mono",ui-monospace,monospace'; ctx.fillStyle = '#E4E7EC'; msgs.forEach((m, i) => ctx.fillText(m.s, 12, h - 10 - (msgs.length - 1 - i) * 16));
   ctx.restore();
 }
 drawRace = (function (prev) { return function () { const r = prev.apply(this, arguments); try { if (e17on('e17Cap') && E13_VIEW && REPLAY && !e55on('e55Com')) e17Caption(); } catch (e) { } return r; }; })(drawRace);
@@ -4960,12 +4784,6 @@ const e17Buyout = s => +(s.years > 0 ? 1 + s.rating / 40 + s.years * 1.2 : s.rat
 A.e17hire = el => { const S = e17Aero(G), s = S.list.find(x => x.id === el.dataset.v), me = G.teams[G.player]; if (!s || !me || s.moving || s.team === G.player) return; const cost = e17Buyout(s); if (me.money < cost) return toast('Not enough money for the buyout'); const M = e16Mv(G); if (M.list.some(m => m.to === G.player && !m.done)) return toast('Someone is already on gardening leave to join you');
   me.money -= cost; M.list.push({ from: s.team, to: G.player, at: G.round + 3, y: G.year, sid: s.id }); s.moving = G.player; news(G, `🧑‍🔬 You sign ${s.name} (rating ${s.rating}) from ${G.teams[s.team].name} for ${fmtM(cost)}${s.years ? ' (a contract buyout)' : ''}: three races of gardening leave.`); autosave(); render(); };
 A.e17ext = el => { const s = e17Aero(G).list.find(x => x.id === el.dataset.v), me = G.teams[G.player]; if (!s || !me) return; const cost = +(s.salary * 0.6).toFixed(2); if (me.money < cost) return toast('Not enough money'); me.money -= cost; s.years += 2; s.salary = +(s.salary * 1.08).toFixed(2); news(G, `✍️ ${s.name} signs a two-year extension.`); autosave(); render(); };
-hqCar = (function (prev) { return function () {
-  let h = prev.apply(this, arguments); if (typeof h !== 'string' || !G || !G.player || !e17on('e17Aero')) return h;
-  h = h.replace(/<div class="card"><h3>Aerodynamicists<\/h3>[\s\S]*?<\/div><\/div>(?=<div class="card">|<\/div>\s*$)/, '');
-  const S = e17Aero(G), mine = S.list.filter(s => s.team === G.player), rivals = S.list.filter(s => s.team !== G.player && !s.moving).sort((a, b) => b.rating - a.rating).slice(0, 5);
-  return h.replace(/<\/div>\s*$/, `<div class="card"><h3>Aerodynamicists</h3><div class="small mut">Senior aerodynamicists carry concept knowledge. A contract of two years or more protects against poaching. Hiring one brings a quarter of the concept difference, plus more for a high rating, after three races of gardening leave.</div>${mine.map(s => `<div class="row small" style="margin-top:4px"><span class="sp"><b>${esc(s.name)}</b> · rating ${s.rating} · ${fmtM(s.salary)}/season · ${s.years} year${s.years === 1 ? '' : 's'} left${s.moving ? ' · leaving' : ''}</span><button class="sm" data-a="e17ext" data-v="${s.id}">Extend 2 years ${fmtM(s.salary * 0.6)}</button></div>`).join('')}<div class="small" style="margin-top:8px">Rivals' senior aerodynamicists:</div>${rivals.map(s => `<div class="row small" style="margin-top:3px"><span class="sp">${esc(s.name)} (${esc(G.teams[s.team] ? G.teams[s.team].name : s.team)}) · rating ${s.rating} · ${s.years ? s.years + ' yr contract' : 'free at season end'}</span><button class="sm" data-a="e17hire" data-v="${s.id}">Sign ${fmtM(e17Buyout(s))}</button></div>`).join('')}</div></div>`);
-}; })(hqCar);
 
 // ---------------- heat and humidity ----------------
 const E17_HUMID = /Singapore|Malaysia|Miami|Brazil|São Paulo|Japan|Japanese|China|Chinese|Hungar|Korea|India|Vietnam|Pacific|Mexico City|Dallas|Detroit|Australian/i, E17_DRY = /Bahrain|Abu Dhabi|Saudi|Qatar|Las Vegas|Mexican|South African|Argentine|Spanish/i;
@@ -5018,43 +4836,7 @@ A.e17what = el => {
   let next = 0; const go = w => { if (!E15_W || next >= n) return; const k = next++; w.ev(E15_RUN, { g: F.g, seed: e9HashU(base + ':whatiffrom:' + r + ':' + k) }).then(res => { if (!E15_W) return; E15_W.runs.push(res); E15_W.done++; if (E15_W.done >= n) { const kind = E15_W.e17; e15Finish(); if (G.e15odds) { G.e15odds.from = r; G.e15odds.kind = kind; } render(); } else { const b = document.getElementById('e15bg'); if (b) b.outerHTML = e15Card(); go(w); } }).catch(() => { toast('What-if run failed'); e15Stop(); }); };
   W.forEach(go); render();
 };
-{ const _c = e15Card; e15Card = function () {
-  let h = _c.apply(this, arguments); if (!h || !e17on('e17Any') || E15_W || G.round < 1) return h;
-  const O = G.e15odds && G.e15odds.y === G.year ? G.e15odds : null;
-  if (O && O.from != null) h = h.replace(/After round \d+ \(/, `From round ${O.from + 1}, replayed (${O.kind === 'exact' ? 'exact season state' : 'points rebuilt from the results; cars as they are now'}; `);
-  const opts = Array.from({ length: G.round + 1 }, (_, i) => `<option value="${i}" ${i === G.round ? 'selected' : ''}>${i === G.round ? 'Now (round ' + (i + 1) + ')' : 'From round ' + (i + 1) + (E17_SNAP[G.year + ':' + i] ? '' : ' ≈')}</option>`).join('');
-  return h.replace(/<div class="row" style="margin-top:8px"><button class="sm" data-a="e15what" data-v="8">8 runs<\/button><button class="sm" data-a="e15what" data-v="20">20 runs<\/button><\/div>/, `<div class="row" style="margin-top:8px"><select id="e17r" class="sm">${opts}</select><button class="sm" data-a="e17what" data-v="8">8 runs</button><button class="sm" data-a="e17what" data-v="20">20 runs</button></div><div class="small mut" style="margin-top:3px">≈ = rebuilt from the results (no snapshot from this session): points are exact, the cars are as they are now.</div>`);
-}; }
-['e17what', 'e17strat', 'e17stratstop', 'e17plan', 'e17onb'].forEach(k => E14_OK.add(k));
-
-// ---------------- onboard camera with the pit board ----------------
-let E17_ONB = false;
-function e17Box() { const cv = document.getElementById('cv'); if (!cv || !cv.parentNode) return null; const p = cv.parentNode; if (!p._e17) { p._e17 = 1; if (getComputedStyle(p).position === 'static') p.style.position = 'relative'; } return p; }   // looked up once: asking for the style makes the browser work out the whole page
-A.e17onb = () => { E17_ONB = !E17_ONB; CAM.mode = E17_ONB ? 'onboard' : null; try { if (E17_ONB) { BC.mode = 'follow'; } } catch (e) { } try { updateRaceUI(); } catch (e) { } };
-function e17BoardLines(race, c) {
-  if (recOf(c).board && recOf(c).board.lap >= c.laps - 1) return recOf(c).board.lines;
-  const ord = raceOrd(race), i = ord.indexOf(c), a = i > 0 ? ord[i - 1] : null, b = ord[i + 1] || null, gA = a ? e2Gap(race, a, c) : null, gB = b ? e2Gap(race, c, b) : null;
-  return [`P${i + 1}`, gA != null && gA > 0 && gA < 99 ? `+${gA.toFixed(1)} ${a.d.code}` : gB != null && gB < 99 ? `-${gB.toFixed(1)} ${b.d.code}` : 'LEAD', `L${race.laps - c.laps}`, c.pitReq ? 'IN' : 'OK'];
-}
-function e17Cockpit(id, car) {
-  const cv = document.getElementById(id || 'cv'); if (!cv || !RACE || !cv._w) return; const ctx = cv.getContext('2d'), w = cv._w, h = cv._h, y = RACE.G.year;
-  const c = car || RACE.cars.find(x => x.fav) || RACE.cars.find(x => x.player) || RACE.order()[0]; if (!c) return;
-  ctx.save(); ctx.setTransform(cv._dpr || 1, 0, 0, cv._dpr || 1, 0, 0);
-  const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.max(w, h) * 0.7); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.7)'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = c.t.color || '#28303D'; ctx.beginPath(); ctx.moveTo(0, h); ctx.lineTo(w * 0.18, h * 0.78); ctx.lineTo(w * 0.82, h * 0.78); ctx.lineTo(w, h); ctx.closePath(); ctx.fill(); // the cockpit sides
-  ctx.fillStyle = '#0E1116'; ctx.beginPath(); ctx.ellipse(w / 2, h * 0.93, w * 0.13, h * 0.1, 0, Math.PI, 0); ctx.fill(); // steering wheel
-  ctx.fillStyle = y >= 2004 ? '#22C55E' : '#EAB308'; ctx.font = '700 12px "JetBrains Mono",ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText(y >= 2004 ? `${Math.round((c.curLT || 90) * 10) / 10}s  L${c.laps}` : `${c.d.code}`, w / 2, h * 0.9);
-  if (y >= 2018) { ctx.strokeStyle = '#1C2330'; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(w * 0.3, h * 0.8); ctx.quadraticCurveTo(w / 2, h * 0.52, w * 0.7, h * 0.8); ctx.stroke(); ctx.beginPath(); ctx.moveTo(w / 2, h * 0.6); ctx.lineTo(w / 2, h * 0.78); ctx.stroke(); } // the halo
-  ctx.fillStyle = '#1C2330'; ctx.fillRect(w * 0.06, h * 0.66, w * 0.08, h * 0.05); ctx.fillRect(w * 0.86, h * 0.66, w * 0.08, h * 0.05); // mirrors
-  const L = RACE.L, f = ((c.dist % L) + L) % L / L;
-  if (f > 0.975 || f < 0.012) { const lines = e17BoardLines(RACE, c), bw = 118, bh = 22 + lines.length * 20, bx = w * 0.72 - (f > 0.5 ? (f - 0.975) : (f + 0.025)) / 0.037 * w * 0.35, by = h * 0.32; // the board slides past
-    ctx.fillStyle = '#0E1116'; ctx.fillRect(bx, by, bw, bh); ctx.strokeStyle = c.t.color || '#fff'; ctx.lineWidth = 4; ctx.strokeRect(bx, by, bw, bh); ctx.fillStyle = '#fff'; ctx.font = '700 16px "JetBrains Mono",ui-monospace,monospace'; ctx.textAlign = 'left'; ctx.fillText(c.d.code, bx + 10, by + 20); lines.forEach((s, i) => ctx.fillText(s, bx + 10, by + 40 + i * 20)); }
-  ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = '600 11px "JetBrains Mono",ui-monospace,monospace'; ctx.fillText(`🎥 ONBOARD · ${c.d.name}`, 10, (cv.id === 'bccam' ? 40 : 18));
-  ctx.restore();
-}
-drawRace = (function (prev) { return function () { const r = prev.apply(this, arguments); try { if (E17_ONB && e17on('e17Onb') && RACE && !REPLAY && !E13_VIEW && !document.getElementById('dk')) e17Cockpit('cv'); } catch (e) { } return r; }; })(drawRace);
-bcDraw = (function (prev) { return function () { const r = prev.apply(this, arguments); try { if (E17_ONB && e17on('e17Onb') && RACE && !BC.replay) e17Cockpit('bccam'); } catch (e) { } return r; }; })(bcDraw); // the pit wall's broadcast camera
-updateRaceUI = (function (prev) { return function () { const r = prev.apply(this, arguments); try { if (!e17on('e17Onb') || !RACE) return r; const box = e17Box(); if (!box) return r; let b = document.getElementById('e17ob'); if (!b) { b = document.createElement('div'); b.id = 'e17ob'; b.style.cssText = 'position:absolute;left:8px;bottom:8px;z-index:5'; box.appendChild(b); } setHtml(b, `<button class="sm ${E17_ONB ? 'on' : ''}" data-a="e17onb" style="margin-bottom:6px">🎥 ${E17_ONB ? 'Leave the onboard camera' : 'Onboard camera'}</button>`); } catch (e) { } return r; }; })(updateRaceUI);
+['e17what', 'e17strat', 'e17stratstop', 'e17plan'].forEach(k => E14_OK.add(k));
 
 // ----------------------------------------------------------------- [section: eng18.js]
 // ===================== RACE ENGINE 4.9 =====================
@@ -5071,11 +4853,11 @@ updateRaceUI = (function (prev) { return function () { const r = prev.apply(this
 //  · Your own pit board messages: write the board yourself in the pre-radio eras.
 //  · Rivals' likely plans: before the start, the plans the rival teams are most likely to run.
 
-Object.assign(SIM_DEF, { e18Save: true, e18Prec: true, e18Snap: true, e18Spec: true, e18Cool: true, e18Pair: true, e18Dir: true, e18Media: true, e18Board: true, e18Rivals: true });
+Object.assign(SIM_DEF, { e18Save: true, e18Prec: true, e18Snap: true, e18Spec: true, e18Cool: true, e18Pair: true, e18Media: true, e18Board: true, e18Rivals: true });
 SIM_UI.push(['Race engine 4.9', [
   ['e18Save', 'Saving new tyres for Q3', 'bool'], ['e18Prec', "Stewards' precedent", 'bool'], ['e18Snap', 'Season snapshots in the save', 'bool'],
   ['e18Spec', 'Aerodynamicist specialties', 'bool'], ['e18Cool', 'Cooling levels', 'bool'], ['e18Pair', 'Driver–engineer pairings', 'bool'],
-  ['e18Dir', 'Director cuts to onboards', 'bool'], ['e18Media', 'Fan and media reactions', 'bool'], ['e18Board', 'Your own pit board messages', 'bool'], ['e18Rivals', "Rivals' likely plans", 'bool']]]);
+  ['e18Media', 'Fan and media reactions', 'bool'], ['e18Board', 'Your own pit board messages', 'bool'], ['e18Rivals', "Rivals' likely plans", 'bool']]]);
 const e18on = simOn;
 
 // ---------------- saving new tyres for Q3 ----------------
@@ -5097,14 +4879,6 @@ if (typeof XPH.qualiSetPenalty === 'function') { const _qp = XPH.qualiSetPenalty
   } catch (er) { return _qp(e, wet); }
 }; }
 A.e18save = el => { WK.e18save = WK.e18save || {}; WK.e18save[el.dataset.d] = el.dataset.v; render(); };
-wkQuali = (function (prev) { return function (key) {
-  const h = prev.apply(this, arguments);
-  try {
-    const n = qNext(key); if (!e18on('e18Save') || !WK || !WK.sets || G.spectator || (n !== 1 && n !== 2)) return h; const L = curQS(); if (L && L.live && !L.live.done) return h;
-    const mine = qMine(), P = e14Pair(WK.track, G.year), soft = P && P[0] === 'M' ? 'M' : 'S';
-    return `<div class="card"><h3>🛞 Qualifying tyres</h3><div class="small mut">New ${TYRES[soft].name.toLowerCase()}s are about ${(0.18 * 3).toFixed(1)}s a lap quicker than used ones. Run used sets in Q1 (and Q2) to keep new sets for Q3 — at the risk of going out early.</div>${mine.map(e => { const v = (WK.e18save && WK.e18save[e.d.id]) || 'normal', s = setsLeft(e.d.id, soft); return `<div class="row small" style="margin-top:4px"><span class="sp">${esc(e.d.name)}${s ? `<br><span class="mut">${s.fresh} new, ${s.used} used</span>` : ''}</span>${[['normal', 'New'], ['q1', 'Save in Q1'], ['q12', 'Save in Q1, Q2']].filter(x => n === 1 || x[0] !== 'q1').map(([k, lab]) => `<button class="sm ${v === k ? 'on' : ''}" data-a="e18save" data-d="${e.d.id}" data-v="${k}">${lab}</button>`).join('')}</div>`; }).join('')}</div>` + h;
-  } catch (er) { return h; }
-}; })(wkQuali);
 
 // ---------------- stewards' precedent ----------------
 const e18Key = why => String(why || '').toUpperCase().replace(/[^A-Z ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
@@ -5147,7 +4921,6 @@ startWeekend = (function (prev) { return function () {
   Object.entries(S.e).forEach(([id, [p, rel]]) => { const e = g.engines && g.engines[id]; if (e) { e.power = p; e.rel = rel; } }); if (S.ar) g.e14ar = S.ar;
   return { g: JSON.stringify(g), exact: true, saved: true };
 }; }
-{ const _c = e15Card; e15Card = function () { let h = _c.apply(this, arguments); try { if (h && e18on('e18Snap') && G.e18snap && G.e18snap.y === G.year) { const S = G.e18snap.r; h = h.replace(/(<option value="(\d+)"[^>]*>From round \d+) ≈/g, (m, a, r) => S[+r] ? a : m); if (!/≈<\/option>/.test(h)) h = h.replace(/<div class="small mut" style="margin-top:3px">≈ = rebuilt[^<]*<\/div>/, '<div class="small mut" style="margin-top:3px">Every round is replayed from its saved snapshot: standings and car performance as they were.</div>'); } } catch (e) { } return h; }; }
 
 // ---------------- aerodynamicist specialties ----------------
 const E18_SPEC = { floor: 'floors — fast, flowing circuits', wings: 'wings — slow, twisty circuits', cooling: 'cooling — hot races' };
@@ -5171,7 +4944,6 @@ function e18Cool(c) { if (!WK || !c || !c.d) return 'std'; const v = WK.e18cool 
 lapTimeFor = (function (prev) { return function (G0, c, track, o) { let lt = prev.apply(this, arguments); try { if (o && !o.quali && e18on('e18Cool') && !e50() && WK && WK.track === track) lt += E18_COOL[e18Cool(c)].lt; } catch (e) { } return lt; }; })(lapTimeFor);
 hxVal('relMul', 1, (m, race, c) => { try { if (e18on('e18Cool') && race.e3) { const k = E18_COOL[e18Cool(c)].rel, heat = clamp((race.e3.air - 18) / 15, 0, 1.5); m *= 1 + (k - 1) * heat; } } catch (e) { } return m; });
 A.e18cool = el => { WK.e18cool = WK.e18cool || {}; WK.e18cool[el.dataset.d] = el.dataset.v; render(); };
-e8AimBtns = (function (prev) { return function (e) { const h = prev.apply(this, arguments) || ''; try { if (!e18on('e18Cool') || !WK || !e.t || e.t.id !== G.player) return h; const v = e18Cool(e); return h + `<div class="row small" style="margin-top:4px;gap:4px"><span class="mut">Cooling:</span>${Object.entries(E18_COOL).map(([k, x]) => `<button class="sm ${v === k ? 'on' : ''}" data-a="e18cool" data-d="${e.d.id}" data-v="${k}" title="${x.lt > 0 ? '+' : ''}${x.lt}s a lap; engine failures ×${x.rel} in the heat">${k === 'open' ? 'Open' : k === 'tight' ? 'Tight' : 'Standard'}</button>`).join('')}</div>`; } catch (er) { return h; } }; })(e8AimBtns);
 
 // ---------------- driver–engineer pairings ----------------
 function e18Req(G0) { return G0.e18req || (G0.e18req = {}); }
@@ -5190,21 +4962,6 @@ applyRaceResult = (function (prev) { return function (G0, race) {
 }; })(applyRaceResult);
 A.e18talk = el => { const d = G.drivers[el.dataset.d], E = e6Eng(G, d); E.e17rel = clamp((E.e17rel || 0) + 0.04, -0.15, 0.15); d.morale = clamp((d.morale || 70) - 1, 0, 100); delete e18Req(G)[d.id]; news(G, `🎧 You sit ${d.name} and ${E.name} down to work it out: chemistry +4, morale −1.`); autosave(); render(); };
 A.e18swap = el => { const a = el.dataset.d, b = el.dataset.v; if (A.e6swap) A.e6swap({ dataset: { d: a, v: b } }); delete e18Req(G)[a]; delete e18Req(G)[b]; render(); };
-hqCar = (function (prev) { return function () {
-  const h = prev.apply(this, arguments); if (typeof h !== 'string' || !G || !G.player || !e18on('e18Pair')) return h;
-  const ds = myDriversOf(G); if (ds.length < 1) return h; const R = e18Req(G);
-  const cur = ds.map(d => `<div class="row small" style="margin-top:3px"><span class="sp">${esc(d.name)} ↔ ${esc(e6Eng(G, d).name)}: chemistry ${Math.round(e6Fit(G, d) * 100)}%${R[d.id] ? ' · <b class="warn">asks for a change</b>' : ''}</span>${R[d.id] ? `<button class="sm" data-a="e18talk" data-d="${d.id}">Work it out</button>` : ''}</div>`).join('');
-  let sw = '';
-  if (ds.length === 2) { const [a, b] = ds, E = G.e6eng || {}, ea = e6Eng(G, a), eb = e6Eng(G, b); const now = e6Fit(G, a) + e6Fit(G, b); E[a.id] = eb; E[b.id] = ea; const alt = e6Fit(G, a) + e6Fit(G, b); E[a.id] = ea; E[b.id] = eb;
-    sw = `<div class="small" style="margin-top:6px">Swapping the engineers would give ${Math.round(alt * 50)}% average chemistry (now ${Math.round(now * 50)}%).${alt > now + 0.04 ? ` <button class="sm" data-a="e18swap" data-d="${a.id}" data-v="${b.id}">Swap engineers</button>` : ''}</div>`; }
-  return h.replace(/<\/div>\s*$/, `<div class="card"><h3>Driver–engineer pairings</h3>${cur}${sw}<div class="small mut" style="margin-top:4px">Engineers can also be hired from the engineer market on the Team page.</div></div></div>`);
-}; })(hqCar);
-
-// ---------------- director cuts to onboards ----------------
-let E18_ONB = null; // { car, until }
-{ const _cut = bcCut; bcCut = function (cam) { const r = _cut.apply(this, arguments); try { if (e18on('e18Dir') && BC.cam === cam && BC.mode !== 'follow' && cam.cars && cam.cars.length && /pass|overtake|battle/i.test(cam.kind + ' ' + (cam.tag || '')) && Math.random() < 0.5) E18_ONB = { car: cam.cars[cam.cars.length > 1 ? 1 : 0], until: bcNow() + Math.min(5000, cam.hold || 4000) }; } catch (e) { } return r; }; }
-{ const _dir = bcDirect; bcDirect = function () { const prevCam = BC.cam; const r = _dir.apply(this, arguments); try { if (e18on('e18Dir') && BC.cam && BC.cam !== prevCam && BC.cam.kind === 'battle' && BC.mode !== 'follow' && Math.random() < 0.35) E18_ONB = { car: BC.cam.cars[1], until: bcNow() + 4500 }; } catch (e) { } return r; }; }
-bcDraw = (function (prev) { return function () { const r = prev.apply(this, arguments); try { if (E18_ONB && !E17_ONB && e18on('e18Dir') && RACE && !BC.replay) { if (bcNow() > E18_ONB.until || E18_ONB.car.out) E18_ONB = null; else e17Cockpit('bccam', E18_ONB.car); } } catch (e) { } return r; }; })(bcDraw);
 
 // ---------------- fan and media reactions ----------------
 function e18Media(G0, s, fans, mor) {
@@ -5220,8 +4977,6 @@ if (A.e13ica) { const _f = A.e13ica; A.e13ica = el => { const n0 = (G.e13ica || 
 if (A.e17law) { const _f = A.e17law; A.e17law = el => { const was = e17Tier(); _f(el); if (+el.dataset.v === 2 && was !== 2) e18Media(G, '📰 "Lawyering up": the team hires a top legal firm', -1); }; }
 hxChain('onLap', race => { try { if (!e18on('e18Media') || race.G !== G || !race.e13eng) return; race.e13eng.forEach(x => { if (x.e18 || !/refused the call/.test(x.s)) return; x.e18 = 1; const right = /proved right/.test(x.s); e18Media(G, right ? `📰 "${x.code} knows best": the driver defies the pit wall and is proved right` : `📰 "${x.code} ignores his team — and pays for it"`, right ? 1 : -2); }); } catch (e) { } });
 applyRaceResult = (function (prev) { return function (G0, race) { const out = prev.apply(this, arguments); try { if (e18on('e18Media') && G0 === G && G0.e18media && race && !race.sprint) { const me = G0.teams[G0.player]; if (me) me.money += (G0.e18media.fans - 50) * 0.004; } } catch (e) { } return out; }; })(applyRaceResult); // fan support moves the sponsors a little
-hqHome = (function (prev) { return function () { const h = prev.apply(this, arguments); try { if (!e18on('e18Media') || typeof h !== 'string' || !G || !G.player || !G.e18media || !G.e18media.list.length) return h; const M = G.e18media;
-  return h + `<div class="card"><h3>📰 Media & fans</h3><div class="small">Fan support <b>${Math.round(M.fans)}</b>/100 · sponsors ${M.fans >= 50 ? '+' : ''}${fmtM((M.fans - 50) * 0.004)} a race</div><div class="bar" style="margin-top:4px"><i style="width:${M.fans}%"></i></div>${M.list.slice(0, 5).map(x => `<div class="small" style="margin-top:3px">R${x.r + 1} ${esc(x.s)} <span class="mut">${x.f > 0 ? '+' : ''}${x.f}</span></div>`).join('')}</div>`; } catch (e) { return h; } }; })(hqHome);
 
 // ---------------- your own pit board messages ----------------
 const E18_CODES = { IN: 'pit this lap', EZ: 'take it easy', GO: 'attack', PUSH: 'push', OK: 'all good', 'FUEL': 'save fuel' };
@@ -5237,7 +4992,7 @@ updateRaceUI = (function (prev) { return function () {
     if (!e18on('e18Board') || !RACE || e15RadioMode(RACE.G.year) !== 'board' || G.spectator) return r;
     const pb = document.getElementById('e16pb'); if (!pb) return r; let el = document.getElementById('e18pb'); if (!el) { el = document.createElement('div'); el.id = 'e18pb'; pb.appendChild(el); }
     if (document.activeElement && /^e18in_/.test(document.activeElement.id || '')) return r; // don't redraw while you type
-    el.innerHTML = RACE.cars.filter(c => c.player && !c.out && !c.finished).map(c => `<div class="row small" style="margin-top:4px;gap:3px;background:rgba(0,0,0,.55);padding:3px 5px;border-radius:4px"><b>${esc(c.d.code)}</b>${['IN', 'EZ', 'GO', 'PUSH', 'OK'].map(k => `<button class="sm" data-a="e18board" data-d="${c.d.id}" data-v="${k}" title="${E18_CODES[k]}">${k}</button>`).join('')}<input id="e18in_${c.d.id}" maxlength="10" placeholder="your text" style="width:78px;font:12px var(--mono)"><button class="sm" data-a="e18board" data-d="${c.d.id}" data-v="custom">Show</button></div>`).join('');
+    setHtml(el, RACE.cars.filter(c => c.player && !c.out && !c.finished).map(c => `<div class="row small" style="margin-top:4px;gap:3px;background:rgba(0,0,0,.55);padding:3px 5px;border-radius:4px"><b>${esc(c.d.code)}</b>${['IN', 'EZ', 'GO', 'PUSH', 'OK'].map(k => `<button class="sm" data-a="e18board" data-d="${c.d.id}" data-v="${k}" title="${E18_CODES[k]}">${k}</button>`).join('')}<input id="e18in_${c.d.id}" maxlength="10" placeholder="your text" style="width:78px;font:12px var(--mono)"><button class="sm" data-a="e18board" data-d="${c.d.id}" data-v="custom">Show</button></div>`).join(''));
   } catch (e) { }
   return r;
 }; })(updateRaceUI);
@@ -5260,8 +5015,6 @@ function e18RivalCard() {
   return `<div class="card"><h3>🕵️ Rivals' likely plans</h3><div class="small mut">From 6 runs of the opening laps: the plan each car's pit wall chose most often.</div>${rows}</div>`;
 }
 ['e18rivals', 'e18save', 'e18cool', 'e18board'].forEach(k => E14_OK.add(k));
-hqCar = (function (prev) { return function () { const h = prev.apply(this, arguments); try { if (typeof h !== 'string' || !G || !G.player || !e18on('e18Spec')) return h; const sp = e18TeamSpec(G, G.player); const rows = (G.e17aero ? G.e17aero.list : []).filter(s => !s.moving).sort((a, b) => b.rating - a.rating).slice(0, 6).map(s => `${esc(s.name)} (${esc(G.teams[s.team] ? G.teams[s.team].name : s.team)}): ${e18SpecOf(s)}`).join(' · ');
-  return h.replace(/<\/div>\s*$/, `<div class="card"><h3>Aero specialty</h3><div class="small mut">${sp ? `Your senior aerodynamicist specialises in ${E18_SPEC[sp]}: up to about 0.1s a lap there, a little slower elsewhere.` : 'No senior aerodynamicist.'} Rivals: ${rows}.</div></div></div>`); } catch (e) { return h; } }; })(hqCar);
 
 // ----------------------------------------------------------------- [section: core50.js]
 // ===================== RACE ENGINE 5.0: CORE MODELS =====================
@@ -5522,22 +5275,7 @@ if (typeof XPH.passCore === 'function') { const _pc = XPH.passCore; XPH.passCore
 }; }
 
 // ---------------- the car page: parts ----------------
-function e50PartsCard() {
-  if (!e50() || !G || !G.player) return '';
-  const t = G.teams[G.player]; let car, era; try { car = e5CarOf(G, t); era = e5EraCar(G.year); } catch (e) { return ''; }
-  const S = e50Sup(G.year), pct = (a, b) => { const d = (a / b - 1) * 100; return (d >= 0 ? '+' : '') + d.toFixed(1) + '%'; };
-  const rows = [['Downforce', car.kL, era.kL], ['Drag', car.kD, era.kD], ['Mechanical grip', car.mu, era.mu], ['Power', car.P, era.P], ['Braking', car.b, era.b], ['Mass', car.m, era.m]].filter(r => r[2] > 0);
-  return `<div class="card"><h3>🔩 Car parts</h3><div class="small mut">Against the ${G.year} reference car. Upgrades move these; the lap simulation turns them into lap time at each circuit.</div>${rows.map(r => `<div class="row small"><span class="sp">${r[0]}</span><b>${pct(r[1], r[2])}</b></div>`).join('')}<div class="small mut" style="margin-top:6px">Tyres: ${esc(S.n)}.</div></div>`;
-}
 // more cards at the end of the HQ's car page
-function hqCarCards(cards) {
-  hqCar = (function (prev) { return function () {
-    const h = prev.apply(this, arguments);
-    try { const k = typeof h === 'string' && cards(); if (k) return h.replace(/<\/div>\s*$/, k + '</div>'); } catch (e) { }
-    return h;
-  }; })(hqCar);
-}
-hqCarCards(() => e50PartsCard());
 // a guard on the racing: the same two cars can't swap places more than four times in 30 seconds (it stops a rare
 // side-by-side ping-pong); both drivers settle in line for a moment
 e9SetPass = (function (prev) { return function (race, c, a) {
@@ -5616,11 +5354,11 @@ function e50FlStop(race, c, gB, pl) { if (!e50()) return true; const y = race.G.
 //  · Top-ten start tyre rule (2010–21) · Penalty guidelines · Save export and import · Brake cooling · Engineer careers
 //  · Tyre history graphic · Specialist hiring · Media by era · Reading rival pit boards · Counter-strategy alerts
 
-Object.assign(SIM_DEF, { e51Drv: true, e51Part: true, e51Fuel: true, e51Top10: true, e51Guide: true, e51File: true, e51Brk: true, e51Eng: true, e51TyreG: true, e51Hire: true, e51Media: true, e51Read: true, e51Alert: true });
+Object.assign(SIM_DEF, { e51Drv: true, e51Part: true, e51Fuel: true, e51Top10: true, e51Guide: true, e51File: true, e51Brk: true, e51Eng: true, e51Hire: true, e51Media: true, e51Read: true, e51Alert: true });
 SIM_UI.push(['Race engine 5.1', [
   ['e51Drv', 'Driver model (core)', 'bool'], ['e51Part', 'Reliability by part (core)', 'bool'], ['e51Fuel', 'Fuel and energy (core)', 'bool'],
   ['e51Top10', 'Top-ten start tyre rule', 'bool'], ['e51Guide', 'Penalty guidelines', 'bool'], ['e51File', 'Save export and import', 'bool'],
-  ['e51Brk', 'Brake cooling', 'bool'], ['e51Eng', 'Engineer careers', 'bool'], ['e51TyreG', 'Tyre history graphic', 'bool'],
+  ['e51Brk', 'Brake cooling', 'bool'], ['e51Eng', 'Engineer careers', 'bool'],
   ['e51Hire', 'Specialist hiring', 'bool'], ['e51Media', 'Media by era', 'bool'], ['e51Read', 'Reading rival pit boards', 'bool'], ['e51Alert', 'Counter-strategy alerts', 'bool']]]);
 const e51on = simOn;
 const e51core = k => e51on(k) && e50();
@@ -5703,11 +5441,12 @@ applyRaceResult = (function (prev) { return function (G0, race) {
   return out;
 }; })(applyRaceResult);
 const E51_ALLOC = y => y < 2009 ? null : y < 2014 ? 8 : null; // engines per season 2009–13 (from 2014 the game's PU allocation applies)
-function e51Fit(G0, e, k, why) {
+function e51Fit(G0, e, k, why, later) {
   const pu = e51PU(G0, e.d.id), u = pu[k], early = u.w < 0.98; u.u++; u.w = 0; const y = G0.year;
   // a unit that has done its races is replaced freely; changing one early (or going over the season's allocation) costs places
   let pen = 0; if (k === 'gb' && y >= 2008 && early) pen = 5; if (k === 'eng' && y >= 2004 && y < 2009 && early) pen = 10; if (k === 'eng' && E51_ALLOC(y) && u.u > E51_ALLOC(y)) pen = 10;
-  if (pen) applyGridPenalty(e, pen, why || `new ${E51_PART[k].n.toLowerCase()}`);
+  if (pen && later) (G0.e51due = G0.e51due || {})[e.d.id] = { n: pen, why };   // fitted between two weekends: served at the next race
+  else if (pen) applyGridPenalty(e, pen, why || `new ${E51_PART[k].n.toLowerCase()}`);
   return pen;
 }
 function e51PreRace() {
@@ -5717,13 +5456,7 @@ function e51PreRace() {
       if (!mine && pu[k].w >= 0.98) e51Fit(G, e, k, `${E51_PART[k].n.toLowerCase()} change`); }); });
 }
 { const _st = A.startrace; A.startrace = function () { try { if (WK && WK.stage === 'grid') e51PreRace(); } catch (e) { } return _st.apply(this, arguments); }; }
-A.e51fit = el => { const e = (WK && WK.grid || []).find(x => x.d.id === el.dataset.d) || { d: G.drivers[el.dataset.d], t: G.teams[G.player] }; const pen = e51Fit(G, e, el.dataset.v, 'new ' + E51_PART[el.dataset.v].n.toLowerCase()); toast(pen ? `New ${E51_PART[el.dataset.v].n.toLowerCase()} fitted: ${pen}-place grid penalty` : 'New unit fitted'); autosave(); render(); };
-function e51PartCard() {
-  if (!e51core('e51Part') || !G || !G.player) return '';
-  const ds = myDriversOf(G); if (!ds.length) return '';
-  const row = (d, k) => { const pu = e51PU(G, d.id), life = e51Life(G, k), w = k === 'eng' ? e51EngWear(G, d.id) : pu[k].w; if (life <= 1) return `<span class="mut">${E51_PART[k].n}: new every race</span>`; return `${E51_PART[k].n} ${Math.round(w * 100)}% used (unit ${pu[k].u}${k === 'eng' && E51_ALLOC(G.year) ? ' of ' + E51_ALLOC(G.year) : ''}) ${k === 'eng' && G.year >= 2014 ? '' : `<button class="sm" data-a="e51fit" data-d="${d.id}" data-v="${k}">Fit new</button>`}`; };
-  return `<div class="card"><h3>⚙️ Parts</h3><div class="small mut">Worn engines and gearboxes fail more often. Hydraulics and electrics are rebuilt every race; heat and rain wear them. ${G.year >= 2014 ? 'Engines follow the power-unit allocation.' : ''}</div>${ds.map(d => `<div class="small" style="margin-top:4px"><b>${esc(d.name)}</b><br>${row(d, 'eng')}<br>${row(d, 'gb')}</div>`).join('')}</div>`;
-}
+A.e51fit = el => { const e = (WK && WK.grid || []).find(x => x.d.id === el.dataset.d) || { d: G.drivers[el.dataset.d], t: G.teams[G.player] }; const pen = e51Fit(G, e, el.dataset.v, 'new ' + E51_PART[el.dataset.v].n.toLowerCase(), !(VIEW === 'weekend' && WK && WK.grid)); toast(pen ? `New ${E51_PART[el.dataset.v].n.toLowerCase()} fitted: ${pen}-place grid penalty` : 'New unit fitted'); autosave(); render(); };
 
 // ================= FUEL AND ENERGY =================
 // how much lighter than the full race distance cars start: the fuel limit of the era (turbo limits 1984–88; 100 kg from
@@ -5779,10 +5512,6 @@ function e51Guide(S, v, sec) {
   let base = g[2][e51Era(S.G.year)]; if (/COLLISION/i.test(v.why) && base === 5 && v.other && (v.other.dmg || 0) > 0.3) base = 10;
   return Math.random() < 0.75 ? base : sec; // the stewards keep some discretion
 }
-function e51GuideCard() {
-  if (!e51on('e51Guide') || !G) return ''; const i = e51Era(G.year);
-  return `<div class="card"><h3>⚖️ Penalty guidelines (${G.year})</h3><div class="small mut">Where the stewards start; earlier decisions this season can move them.</div>${E51_GUIDE.map(g => `<div class="row small"><span class="sp">${g[1]}</span><b>${g[2][i] ? g[2][i] + ' s' : 'usually none'}</b></div>`).join('')}</div>`;
-}
 
 // ================= SAVE EXPORT AND IMPORT =================
 // one file with the save and everything the game keeps beside it (saved highlights, season history, archives)
@@ -5801,7 +5530,6 @@ function e51Load(txt) {
     G = s; fixSave(G); VIEW = 'hq'; TAB = 'home'; autosave(); render(); toast('Save loaded'); return true;
   } catch (e) { toast('That file is not a Chequered Decades save'); return false; }
 }
-function e51FileCard() { if (!e51on('e51File') || !G) return ''; return `<div class="card"><h3>💾 Save file</h3><div class="small mut">Download the whole save (with saved highlights and season history) as one file, and load it on any device.</div><div class="row" style="margin-top:6px;gap:6px"><button class="sm" data-a="e51export">Download save file</button><button class="sm" data-a="e51import">Load save file</button></div></div>`; }
 
 // ================= BRAKE COOLING =================
 const E51_BRK = { small: { n: 'Small ducts', kD: 0.99 }, std: { n: 'Standard', kD: 1 }, large: { n: 'Large ducts', kD: 1.015 } };
@@ -5827,8 +5555,6 @@ lapTimeFor = (function (prev) { return function (G0, c, track, o) {
   return lt;
 }; })(lapTimeFor);
 A.e51brk = el => { WK.e51brk = WK.e51brk || {}; WK.e51brk[el.dataset.d] = el.dataset.v; render(); };
-e8AimBtns = (function (prev) { return function (e) { const h = prev.apply(this, arguments) || ''; try { if (!e51on('e51Brk') || !WK || !e.t || e.t.id !== G.player) return h; const v = e51Brk(e), s = e51BrkSev(G, WK.track);
-  return h + `<div class="row small" style="margin-top:4px;gap:4px"><span class="mut">Brakes (${s > 1.2 ? 'heavy' : s < 0.85 ? 'light' : 'medium'} braking):</span>${Object.entries(E51_BRK).map(([k, x]) => `<button class="sm ${v === k ? 'on' : ''}" data-a="e51brk" data-d="${e.d.id}" data-v="${k}">${x.n}</button>`).join('')}</div>`; } catch (er) { return h; } }; })(e8AimBtns);
 
 // ================= ENGINEER CAREERS =================
 function e51EngC(E, d) { if (E.r == null) { E.r = Math.round(62 + e51R(d.id + ':engr:' + E.name) * 20); E.xp = E.xp || 0; } return E; }
@@ -5848,23 +5574,6 @@ A.e51pro = el => { const d = G.drivers[el.dataset.d], E = e6Eng(G, d); ensureXP(
   news(G, `🎧 ${G.e6eng[d.id].name} becomes ${d.name}'s race engineer.`); autosave(); render(); };
 A.e51keep = el => { const d = G.drivers[el.dataset.d], E = e6Eng(G, d); E.ask = 0; E.no = (E.no || 0) + 1; E.xp = Math.max(0, E.xp - 10); if (E.no >= 2 || e51R(d.id + ':leave:' + G.round) < 0.35) { E.leaving = G.year; news(G, `🎧 ${E.name} will leave for a rival team at the end of the season.`); } else news(G, `🎧 ${E.name} stays on as race engineer — for now.`); autosave(); render(); };
 endSeason = (function (prev) { return function (G0) { try { if (G0 && G0.e6eng) Object.entries(G0.e6eng).forEach(([id, E]) => { if (E.leaving && E.leaving <= G0.year) delete G0.e6eng[id]; }); } catch (e) { } return prev.apply(this, arguments); }; })(endSeason);
-function e51EngCard() {
-  if (!e51on('e51Eng') || !G || !G.player) return '';
-  const ds = myDriversOf(G); if (!ds.length) return '';
-  return `<div class="card"><h3>🎧 Race engineers</h3>${ds.map(d => { const E = e51EngC(e6Eng(G, d), d); return `<div class="row small" style="margin-top:3px"><span class="sp">${esc(E.name)} (${esc(d.code)}) · rating ${E.r} · ${E.xp} races${E.leaving ? ' · <span class="warn">leaving</span>' : ''}</span>${E.ask ? `<button class="sm" data-a="e51pro" data-d="${d.id}">Promote</button><button class="sm" data-a="e51keep" data-d="${d.id}">Keep</button>` : ''}</div>`; }).join('')}<div class="small mut" style="margin-top:4px">Engineers improve with races. An experienced one asks to become Head of Strategy; turn him down and he may leave for a rival.</div></div>`;
-}
-
-// ================= TYRE HISTORY GRAPHIC =================
-hxChain('raceInit', race => { race.cars.forEach(c => { recOf(c).start = [{ t: c.tyre, l: 0 }]; recOf(c).aggr = c.age || 0; }); });
-hxChain('onLap', (race, c) => { try { const L = recOf(c).start || (recOf(c).start = [{ t: c.tyre, l: 0 }]); const last = L[L.length - 1]; if (last.t !== c.tyre || (c.age || 0) < recOf(c).aggr) L.push({ t: c.tyre, l: c.laps }); recOf(c).aggr = c.age || 0; } catch (e) { } });
-let E51_TG = false;
-A.e51tg = () => { E51_TG = !E51_TG; try { updateRaceUI(); } catch (e) { } };
-function e51TyreGraphic() {
-  if (!RACE) return ''; const ord = RACE.order().filter(c => !c.out).slice(0, 12), N = Math.max(1, RACE.laps), col = k => (TYRES[k] && TYRES[k].col) || '#8B949E';
-  return `<div style="background:rgba(10,12,18,.88);border-radius:6px;padding:6px 8px;min-width:250px"><div class="small" style="margin-bottom:4px"><b>🛞 Tyre history</b> <span class="mut">stints so far · sets left (new/used)</span></div>${ord.map((c, i) => { const L = recOf(c).start || [], segs = L.map((s, j) => { const to = j + 1 < L.length ? L[j + 1].l : c.laps; return `<i title="${TYRES[s.t] ? TYRES[s.t].name : s.t}: laps ${s.l + 1}–${to}" style="display:inline-block;height:8px;width:${Math.max(2, (to - s.l) / N * 140)}px;background:${col(s.t)};margin-right:1px;border-radius:2px"></i>`; }).join('');
-    const sl = WK && WK.sets ? ['S', 'M', 'H'].map(k => { const v = setsLeft(c.d.id, k); return v ? `<span style="color:${col(k)}">${v.fresh}/${v.used}</span>` : ''; }).join(' ') : '';
-    return `<div class="row small" style="gap:6px;line-height:13px"><span style="width:18px">${i + 1}</span><span style="width:34px">${esc(c.d.code)}</span><span style="width:146px">${segs}</span><span class="mut">${sl}</span></div>`; }).join('')}</div>`;
-}
 
 // ================= MEDIA BY ERA =================
 const E51_MEDIA = [[1950, { n: 'newspapers', p: '📰 The papers:', k: 0.6, back: 0.04 }], [1970, { n: 'magazines and television', p: '📺 TV:', k: 0.8, back: 0.06 }], [1995, { n: 'rolling news and the internet', p: '🌐 Online:', k: 1.0, back: 0.08 }], [2010, { n: 'social media', p: '💬 Trending:', k: 1.4, back: 0.15 }]];
@@ -5885,12 +5594,6 @@ function e51Weak() { // which part of your car is furthest behind the field, and
   try { const me = e5CarOf(G, G.teams[G.player]), all = Object.values(G.teams).map(t => e5CarOf(G, t)), avg = k => all.reduce((a, c) => a + c[k], 0) / all.length;
     const dl = me.kL / avg('kL') - 1, dd = avg('kD') / me.kD - 1; return dl < dd ? { k: 'downforce', spec: e51BrkSev(G, TRACK_BY_ID[G.cal[G.round] || G.cal[0]]) > 1 ? 'wings' : 'floor', d: dl } : { k: 'drag', spec: 'floor', d: dd }; } catch (e) { return null; }
 }
-function e51HireCard() {
-  if (!e51on('e51Hire') || !G || !G.player) return '';
-  const W = e51Weak(), S = e17Aero(G), dem = e51Demand(G.year); if (!S) return '';
-  const pool = S.list.filter(s => s.team !== G.player && !s.moving).map(s => ({ s, sp: e18SpecOf(s) })).sort((a, b) => (W && b.sp === W.spec) - (W && a.sp === W.spec) || b.s.rating - a.s.rating).slice(0, 5);
-  return `<div class="card"><h3>🔎 Specialist hiring</h3><div class="small mut">${W ? `Your car is weakest in ${W.k} (${(W.d * 100).toFixed(1)}% off the field): a ${W.spec} specialist helps most.` : ''}${dem > 1 ? ' Rule change: specialists are in demand, so buyouts cost 50% more.' : ''}</div>${pool.map(({ s, sp }) => `<div class="row small" style="margin-top:3px"><span class="sp">${esc(s.name)} · ${sp || '—'} · ${s.rating} (${esc(G.teams[s.team] ? G.teams[s.team].name : 'free')})</span><button class="sm" data-a="e51hire" data-v="${s.id}">Hire ${fmtM(e51Buyout(s))}</button></div>`).join('')}</div>`;
-}
 
 // ================= READING RIVAL PIT BOARDS =================
 // in the pit board era you can read the boards rival teams hang out for the cars around yours (not always clearly)
@@ -5907,10 +5610,7 @@ updateRaceUI = (function (prev) { return function () {
   const r = prev.apply(this, arguments);
   try {
     if (!RACE) return r;
-    const pb = document.getElementById('e16pb'); if (pb) { let el = document.getElementById('e51rb'); const h = e51RivalBoards(); if (h) { if (!el) { el = document.createElement('div'); el.id = 'e51rb'; pb.appendChild(el); } el.innerHTML = h; } else if (el) el.remove(); }
-    if (e51on('e51TyreG')) { const cv = document.getElementById('cv'); const host = cv && cv.parentNode; if (host) { if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
-      let b = document.getElementById('e51tgb'); if (!b) { b = document.createElement('button'); b.id = 'e51tgb'; b.className = 'sm'; b.dataset.a = 'e51tg'; b.textContent = '🛞 Tyres'; b.style.cssText = 'position:absolute;right:8px;top:8px;z-index:6'; host.appendChild(b); }
-      let o = document.getElementById('e51tg'); if (E51_TG) { if (!o) { o = document.createElement('div'); o.id = 'e51tg'; o.style.cssText = 'position:absolute;right:8px;top:36px;z-index:6'; host.appendChild(o); } if (!RACE._e51tgT || RACE.t - RACE._e51tgT > 2) { o.innerHTML = e51TyreGraphic(); RACE._e51tgT = RACE.t; } } else if (o) o.remove(); } }
+    const pb = document.getElementById('e16pb'); if (pb) { let el = document.getElementById('e51rb'); const h = e51RivalBoards(); if (h) { if (!el) { el = document.createElement('div'); el.id = 'e51rb'; pb.appendChild(el); } setHtml(el, h); } else if (el) el.remove(); }
   } catch (e) { }
   return r;
 }; })(updateRaceUI);
@@ -5941,14 +5641,7 @@ hxChain('onLap', race => { // a rival near your car switches to a different plan
 radioAction = (function (prev) { return function (race, id, act) { if (act === 'e51stay') { const r = race.radio.find(x => x.id === id); if (r) { r.actions = null; r.answer = act; } return; } return prev.apply(this, arguments); }; })(radioAction);
 
 // ================= CARDS =================
-hqCarCards(() => e51PartCard() + e51HireCard() + e51EngCard());
-hqHome = (function (prev) { return function () { const h = prev.apply(this, arguments); try { if (typeof h === 'string') return h + e51GuideCard() + e51FileCard(); } catch (e) { } return h; }; })(hqHome);
-wkQuali = (function (prev) { return function (key) {
-  const h = prev.apply(this, arguments);
-  try { const y = G.year; if (!e51on('e51Top10') || y < 2010 || y > 2021 || !WK || G.spectator || key !== 'Q' || qNext(key) < 1 || (y > 2013 && qNext(key) > 2)) return h; const P = e14Pair(WK.track, y) || ['S', 'M', 'H'];
-    return `<div class="card"><h3>🛞 Top-ten start tyre</h3><div class="small mut">If you make the top ten, you start the race on the set you used for your best ${y <= 2013 ? 'Q3' : 'Q2'} lap.</div>${qMine().map(e => { const v = (WK.e51q2c && WK.e51q2c[e.d.id]) || P[0]; return `<div class="row small" style="margin-top:3px"><span class="sp">${esc(e.d.name)}</span>${[...new Set(P)].map(k => `<button class="sm ${v === k ? 'on' : ''}" data-a="e51q2" data-d="${e.d.id}" data-v="${k}">${TYRES[k].name}</button>`).join('')}</div>`; }).join('')}</div>` + h; } catch (er) { return h; }
-}; })(wkQuali);
-['e51hire', 'e51export', 'e51import', 'e51brk', 'e51q2', 'e51fit', 'e51pro', 'e51keep', 'e51tg'].forEach(k => E14_OK.add(k));
+['e51hire', 'e51export', 'e51import', 'e51brk', 'e51q2', 'e51fit', 'e51pro', 'e51keep'].forEach(k => E14_OK.add(k));
 
 // 5.1: damage is mostly lost downforce, so a bent car costs less time in the low-downforce eras (the 1950s–70s) than today
 const E51_DK = {};
@@ -6105,16 +5798,10 @@ A.e52mile = el => { WK.e52mile = WK.e52mile || {}; WK.e52mile[el.dataset.d] = el
 function e52PassEase(G0, track) { try { const T = e5Track(track), r = e5Lap(T, e5EraCar(G0.year)), sp = e5Spots(T, r.v); return sp.reduce((a, b) => a + b, 0) / T.N; } catch (e) { return 0; } }
 function e52TakeAt(G0) { return G0.e52take && G0.e52take.y === G0.year ? G0.e52take : (G0.e52take = { y: G0.year, d: {} }); }
 A.e52take = el => { const T = e52TakeAt(G); T.d[el.dataset.d] = +el.dataset.v; news(G, `🔧 New engine planned for ${G.drivers[el.dataset.d].name} at round ${+el.dataset.v + 1}.`); autosave(); render(); };
-function e52PenCard() {
-  if (!e52on('e52PenT') || !G || !G.player) return '';
-  const nx = (G.cal || []).slice(G.round, G.round + 6).map((id, k) => ({ r: G.round + k, t: TRACK_BY_ID[id] })).filter(x => x.t); if (!nx.length) return '';
-  const E = nx.map(x => ({ ...x, e: e52PassEase(G, x.t) })), mx = Math.max(...E.map(x => x.e), 0.001), ds = myDriversOf(G), T = e52TakeAt(G);
-  return `<div class="card"><h3>🧮 Penalty tactics</h3><div class="small mut">Passing at the coming circuits (from their overtaking spots). Take a new engine and its grid penalty where passing is easiest.</div>${E.map(x => `<div class="row small"><span class="sp">R${x.r + 1} ${esc(x.t.short || x.t.name)}</span><span class="bar" style="width:80px;display:inline-block"><i style="width:${Math.round(x.e / mx * 100)}%"></i></span>${ds.map(d => `<button class="sm ${T.d[d.id] === x.r ? 'on' : ''}" data-a="e52take" data-d="${d.id}" data-v="${x.r}">${esc(d.code)}</button>`).join('')}</div>`).join('')}</div>`;
-}
 // fitting at the planned round, and computer teams picking the easiest circuit of the next three when an engine is nearly done
 { const _st = A.startrace; A.startrace = function () {
   try { if (e52on('e52PenT') && WK && WK.stage === 'grid' && !WK.sprint && !WK.e52pt) { WK.e52pt = 1; const T = e52TakeAt(G);
-    (WK.grid || []).forEach(e => { if (!e.d) return; const mine = e.t && e.t.id === G.player;
+    (WK.grid || []).slice().forEach(e => { if (!e.d) return; const mine = e.t && e.t.id === G.player, due = G.e51due && G.e51due[e.d.id]; if (due) { delete G.e51due[e.d.id]; applyGridPenalty(e, due.n, due.why); }
       if (mine && T.d[e.d.id] === G.round) { delete T.d[e.d.id]; if (G.year >= 2014 && puRules(G)) { const st = puState(G, e.d.id); st.units++; st.wear = 0; if (st.units > puRules(G).limit) applyGridPenalty(e, 10, 'new power unit (planned)'); } else e51Fit(G, e, 'eng', 'new engine (planned)'); }
       if (!mine && G.year >= 2009) { const w = e51EngWear(G, e.d.id); if (w > 0.8) { const here = e52PassEase(G, WK.track), nxt = (G.cal || []).slice(G.round + 1, G.round + 3).map(id => TRACK_BY_ID[id]).filter(Boolean).map(t => e52PassEase(G, t));
         if (!nxt.length || here >= Math.max(...nxt)) { if (G.year >= 2014 && puRules(G)) { const st = puState(G, e.d.id); st.units++; st.wear = 0; if (st.units > puRules(G).limit) applyGridPenalty(e, 10, 'new power unit'); } else e51Fit(G, e, 'eng', 'new engine'); } } } }); } } catch (er) { }
@@ -6174,10 +5861,6 @@ endSeason = (function (prev) { return function (G0) {
   try { if (e52on('e52Staff') && G0 && G0.player) e52StaffList(G0).forEach(s => { s.o.yrs--; if (s.o.yrs <= 0 && (s.o.poach || e52R('leave:' + s.name + ':' + G0.year) < 0.4)) { if (s.kind === 'staff') G0.xp.staff[s.key] = makeStaff(s.key, 65 + e52R('rep:' + s.key + G0.year) * 15); else delete G0.e6eng[s.key]; news(G0, `👋 ${s.name} leaves at the end of the contract.`); } else if (s.o.yrs <= 0) s.o.yrs = 1; }); } catch (e) { }
   return prev.apply(this, arguments);
 }; })(endSeason);
-function e52StaffCard() {
-  if (!e52on('e52Staff') || !G || !G.player) return ''; const L = e52StaffList(G); if (!L.length) return '';
-  return `<div class="card"><h3>📝 Staff contracts</h3>${L.map(s => `<div class="row small" style="margin-top:3px"><span class="sp">${esc(s.title)}: ${esc(s.name)} · ${s.o.yrs} yr${s.o.yrs === 1 ? '' : 's'} left · ${fmtM(s.o.sal)}/season${s.o.poach ? ' · <b class="warn">approached by a rival</b>' : ''}</span>${s.o.yrs <= 1 ? `<button class="sm" data-a="e52renew" data-k="${s.kind}" data-v="${s.key}">Renew (+15%)</button>` : ''}</div>`).join('')}<div class="small mut" style="margin-top:4px">Out-of-contract staff may leave at the end of the season. Anyone in the last year can be poached.</div></div>`;
-}
 
 // ================= COMPOSURE COACHING =================
 // a mental coach for a driver: composure rises about half a point a race, up to 10 points, at a cost per race
@@ -6185,10 +5868,6 @@ A.e52coach = el => { const d = G.drivers[el.dataset.d]; d.e52coach = !d.e52coach
 applyRaceResult = (function (prev) { return function (G0, race) { const out = prev.apply(this, arguments); try { if (e52on('e52Coach') && race && !race.sprint && G0.player) { const me = G0.teams[G0.player];
   Object.values(G0.drivers).filter(d => d.team === G0.player && d.e52coach).forEach(d => { d.e52comp = Math.min(10, (d.e52comp || 0) + 0.5); if (me) me.money -= 0.05; }); } } catch (e) { } return out; }; })(applyRaceResult);
 e51Skills = (function (prev) { return function (d) { const s = prev.apply(this, arguments); if (s && d && d.e52comp && e52on('e52Coach')) s.comp = Math.min(99, s.comp + d.e52comp); return s; }; })(e51Skills);
-function e52CoachCard() {
-  if (!e52on('e52Coach') || !G || !G.player) return ''; const ds = myDriversOf(G);
-  return `<div class="card"><h3>🧠 Composure coaching</h3><div class="small mut">Composure decides how often a driver cracks in a close fight. A coach adds about half a point a race (up to 10), for ${fmtM(0.05)} a race.</div>${ds.map(d => `<div class="row small" style="margin-top:3px"><span class="sp">${esc(d.name)} · composure ${Math.round(e51Skills(d).comp)}${d.e52comp ? ` (+${d.e52comp.toFixed(1)} coached)` : ''}</span><button class="sm ${d.e52coach ? 'on' : ''}" data-a="e52coach" data-d="${d.id}">${d.e52coach ? 'Coaching' : 'Hire coach'}</button></div>`).join('')}</div>`;
-}
 
 // ================= MISTAKE REPLAYS =================
 hxChain('onLap', (race, c) => { try { if (!e52on('e52Rep')) return; if ((recOf(c).mistakes || 0) > (recOf(c).mileage || 0)) { recOf(c).mileage = recOf(c).mistakes; const ord = race._ord || race.order(); if (c.player || c.fav || ord.indexOf(c) < 6) clipLater(race, `⚠️ ${c.d.code} mistake under pressure`); } } catch (e) { } });
@@ -6205,8 +5884,6 @@ applyRaceResult = (function (prev) { return function (G0, race) {
 A.e52press = el => { const P = G.e52press, a = E52_ANS[el.dataset.v]; if (!P || !a) return; let f = a.f; if (a.risk && P.top > 0) f = -2; // big words without the results backfire
   e18Media(G, `📰 ${a.n === 'Credit the team' ? '"It was the team" — a modest answer after the race' : a.n === 'Talk up the title' ? '"We can win this" — bold words from the team' : '"Not our fault" — the team points elsewhere'}`, f, a.m - 1);
   G.e52press = null; autosave(); render(); };
-function e52PressCard() { if (!e52on('e52Press') || !G || !G.e52press || G.e52press.y !== G.year) return ''; const P = G.e52press;
-  return `<div class="card"><h3>🎤 Press conference</h3><div class="small">${esc(P.q)}</div><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${Object.entries(E52_ANS).map(([k, a]) => `<button class="sm" data-a="e52press" data-v="${k}">${a.n}</button>`).join('')}</div><div class="small mut" style="margin-top:4px">Answers move fan support and team morale; bold words without results backfire.</div></div>`; }
 
 // ================= DECOY PIT BOARDS =================
 // teams sometimes hang out a misleading IN board for rivals to read; you can do the same. In the pit board era the
@@ -6237,16 +5914,8 @@ e51Guide = (function (prev) { return function (S, v, sec) {
 }; })(e51Guide);
 A.e52pen = el => { const O = e52PenOv(G), g = E51_GUIDE[+el.dataset.i], cur = O[g[1]] != null ? O[g[1]] : g[2][e51Era(G.year)], steps = [0, 5, 10, 15, 20, 30]; let k = steps.indexOf(cur); if (k < 0) k = 0; k = clamp(k + +el.dataset.v, 0, steps.length - 1); O[g[1]] = steps[k]; autosave(); render(); };
 A.e52penreset = () => { G.e52pen = {}; autosave(); render(); };
-e51GuideCard = (function (prev) { return function () {
-  if (!e52on('e52Pen') || !G) return prev.apply(this, arguments); const i = e51Era(G.year), O = e52PenOv(G);
-  return `<div class="card"><h3>⚖️ Penalty guidelines (${G.year})</h3><div class="small mut">Where the stewards start; earlier decisions this season can move them. Edit them for your own rule set.</div>${E51_GUIDE.map((g, k) => { const v = O[g[1]] != null ? O[g[1]] : g[2][i]; return `<div class="row small"><span class="sp">${g[1]}${O[g[1]] != null ? ' <span class="mut">(custom)</span>' : ''}</span><button class="sm" data-a="e52pen" data-i="${k}" data-v="-1">−</button><b style="min-width:58px;text-align:center">${v ? v + ' s' : 'none'}</b><button class="sm" data-a="e52pen" data-i="${k}" data-v="1">+</button></div>`; }).join('')}${Object.keys(O).length ? '<button class="sm" data-a="e52penreset" style="margin-top:4px">Back to the era guidelines</button>' : ''}</div>`;
-}; })(e51GuideCard);
 
 // ================= CARDS AND BUTTONS =================
-e8AimBtns = (function (prev) { return function (e) { const h = prev.apply(this, arguments) || ''; try { if (!e52on('e52Mile') || !WK || !e.t || e.t.id !== G.player) return h; const v = e52Mile(e);
-  return h + `<div class="row small" style="margin-top:4px;gap:4px"><span class="mut">Engine:</span>${Object.entries(E52_MILE).map(([k, x]) => `<button class="sm ${v === k ? 'on' : ''}" data-a="e52mile" data-d="${e.d.id}" data-v="${k}" title="${x.lt > 0 ? '+' : ''}${x.lt}s a lap; engine wear ×${x.w}">${x.n}</button>`).join('')}</div>`; } catch (er) { return h; } }; })(e8AimBtns);
-hqCarCards(() => e52PenCard() + e52StaffCard() + e52CoachCard());
-hqHome = (function (prev) { return function () { const h = prev.apply(this, arguments); try { if (typeof h === 'string') return e52PressCard() + h; } catch (e) { } return h; }; })(hqHome);
 ['e52mile', 'e52take', 'e52renew', 'e52coach', 'e52press', 'e52decoy', 'e52pen', 'e52penreset'].forEach(k => E14_OK.add(k));
 
 // ----------------------------------------------------------------- [section: 5.3]
@@ -6256,11 +5925,11 @@ hqHome = (function (prev) { return function () { const h = prev.apply(this, argu
 //    (coreOf). · Strategist personalities · Live rain map · Qualifying engine modes · Brake bias · Contract negotiations
 //  · Staff morale · Standing water · Sponsor appearances · Commentary by era · Radio leaks
 
-Object.assign(SIM_DEF, { e53Pers: true, e53Map: true, e53QMode: true, e53Bias: true, e53Neg: true, e53Mor: true, e53Water: true, e53Spon: true, e53Com: true, e53Leak: true });
+Object.assign(SIM_DEF, { e53Pers: true, e53Map: true, e53QMode: true, e53Bias: true, e53Neg: true, e53Mor: true, e53Water: true, e53Spon: true, e53Leak: true });
 SIM_UI.push(['Race engine 5.3', [
   ['e53Pers', 'Strategist personalities', 'bool'], ['e53Map', 'Live rain map', 'bool'], ['e53QMode', 'Qualifying engine modes', 'bool'], ['e53Bias', 'Brake bias', 'bool'],
   ['e53Neg', 'Contract negotiations', 'bool'], ['e53Mor', 'Staff morale', 'bool'], ['e53Water', 'Standing water', 'bool'], ['e53Spon', 'Sponsor appearances', 'bool'],
-  ['e53Com', 'Commentary by era', 'bool'], ['e53Leak', 'Radio leaks', 'bool']]]);
+  ['e53Leak', 'Radio leaks', 'bool']]]);
 const e53on = simOn;
 const e53R = key => e9Mulberry(e9HashU('e53:' + key))();
 
@@ -6283,8 +5952,6 @@ e52Plan = (function (prev) { return function (race, c) {
   try { const r = prev.apply(this, arguments); if (r && !P.cover && r.why === 'cover') { r.next = Math.max(1, r.next); r.why = null; } return r; } finally { Object.assign(E52_K, keep); }
 }; })(e52Plan);
 A.e53pers = el => { G.e53p = G.e53p || {}; G.e53p[G.player] = el.dataset.v; autosave(); render(); };
-function e53PersCard() { if (!e53on('e53Pers') || !G) return ''; const T = Object.values(G.teams); const mine = G.player ? e53Pers(G, G.player) : null;
-  return `<div class="card"><h3>🧠 Strategists</h3><div class="small mut">Aggressive strategists stop earlier and chase undercuts; cautious ones run longer and don't cover. ${G.player ? 'Set your own:' : ''}</div>${G.player ? `<div class="row small" style="gap:4px;margin:4px 0">${Object.entries(E53_PERS).map(([k, p]) => `<button class="sm ${mine === k ? 'on' : ''}" data-a="e53pers" data-v="${k}">${p.n}</button>`).join('')}</div>` : ''}${e55on('e55Read') ? '<div class="small mut">Rivals keep theirs to themselves: see what you have learnt under Rival strategists.</div></div>' : T.filter(t => t.id !== G.player).slice(0, 12).map(t => `<span class="small" style="display:inline-block;width:49%">${esc(t.name)}: ${E53_PERS[e53Pers(G, t.id)].n}</span>`).join('') + '</div>'}`; }
 
 // ================= STANDING WATER =================
 // two or three puddles per circuit, at the low, slow points of the lap (seeded per circuit); in heavy rain they slow
@@ -6309,10 +5976,8 @@ hxMul('speedMul', (m, race, c, dt) => {
 // ================= LIVE RAIN MAP =================
 // the lap as a strip: rain (from the 5.2 shower), puddles, cars, and how fast the shower is moving; detail and the
 // warning time follow the radar of the era (4.5): none before the 1980s
-let E53_MAP = false;
-A.e53map = () => { const on = !!document.getElementById('e53m'); E53_MAP = !on; if (RACE) RACE.e53hide = on; try { updateRaceUI(); } catch (e) { } };
 function e53RainMap() {
-  if (!RACE || !RACE.e52) return ''; const y = RACE.G.year, R = e14Era(E14_RAD, y), N = 48;
+  if (!RACE || !RACE.e52 || !e53on('e53Map')) return ''; const y = RACE.G.year, R = e14Era(E14_RAD, y), N = 48;
   if (y < 1980) return `<div style="background:rgba(10,12,18,.88);border-radius:6px;padding:6px 8px;width:300px" class="small"><b>🌧️ Rain</b> <span class="mut">No weather radar in ${y}: the pit wall goes by the sky and the drivers.</span></div>`;
   const bins = Math.max(8, Math.round(N * R.see / 6)), cells = []; for (let b = 0; b < bins; b++) { const f = (b + 0.5) / bins, w = e52LocalWet(RACE, f); cells.push(w); }
   const col = w => w < 0.03 ? '#28303D' : w < 0.25 ? '#1E4E9C' : w < 0.55 ? '#3B82F6' : '#E4E7EC';
@@ -6370,12 +6035,6 @@ A.e53offer = el => {
   else { if (e53on('e53Mor')) e53MorAdd(G, key, -8); s.o.counter = null; news(G, `💬 ${s.name} turns the offer down${bid ? ' — a rival team is offering more' : ''}.`); }
   autosave(); render();
 };
-e52StaffCard = (function (prev) { return function () {
-  if (!e53on('e53Neg') || !G || !G.player) return prev.apply(this, arguments);
-  const L = e52StaffList(G); if (!L.length) return '';
-  return `<div class="card"><h3>📝 Staff contracts</h3>${L.map(s => { const key = s.kind === 'staff' ? 'st:' + s.key : 'eng:' + s.key, mor = e53on('e53Mor') ? Math.round(e53Mor(G, key)) : null;
-    return `<div class="small" style="margin-top:4px"><b>${esc(s.title)}:</b> ${esc(s.name)} · ${s.o.yrs} yr${s.o.yrs === 1 ? '' : 's'} left · ${fmtM(s.o.sal)}/season${mor != null ? ` · morale ${mor}` : ''}${s.o.poach ? ' · <b class="warn">a rival is bidding</b>' : ''}${s.o.counter ? ` · <b>asks +${Math.round(s.o.counter * 100)}%</b>` : ''}${s.o.yrs <= 1 ? `<div class="row" style="gap:4px;margin-top:2px">${[0.05, 0.15, 0.3].concat(s.o.counter ? [s.o.counter] : []).map(r => `<button class="sm" data-a="e53offer" data-k="${s.kind}" data-v="${s.key}" data-r="${r}">Offer +${Math.round(r * 100)}%</button>`).join('')}</div>` : ''}</div>`; }).join('')}<div class="small mut" style="margin-top:4px">Out-of-contract staff may leave at the end of the season. Happy staff accept less; a rival bid raises the price.</div></div>`;
-}; })(e52StaffCard);
 
 // ================= SPONSOR APPEARANCES =================
 // before each race: a sponsor day (money and fans, but less time in the simulator and with the coach), simulator work
@@ -6386,31 +6045,6 @@ const e53Sp = d => (G && G.e53sp && G.e53sp[d.id]) || 'rest';
 lapTimeFor = (function (prev) { return function (G0, c, track, o) { let lt = prev.apply(this, arguments); try { if (o && e53on('e53Spon') && G0 && c && c.t && c.t.id === G0.player && c.d) lt += E53_SP[e53Sp(c.d)].lt; } catch (e) { } return lt; }; })(lapTimeFor);
 applyRaceResult = (function (prev) { return function (G0, race) { const out = prev.apply(this, arguments); try { if (e53on('e53Spon') && G0.player && race && !race.sprint) { const me = G0.teams[G0.player];
   myDriversOf(G0).forEach(d => { const k = e53Sp(d), S = E53_SP[k]; if (me) me.money += S.money; if (S.fans) e18Media(G0, `📰 ${d.name} meets the fans at a sponsor event`, S.fans); if (k === 'sponsor' && d.e52coach) d.e52comp = Math.max(0, (d.e52comp || 0) - 0.3); }); } } catch (e) { } return out; }; })(applyRaceResult);
-function e53SponCard() { if (!e53on('e53Spon') || !G || !G.player) return ''; const ds = myDriversOf(G);
-  return `<div class="card"><h3>🤝 Driver time this weekend</h3><div class="small mut">A sponsor day brings ${fmtM(0.25)} and fans but costs simulator and coaching time (+0.04 s a lap); simulator work is worth about 0.05 s.</div>${ds.map(d => `<div class="row small" style="margin-top:3px"><span class="sp">${esc(d.name)}</span>${Object.entries(E53_SP).map(([k, s]) => `<button class="sm ${e53Sp(d) === k ? 'on' : ''}" data-a="e53sp" data-d="${d.id}" data-v="${k}">${s.n}</button>`).join('')}</div>`).join('')}</div>`; }
-
-// ================= COMMENTARY BY ERA =================
-// lines in the manner of each era's broadcasts (written for the game), on passes for the lead and the podium, stops,
-// retirements, the last lap and the finish
-const E53_COM = [
-  [1950, { pass: ['And {a} goes by {b} — a splendid piece of driving!', '{a} has the measure of {b} and slips past.'], pit: ['{a} comes in to the pits — the mechanics are busy.'], out: ['Oh dear — {a} is out, {why}.'], last: ['The last lap now, and {a} leads.'], win: ['{a} takes the chequered flag — what a drive!'] }],
-  [1970, { pass: ['{a} is through on {b}! Into the lead for the place!', 'Look at this — {a} dives inside {b}!'], pit: ['{a} is in — they\'re changing tyres.'], out: ['And that\'s the end of {a}\'s race — {why}.'], last: ['Last lap! {a} with one lap to go.'], win: ['{a} wins it!'] }],
-  [1995, { pass: ['{a} gets past {b} — that\'s a big move for position!', 'Down the inside goes {a} and {b} can\'t answer.'], pit: ['{a} pits — fuel and tyres.'], out: ['Retirement for {a}: {why}.'], last: ['Into the final lap, {a} in front.'], win: ['{a} takes the win!'] }],
-  [2010, { pass: ['{a} makes the move on {b}! DRS doing its job.', 'Into the braking zone — and {a} is through on {b}!'], pit: ['{a} boxes — a quick stop.'], out: ['{a} is out of the race, {why}.'], last: ['Final lap — {a} leads.'], win: ['{a} wins the Grand Prix!'] }]];
-function e53Com(race, kind, vars) {
-  if (!e53on('e53Com') || race.G !== G) return; const T = e14Era(E53_COM, race.G.year)[kind]; if (!T) return;
-  const s = T[Math.floor(e53R(kind + ':' + race.t + ':' + (vars.a || '')) * T.length)].replace(/\{(\w+)\}/g, (m, k) => vars[k] || '');
-  (race.e53com = race.e53com || []).unshift({ t: race.t, s }); race.e53com.length = Math.min(race.e53com.length, 6);
-}
-hxChain('onLap', (race, c) => {
-  try { if (!e53on('e53Com') || race.G !== G || !race.started) return; const ord = race._ord || race.order(), i = ord.indexOf(c);
-    if (c.lastPassT && recOf(c).comPass !== c.lastPassT && i >= 0 && i < 3 && ord[i + 1]) { recOf(c).comPass = c.lastPassT; e53Com(race, 'pass', { a: c.d.name, b: ord[i + 1].d.name }); }
-    if (i === 0 && c.laps === race.laps - 1 && !race.e53last) { race.e53last = 1; e53Com(race, 'last', { a: c.d.name }); }
-  } catch (e) { }
-});
-hxChain('onPit', (race, c) => { try { const ord = race._ord || race.order(); if (ord.indexOf(c) < 5) e53Com(race, 'pit', { a: c.d.name }); } catch (e) { } });
-Race.prototype.retire = (function (prev) { return function (c, why, flag) { const r = prev.apply(this, arguments); try { if (c && c.d) { const ord = this._ord || this.order(); if (c.player || ord.indexOf(c) < 6) e53Com(this, 'out', { a: c.d.name, why: String(why || '').toLowerCase() }); } } catch (e) { } return r; }; })(Race.prototype.retire);
-hxChain('onLap', (race, c) => { try { if (c.finished && !race.e53win && (race._ord || race.order())[0] === c) { race.e53win = 1; e53Com(race, 'win', { a: c.d.name }); } } catch (e) { } });
 
 // ================= RADIO LEAKS =================
 // from 2010, some team radio is broadcast. When you box from the radio, the car behind may hear it and cover; and now
@@ -6427,24 +6061,8 @@ hxChain('onLap', (race, c) => {
     const me = race.cars.find(x => x.player && !x.out && Math.abs(x.dist - c.dist) < race.L * 0.08); if (me && Math.random() < 0.2) race.msg(`📻 Broadcast: ${c.d.code}'s engineer — "Box next lap, ${TYRES[(recOf(c).plan.comps && recOf(c).plan.comps[0]) || 'M'].name.toLowerCase()}s"`, true); } catch (e) { }
 });
 
-// ================= RACE SCREEN AND CARDS =================
-updateRaceUI = (function (prev) { return function () {
-  const r = prev.apply(this, arguments);
-  try {
-    if (!RACE) return r; const cv = document.getElementById('cv'), host = cv && cv.parentNode; if (!host) return r;
-    if (e53on('e53Map') && RACE.e52) { let b = document.getElementById('e53mb'); if (!b) { b = document.createElement('button'); b.id = 'e53mb'; b.className = 'sm'; b.dataset.a = 'e53map'; b.textContent = '🌧️ Rain'; b.style.cssText = 'position:absolute;right:86px;top:8px;z-index:6'; host.appendChild(b); }
-      const show = E53_MAP || (RACE.wet > 0.03 && !RACE.e53hide); let o = document.getElementById('e53m');
-      if (show) { if (!o) { o = document.createElement('div'); o.id = 'e53m'; o.style.cssText = 'position:absolute;left:8px;top:56px;z-index:6'; host.appendChild(o); } if (!RACE._e53mT || RACE.t - RACE._e53mT > 2) { o.innerHTML = e53RainMap(); RACE._e53mT = RACE.t; } } else if (o) o.remove(); }
-    if (e53on('e53Com') && RACE.e53com && RACE.e53com.length) { let o = document.getElementById('e53c'); if (!o) { o = document.createElement('div'); o.id = 'e53c'; o.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);bottom:8px;z-index:6;max-width:60%;background:rgba(0,0,0,.65);padding:3px 10px;border-radius:4px;font-style:italic'; o.className = 'small'; host.appendChild(o); } const L = RACE.e53com[0]; o.textContent = RACE.t - L.t < 12 ? `🎙️ ${L.s}` : ''; o.style.display = o.textContent ? '' : 'none'; }
-    if (e53on('e53Bias')) { const me = RACE.cars.filter(c => c.player && !c.out && !c.finished); let o = document.getElementById('e53bbx'); if (me.length) { if (!o) { o = document.createElement('div'); o.id = 'e53bbx'; o.style.cssText = 'position:absolute;right:8px;bottom:8px;z-index:6;background:rgba(10,12,18,.85);padding:3px 6px;border-radius:4px'; o.className = 'small'; host.appendChild(o); }
-      const h = me.map(c => `<div class="row" style="gap:3px">${esc(c.d.code)} bias <b>${recOf(c).bias.toFixed(1)}%</b> <span class="mut">(best ${e53BiasOpt(RACE, c).toFixed(1)})</span><button class="sm" data-a="e53bb" data-d="${c.d.id}" data-v="-0.5">−</button><button class="sm" data-a="e53bb" data-d="${c.d.id}" data-v="0.5">+</button></div>`).join(''); if (o.innerHTML !== h) o.innerHTML = h; } else if (o) o.remove(); }
-  } catch (e) { }
-  return r;
-}; })(updateRaceUI);
-wkQuali = (function (prev) { return function (key) { const h = prev.apply(this, arguments); try { const y = G.year; if (!e53on('e53QMode') || y < 2014 || y > 2020 || !WK || G.spectator) return h;
-  return `<div class="card"><h3>⚡ Qualifying engine mode</h3><div class="small mut">About 0.25 s a lap in qualifying, at the cost of some power-unit life.</div>${qMine().map(e => `<div class="row small" style="margin-top:3px"><span class="sp">${esc(e.d.name)}</span><button class="sm ${e53QM(e) ? 'on' : ''}" data-a="e53qm" data-d="${e.d.id}">${e53QM(e) ? 'Quali mode on' : 'Quali mode off'}</button></div>`).join('')}</div>` + h; } catch (er) { return h; } }; })(wkQuali);
-hqCarCards(() => e53PersCard() + e53SponCard());
-['e53pers', 'e53map', 'e53qm', 'e53bb', 'e53offer', 'e53sp'].forEach(k => E14_OK.add(k));
+// ================= CARDS =================
+['e53pers', 'e53qm', 'e53bb', 'e53offer', 'e53sp'].forEach(k => E14_OK.add(k));
 // ----------------------------------------------------------------- [section: 5.4]
 // ===================== RACE ENGINE 5.4 =====================
 //  · One state record per car: c.rec — every engine value of a car under one name, read and written in one place
@@ -6468,11 +6086,9 @@ const e54Era = y => (y >= 2002 && y <= 2010) ? 'banned' : y >= 2011 ? 'open' : '
 // ================= ONE STATE RECORD PER CAR =================
 // c.rec is the car's single state record. Each field has one name and one place it is read and written; the
 // older layers' storage sits behind it, and everything new in 5.4 lives in it (saved with the car as c.e54).
-// Since 5.5 the record itself (rec.js) holds the values; e54Rec and e54Data stay as names for older code.
-const e54Rec = c => c ? recOf(c) : null;
+// Since 5.5 the record itself (rec.js) holds the values; e54Data stays as a name for older code.
 function e54Data(c) { const R = recOf(c); if (R.stopLaps === undefined) { R.passes = 0; R.stopLaps = []; R.services = []; R.lap1Pos = null; R.order = null; R.passT = null; } return R; }
 coreOf = (function (prev) { return function (c) { if (!e54on('e54Rec') || !c) return prev.apply(this, arguments); return Object.assign(prev.apply(this, arguments), recOf(c).snap()); }; })(coreOf);
-function e54State(race) { return race.cars.map(c => e54Rec(c).snap()); } // the whole race as one list of records
 hxChain('raceInit', race => { race.cars.forEach(c => { e54Data(c); }); race.e54 = { sc: 0, ord: false, inv: 0 }; });
 hxChain('onLap', (race, c, n) => { if (!race.e54) race.e54 = { sc: 0, ord: false, inv: 0 }; const R = e54Data(c); const ord = race._ord || race.order(); if (n === 1 && R.lap1Pos == null) R.lap1Pos = ord.indexOf(c) + 1; if (race.sc || race.vsc) race.e54.sc = 1;
   if (c.lastPassT != null && c.lastPassT !== R.passT) { R.passT = c.lastPassT; R.passes++; } });
@@ -6498,11 +6114,6 @@ function e54LearnRace(G0, race) {
     if (trk) { const T = L.trk[trk] || (L.trk[trk] = {}); const k = T[t.id] || (T[t.id] = { uc: 0, sc: 0.4 }); if (f.length >= 5) k.uc = k.uc * 0.5 + uc * 0.5; k.sc = k.sc * 0.5 + sc * 0.5; } });
   L.last = { trk, uc, sc, n: f.length };
 }
-function e54LearnCard() { if (!e54on('e54Learn') || !G || !G.player) return ''; const L = e54L(G), m = L.team[G.player] || { uc: 0, sc: 0.4, n: 0 };
-  const w = v => v > 0.35 ? 'strong' : v > 0.1 ? 'useful' : v < -0.35 ? 'poor (running long works better)' : v < -0.1 ? 'weak' : 'neutral';
-  const tr = G.cal && G.cal[G.round] ? (TRACKS[G.cal[G.round]] || null) : null, nx = tr && L.trk[tr.id] && L.trk[tr.id][G.player];
-  return `<div class="card"><h3>📒 Strategist's notebook</h3><div class="small mut">Your strategist learns from every race: how well the undercut has worked and how often the Safety Car comes out. It shifts the timing of stops a little.</div>
-  <div class="small" style="margin-top:4px">This season (${m.n} race${m.n === 1 ? '' : 's'}): undercut <b>${w(m.uc)}</b> · Safety Car expected <b>${Math.round(m.sc * 100)}%</b></div>${nx ? `<div class="small">Last visit to ${esc(tr.short || tr.name || '')}: undercut <b>${w(nx.uc)}</b> · Safety Car <b>${Math.round(nx.sc * 100)}%</b></div>` : ''}</div>`; }
 
 // ================= TEAM ORDERS BY ERA =================
 // before 2002: orders were open (a number one driver was often waved through late in a title year);
@@ -6534,8 +6145,6 @@ function e54OrdersAfter(G0, race) { if (!e54on('e54Ord') || !race || !race.e54) 
     news(G0, `⚖️ Stewards: ${t.name} fined ${fmtM(f)} for team orders that changed the result (banned 2002–2010)`); };
   if (race.e54.mine && G0.player && e54R('pinv' + G0.round + y) < 0.35) hit(G0.player); else if (race.e54.mine && G0.player) news(G0, '📻 The stewards looked at your team radio but took no action');
   if (race.e54.inv) hit(race.e54.inv); }
-function e54OrdCard() { if (!e54on('e54Ord') || !G) return ''; const y = G.year, e = e54Era(y);
-  return `<div class="card"><h3>📻 Team orders in ${y}</h3><div class="small">${e === 'banned' ? 'Banned: orders that change the result are against the rules (2002–2010). A swap goes out as a coded message, and the stewards may fine the team.' : e === 'open' ? 'Allowed (since 2011): you can swap your cars or tell them to hold position.' : 'Allowed: before 2002 teams gave orders openly, and a number one driver was often waved through late in a title year.'}</div><div class="small mut" style="margin-top:3px">AI teams follow the same rules: late in the season they let a teammate who is ahead in the title race through, and their cars hold position in the last laps.</div></div>`; }
 
 // ================= PIT CREW PRACTICE =================
 // between races each crew practises: light (cheaper, slowly loses the edge), normal or heavy (faster stops, costs money,
@@ -6554,8 +6163,6 @@ function e54CrewAfter(G0) { if (!e54on('e54Crew')) return; Object.values(G0.team
   e54Data(c).services.push(+s.toFixed(2));
 } catch (e) { } return s; }; }
 A.e54crew = el => { const s = e54Crew(G, G.player); s.lvl = el.dataset.v; autosave(); render(); };
-function e54CrewCard() { if (!e54on('e54Crew') || !G || !G.player) return ''; const s = e54Crew(G, G.player), b = e54CrewBonus(G, G.player);
-  return `<div class="card"><h3>🔧 Pit crew practice</h3><div class="small mut">Between races. Heavy practice makes stops quicker but costs money, and after three heavy weeks in a row the crew gets tired and fumbles more under pressure.</div><div class="row small" style="gap:4px;margin:4px 0">${Object.entries(E54_PR).map(([k, p]) => `<button class="sm ${s.lvl === k ? 'on' : ''}" data-a="e54crew" data-v="${k}">${p.n}</button>`).join('')}</div><div class="small">Against a crew on normal practice: <b>${b >= 0 ? '−' : '+'}${Math.abs(b).toFixed(2)} s</b> a stop${s.run > 2 ? ' · <span style="color:#EAB308">crew tired</span>' : ''}</div></div>`; }
 
 // ================= DRYING BY SECTOR =================
 // each sector has its exposure (sun and wind, or shade under trees). As the track dries, exposed sectors dry first.
@@ -6594,8 +6201,6 @@ function e54SpAfter(G0, race) { if (!e54on('e54SpT') || !G0.player || !race || r
     else if (d.k === 'app') d.got += Object.values(G0.drivers).filter(x => x.team === G0.player && e53Sp(x) === 'sponsor').length;
     if (d.got >= d.tgt) { d.paid = true; if (me) me.money += d.b; news(G0, `💰 ${d.n} target met (${d.tgt} ${E54_SPK[d.k]}): bonus ${fmtM(d.b)}`); } });
   if (G0.cal && G0.round + 1 >= G0.cal.length) S.deals.filter(d => !d.paid).forEach(d => news(G0, `📉 ${d.n} target missed (${d.got} of ${d.tgt} ${E54_SPK[d.k]}): no bonus, and the sponsor won't renew`)); }
-function e54SpCard() { if (!e54on('e54SpT') || !G || !G.player) return ''; const S = e54SpT(G); if (!S) return '';
-  return `<div class="card"><h3>🎯 Sponsor targets ${G.year}</h3>${S.deals.map(d => `<div class="small" style="margin-top:3px"><b>${esc(d.n)}</b>: ${d.tgt} ${E54_SPK[d.k]} → ${fmtM(d.b)} bonus <span class="mut">(${Math.min(d.got, d.tgt)}/${d.tgt}${d.paid ? ' · paid ✓' : ''})</span><div class="bar"><i style="width:${Math.round(100 * Math.min(1, d.got / d.tgt))}%"></i></div></div>`).join('')}</div>`; }
 
 // ================= DRIVER OF THE DAY =================
 // from 2016 a fan vote; before, a press vote for the driver of the race. Places gained, passes, the result and the
@@ -6625,8 +6230,6 @@ A.e54war = el => { const W = e54War(G), v = el.dataset.v, t = G.teams[W.team]; i
   else W.tension = clamp(W.tension - 4, 0, 100);
   if (W.tension > 80 && e54R('fia' + G.round + G.year) < 0.5) { const f = G.year < 1990 ? 0.02 : 0.05; G.teams[G.player].money -= f; W.tension -= 25; news(G, `⚖️ The FIA warns both teams about their comments and fines you ${fmtM(f)} for bringing the sport into disrepute`); }
   W.pend = null; autosave(); render(); };
-function e54WarCard() { if (!e54on('e54War') || !G || !G.player || !G.e54war || !G.e54war.team) return ''; const W = G.e54war, t = G.teams[W.team]; if (!t) return '';
-  return `<div class="card"><h3>🗞️ War of words: ${esc(t.name)}</h3><div class="small">Tension <b>${Math.round(W.tension)}</b>/100${W.tension >= 50 ? ' — battles between the two teams get fiercer' : ''}${W.tension > 80 ? ' · the FIA is watching' : ''}</div><div class="bar"><i style="width:${Math.round(W.tension)}%"></i></div>${W.pend ? `<div class="small" style="margin-top:4px">${esc(t.name)} boss: <i>${esc(W.pend.q)}</i></div><div class="row" style="gap:4px;margin-top:4px"><button class="sm" data-a="e54war" data-v="fire">Fire back</button><button class="sm" data-a="e54war" data-v="calm">Stay calm</button><button class="sm" data-a="e54war" data-v="ignore">Ignore it</button></div>` : W.list.slice(0, 2).map(x => `<div class="small mut">R${x.r + 1}: ${esc(x.s)}</div>`).join('')}</div>`; }
 
 // ================= ARCHIVE-STYLE REPLAYS =================
 // replays look like each era's footage: black-and-white film (before 1968), faded colour film (to 1979), video tape
@@ -6642,7 +6245,7 @@ function e54Arch(cv, y) { const ctx = cv.getContext('2d'), w = cv.width, h = cv.
     const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.7); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.55)'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
     ctx.globalAlpha = 0.04 + Math.random() * 0.04; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); }
   else if (st === 'tape') { ctx.fillStyle = 'rgba(0,0,0,0.16)'; for (let yy = 0; yy < h; yy += 3) ctx.fillRect(0, yy, w, 1); if (Math.random() < 0.06) { ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(0, Math.random() * h, w, 3); }
-    ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.round(h / 22)}px "JetBrains Mono",ui-monospace,monospace`; ctx.fillText('▶ PLAY', 14, h / 22 + 12); }
+    ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.round(h / 22)}px "Geist Mono",ui-monospace,monospace`; ctx.fillText('▶ PLAY', 14, h / 22 + 12); }
   else if (st === 'sd') { const bw = Math.max(0, (w - h * 4 / 3) / 2); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, bw, h); ctx.fillRect(w - bw, 0, bw, h); }
   ctx.restore(); return st; }
 drawRace = (function (prev) { return function () { const r = prev.apply(this, arguments); try { if (e54on('e54Arch') && REPLAY) { const cv = document.getElementById('cv'); if (cv && !cv.closest('#dk')) REPLAY.e54st = e54Arch(cv, (RACE && RACE.G && RACE.G.year) || G.year); } } catch (e) { } return r; }; })(drawRace);
@@ -6652,7 +6255,6 @@ applyRaceResult = (function (prev) { return function (G0, race) { const out = pr
   try { e54LearnRace(G0, race); } catch (e) { } try { e54OrdersAfter(G0, race); } catch (e) { } try { e54CrewAfter(G0); } catch (e) { } try { e54SpAfter(G0, race); } catch (e) { } try { e54Dotd(G0, race); } catch (e) { }
   try { const W = G0.e54war; if (e54on('e54War') && W && W.team && !W.pend && W.tension >= 40 && G0.player && e54R('jab' + G0.round + G0.year) < (e55Boss(G0, W.team) ? e55Boss(G0, W.team).T.jab : 0.3)) { const t = G0.teams[W.team]; if (t) { const q = e55Boss(G0, W.team) ? e55Boss(G0, W.team).T.q.jab : '"They should worry about their own car."'; W.pend = { t: t.id, q, r: G0.round }; W.list.unshift({ y: G0.year, r: G0.round, s: `${t.name} boss: ${q}` }); news(G0, `🗞️ ${t.name} boss: ${q}`); } } } catch (e) { }
 } } catch (e) { } return out; }; })(applyRaceResult);
-hqCarCards(() => e54LearnCard() + e54OrdCard() + e54CrewCard() + e54SpCard() + e54WarCard());
 ['e54crew', 'e54war'].forEach(k => E14_OK.add(k));
 // ----------------------------------------------------------------- [section: 5.5]
 // ===================== RACE ENGINE 5.5 =====================
@@ -6731,8 +6333,6 @@ hxChain('onPit', (race, c) => { try { if (!e55on('e55Pit') || !e55Std(race) || c
   if (race.G.year >= 2004 && race.p3inv) race.p3inv.push({ c, other: x, why: 'UNSAFE RELEASE', what: 'UNSAFE RELEASE', at: race.t + rnd(60, 140), stage: 0, t0: race.t, fixed: 5 }); } catch (e) { } });
 A.e55man = el => { const s = e55Men(G, G.teams[G.player]); s.f = s.f === +el.dataset.v ? null : +el.dataset.v; autosave(); render(); };
 function e55PitAfter(G0) { if (!e55on('e55Pit') || !G0.player) return; const s = e55Men(G0, G0.teams[G0.player]); if (s.f != null && s.r[s.f] != null) { s.r[s.f] = Math.min(97, s.r[s.f] + 2); G0.teams[G0.player].money -= 0.04 * e55EraM(G0.year); } }
-function e55PitCard() { if (!e55on('e55Pit') || !G || !G.player) return ''; const s = e55Men(G, G.teams[G.player]), J = E55_JOBS(G.year);
-  return e55Card('🛞 Pit crew, job by job', `The slowest wheel decides the stop. Pick one job for extra training: +2 a race, ${e55K(0.04 * e55EraM(G.year))} each time.`, J.map((j, i) => `<div class="row small" style="margin-top:3px"><span class="sp">${j[1]}</span><span class="bar" style="width:90px"><i style="width:${s.r[i]}%"></i></span><b style="width:2em;text-align:right">${s.r[i]}</b><button class="sm ${s.f === i ? 'on' : ''}" data-a="e55man" data-v="${i}">${s.f === i ? 'Training' : 'Train'}</button></div>`).join('')); }
 
 // ================= TRACK EVOLUTION THROUGH THE WEEKEND =================
 // each sector starts green on Friday. Every session lays rubber, most where cars brake and turn; rain washes it off;
@@ -6767,10 +6367,6 @@ function e55LivSync(G0) { if (!G0 || !G0.teams) return; const on = e55on('e55Liv
 startWeekend = (function (prev) { return function () { try { e55LivSync(G); } catch (e) { } return prev.apply(this, arguments); }; })(startWeekend);
 A.e55liv = el => { const v = el.dataset.v, t = G.teams[G.player]; if (v === 'own') { if (!t.liv) return; t.money -= t.liv.m * 2; news(G, `🎨 You end the deal with ${t.liv.n} early (${fmtM(t.liv.m * 2)}) and go back to the team's own colours`); e55LivSet(G, G.player, null); e18Media(G, '📰 The old colours are back, and the fans are delighted', 3); }
   else { const o = e55LivOffers(G, G.player)[+v]; if (!o || t.liv) return; e55LivSet(G, G.player, o); news(G, `🎨 ${o.n} becomes title partner: the car races in new colours, ${fmtM(o.m)} a race`); e18Media(G, `📰 A new look: ${t.name} in the colours of ${o.n}`, o.f); } autosave(); render(); };
-function e55Car(c, c2) { return `<svg viewBox="0 0 120 34" style="width:120px;height:34px;vertical-align:middle" aria-hidden="true"><rect x="6" y="12" width="92" height="11" rx="4" fill="${c}"/><rect x="6" y="12" width="30" height="11" rx="3" fill="${c2}"/><path d="M70 12h28l14 6v5H70z" fill="${c}"/><path d="M82 14h14l8 4H82z" fill="${c2}"/><rect x="2" y="6" width="10" height="10" fill="${c2}"/><circle cx="26" cy="24" r="8" fill="#0E1116" stroke="#8B949E"/><circle cx="92" cy="24" r="7" fill="#0E1116" stroke="#8B949E"/></svg>`; }
-function e55LivCard() { if (!e55on('e55Liv') || !G || !G.player) return ''; const t = G.teams[G.player]; if (G.year < 1968) return e55Card('🎨 Car colours', '', `<div class="small">Cars race in team or national colours. Sponsor liveries arrive in 1968.</div>`);
-  if (t.liv) return e55Card('🎨 Car colours', '', `<div class="row small">${e55Car(t.color, t.color2)}<span class="sp">Title partner <b>${esc(t.liv.n)}</b>: ${e55K(t.liv.m)} a race until the end of ${t.liv.y}</span><button class="sm" data-a="e55liv" data-v="own">End the deal (${e55K(t.liv.m * 2)})</button></div>`);
-  return e55Card('🎨 Car colours', 'A title partner pays every race, and the car runs in their colours on track, in the tables and in replays. Some fans prefer the old ones.', e55LivOffers(G, G.player).map((o, i) => `<div class="row small" style="margin-top:4px">${e55Car(o.c, o.c2)}<span class="sp"><b>${esc(o.n)}</b><br><span class="mut">${e55K(o.m)} a race · fans ${o.f}</span></span><button class="sm" data-a="e55liv" data-v="${i}">Sign</button></div>`).join('')); }
 
 // ================= RIVAL STRATEGISTS YOU CAN READ =================
 // every call you see is noted against that team: when they first stop, whether they cover a stop behind them, stop under a
@@ -6802,8 +6398,6 @@ function e55CardRows(c, ord, row) { let h = ''; const P = c.rec && c.rec.stopPar
   const b = ord[ord.indexOf(c) + 1]; if (e55on('e55Read') && e55Std(RACE) && b && !b.out && !b.finished && b.t.id !== c.t.id && RACE.e55) h += row('Car behind', `${esc(b.d.code)}: ${e55Next(RACE, b).t}`); return h; }
 hxChain('onLap', (race, c) => { try { if (!e55on('e55Read') || !c.player || c.out || c.finished || race.G !== G || race.sc || race.vsc || race.wet > 0.15 || !e55Std(race)) return; const ord = race._ord || race.order(), b = ord[ord.indexOf(c) + 1]; if (!b || b.out || b.t.id === c.t.id || e55Gap(race, c, b) > 2.5 || c.e55wa === c.stops || c.wear < 0.3 || b.stops > c.stops) return;
   const N = e55Next(race, b); if (N.H.uc.n < 3 || N.H.uc.p < 0.35 || !N.a || N.a > b.laps + 2) return; c.e55wa = c.stops; radio(race, c, `${b.t.name} like the undercut (${e55Pct(N.H.uc.p)} of their stops). I expect ${b.d.code} in soon. Shall we go first?`, c.auto ? null : [['Box', 'box'], ['Stay out', 'stay']]); } catch (e) { } });
-function e55ReadCard() { if (!e55on('e55Read') || !G) return ''; const T = rivalTeams(G).map(t => ({ t, H: e55Habit(G, null, t.id) })).filter(x => x.H.races).sort((a, b) => (b.t.pts || 0) - (a.t.pts || 0)).slice(0, 10);
-  return e55Card('🔍 Rival strategists', 'What you have seen of their calls so far. It fades a little each race, and strategists change jobs every few years.', T.length ? T.map(({ t, H }) => `<div class="small" style="margin-top:3px"><b>${esc(t.name)}</b> <span class="mut">(${H.races} race${H.races === 1 ? '' : 's'})</span>: ${esc(e55Word(H))}${H.first.n >= 2 ? `; first stop around ${Math.round(H.first.p * 100)}% of the race` : ''}</div>`).join('') : '<div class="small" style="margin-top:4px">Nothing yet. Your notes start with the first race.</div>'); }
 
 // ================= FAN POLLS BY ERA =================
 // every race gets a rating out of ten from the fans; every fourth race and at the end of the season there is a poll, run the
@@ -6822,8 +6416,6 @@ function e55PollAfter(G0, race) { if (!e55on('e55Poll') || !race || race.sprint 
   if (!L.length) return; const tot = L.reduce((a, x) => a + x[1], 0); L = L.map(x => [x[0], x[1] / tot * 100, x[2]]).sort((a, b) => b[1] - a[1]); const votes = Math.round(M.k * (0.6 + e55R(G0.year + ':v' + k) * 0.8));
   const poll = { y: G0.year, r: G0.round, m: M.n, by: M.by, v: votes, w: M.v, q: q[1], top: L.slice(0, 5).map(x => [x[0], +x[1].toFixed(1), x[2]]) }; (G0.e55polls = G0.e55polls || []).unshift(poll); G0.e55polls.length = Math.min(8, G0.e55polls.length); news(G0, `🗳️ ${M.n}: "${q[1]}" ${L[0][0]} (${L[0][1].toFixed(0)}%)`);
   if (G0.player) { const i = L.findIndex(x => x[2] === G0.player); if (i >= 0 && i < 3) { e18Media(G0, `📰 ${L[i][0]} ${i ? 'does well' : 'comes first'} in the ${M.n.toLowerCase()}`, 3 - i); G0.teams[G0.player].money += 0.2 * (3 - i) * e55EraM(G0.year); } } }
-function e55PollCard() { if (!e55on('e55Poll') || !G) return ''; const L = G.e55polls || [], P = L[0]; if (!P) return ''; const last = (G.results || []).filter(r => r.fan).slice(-3).reverse(), m = P.top[0] ? P.top[0][1] : 1;
-  return e55Card(`🗳️ ${esc(P.m)}`, `${P.v.toLocaleString('en-GB')} ${esc(P.w)} · round ${P.r + 1}, ${P.y}`, `<div class="small" style="margin:4px 0"><b>${esc(P.q)}</b></div>${P.top.map(([n, v, t]) => `<div class="row small" style="margin-top:3px"><span style="width:13em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(n)}</span><span class="bar sp"><i style="width:${v / m * 100}%;background:${t && G.teams[t] ? G.teams[t].color : 'var(--tc)'}"></i></span><span style="width:3.4em;text-align:right">${v.toFixed(0)}%</span></div>`).join('')}${last.length ? `<div class="small mut" style="margin-top:6px">Race ratings: ${last.map(r => `${esc(r.gp || r.track)} ${r.fan}`).join(' · ')}</div>` : ''}`); }
 
 // ================= ARCHIVE COMMENTARY IN REPLAYS =================
 // each clip keeps the lines said over it. Replays show them with the graphics of the time: a newsreel title and narration,
@@ -6835,14 +6427,14 @@ function e55Lines(race, h) { const y = race.G.year, T = e14Era(E55_CL, y), a = h
 { const _p = e15Pack; e15Pack = function (H, clip) { const p = _p.apply(this, arguments); try { if (p && clip.com) p.cm = clip.com; } catch (e) { } return p; }; const _u = e15Unpack; e15Unpack = function (P) { const o = _u.apply(this, arguments); try { if (o.H.clips[0]) { if (P.cm) o.H.clips[0].com = P.cm; o.H.clips[0].y = P.y; } } catch (e) { } return o; }; }
 function e55Graphics() { const cv = document.getElementById('cv'); if (!cv || cv.closest('#dk') || !REPLAY || !REPLAY.clip || !RACE) return; const clip = REPLAY.clip, fr = clip.frames; if (!fr || !fr.length) return; const ctx = cv.getContext('2d'), d = cv._dpr || 1, w = cv._w || cv.width / d, h = cv._h || cv.height / d, y = clip.y || (RACE.G && RACE.G.year) || 2024, el = (performance.now() - REPLAY.start) / 1000 * 4, t0 = fr[0].t, len = Math.max(1, fr[fr.length - 1].t - t0), t = Math.min(fr[fr.length - 1].t, t0 + el), f = (t - t0) / len;
   let F = fr[0]; for (const x of fr) if (x.t <= t) F = x; const ord = F.d.map((v, i) => [v, i]).filter(x => x[0] != null).map(([v, i]) => [v < -1e8 ? v + 1e9 : v, i]).sort((a, b) => b[0] - a[0]).map(x => RACE.cars[x[1]]).filter(Boolean), sn0 = c => c.d.name.replace(/ Jr\.?$/, '').split(' ').slice(-1)[0].toUpperCase(), sn = c => (RACE.cars.some(x => x !== c && sn0(x) === sn0(c)) ? c.d.name[0] + '. ' : '') + sn0(c), line = (clip.com || []).filter(c => f >= c[0] && f < c[0] + 0.34).slice(-1)[0], st = e54ArchStyle(y), gp = String(clip.gp || (RACE.track && (RACE.track.name || RACE.track.short)) || '').toUpperCase(), lap = `${clip.lap || 0}`, laps = RACE.laps || '';
-  const fit = (s, px, wt, mw, it) => { let p = px; do { ctx.font = `${it ? 'italic ' : ''}${wt} ${p}px "JetBrains Mono",ui-monospace,monospace`; p -= 1; } while (ctx.measureText(s).width > mw && p > 8); };
+  const fit = (s, px, wt, mw, it) => { let p = px; do { ctx.font = `${it ? 'italic ' : ''}${wt} ${p}px "Geist Mono",ui-monospace,monospace`; p -= 1; } while (ctx.measureText(s).width > mw && p > 8); };
   ctx.save(); ctx.setTransform(d, 0, 0, d, 0, 0); ctx.textBaseline = 'middle'; const said = line ? `“${line[1]}”` : '';
   if (st === 'bw') { if (f < 0.1) { ctx.fillStyle = 'rgba(12,12,12,.92)'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#ddd'; ctx.lineWidth = 2; ctx.strokeRect(w * 0.08, h * 0.2, w * 0.84, h * 0.6); ctx.fillStyle = '#eee'; ctx.textAlign = 'center'; fit(gp, 26, 700, w * 0.74); ctx.fillText(gp, w / 2, h * 0.44); fit(`${y}  ·  LAP ${lap}`, 16, 400, w * 0.7); ctx.fillText(`${y}  ·  LAP ${lap}`, w / 2, h * 0.58); }
     else if (said) { ctx.textAlign = 'center'; fit(said, 16, 500, w * 0.9, true); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, h - 38, w, 30); ctx.fillStyle = '#eee'; ctx.fillText(said, w / 2, h - 22); } }
   else if (st === 'film') { ctx.fillStyle = '#fff'; ctx.shadowColor = '#000'; ctx.shadowBlur = 3; ctx.textAlign = 'left'; const s = ord.slice(0, 3).map((c, i) => `${i + 1} ${sn(c)}`).join('   '); fit(s, 17, 700, w - 28); ctx.fillText(s, 14, 20); ctx.textAlign = 'center'; if (said) { fit(said, 15, 500, w * 0.92, true); ctx.fillText(said, w / 2, h - 18); } }
-  else if (st === 'tape') { const sh = (s, x, yy) => { ctx.fillStyle = '#000'; ctx.fillText(s, x + 2, yy + 2); ctx.fillStyle = '#FFE500'; ctx.fillText(s, x, yy); }; ctx.textAlign = 'right'; ctx.font = '700 16px "JetBrains Mono",ui-monospace,monospace'; sh(`LAP ${lap}/${laps}`, w - 14, 22); ctx.textAlign = 'left'; ord.slice(0, 4).forEach((c, i) => { ctx.font = '700 14px "JetBrains Mono",ui-monospace,monospace'; sh(`${i + 1} ${sn(c)}`, 14, h - 58 - (3 - i) * 18); }); if (said) { fit(said, 14, 500, w - 28, true); ctx.fillStyle = 'rgba(0,0,60,.7)'; ctx.fillRect(0, h - 40, w, 28); ctx.fillStyle = '#fff'; ctx.fillText(said, 14, h - 26); } }
-  else if (st === 'sd') { const bw = Math.max(0, (w - h * 4 / 3) / 2) + 12, iw = w - 2 * bw; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(20,40,90,.85)'; ctx.fillRect(bw, h - 66, iw, 24); const n = Math.min(ord.length, iw > 420 ? 4 : 3); ord.slice(0, n).forEach((c, i) => { const x = bw + i * iw / n; ctx.fillStyle = c.t.color; ctx.fillRect(x, h - 66, 5, 24); ctx.fillStyle = '#fff'; fit(`${i + 1} ${sn(c)}`, 13, 700, iw / n - 14); ctx.fillText(`${i + 1} ${sn(c)}`, x + 10, h - 54); }); ctx.fillStyle = 'rgba(230,230,235,.92)'; ctx.fillRect(bw + iw - 92, 12, 92, 22); ctx.fillStyle = '#14285A'; ctx.font = '700 12px "JetBrains Mono",ui-monospace,monospace'; ctx.fillText(`LAP ${lap}/${laps}`, bw + iw - 86, 23); if (said) { fit(said, 13, 500, iw, true); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(bw, h - 38, iw, 26); ctx.fillStyle = '#fff'; ctx.fillText(said, bw + 8, h - 25); } }
-  else { const n = Math.min(8, ord.length, Math.floor((h - 90) / 20)); ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(14,17,22,.86)'; ctx.fillRect(10, 10, 96, 24 + n * 20); ctx.fillStyle = '#fff'; ctx.font = '700 12px "JetBrains Mono",ui-monospace,monospace'; ctx.fillText(`LAP ${lap}/${laps}`, 17, 23); ord.slice(0, n).forEach((c, i) => { const yy = 44 + i * 20; ctx.fillStyle = c.t.color; ctx.fillRect(34, yy - 7, 4, 14); ctx.fillStyle = '#fff'; ctx.fillText(String(i + 1).padStart(2), 14, yy); ctx.fillText(c.d.code, 44, yy); }); if (said) { fit(said, 14, 500, w - 40, true); ctx.fillStyle = 'rgba(14,17,22,.86)'; ctx.fillRect(10, h - 42, w - 20, 30); ctx.fillStyle = '#FF2A4B'; ctx.fillRect(10, h - 42, 4, 30); ctx.fillStyle = '#fff'; ctx.fillText(said, 22, h - 27); } }
+  else if (st === 'tape') { const sh = (s, x, yy) => { ctx.fillStyle = '#000'; ctx.fillText(s, x + 2, yy + 2); ctx.fillStyle = '#FFE500'; ctx.fillText(s, x, yy); }; ctx.textAlign = 'right'; ctx.font = '700 16px "Geist Mono",ui-monospace,monospace'; sh(`LAP ${lap}/${laps}`, w - 14, 22); ctx.textAlign = 'left'; ord.slice(0, 4).forEach((c, i) => { ctx.font = '700 14px "Geist Mono",ui-monospace,monospace'; sh(`${i + 1} ${sn(c)}`, 14, h - 58 - (3 - i) * 18); }); if (said) { fit(said, 14, 500, w - 28, true); ctx.fillStyle = 'rgba(0,0,60,.7)'; ctx.fillRect(0, h - 40, w, 28); ctx.fillStyle = '#fff'; ctx.fillText(said, 14, h - 26); } }
+  else if (st === 'sd') { const bw = Math.max(0, (w - h * 4 / 3) / 2) + 12, iw = w - 2 * bw; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(20,40,90,.85)'; ctx.fillRect(bw, h - 66, iw, 24); const n = Math.min(ord.length, iw > 420 ? 4 : 3); ord.slice(0, n).forEach((c, i) => { const x = bw + i * iw / n; ctx.fillStyle = c.t.color; ctx.fillRect(x, h - 66, 5, 24); ctx.fillStyle = '#fff'; fit(`${i + 1} ${sn(c)}`, 13, 700, iw / n - 14); ctx.fillText(`${i + 1} ${sn(c)}`, x + 10, h - 54); }); ctx.fillStyle = 'rgba(230,230,235,.92)'; ctx.fillRect(bw + iw - 92, 12, 92, 22); ctx.fillStyle = '#14285A'; ctx.font = '700 12px "Geist Mono",ui-monospace,monospace'; ctx.fillText(`LAP ${lap}/${laps}`, bw + iw - 86, 23); if (said) { fit(said, 13, 500, iw, true); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(bw, h - 38, iw, 26); ctx.fillStyle = '#fff'; ctx.fillText(said, bw + 8, h - 25); } }
+  else { const n = Math.min(8, ord.length, Math.floor((h - 90) / 20)); ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(14,17,22,.86)'; ctx.fillRect(10, 10, 96, 24 + n * 20); ctx.fillStyle = '#fff'; ctx.font = '700 12px "Geist Mono",ui-monospace,monospace'; ctx.fillText(`LAP ${lap}/${laps}`, 17, 23); ord.slice(0, n).forEach((c, i) => { const yy = 44 + i * 20; ctx.fillStyle = c.t.color; ctx.fillRect(34, yy - 7, 4, 14); ctx.fillStyle = '#fff'; ctx.fillText(String(i + 1).padStart(2), 14, yy); ctx.fillText(c.d.code, 44, yy); }); if (said) { fit(said, 14, 500, w - 40, true); ctx.fillStyle = 'rgba(14,17,22,.86)'; ctx.fillRect(10, h - 42, w - 20, 30); ctx.fillStyle = '#FF2A4B'; ctx.fillRect(10, h - 42, 4, 30); ctx.fillStyle = '#fff'; ctx.fillText(said, 22, h - 27); } }
   ctx.restore(); return st; }
 drawRace = (function (prev) { return function () { const r = prev.apply(this, arguments); try { if (e55on('e55Com') && REPLAY) e55Graphics(); } catch (e) { } return r; }; })(drawRace);
 
@@ -6867,8 +6459,6 @@ function e55BossAfter(G0, race) { if (!e55on('e55Boss') || !G0.player || !race.r
   const T = rivalTeams(G0), x = e55R('feud' + G0.year + G0.round); if (x < 0.06 && T.length > 2) { const a = T[Math.floor(x / 0.06 * T.length)], b = T.filter(t => t !== a)[Math.floor(e55R('fd2' + G0.round + G0.year) * (T.length - 1))], B = e55Boss(G0, a.id); if (b && B && ['hothead', 'showman', 'schemer'].includes(B.k)) news(G0, `🗞️ ${a.name} boss about ${b.name}: ${B.T.q.jab}`); } }
 A.e55word = el => { const t = el.dataset.v, B = e55Boss(G, t), k = G.year + ':' + G.round; if (!B || G.e55wd === k) return; G.e55wd = k; const d = Math.round(B.T.word[0] + e55R('word' + t + k) * (B.T.word[1] - B.T.word[0])); e55Feel(G, t, d, d > 0 ? 'a quiet word from you' : 'he took your call badly'); if (G.e54war && G.e54war.team === t && d > 0) G.e54war.tension = clamp(G.e54war.tension - d, 0, 100); toast(d > 0 ? `${G.teams[t].name}: the talk went well (+${d})` : `${G.teams[t].name}: he hung up on you (${d})`); autosave(); render(); };
 const e55RelW = v => v < -50 ? 'hates you' : v < -20 ? 'annoyed with you' : v < 20 ? 'neutral' : v < 50 ? 'friendly' : 'an ally';
-function e55BossCard() { if (!e55on('e55Boss') || !G || !G.player) return ''; const used = G.e55wd === G.year + ':' + G.round, L = rivalTeams(G).map(t => ({ t, B: e55Boss(G, t.id) })).sort((a, b) => Math.abs(b.B.rel) - Math.abs(a.B.rel) || (b.t.pts || 0) - (a.t.pts || 0)).slice(0, 8);
-  return e55Card('🎩 Rival team bosses', `A boss who dislikes you is more likely to protest your car; a friendly one never does. One quiet word per race${used ? ' (used)' : ''}.`, L.map(({ t, B }) => `<div class="row small" style="margin-top:4px;align-items:flex-start"><span class="sp"><b>${esc(t.name)}</b>: ${B.T.n.toLowerCase()} <span class="mut">(${B.T.d})</span><br><span style="color:${B.rel < -20 ? '#FF7A7A' : B.rel > 20 ? '#22C55E' : '#8B949E'}">${e55RelW(B.rel)} (${Math.round(B.rel)})</span>${B.mem[0] ? `<span class="mut"> · remembers ${esc(B.mem[0].s)}</span>` : ''}</span><button class="sm" data-a="e55word" data-v="${t.id}" ${used ? 'disabled' : ''}>Quiet word</button></div>`).join('')); }
 
 // ================= CREW STRIKES AND TRAVEL TROUBLE =================
 // the distance from the last round and the days in between tire the crews. Freight can arrive late (less practice) or with
@@ -6900,27 +6490,5 @@ function e55TrCard() { if (!e55on('e55Trav') || !G || !G.player || !G.e55tr || G
 // ================= CARDS AND THE END OF THE RACE =================
 applyRaceResult = (function (prev) { return function (G0, race) { const out = prev.apply(this, arguments); try { if (race && !race.sprint && race.e55) { [() => e55ReadAfter(G0, race), () => e55PollAfter(G0, race), () => e55BossAfter(G0, race), () => e55PitAfter(G0)].forEach(f => { try { f(); } catch (e) { } });
   if (e55on('e55Liv')) Object.values(G0.teams).forEach(t => { if (t.liv) t.money += t.liv.m; }); } } catch (e) { } return out; }; })(applyRaceResult);
-hqCarCards(() => e55TrCard() + e55LivCard() + e55PitCard() + e55ReadCard() + e55BossCard());
-hqHome = (function (prev) { return function () { const h = prev.apply(this, arguments); try { if (typeof h === 'string') return h + e55PollCard() + (G && !G.player ? e55ReadCard() : ''); } catch (e) { } return h; }; })(hqHome);
-const e55Box = cards => cards ? `<section class="e55box"><div class="dk-h"><b>BEFORE THE START</b></div><div class="dkg-body">${cards}</div></section>` : '';
-deskPractice = (function (prev) { return function () { const h = prev.apply(this, arguments); try { const k = e55TrCard() + e55TrkCard(); return k ? h.replace('<div class="dk-fpbox">', `<div class="e55row">${k}</div><div class="dk-fpbox">`) : h; } catch (e) { return h; } }; })(deskPractice);
 // the results page of a normal Grand Prix: hearings, protests and appeals first in the side column, the race's clips last
-deskRaceRes = (function (prev) { return function (sprint) {
-  const h = prev.apply(this, arguments);
-  try {
-    if (sprint || !G || e14Fmt()) return h; const cards = wkResults(), clips = rsClips();
-    return h.replace('<div class="dk-resside">', m => m + (cards ? `<section class="rsbox"><div class="s5-hd"><h2>Stewards' room</h2></div>${cards}</section>` : ''))
-      .replace(/<\/div><\/div>(\s*<div class="dk-fpfoot">)/, (m, z) => `${clips ? `<section class="rsbox">${clips}</section>` : ''}</div></div>${z}`);
-  } catch (e) { return h; }
-}; })(deskRaceRes);
-// the qualifying page: what your drivers can choose before the next session
-deskQualiRes = (function (prev) { return function (key) {
-  const h = prev.apply(this, arguments);
-  try {
-    if (!G || !G.player || !qMine().length || !h.includes('<div class="dk-fpplan">')) return h; const k = wkQuali(key);
-    return k ? h.replace('<div class="dk-fpbox">', `<div class="e55row">${k}</div><div class="dk-fpbox">`) : h;
-  } catch (e) { return h; }
-}; })(deskQualiRes);
-// the starting-grid page of the desk also shows the engine's pre-race cards, which until now only the older grid page had
-deskGrid = (function (prev) { return function (sprint) { const h = prev.apply(this, arguments); try { if (sprint) return h; const T = f => { try { return typeof f === 'function' ? f() || '' : ''; } catch (e) { return ''; } }, k = T(e55TrkCard) + T(e55TrCard) + T(e54PfCard) + T(e18RivalCard) + T(e17StratCard) + T(e16RaceCard); return k ? h.replace(/<\/div><\/div>\s*<div class="dk-fpfoot">/, `${e55Box(k)}</div></div>\n  <div class="dk-fpfoot">`) : h; } catch (e) { return h; } }; })(deskGrid);
 ['e55man', 'e55liv', 'e55word', 'e55tr', 'e55give'].forEach(k => E14_OK.add(k));

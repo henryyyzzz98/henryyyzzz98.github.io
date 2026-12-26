@@ -474,7 +474,6 @@ function wcSay(cat, ev, v, o = {}) {
   const s = wcLine(cat, ev, v || {}, o.i); if (!s) return null;
   const W = WK && WK.wc;
   if (o.feed && W) { W.comm = W.comm || []; fmtFeed(W.comm, s, !W.fp2 ? 'Thu' : (W.seq[W.cur != null ? W.cur : W.k] || {}).day || 'Thu', 60); }
-  if (!o.noLive && RACE && RACE.wc && !WC_QUIET) fmtLive(s, o);
   return s;
 }
 function wcV(race, c, extra) {
@@ -576,13 +575,6 @@ function wcGKRevert() {
   W.gkb = null;
 }
 const wcGKBadge = id => wcGK(id) ? `<span class="wc-gk" title="Giant-Killer: seeded P${WK.wc.seed[id]} on Thursday${wcGKWins(id) ? ` · momentum +${2 * wcGKWins(id)} Racecraft & Consistency` : ''}">🗡GK</span>` : '';
-dkOrderTable = (function (prev) { return function (kind, S, ord) {
-  let r = prev.apply(this, arguments);
-  if (kind !== 'race' || !RACE || !RACE.wc || !WK || !WK.wc || !WK.wc.v2) return r;
-  RACE.cars.forEach(c => { if (!wcGK(c.d.id)) return; r = r.replace(new RegExp(`(data-v="${c.d.id}">[\\s\\S]*?<td class="l">[\\s\\S]*?)(</td>)`), `$1 ${wcGKBadge(c.d.id)}$2`); });
-  return r;
-}; })(dkOrderTable);
-
 // ===================== The calendar archive: a World Cup round has its own results pages =====================
 // When the Grand Final is applied the whole weekend is kept with the round's result (seeding, draw, every heat, the LCQ,
 // the Winner's Choice, every duel and the commentary), and the calendar's past-results view shows it in World Cup tabs.
@@ -633,8 +625,8 @@ function wcArchBody(r, k, tab) {
       return `<tr class="${isMine(e) ? 'me' : ''}" style="--tc:${e.t.color};--ti:${dkInk(e.t.color)}"><td class="pos">P${String(i + 1).padStart(2, '0')}</td><td class="l">${dkFlag(e.d.nat)} ${esc(e.d.name)} <em class="dk-mut">S${W.seed[x.id] || ''}</em>${wcGKBadge(x.id)}</td><td class="l hm">${esc(e.t.name)}</td><td class="l">${esc(x.how || '')}</td><td class="ra"><b>${pts.get(x.id) || 0}</b></td></tr>`; }).join('')}</tbody></table>
     ${(W.comm || []).length ? `<div class="wc-comm"><div class="wc-ch">🎙 The weekend in commentary</div>${W.comm.map(x => `<div class="wc-cl"><small>${(WC_DAYN[x.day] || '').slice(0, 3).toUpperCase()}</small>${esc(x.s)}</div>`).join('')}</div>` : ''}`;
 }
-fmtArchive({
-  title: '🏆 World Cup Grand Prix',
+ARCH_FMT.push({
+  title: 'World Cup',
   has(r, k) { try { return !!(r.wc || isWC(G, k)); } catch (e) { return false; } },
   tabs: r => r.wc ? [['wcseed', 'Seeding & Draw'], ['wcgrp', 'Group Stage'], ['wcko', 'Knockouts']] : [],
   body(r, k, tab) {
@@ -648,11 +640,11 @@ fmtArchive({
 // ---------- practice on Friday, quick-sims, skipping ----------
 const wcFP2 = () => fmtFP2('wc');
 A.wcfp2 = () => { wcDrawAll(); wcFP2(); autosave(); render(); };
-// re-render the hub without jumping back to the top
+// draw the page again without jumping back to the top
 function wcKeepScroll(fn) {
-  const box = document.querySelector('#dk .dk-fpbox'), top = box ? box.scrollTop : 0, wy = window.scrollY;
+  const at = '#dk .dk-fpbox, .wp main', box = document.querySelector(at), top = box ? box.scrollTop : 0, wy = window.scrollY;
   fn();
-  const go = () => { const b2 = document.querySelector('#dk .dk-fpbox'); if (b2) b2.scrollTop = top; window.scrollTo(0, wy); };
+  const go = () => { const b2 = document.querySelector(at); if (b2) b2.scrollTop = top; window.scrollTo(0, wy); };
   go(); requestAnimationFrame(go);
 }
 A.wcdraw = el => wcKeepScroll(() => { const W = WK.wc; if (el && el.dataset.v === 'all') wcDrawAll(); else { W.drawn = Math.min(W.drawLog.length, W.drawn + 1); if (wcDrawDone()) wcDrawComm(); } autosave(); render(); });
@@ -676,7 +668,7 @@ updateRaceUI = (function (prev) { return function () {
     if (!RACE || !RACE.wc || !WK.wc) return r;
     const it = RACE.wc, lead = RACE.order().find(x => !x.out), lap = lead ? Math.min(RACE.laps, lead.laps + (lead.finished ? 0 : 1)) : 0;
     const h = `🏆 WORLD CUP · ${it.t === 'heat' ? `GROUP ${WC_G[it.g]} · HEAT ${it.h}/${wcLastH()}` : it.t === 'lcq' ? 'LAST CHANCE QUALIFIER' : it.t === 'sd' ? '⚡ SUDDEN DEATH · ' + WC_KON[it.key].toUpperCase() : WC_KON[it.key].toUpperCase() + ' · ' + RACE.cars.map(c => `${esc(c.d.code)} (${wcTag(c.d.id)})`).join(' v ')} · LAP ${lap}/${RACE.laps}`;
-    const ds = document.getElementById('dksess'); if (ds && (ds._x !== h || ds._xsrc !== ds._h)) { ds.innerHTML = h; ds._x = h; ds._xsrc = ds._h; ds.title = ds.textContent; }
+    fmtSessTitle(h);
     wcAvgBox();
   } catch (e) { }
   return r;
@@ -710,7 +702,7 @@ function wcVirt(R) {
   const pend = [A, B].filter(c => !(c === A ? la : lb).slice(0, k).some(x => x.jk)).map(c => `${esc(c.d.code)} T${(c.wcJokPlan || 1) - 1}`);
   return `<div class="wc-virt">${strip(A, sa)}${strip(B, sb)}<div class="wc-vt">⏱ ${say(clk, `On the clock (${k} lap${k > 1 ? 's' : ''})`)}</div><div class="wc-vt v">🃏 ${say(vir, 'After both Jokers')}${pend.length ? ` <small class="dk-mut">(still to come: ${pend.join(', ')})</small>` : ''}</div></div>`;
 }
-// ---------- the hub between sessions ----------
+// ---------- the World Cup tab and the next session ----------
 function wcRowName(id, extra = '', short) {
   const e = wcEnt(id); if (!e) return '<span class="dk-mut">—</span>';
   return `<span class="wc-nm${isMine(e) ? ' me' : ''}" style="--tc:${e.t.color}" title="${esc(e.d.name)} · ${esc(e.t.name)}"><i></i>${esc(e.d.code)}${short ? '' : `<small>${esc(e.d.name)}</small>`}${extra}</span>`;
@@ -769,56 +761,45 @@ function wcPickBox() {   // Saturday night: the Winner's Choice
     ${cur ? `<div class="wc-avail"><span class="dk-mut">${mine ? `<b>Your pick</b> — choose ${esc(wcEnt(cur).d.code)}'s quarterfinal opponent:` : 'Still available:'}</span>${av.map(id => mine ? `<button class="wc-oppb" data-a="wcpick" data-d="${id}">${opp(id)}</button>` : opp(id)).join('')}</div>` : ''}</div>`;
 }
 const wcCommBox = () => fmtCommBox('wc', 6, WC_DAYN, '');
-function wcHub() {
-  const W = WK.wc, t = WK.track, it = W.seq[W.k], day = !W.fp2 ? 'Thu' : it ? it.day : 'Sun';
-  if (it && it.t === 'ko') wcRollKO(it.key);
-  if (it && it.t === 'pick') wcPicksInit();
-  const ids = it && it.t !== 'pick' ? wcRaceIds(it) : [];
-  let step, btn, cer = '';
-  if (!wcDrawDone()) {
-    step = `<b>Thursday night:</b> ${esc(WK.grid[0] ? WK.grid[0].d.name : '')} tops the seeding. The field goes into four seeded pots and each pot is drawn at random into Groups A–D.`;
-    btn = `<button data-a="wcdraw" data-v="all">Draw the rest</button><button class="pri" data-a="wcdraw" data-enter="1">🎱 Draw the next ball</button>`;
-    cer = wcDrawBox();
-  } else if (!W.fp2) {
-    step = `<b>Thursday done:</b> ${esc(WK.grid[0] ? WK.grid[0].d.name : '')} tops the seeding and the pot draw has filled Groups A–D. <b>Friday</b> opens with FP2, then Group Heat 1.`;
-    btn = `<button data-a="wcsim" data-v="all" title="Simulate every heat and duel">⏭ Sim the whole weekend</button><button class="pri" data-a="wcfp2" data-enter="1">Friday: run FP2 →</button>`;
-  } else if (it.t === 'pick') {
-    const cur = wcPickNow(), mine = cur && wcPickMine(cur);
-    step = `<b>Saturday night — Winner's Choice:</b> the group winners, ranked by mini-points then best average, pick their quarterfinal opponents from the runners-up${W.lcq && W.lcq.w ? ' and the LCQ wildcard' : ''}.`;
-    btn = mine ? `<span class="dk-mut">Pick an opponent above ↑</span>` : `<button data-a="wcpick" data-v="all">Run the whole ceremony</button><button class="pri" data-a="wcpick" data-enter="1">Reveal #${W.picks.order.indexOf(cur) + 1}'s pick →</button>`;
-  } else {
-    const last = W.k > 0 && W.seq[W.k - 1].day !== it.day;
-    step = `${last ? `<b>${WC_DAYN[it.day]}</b> — ` : ''}Next: <b>${wcLabel(it)}</b> · 1 out lap + ${wcTimedOf(it)} timed lap${wcTimedOf(it) > 1 ? 's' : ''} · ${it.t === 'heat' ? ids.length + ' cars' + (W.v2 && it.h > 1 ? ' · reverse grid of Heat 1' : '') : it.t === 'lcq' ? ids.map(id => esc(wcEnt(id).d.code) + ' (' + wcGTag(id) + ')').join(', ') + (b => b ? ' — the winner takes ' + esc(wcEnt(b.id).d.code) + '’s quarterfinal seed only by beating ' + (b.avg != null ? fmtTime(b.avg) : 'their best heat average') : '')(wcBench()) : ids.map(id => `${esc(wcEnt(id).d.code)} (${wcTag(id)})${wcGKBadge(id)}`).join(' v ')}${it.t === 'ko' && WK.wc.roll && WK.wc.roll[it.key] ? ` · 🎲 d10: ${ids.map(id => `${esc(wcEnt(id).d.code)} ${wcRollTxt(it.key, id)}`).join(' · ')}` : ''}${it.t === 'sd' ? ' · ⚡ within a tenth on average — one flying lap decides it' : ''}${it.key === 'F' && it.t === 'ko' ? ' · the finalists have rolled a fresh form die' : ''}`;
-    btn = `<button data-a="wcsim" data-v="one">Sim this ${it.t === 'heat' ? 'heat' : it.t === 'lcq' ? 'LCQ' : it.t === 'sd' ? 'shootout' : 'duel'}</button><button data-a="wcsim" data-v="day">Sim the rest of ${WC_DAYN[it.day]}</button><button data-a="wcsim" data-v="all">⏭ Sim the whole weekend</button><button class="pri" data-a="startrace" data-enter="1">Form up ${wcLabel(it)} →</button>`;
-  }
-  const fp2 = W.fp2 && WK.fp[WK.fp.length - 1];
+function wcTab() {
+  const W = WK.wc; if (!W.groups) return `<p>${WK.stage === 'fp' ? 'The seeding and the group draw follow practice.' : 'The group draw follows the seeding.'}</p>`;
+  const fp2 = W.fp2 && WK.fp[1], it = W.seq[W.k];
   const side = !W.fp2 ? `<div class="wc-side"><h3 class="grp-h">Seeding (one lap)</h3>${WK.grid.map((e, i) => `<div class="wc-sd">${i + 1}. ${wcRowName(e.d.id)} <em>${wcShown(e.d.id) ? wcTag(e.d.id) : 'Pot ' + (Math.floor(i / 4) + 1)}</em></div>`).join('')}</div>`
-    : fp2 && W.k === 0 ? `<div class="wc-side"><h3 class="grp-h">FP2 (Friday)</h3>${fp2.slice(0, 12).map((r, i) => `<div class="wc-sd">${i + 1}. ${wcRowName(r.e.d.id)} <span class="dk-mut">${r.t != null ? fmtTime(r.t) : ''}</span></div>`).join('')}</div>` : '';
-  const satL = W.v2 ? "Heat 2 · LCQ · Winner's Choice" : 'Heats 2 & 3 · LCQ';
-  document.body.classList.add('dk-on');
-  return `<div class="dk dk-fp" id="dk"><div class="dk-fptitle">🏆 World Cup Grand Prix — ${esc(t.short)}<span class="dk-mut">ROUND ${WK.round + 1} · ${G.year} · ${WC_DAYN[day].toUpperCase()} · ${W.k}/${W.seq.length} SESSIONS RUN</span></div>
-  <div class="dk-fpbox"><div class="dk-mut heat-note">${step}</div>${wcDiceNote()}
-  <div class="wc-days">${['Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span class="${d === day ? 'on' : ''}">${WC_DAYN[d]}<small>${{ Thu: 'FP1 · Seeding · Draw', Fri: 'FP2 · Heat 1', Sat: satL, Sun: 'Knockouts' }[d]}</small></span>`).join('')}</div>
-  ${cer}${wcCommBox()}
-  <div class="wc-main"><div class="wc-groups">${[0, 1, 2, 3].map(wcGroupCard).join('')}</div>${side}</div>
-  ${wcLcqBox()}${wcPickBox()}<h3 class="grp-h">Sunday knockouts</h3>${wcBracket()}
-  <div class="dk-mut wc-rules">${W.v2 ? `Every session is decided by <b>best average lap</b>: one out lap, then timed laps with every car on track together (more valid laps first, then the lower average, then the best lap; laps deleted for track limits do not count). Pit stops are banned except emergencies. <b>Heat 1</b> (Friday): ${WC_TL.h12} timed laps from the seeding order. <b>Heat 2</b> (Saturday): ${WC_TL.h3} timed laps on the reverse grid of Heat 1, with the Tyre Cliff (tyre management 85+ safe · 70–84 from lap 10 · 55–69 from lap 8 · under 55 from lap 7; the out lap is lap 1). A Lottery Design Flaw is a forced DNF in Heat 1. Top two of each group go through; the 3rd-place finishers run an ${WC_LCQ_LAPS}-lap Last Chance Qualifier — the winner takes P8's seed only by beating P8's best heat average. Then the Winner's Choice: group winners #1, #2 and #3 pick their quarterfinal opponents; semis are #1 v #4 and #2 v #3. Duels: ${wcDuelLaps} timed laps with a compulsory Joker Lap (+${WC_JOKER} s) on the timed lap a d10 rolls; the trailing car can push in dirty air (0.3 s quicker, double the lock-up and overheating risk) or back off to cool (0.2 s, no risk). A duel within 0.100 s on average goes to a one-lap Sudden Death. A severe lock-up, mechanical failure or overheating in Heat 2 or a duel brings a Red Flag reset: the ruined lap is struck and the next lap neutralised. Drivers seeded 13th or lower who reach the quarterfinals are Giant-Killers: +2 Racecraft & Consistency for each round they survive.` : 'Three-heat World Cup weekend (drawn before the update): the earlier rules apply.'}</div>
-  <div class="dk-fpfoot"><span class="dk-mut kbhint">ENTER = ${!wcDrawDone() ? 'draw the next ball' : !W.fp2 ? 'run FP2' : it && it.t === 'pick' ? 'reveal the next pick' : 'form up the next session'}.</span><span class="sp"></span>${btn}</div></div>`;
+    : fp2 && W.k === 0 ? `<div class="wc-side"><h3 class="grp-h">Practice 2</h3>${fp2.slice(0, 12).map((r, i) => `<div class="wc-sd">${i + 1}. ${wcRowName(r.e.d.id)} <span class="dk-mut">${r.t != null ? fmtTime(r.t) : ''}</span></div>`).join('')}</div>` : '';
+  return `${it && it.t === 'pick' && wcDrawDone() && W.fp2 ? wcPickBox() : ''}${wcDrawDone() ? '' : wcDrawBox()}${wcDiceNote()}${wcCommBox()}<div class="wc-main"><div class="wc-groups">${[0, 1, 2, 3].map(wcGroupCard).join('')}</div>${side}</div>
+  ${wcLcqBox()}${it && it.t === 'pick' ? '' : wcPickBox()}<h3 class="grp-h">Sunday’s knockouts</h3>${wcBracket()}
+  <div class="dk-mut wc-rules">${W.v2 ? `Every session is decided by <b>best average lap</b>: one out lap, then timed laps with every car on track together (more valid laps first, then the lower average, then the best lap; laps deleted for track limits do not count). Pit stops are banned except emergencies. <b>Heat 1</b> (Friday): ${WC_TL.h12} timed laps from the seeding order. <b>Heat 2</b> (Saturday): ${WC_TL.h3} timed laps on the reverse grid of Heat 1, with the Tyre Cliff (tyre management 85+ safe · 70–84 from lap 10 · 55–69 from lap 8 · under 55 from lap 7; the out lap is lap 1). A Lottery Design Flaw is a forced DNF in Heat 1. Top two of each group go through; the 3rd-place finishers run an ${WC_LCQ_LAPS}-lap Last Chance Qualifier — the winner takes P8's seed only by beating P8's best heat average. Then the Winner's Choice: group winners #1, #2 and #3 pick their quarterfinal opponents; semis are #1 v #4 and #2 v #3. Duels: ${wcDuelLaps} timed laps with a compulsory Joker Lap (+${WC_JOKER} s) on the timed lap a d10 rolls; the trailing car can push in dirty air (0.3 s quicker, double the lock-up and overheating risk) or back off to cool (0.2 s, no risk). A duel within 0.100 s on average goes to a one-lap Sudden Death. A severe lock-up, mechanical failure or overheating in Heat 2 or a duel brings a Red Flag reset: the ruined lap is struck and the next lap neutralised. Drivers seeded 13th or lower who reach the quarterfinals are Giant-Killers: +2 Racecraft & Consistency for each round they survive.` : 'Three-heat World Cup weekend (drawn before the update): the earlier rules apply.'}</div>`;
 }
+WKF.wc = {
+  on: () => !!(WK && WK.wc), own: true, name: 'World Cup', tab: 'World Cup', qname: () => 'World Cup seeding', qcode: 'SEED', first: ['H', 'Group heats', 'After the draw'],
+  at: () => { const W = WK.wc; return [W.k, W.fp2, !!W.groups && wcDrawDone()].join(); },
+  days: () => { const v1 = WK.wc.groups && !WK.wc.v2; return [['P1', -1], ['SEED', -1], ['DRAW', -1], ['P2', 0], ['H1', 0], ['H2', 1], v1 ? ['H3', 1] : null, ['LCQ', 1], v1 ? null : ['PICK', 1], ['QF', 2], ['SF', 2], ['F', 2]].filter(Boolean); },
+  qtext: () => ['One flying lap each, one car at a time. The championship leader goes last.', 'The order decides the pots of the group draw.'],
+  next() {
+    const W = WK.wc; if (!W.groups || !fmtBreak()) return null; wcMig(); const it = W.seq[W.k];
+    if (!wcDrawDone()) return { code: 'DRAW', title: 'DRAW', long: 'DRAW', name: 'Group draw', text: [`${esc(WK.grid[0] ? WK.grid[0].d.name : '')} is the first seed.`, 'The field goes into four seeded pots, and each pot is drawn at random into groups A to D.'], rows: [['flag', 'Drivers', W.drawLog.length]], act: { a: 'wcdraw', label: 'Draw the next ball', more: [['wcdraw', 'all', 'Draw the rest']] } };
+    if (!W.fp2) return fmtFp2Next('wc', ['The second and last practice. The first group heats follow today.', 'From now on every session is won on the average lap, so a car that is easy on its tyres pays.']);
+    if (it.t === 'ko') wcRollKO(it.key);
+    if (it.t === 'pick') { wcPicksInit(); const cur = wcPickNow(), mine = cur && wcPickMine(cur); return { code: 'PICK', title: 'PICK', long: 'PICK', name: 'Winner’s choice', text: [`The group winners pick their quarterfinal opponents from the runners-up${W.lcq && W.lcq.w ? ' and the winner of the last chance qualifier' : ''}.`, 'The winner with the most points picks first.'], rows: [], act: mine ? { label: '' } : { a: 'wcpick', label: `Reveal pick ${W.picks.order.indexOf(cur) + 1}`, more: [['wcpick', 'all', 'Reveal them all']] } }; }
+    const ids = wcRaceIds(it), n = wcTimedOf(it), nm = ids.map(id => esc(wcEnt(id).d.name)), b = it.t === 'lcq' ? wcBench() : null, ko = it.key && it.key.replace(/\d$/, '');
+    const o = it.t === 'heat' ? { code: 'H' + it.h, title: 'Heat ' + it.h, name: `Heat ${it.h}, group ${WC_G[it.g]}`, text: [`One out lap, then ${wpNum(n)} timed laps with all ${wpNum(ids.length)} cars on track together. The best average lap wins.${W.v2 && it.h > 1 ? ' The start is in the reverse order of heat 1.' : ''}`, fmtMine(ids)], rows: [['cup', 'Points', ids.map((x, i) => wcPts(ids.length, i + 1)).join(', ')]] }
+      : it.t === 'lcq' ? { code: 'LCQ', title: 'Last chance', name: 'Last chance qualifier', text: [`The four drivers in third place get ${wpNum(n)} timed laps for one more seat in the quarterfinals.${b ? ` The winner only takes it by beating ${b.avg != null ? fmtTime(b.avg) : 'the best heat average'} of ${esc(wcEnt(b.id).d.name)}.` : ''}`, fmtMine(ids)] }
+        : it.t === 'sd' ? { code: ko === 'BR' ? 'F' : ko, title: 'Sudden death', name: 'Sudden death: ' + WC_KON[it.key].toLowerCase(), text: [`${nm.join(' and ')} were less than a tenth apart. One flying lap decides it.`] }
+          : { code: ko === 'BR' ? 'F' : ko, title: WC_KON[it.key], name: WC_KON[it.key], text: [`${nm.join(' against ')}. ${wpNum(n).replace(/^./, c => c.toUpperCase())} timed laps, and the better average wins.`, 'Each driver has to take the slower Joker Lap once. A gap of less than a tenth means a sudden death lap.'], rows: W.roll && W.roll[it.key] ? [['info', 'Form dice', ids.map(id => `${esc(wcEnt(id).d.code)} ${wcRollTxt(it.key, id)}`).join(', ')]] : [] };
+    return fmtNext('wc', Object.assign(o, { day: it.day, dist: `1 out lap, ${n} timed` }));
+  },
+  results: () => WK.wc.groups ? fmtResults(WK.wc, it => it.t === 'heat' ? ['H' + it.h, `Heat ${it.h}, group ${WC_G[it.g]}`] : it.t === 'lcq' ? ['LCQ', 'Last chance qualifier'] : it.t === 'ko' ? [it.key.replace(/\d$/, ''), WC_KON[it.key]] : it.t === 'sd' ? ['SD', 'Sudden death'] : null) : [],
+  html: wcTab
+};
 
-// ---------- the hub and the results screen ----------
-fmtScreens({
-  key: 'wc', ready: W => W.groups, hub: () => { wcMig(); return wcHub(); }, icon: '🏆', name: 'World Cup',
-  head: S => S.fastest ? `FASTEST LAP ${esc(S.fastest.code)} ${fmtTime(S.fastest.t)} · ` : '', ptsCell: p => p,
+// ---------- the results screen ----------
+fmtFinal({
+  key: 'wc',
   inner: () => `${wcDiceNote()}<h3 class="grp-h">Sunday knockouts</h3>${wcBracket()}<h3 class="grp-h">Group stage</h3><div class="wc-groups">${[0, 1, 2, 3].map(wcGroupCard).join('')}</div>`
 });
 
 // ---------- HQ: switch rounds still to run ----------
-function wcPicker(r) {
-  const cal = sprCal('g'), on = new Set(Array.isArray(r.wcR) && G.sprPlanY === G.year ? r.wcR : []), done = G ? G.round : 0;
-  return `<div class="spr-pick">${cal.map((x, i) => `<button type="button" class="spr-r wcr ${on.has(i + 1) ? 'on' : ''}" data-a="crwcr" data-v="${i + 1}" ${i < done ? 'disabled title="Already run"' : ''}><small>R${i + 1}</small>${esc(x.name)}</button>`).join('')}</div>
-    <div class="small mut" style="margin-top:4px">${on.size} World Cup weekend${on.size === 1 ? '' : 's'} chosen</div>`;
-}
+const wcPicker = r => pgPick(sprCal('g'), new Set(Array.isArray(r.wcR) && G.sprPlanY === G.year ? r.wcR : []), G ? G.round : 0, 'crwcr');
 A.crwcr = el => {
   const r = crTarget('g'), n = +el.dataset.v, set = new Set(Array.isArray(r.wcR) && G.sprPlanY === G.year ? r.wcR : []);
   if (G.sprPlanY !== G.year) { r.sprintR = r.sprintR || G.cal.map((c, i) => isSprintRound(G, i) ? i + 1 : 0).filter(Boolean); G.sprPlanY = G.year; }

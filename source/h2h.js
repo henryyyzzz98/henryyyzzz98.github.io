@@ -306,37 +306,24 @@ function h2DrawHTML(H) {
   return `<div class="h2draw"><div class="h2pots">${pot('A')}${pot('B')}</div><div class="h2dl"><div class="h2rt">The draw<small>${H.drawn.length} drawn</small></div>${mt}${pend}${!mt && !pend ? '<div class="dk-mut">Draw a driver from Pot A, then one from Pot B, to form each head-to-head.</div>' : ''}</div></div>`;
 }
 function h2ResTable(QS) {
-  const res = QS.rounds[QS.rounds.length - 1].res;
-  return `<table class="dkfp"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th class="l">Result</th><th class="ra">Average</th><th class="ra hm">Best</th></tr></thead><tbody>${res.map((r, i) => {
-    const e = r.e; return `<tr class="${isMine(e) ? 'me' : ''}" data-prof="${e.d.id}" style="--tc:${e.t.color};--ti:${dkInk(e.t.color)}"><td class="pos">P${String(i + 1).padStart(2, '0')}</td><td class="l">${dkFlag(e.d.nat)} ${dkNm(e.d.name)}</td><td class="l hm">${esc(e.t.name)}</td><td class="l">${esc(r.h2 ? r.h2.how : '')}</td><td class="ra">${r.t != null ? fmtTime(r.t) + (r.h2 && r.h2.valid < 3 ? '*' : '') : 'NO TIME'}</td><td class="ra hm">${r.lap != null ? fmtTime(r.lap) : ''}</td></tr>`; }).join('')}</tbody></table>`;
+  return wpTable([['#', 5, 'n'], ['Driver', 28], ['Constructor', 24, 'hm'], ['Result', 19, 'hm'], ['Average', 12, 'ra'], ['Best lap', 12, 'ra hm']], QS.rounds[QS.rounds.length - 1].res.map((r, i) => ({ e: r.e, c: [i + 1, wpWho(r.e.d), esc(dkConsName(r.e.t)),
+    esc(r.h2 ? r.h2.how.replace(' · ', ', ') : ''), r.t != null ? fmtTime(r.t) + (r.h2 && r.h2.valid < 3 ? '*' : '') : 'No time', r.lap != null ? fmtTime(r.lap) : ''] })), '<p class="wp-note">* Fewer valid laps than the match had.</p>');
 }
 
-// ---------- qualifying page (draw, Day 1, Day 2, result) ----------
-function h2Page(QS) {
-  const H = h2Ensure(), st = QS.stage, done = st > 3, drawing = st === 1 && !h2Drawn(H), t = WK.track;
-  let title, box, foot;
-  if (drawing) {
-    title = `${WK.h2gp ? 'Head To Head Grand Prix Draw' : 'Head To Head Draw'} - ${esc(t.short)}<span class="dk-mut">ROUND ${WK.round + 1} · ${G.year} · ${G.spectator ? 'YOU ARE THE HOST' : 'THE HOST DRAWS'} · ${H.potsAll.A.length + H.potsAll.B.length} DRIVERS</span>`;
-    box = h2DrawHTML(H);
-    foot = `<span class="dk-mut kbhint">Draw one driver from Pot A, then one from Pot B, for each matchup.</span><span class="sp"></span><button data-a="h2drawall">Draw the rest</button><button class="pri" data-a="h2draw" data-enter="1">Draw from Pot ${H.pick == null ? (H.pots.A.length ? 'A' : 'B') : (H.pots.B.length ? 'B' : 'A')}</button>`;
-  } else if (!done) {
-    title = `${WK.h2gp ? 'Head To Head Grand Prix' : 'Head To Head'} · ${h2Day(st)} - ${esc(t.short)}<span class="dk-mut">ROUND ${WK.round + 1} · ${G.year} · ${st === 1 ? (WK.h2hFP3 ? 'SATURDAY MORNING · IN PLACE OF FP3 · ' : '') + H.rounds[0].name.toUpperCase() : 'ROUND 2 TO THE P1 POSITION MATCH'} · ONE MATCHUP ON TRACK AT A TIME</span>`;
-    box = (st === 2 ? `<div class="h2sub">${h2Day(1)} results — the bracket so far</div>` : `<div class="h2sub">The draw is made — 1 out lap + ${WK.h2gp ? '3 timed laps in Round 1 and one more every round' : '3 timed laps'}, no return to the pits, the better average goes through</div>`) + h2BracketHTML(H);
-    foot = `<span class="dk-mut kbhint">Press ENTER/SPACE or click Watch live.</span><span class="sp"></span><button data-a="runq">Skip ${h2Day(st)}</button><button class="pri" data-a="qlive" data-enter="1">Watch ${h2Day(st)} live</button>`;
-  } else {
-    title = `${WK.h2gp ? 'Head To Head Grand Prix — Final Bracket' : 'Head To Head Results'} - ${esc(t.short)}<span class="dk-mut">${WK.h2gp ? 'This is the Grand Prix result: losers of each round are classified by their average time' : 'Losers of each round line up by their average time'}</span>`;
-    box = h2ResTable(QS) + `<div class="h2sub">The bracket</div>` + h2BracketHTML(H);
-    foot = `<span class="dk-mut kbhint">Press ENTER/SPACE or click Continue.</span><span class="sp"></span><button data-a="dkqexport">Export Logs</button><button class="pri" data-a="togrid" data-enter="1">${WK.h2gp ? 'Confirm the result' : 'Continue'}</button>`;
-  }
-  return { title, box, foot };
-}
-deskQualiRes = (function (prev) { return function (key) {
-  const html = prev.apply(this, arguments);
-  if (key !== 'Q' || !qH2H()) return html;
-  const P = h2Page(WK.Q);
-  return html.replace(/<div class="dk-fptitle">[\s\S]*?<\/span><\/div>/, `<div class="dk-fptitle">${P.title}</div>`)
-    .replace(/<div class="dk-fpbox">[\s\S]*$/, `<div class="dk-fpbox h2box">${P.box}</div><div class="dk-fpfoot">${P.foot}</div></div>`);
-}; })(deskQualiRes);
+// ---------- the weekend page: the draw, the bracket and the result ----------
+WKF.h2h = {
+  on: () => !!WK && (!!WK.h2gp || qH2Hfmt()), get name() { return WK.h2gp ? 'Head to Head' : ''; }, tab: 'Head to Head',
+  at: () => WK.stage === 'quali' && h2Drawn(h2Ensure()),
+  qtext: () => [`${WK.Q.stage === 1 ? 'The first round of the bracket.' : 'The rest of the bracket, down to the match for first place.'} One pair is on track at a time: an out lap, then ${WK.h2gp ? 'three timed laps in the first round and one more in every round after it' : 'three timed laps'}.`, 'The better average goes through.'],
+  next() {
+    if (WK.stage !== 'quali') return null; const H = h2Ensure(), st = WK.Q.stage;
+    if (st === 1 && !h2Drawn(H)) return { code: 'D1', title: 'DRAW', long: 'DRAW', name: 'The draw', text: ['Every pair is one driver from pot A against one from pot B.', G.spectator ? 'You are the host. Draw the balls one by one, or all at once.' : 'The balls are drawn one by one, or all at once.'], rows: [['flag', 'Drivers', H.potsAll.A.length + H.potsAll.B.length]], act: { a: 'h2draw', label: `Draw from pot ${H.pick == null ? (H.pots.A.length ? 'A' : 'B') : (H.pots.B.length ? 'B' : 'A')}`, more: [['h2drawall', '', 'Draw the rest']] } };
+    if (st > 3) return { code: 'D2', title: 'RESULT', long: 'RESULT', name: 'The bracket is complete', text: ['This is the result of the Grand Prix. Whoever lost in the same round is ranked by average time.'], rows: [], act: { a: 'togrid', label: 'Confirm the result' } };
+    return null;
+  },
+  qres: () => h2ResTable(WK.Q),
+  html() { if (WK.stage === 'fp') return '<p>The draw follows the last practice.</p>'; const H = h2Ensure(), QS = WK.Q; return QS.stage === 1 && !h2Drawn(H) ? h2DrawHTML(H) : (QS.stage > 3 ? h2ResTable(QS) : '') + `<h3 class="grp-h">The bracket</h3>` + h2BracketHTML(H); }
+};
 
 // ---------- broadcast: match, bracket, results ----------
 function h2Sess(S) {
@@ -361,7 +348,7 @@ function h2Upcoming(S, n) {
   H.rounds.forEach(R => R.matches.forEach(m => { if (!m.done && (!S.h2h.cur || S.h2h.cur.m !== m)) list.push({ R, m }); }));
   return list.slice(0, n);
 }
-function h2MatchPanel(S, tele) {
+function h2MatchPanel(S) {
   const X = S.h2h, cur = X.cur, H = X.H;
   const last = (() => { let r = null; H.rounds.forEach(R => R.matches.forEach(m => { if (m.done && !m.bye && (!r || (m.day || 1) * 1e7 + m.at > (r.m.day || 1) * 1e7 + r.m.at)) r = { R, m }; /* Sunday's clock restarts at zero, so the day counts first */ })); return r; })();
   let main = '';
@@ -385,7 +372,6 @@ function h2MatchPanel(S, tele) {
     const nx = h2Upcoming(S, 1)[0];
     main = `<div class="h2wait">${X.red > S.t ? '🟥 Red flag — the track is being cleared' : 'Next matchup heading out'}${nx ? `<div class="h2vs">${h2Chip(nx.m.a)}<span>v</span>${h2Chip(nx.m.b)}</div><div class="dk-mut">${esc(nx.R.name)}</div>` : ''}</div>`;
   } else main = `<div class="h2wait">Day ${X.day} complete</div>`;
-  if (tele) return main;
   const lr = last ? `<div class="h2last"><span class="dk-mut">Last result · ${esc(last.R.name)}</span>${h2Chip(last.m.w, 'win')}<span>beat</span>${h2Chip(last.m.l)}<span class="dk-mut">${(() => { const a = h2Stat(h2Side(last.m, last.m.w)), b = h2Stat(h2Side(last.m, last.m.l)); return b.crash ? 'crash' : a.avg != null && b.avg != null && a.valid === b.valid ? '+' + (b.avg - a.avg).toFixed(3) : 'deleted lap'; })()}</span></div>` : '';
   const up = h2Upcoming(S, 4).map(x => `<div class="h2up1"><span class="dk-mut">${esc(x.R.name)}</span>${h2Chip(x.m.a)}<span>v</span>${h2Chip(x.m.b)}</div>`).join('');
   return main + lr + (up ? `<div class="h2sub">Up next</div>${up}` : '');
@@ -398,10 +384,12 @@ function h2ResList(S) {
     return `<tr style="--tc:${W.t.color};--ti:${dkInk(W.t.color)}"><td class="l">${esc(R.name.replace('Position Match', 'Match'))}</td><td class="l">${esc(dkShort(W.d))}</td><td>${a.avg != null ? dkT(a.avg) : '—'}</td><td class="l h2lose">${esc(dkShort(L.d))}</td><td>${b.crash ? 'CRASH' : b.avg != null ? dkT(b.avg) + (b.valid < b.n ? '*' : '') : '—'}</td><td>${a.avg != null && b.avg != null && a.valid === b.valid && !b.crash ? '+' + (b.avg - a.avg).toFixed(3) : '—'}</td></tr>`; }).join('')}</tbody></table>`;
 }
 function h2OrderTable(S) {
-  const tab = /^h2/.test(DK.tab) ? DK.tab : 'h2match', X = S.h2h;
+  const tab = S5.h2, X = S.h2h;
+  const views = `<div class="s5-seg h2v">${[['h2match', 'Match'], ['h2brk', 'Bracket'], ['h2res', 'Results']].map(([k, v]) => `<button class="${tab === k ? 'on' : ''}" data-a="dkh2" data-v="${k}">${v}</button>`).join('')}</div>`;
   const head = `<div class="se-head"><b>${h2Day(X.day).toUpperCase()}</b><span class="se-k s2">${X.cur ? esc(X.cur.R.name.toUpperCase()) : 'HEAD TO HEAD'}</span><span class="dk-mut">1 out lap + ${X.cur ? X.cur.m.n || 3 : WK.h2gp ? '3+' : 3} timed laps${WK.h2gp ? ' (one more each round)' : ''} · better average goes through</span><span class="sp"></span>${S.chequered ? '' : '<button data-a="h2skip" title="Simulate to the end of this matchup">Next match ⏩</button>'}</div>`;
-  return head + (tab === 'h2brk' ? `<div class="h2wrap">${h2BracketHTML(X.H, X)}</div>` : tab === 'h2res' ? h2ResList(S) : h2MatchPanel(S));
+  return views + head + (tab === 'h2brk' ? `<div class="h2wrap">${h2BracketHTML(X.H, X)}</div>` : tab === 'h2res' ? h2ResList(S) : h2MatchPanel(S));
 }
+A.dkh2 = el => { S5.h2 = el.dataset.v; DK._pd = null; dkUpdate(); };
 function h2RunBox(S) {
   const X = S.h2h, up = h2Upcoming(S, 12);
   return `<div class="dk-mut dkrun-h">${h2Day(X.day).toUpperCase()} · RUNNING ORDER</div>` + (X.cur ? `<div class="dkx first"><span>NOW</span><i style="background:${X.cur.a.t.color}"></i><span class="nm">${esc(X.cur.a.d.code)} v ${esc(X.cur.b.d.code)}</span><span class="lp">${esc(X.cur.R.name.replace('Position Match', 'Match'))}</span></div>` : '') +
@@ -468,11 +456,7 @@ function isH2GP(G0, i) {
 }
 // a round can't be both: a Head To Head Grand Prix is never a sprint weekend
 isSprintRound = notWhen((G0, i) => isH2GP(G0, i), isSprintRound);
-function h2gpPicker(r) {
-  const cal = sprCal('g'), on = new Set(Array.isArray(r.h2R) && G.sprPlanY === G.year ? r.h2R : []), done = G ? G.round : 0;
-  return `<div class="spr-pick">${cal.map((x, i) => `<button type="button" class="spr-r h2r ${on.has(i + 1) ? 'on' : ''}" data-a="crh2r" data-v="${i + 1}" ${i < done ? 'disabled title="Already run"' : ''}><small>R${i + 1}</small>${esc(x.name)}</button>`).join('')}</div>
-    <div class="small mut" style="margin-top:4px">${on.size} Head To Head Grand Prix${on.size === 1 ? '' : 's'} chosen</div>`;
-}
+const h2gpPicker = r => pgPick(sprCal('g'), new Set(Array.isArray(r.h2R) && G.sprPlanY === G.year ? r.h2R : []), G ? G.round : 0, 'crh2r');
 A.crh2r = el => {
   const r = crTarget('g'), n = +el.dataset.v, set = new Set(Array.isArray(r.h2R) && G.sprPlanY === G.year ? r.h2R : []);
   set.has(n) ? set.delete(n) : set.add(n); r.h2R = [...set].sort((a, b) => a - b);
@@ -511,15 +495,6 @@ function h2gpFinish() {
 }
 A.togrid = (function (prev) { return function (q) { if (WK && WK.h2gp && WK.stage === 'quali' && WK.Q && WK.Q.stage > 3) return h2gpFinish(); return prev.apply(this, arguments); }; })(A.togrid);
 // results screen
-deskRaceRes = (function (prev) { return function (sprint) {
-  if (sprint || !WK || !WK.h2gp || !WK.Q || !WK.Q.h2h || !WK.applied) return prev.apply(this, arguments);
-  const S = WK.applied.summary, last = G.round >= G.cal.length, H = WK.Q.h2h, res = WK.Q.rounds[WK.Q.rounds.length - 1].res, pts = new Map(S.rows.map(r => [r.id, r.pts]));
-  const tbl = `<table class="dkfp"><thead><tr><th>Pos</th><th class="l">Driver</th><th class="l hm">Team</th><th class="l hm">Result</th><th class="ra">Average</th><th class="ra hm">Best</th><th class="ra">Pts</th></tr></thead><tbody>${res.map((r, i) => {
-    const e = r.e; return `<tr class="${isMine(e) ? 'me' : ''}" data-prof="${e.d.id}" style="--tc:${e.t.color};--ti:${dkInk(e.t.color)}"><td class="pos">P${String(i + 1).padStart(2, '0')}</td><td class="l">${dkFlag(e.d.nat)} ${dkNm(e.d.name)}</td><td class="l hm">${esc(e.t.name)}</td><td class="l hm">${esc(r.h2 ? r.h2.how : '')}</td><td class="ra">${r.t != null ? fmtTime(r.t) + (r.h2 && r.h2.valid < 3 ? '*' : '') : 'NO TIME'}</td><td class="ra hm">${r.lap != null ? fmtTime(r.lap) : ''}</td><td class="ra"><b>${pts.get(e.d.id) || ''}</b></td></tr>`; }).join('')}</tbody></table>`;
-  return `<div class="dk dk-fp dk-res" id="dk"><div class="dk-fptitle">${esc(WK.track.short)} Grand Prix — Head To Head<span class="dk-mut">ROUND ${WK.round + 1} · ${G.year} · ${S.fastest ? `FASTEST LAP ${esc(S.fastest.code)} ${fmtTime(S.fastest.t)} · ` : ''}CHAMPIONSHIP: ${standingsDrivers(G).slice(0, 3).map((d, i) => `${i + 1}. ${esc(d.code)} ${d.pts}`).join(' · ')}</span></div>
-    <div class="dk-fpbox h2box">${tbl}<div class="h2sub">The bracket</div>${h2BracketHTML(H)}</div>
-    <div class="dk-fpfoot"><span class="dk-mut kbhint">ENTER or Continue to ${last ? 'see the season review' : 'return to HQ'}.</span><span class="sp"></span><button class="pri" data-a="${last ? 'endseason' : 'tohq'}" data-enter="1">Continue</button></div></div>`;
-}; })(deskRaceRes);
 // documents: the bracket classification is the Grand Prix classification; no grid, no race timing sheets
 docsSync = (function (prev) { return function () {
   if (!WK || !WK.h2gp) return prev.apply(this, arguments);
@@ -534,21 +509,7 @@ docsSync = (function (prev) { return function () {
   docRace = () => { if (docState().list.some(d => d.key === 'champ')) return; const sc = docSched(WK).race; docAdd('champ', 'Championship Points', 'Championship Points', sc[0], sc[1] + 200 + rint(155, 200), { kind: 'champ', upto: WK.round + 1 }); };
   try { return prev.apply(this, arguments); } finally { docQuali = oQ; docGrid = oG; docRace = oR; }
 }; })(docsSync);
-// regulations screen: with every round a Head To Head Grand Prix there is no qualifying, so its options are switched off;
-// with Season Planner picks they still apply to the normal rounds
-const H2GP_OFF = { quali: 'Qualifying format', sqfmt: 'Sprint qualifying format', sprint: 'Sprint weekends', pole: 'Pole point' };
-crCells = (function (prev) { return function (r, ctx, defs) {
-  const html = prev.apply(this, arguments), v = r && r.h2gp;
-  if (v !== 'all' && v !== 'pick') return html;
-  return html.split('<div class="cr-cell').map((part, i) => {
-    if (!i) return part;
-    const m = part.match(/data-crt="([^"]+)"/), k = m && m[1];
-    if (!k || !H2GP_OFF[k]) return '<div class="cr-cell' + part;
-    if (v === 'pick') { if (k !== 'quali') return '<div class="cr-cell' + part; return ('<div class="cr-cell' + part).replace('</label>', '</label><div class="small cr-note h2note2">⚔️ Applies to normal rounds only — Head To Head Grand Prix rounds have no qualifying.</div>'); }
-    // the cell ends where its own <div> closes; anything after belongs to the surrounding layout
-    const full = '<div class="cr-cell' + part, re = /<div\b|<\/div>/g; let dep = 0, end = full.length, mm;
-    while ((mm = re.exec(full))) { dep += mm[0] === '</div>' ? -1 : 1; if (dep === 0) { end = mm.index + 6; break; } }
-    const D = CR_DEF.find(x => x.k === k);
-    return `<div class="cr-cell cr-lock"><label class="cr-h"><input type="checkbox" disabled aria-disabled="true"><b>${esc(D ? D.name : H2GP_OFF[k])}</b></label><div class="small cr-note">🔒 Switched off: every round is a Head To Head Grand Prix, so there is ${k === 'sprint' ? 'no sprint weekend' : k === 'pole' ? 'no pole position' : 'no qualifying'}.</div></div>${full.slice(end)}`;
-  }).join('');
-}; })(crCells);
+// a round run Head to Head has no qualifying, so that rule is about the other rounds
+CR_WHY.push((k, r) => k === 'quali' && r && r.h2gp === 'pick' ? { note: 'It doesn’t apply to Head to Head rounds.' } : null);
+WK_FIN.h2 = () => { if (!WK || !WK.h2gp || !WK.Q || !WK.Q.h2h || !WK.applied) return null; const res = WK.Q.rounds[WK.Q.rounds.length - 1].res, t = v => v != null ? fmtTime(v) : 'No time';
+  return { table: wpFinTable(res.map(r => ({ e: r.e, how: r.h2 ? r.h2.how : '', x: [t(r.t) + (r.h2 && r.h2.valid < 3 && r.t != null ? '*' : ''), r.lap != null ? fmtTime(r.lap) : ''] })), new Map(WK.applied.summary.rows.map(r => [r.id, r.pts])), ['Average', 'Best lap']), more: `<div class="h2box"><h3>The bracket</h3>${h2BracketHTML(WK.Q.h2h)}</div>` }; };

@@ -100,49 +100,6 @@ endSeasonTimeline = function (G0) {
 // ---------- the editor ----------
 let CXE = { q: '', dteam: null, ddrv: null, cteam: null };
 function cxSpec() { return G.customSpec; }
-function cxEditor() {
-  const S = cxSpec(), I = cxIndex(), years = HIST_YEARS;
-  const usedT = new Set(S.teams.map(t => t.cid)), usedD = new Set(S.teams.flatMap(t => t.drv.map(d => d.di)));
-  const opt = (v, l, sel) => `<option value="${esc(String(v))}" ${sel ? 'selected' : ''}>${esc(l)}</option>`;
-  const nDrivers = usedD.size, first = !(G.history && G.history.length);
-  const pickTeam = G.spectator ? '' : `<label class="small">Your team <select data-cx="player">${S.teams.map(t => opt(t.cid, HIST.teams[t.cid][0], G.player === t.cid)).join('')}</select></label>`;
-  const pickFav = G.spectator ? `<label class="small">Favourite driver <select data-cx="follow">${opt('', '— none —', !G.follow)}${S.teams.flatMap(t => t.drv).map(d => opt(HIST.drivers[d.di][0], HIST.drivers[d.di][1], G.follow === HIST.drivers[d.di][0])).join('')}</select></label>` : '';
-  const teamCard = (T, i) => {
-    const [nm, col] = HIST.teams[T.cid], row = cxTeamRow(T.cid, T.y);
-    return `<div class="cx-team" style="--tc:${col}"><div class="cx-th"><b>${esc(nm)}</b>
-      <label class="small">Car <select data-cx="ty" data-i="${i}">${(I.team[T.cid] || []).map(y => opt(y, y + (cxTeamRow(T.cid, y) ? ' · ' + cxTeamRow(T.cid, y)[2] : ''), y === T.y)).join('')}</select></label>
-      <span class="small mut">car ${row ? row[4] : '?'} · rel ${row ? row[5] : '?'}</span><span class="sp"></span><button class="sm" data-a="cxdelteam" data-i="${i}" aria-label="Remove team">✕</button></div>
-      ${T.drv.map((D, k) => { const H = HIST.drivers[D.di], f = cxForm(D.di, D.y); return `<div class="cx-drv">${flag(H[3])} <b>${esc(H[1])}</b>
-        <label class="small">Form <select data-cx="dy" data-i="${i}" data-k="${k}">${(I.drv[D.di] || []).map(x => opt(x.y, `${x.y} · pace ${x.st[0]}`, x.y === D.y)).join('')}</select></label>
-        <span class="small mut">pace ${f ? f.st[0] : '?'} · racecraft ${f ? f.st[1] : '?'}</span><span class="sp"></span><button class="sm" data-a="cxdeldrv" data-i="${i}" data-k="${k}" aria-label="Remove driver">✕</button></div>`; }).join('') || '<div class="small warn">No drivers yet — add at least one.</div>'}</div>`;
-  };
-  const verOpts = id => [['auto', `By season year (${S.year})`], ['default', 'Default layout']].concat(layoutVersions(id).map(v => [v.from + '-' + v.to, `${v.from}–${v.to} layout`]));
-  const tracks = TRACKS.slice().sort((a, b) => a.name.localeCompare(b.name));
-  const roundRow = (R, i) => `<div class="cx-rd"><b class="cx-n">${i + 1}</b><select data-cx="rt" data-i="${i}">${tracks.map(t => opt(t.id, `${t.short} — ${t.name}`, t.id === R.id)).join('')}</select>
-    <select data-cx="rv" data-i="${i}">${verOpts(R.id).map(([v, l]) => opt(v, l, (R.ver || 'auto') === v)).join('')}</select>
-    <label class="small">Laps <input type="number" min="5" max="120" data-cx="rl" data-i="${i}" value="${R.laps || TRACK_BY_ID[R.id].laps}" style="width:4.2em"></label>
-    <label class="small"><input type="checkbox" data-cx="rs" data-i="${i}" ${R.sprint ? 'checked' : ''}> Sprint</label>
-    <span class="sp"></span><button class="sm" data-a="cxmv" data-i="${i}" data-v="-1" aria-label="Move up">↑</button><button class="sm" data-a="cxmv" data-i="${i}" data-v="1" aria-label="Move down">↓</button><button class="sm" data-a="cxdelrd" data-i="${i}" aria-label="Remove round">✕</button></div>`;
-  const errs = [];
-  if (S.teams.length < 2) errs.push('Add at least 2 constructors.');
-  if (S.teams.some(t => !t.drv.length)) errs.push('Every constructor needs at least one driver.');
-  if (nDrivers < 2) errs.push('Add at least 2 drivers.');
-  if (S.cal.length < 3) errs.push('Add at least 3 rounds.');
-  return `<div class="wrap cx"><div class="card"><h2>🧩 Custom season ${S.year}${first ? '' : ' — make your changes for the new season'}</h2>
-    <div class="small mut">Pick any constructor with the car of any season it raced, and any driver with their form from any season — drivers can join any team. Build the calendar from any circuit and layout. After each season you can change everything again.</div>
-    <div class="row cx-top"><label class="small">Season <input type="number" min="1950" max="2100" data-cx="year" value="${S.year}" style="width:5.5em"></label>
-    <label class="small">Rules of <select data-cx="rulesY">${years.map(y => opt(y, y, y === (S.rulesY || S.year))).join('')}</select></label>${pickTeam}${pickFav}</div>
-    <div class="row cx-top"><span class="small mut">Start from a real season:</span><select data-cx="copyY">${years.slice().reverse().map(y => opt(y, y, y === CXE.copyY)).join('')}</select><button class="sm" data-a="cxcopy" data-v="all">Line-up and calendar</button><button class="sm" data-a="cxcopy" data-v="teams">Line-up only</button><button class="sm" data-a="cxcopy" data-v="cal">Calendar only</button></div></div>
-  <div class="cx-cols"><div class="card"><h3>Line-up · ${S.teams.length} constructors · ${nDrivers} drivers</h3>
-    <div class="cx-add"><select data-cx="addT"><option value="">Add a constructor…</option>${I.teams.filter(c => !usedT.has(c)).map(c => opt(c, `${HIST.teams[c][0]} (${I.team[c][0]}–${I.team[c][I.team[c].length - 1]})`, false)).join('')}</select></div>
-    <div class="cx-add"><input type="search" placeholder="Search drivers" data-cx="q" value="${esc(CXE.q)}" style="flex:1"><select data-cx="addD"><option value="">Add a driver…</option>${I.drivers.filter(di => !usedD.has(di) && (!CXE.q || HIST.drivers[di][1].toLowerCase().includes(CXE.q.toLowerCase()))).slice(0, 400).map(di => { const p = cxPeak(di); return opt(di, `${HIST.drivers[di][1]} (${(I.drv[di][0] || {}).y}–${(I.drv[di][I.drv[di].length - 1] || {}).y}, peak ${p ? p.st[0] : '?'} in ${p ? p.y : '?'})`, false); }).join('')}</select>
-      <select data-cx="addDT">${S.teams.map((t, i) => opt(i, '→ ' + HIST.teams[t.cid][0], CXE.dteam === i)).join('')}</select></div>
-    ${S.teams.map(teamCard).join('')}</div>
-  <div class="card"><h3>Calendar · ${S.cal.length} rounds · ${S.cal.filter(r => r.sprint).length} sprints</h3>
-    <div class="row cx-add"><button class="sm" data-a="cxaddrd">+ Add round</button><button class="sm" data-a="cxcopy26">2026 calendar</button><button class="sm" data-a="cxclrcal">Clear</button></div>
-    ${S.cal.map(roundRow).join('')}</div></div>
-    <div class="card cx-go">${errs.length ? `<div class="warn small">${errs.join(' ')}</div>` : `<div class="small mut">${S.teams.length} constructors, ${nDrivers} drivers, ${S.cal.length} rounds.</div>`}<span class="sp"></span><button class="pri" data-a="cxstart" ${errs.length ? 'disabled' : ''}>Start the ${S.year} season →</button></div></div>`;
-}
 // form controls
 document.addEventListener('change', ev => { const el = ev.target; if (el.dataset && el.dataset.cx) cxChange(el, ev.type); }, true);
 document.addEventListener('input', ev => { const el = ev.target; if (el.dataset && el.dataset.cx === 'q') { CXE.q = el.value; clearTimeout(cxChange.t); cxChange.t = setTimeout(() => { render(); const q = document.querySelector('[data-cx=q]'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 250); } }, true);
@@ -194,22 +151,6 @@ const _cx_startWeekend = startWeekend;
 startWeekend = function () { if (G && G.custom && G.customEdit) { VIEW = 'hq'; return render(); } return _cx_startWeekend.apply(this, arguments); };
 
 // ---------- new game: the third era ----------
-const _cx_viewSetup = viewSetup;
-viewSetup = function () {
-  if (SETUP.era !== 'custom') {
-    // other eras: just add the third era button
-    return _cx_viewSetup.apply(this, arguments).replace(/(🕰️ Historic timeline<\/button>)/, `$1<button data-a="setera" data-v="custom">🧩 Custom season</button>`);
-  }
-  // custom season: only what applies here — everything else is chosen in the line-up and calendar editor next
-  const S = SETUP, spect = S.mode === 'spectator';
-  const modeRow = `<div class="row" style="margin:10px 0">${[['manager', '🏎️ Manager'], ['spectator', '👀 Spectator']].map(([k, v]) => `<button data-a="setmode" data-v="${k}" class="${S.mode === k ? 'on' : ''}">${v}</button>`).join('')}</div>`;
-  const eraRow = `<div class="card" style="margin-bottom:12px"><h3>Era</h3><div class="row">${[['hist', '🕰️ Historic timeline'], ['custom', '🧩 Custom season']].map(([k, v]) => `<button data-a="setera" data-v="${k}" class="${S.era === k ? 'on' : ''}">${v}</button>`).join('')}</div>
-    <div class="small mut" style="margin-top:8px">Build your own season: any constructors with the car of any season, any drivers in any team, any circuits and layouts, and your own rules. ${spect ? 'Pick your favourite driver' : 'Pick the team you will run'} on the next screen.</div></div>`;
-  const diff = spect ? '' : `<div class="card"><h3>Difficulty</h3><div class="row">${['easy', 'normal', 'hard'].map(d => `<button data-a="diff" data-v="${d}" class="${S.difficulty === d ? 'on' : ''}">${d[0].toUpperCase() + d.slice(1)}</button>`).join('')}</div><div class="small mut" style="margin-top:6px">Controls how fast rival teams develop their cars.</div></div>`;
-  return `<div class="wrap"><div class="row"><span class="logo"><span class="lgc">CHEQUERED</span><b>DECADES</b></span><span class="sp"></span><button data-a="totitle">Back</button></div>
-  ${modeRow}${eraRow}${diff}
-  <div class="row" style="margin:16px 0 40px"><span class="sp"></span><button class="pri" data-a="startgame">Next: line-up and calendar →</button></div></div>`;
-};
 const _cx_startgame = A.startgame;
 A.startgame = function () {
   if (SETUP.era !== 'custom') return _cx_startgame.apply(this, arguments);
@@ -221,14 +162,3 @@ A.startgame = function () {
   VIEW = 'cxsetup'; render(); window.scrollTo(0, 0); // still part of setting up: nothing is saved until the season starts
 };
 A.cxback = function () { G = null; VIEW = 'setup'; render(); window.scrollTo(0, 0); };
-const _cx_render = render;
-render = function () {
-  if (VIEW === 'cxsetup' && G && G.custom) {
-    cancelAnimationFrame(raf);
-    const mode = G.spectator ? '👀 Spectator' : '🏎️ Manager';
-    $app().innerHTML = `<div class="cx-setbar"><button data-a="cxback">← Back</button><span class="cx-setstep">New game · ${mode} · 🧩 Custom season · step 2 of 2: line-up and calendar</span></div>${cxEditor()}`;
-    const t = document.getElementById('doc-tab'); if (t) t.remove();
-    return;
-  }
-  return _cx_render.apply(this, arguments);
-};

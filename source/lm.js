@@ -424,15 +424,8 @@ function lmAuto(real) {
 }
 
 // ---------- the season planner ----------
-viewSprintPlanner = (function (prev) { return function () {
-  let h = prev.apply(this, arguments);
-  if (!G || !G.timeline) return h;
-  if (SPRP.lm == null) { SPRP.lm = !!(G.cr && G.cr.land === G.year); SPRP.lmo = { car: (G.cr && G.cr.landOpt && G.cr.landOpt.car) || 'own' }; }
-  const o = SPRP.lmo, seg = (k, l, a) => `<div class="lm-opt"><span>${l}</span>${a.map(([v, t]) => `<button class="sm ${o[k] === v ? 'on' : ''}" data-a="lmopt" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div>`;
-  const card = `<div class="ld-plan lm-plan ${SPRP.lm ? 'on' : ''}"><div class="ld-ph"><b>🗺️ Land Monopoly</b><span class="dk-mut">race results win land on a map; the biggest owner is champion</span><span class="sp"></span><button class="${SPRP.lm ? 'pri' : ''}" data-a="lmtog">${SPRP.lm ? '✓ Land Monopoly is ON' : 'Turn Land Monopoly on'}</button></div>${SPRP.lm ? `${lmRules()}${seg('car', 'Cars in a duel', [['own', 'Their own cars'], ['eq', 'Equal cars']])}` : ''}</div>`;
-  h = fmtPlannerCard(h, card);
-  return SPRP.lm ? fmtPlannerLock(h, `While Land Monopoly is on, every round is a standard weekend with your normal qualifying: The Ladder, The Time Hotel, King of Survival and the sprint, Head To Head, World Cup, Constructor's Challenge, Amazing Race and Class Wars weekends are off.`) : h;
-}; })(viewSprintPlanner);
+PLAN_FMT.push({ k: 'lm', ic: 'map', name: 'Land Monopoly', text: 'Results win land on a map. The biggest owner is champion.', a: 'lmtog', when: () => G.timeline, init: () => { if (SPRP.lm == null) { SPRP.lm = !!(G.cr && G.cr.land === G.year); SPRP.lmo = { car: (G.cr && G.cr.landOpt && G.cr.landOpt.car) || 'own' }; } },
+  lock: 'While Land Monopoly is on every round is a standard weekend, and the other formats are off.', more: () => `${lmRules()}<h4>Cars in a duel</h4>${pgSeg([['own', 'Their own cars'], ['eq', 'Equal cars']], SPRP.lmo.car, 'lmopt', 'v', { k: 'car' })}` });
 function lmRules() {
   const s = lmRes(G.round), n = s && s.rows && s.year === G.year ? Math.max(...s.rows.map(r => r.pos || 0)) : clamp(Object.values(G.drivers).filter(d => d.team).length, 5, 26), N = lmSize(G.cal.length), li = [`The map has ${N} × ${N} = ${N * N} hexagonal spaces for ${G.cal.length} rounds. Everyone gets a colour of his own and picks a starting space on the outermost row before Round 1.`, `After each Grand Prix every driver gets moves, in finishing order: 1 for the last group of positions, and 1 more for every five positions further up. With ${n} drivers, ${lmPayText(n)}. Retired drivers always get 1.`, `One move takes a driver to a neighbouring space nobody owns, and it is his. He can't go back to a space he owns.`, `<b>Surrounded</b>: only when no space next to his pawn is free, 1 move puts the pawn on another space of his that has a free neighbour (branching). That claims nothing.`, `If all his land is enclosed, he goes on from any free space on the outermost row, or anywhere once that row is full.`, `<b>Map full</b>: a new map is drawn at once. Everybody keeps his spaces and picks a new starting space, which adds nothing to his total.`, `<b>Swamp</b>: nobody can enter.`, `<b>1v1 Battle Space</b>: challenge any driver who owns at least ${LM_MIN} spaces to a duel (out lap + 5 timed laps, best average wins). The winner takes half of the loser's spaces, those from earlier maps included.`, `<b>Mystery Box</b>: ${LM_BOX} more moves, or a 1v2 duel against two drivers of your choice. The winner takes half of the spaces of both losers.`, `<b>Golden Chest</b> in the centre: ${LM_CHEST} more moves for the first driver there.`, `Whoever owns the most spaces after the last round is world champion. A constructor scores the spaces of its active drivers.`];
   return `<ul class="lm-rules">${li.map(x => `<li>${x}</li>`).join('')}</ul>`;
@@ -451,7 +444,7 @@ A.sprdone = (function (prev) { return function () {
   SPRP.lm = null; autosave(); if (on) render(); return r;
 }; })(A.sprdone);
 rdFmt = (function (prev) { return function () { if (lmOn()) return { k: 'lm', ic: '🗺️', s: 'LAND', l: 'Land Monopoly · every driver moves on the map after the race' }; return prev.apply(this, arguments); }; })(rdFmt);
-fmtWholeSeason(lmOn, '🗺️ Land Monopoly runs this season: every round is a standard weekend, so the other weekend formats are off.');
+fmtWholeSeason(lmOn, 'Land Monopoly');
 
 // ---------- the weekend ----------
 startWeekend = (function (prev) { return function () {
@@ -491,7 +484,7 @@ A.startrace = (function (prev) { return function () {
 }; })(A.startrace);
 hxChain('raceInit', race => {
   const W = WK && WK.lm; if (!W || race.wk !== WK || race.sprint || !lmL()) return;
-  if (W.cur !== 'duel') { race.lm = {}; DK._fmtRace = race; race.msg(`🗺️ Land Monopoly · on the map after the race: ${lmPayText(race.cars.length)}; retired cars get 1.`, true); return; }
+  if (W.cur !== 'duel') { race.lm = {}; DK._fmt = race; race.msg(`🗺️ Land Monopoly · on the map after the race: ${lmPayText(race.cars.length)}; retired cars get 1.`, true); return; }
   const b = lmDuel(), n = race.cars.length, cs = race.cars.map(c => carScore(G, c.t, race.track));
   race.laps = LM_TL + 1; race.short = true; race.rules = Object.assign({}, race.rules, { twoCompound: false, sc: false, vsc: false });   // no pit stops, no Safety Car: it is about the average of five laps
   race.lm = { duel: [b.id].concat(b.opp), k: b.k, no: lmL().cur.bi, eq: lmOpt('car') === 'eq' ? cs.reduce((s, x) => s + x, 0) / Math.max(1, n) : null };
@@ -723,20 +716,18 @@ function lmSide() {
 function lmFoot() {
   const L = G.land, b = (a, t, x = '') => `<button data-a="${a}" ${x}>${t}</button>`, pri = 'class="pri" data-enter="1"', sp = '<span class="sp"></span>';
   // the other drivers: one by one, or by themselves
-  const others = (next, skip, turn) => L.auto ? sp + b('lmplay', '⏸ Pause') + skip : `<span class="dk-mut kbhint">ENTER for the next ${turn ? 'move' : 'pick'}.</span>${sp}${b('lmplay', '▶ Auto play')}${turn ? b('lmturn', 'Whole turn') : ''}${skip}${b('lmnext', next, pri)}`;
+  const others = (next, skip, turn) => L.auto ? sp + b('lmplay', 'Pause') + skip : `<span class="dk-mut kbhint">ENTER for the next ${turn ? 'move' : 'pick'}.</span>${sp}${b('lmplay', 'Play by itself')}${turn ? b('lmturn', 'Whole turn') : ''}${skip}${b('lmnext', next, pri)}`;
   if (L.phase === 'start') { const m = lmMine(L.order[L.pk]), skip = b('lmskip', 'Fill in all picks'); return m ? sp + b('lmauto', 'Let the AI pick') + skip + (LMV.sel != null ? b('lmok', 'Start here', pri) : '') : others('Next pick', skip); }
   if (L.phase === 'move') { const T = lmTurn(), m = T && lmMine(T.id) && !T.ai, skip = b('lmskip', 'Skip to the end of the round'); return m ? `${sp}${T.back && T.back.length ? b('lmundo', 'Undo') : ''}${T.left > 0 ? b('lmauto', 'Let the AI move') : ''}${skip}${T.left <= 0 ? b('lmok', 'Confirm the move', pri) : ''}` : others('Next move', skip, true); }
   if (L.phase === 'battle') { const d = lmDuel(); return `<span class="sp"></span>${b('lmskip', 'Skip to the end of the round')}${d && d.opp ? b('lmduel', 'Simulate this duel', 'data-v="sim"') + b('lmduel', 'Watch the duel', pri) : d ? b('lmauto', 'Let the AI choose') : ''}`; }
   const last = G.round >= G.cal.length, res = WK && WK.stage === 'results';
   return `<span class="sp"></span>${res ? b('lmres', 'Race results') : ''}${res ? b(last ? 'endseason' : 'tohq', 'Continue', pri) : b('lmgo', 'On to the weekend', pri)}`;
 }
-const lmTitle = () => { const L = G.land, n = (L.old || []).length + 1; return L.phase === 'start' && !L.cur ? `BEFORE ROUND 1 · ${G.year} · STARTING SPACES` : `${esc(WK.track.short).toUpperCase()} · ROUND ${WK.lm.r + 1} OF ${G.cal.length} · ${G.year}${n > 1 ? ` · MAP ${n}` : ''}${L.phase === 'start' ? ' · STARTING SPACES' : ''}`; };
+const lmTitle = () => { const L = G.land, n = (L.old || []).length + 1; return L.phase === 'start' && !L.cur ? 'Before round 1, starting spaces' : `${esc(WK.track.short)}, round ${WK.lm.r + 1} of ${G.cal.length}${n > 1 ? `, map ${n}` : ''}${L.phase === 'start' ? ', starting spaces' : ''}`; };
 function lmPage() {
-  document.body.classList.add('dk-on'); lmOptions();
+  lmOptions();
   clearTimeout(LMV.t); LMV.t = setTimeout(lmTick, 500); LMV.shown = Date.now(); setTimeout(() => { if (LMV.zoom > 1) lmFocus(true); else lmNear(); }, 0);
-  return `<div class="dk dk-fp lm-page" id="dk"><div class="dk-fptitle">Land Monopoly<span class="dk-mut" id="lmttl">${lmTitle()}</span></div>
-  <div class="lm-grid">${lmMapBox()}<div class="lm-side" id="lmside">${lmSide()}</div></div>
-  <div class="dk-fpfoot" id="lmfoot">${lmFoot()}</div></div>`;
+  return pgFrame({ cls: 'land', flag: WK.track.cc, title: 'LAND MONOPOLY', code: String(G.year), sub: `<span id="lmttl">${lmTitle()}</span>`, track: WK.track, body: `<div class="wp-fmt dk"><div class="lm-grid">${lmMapBox()}<div class="lm-side" id="lmside">${lmSide()}</div></div></div><div class="dk-fpfoot" id="lmfoot">${lmFoot()}</div>` });
 }
 A.lmnext = () => { LMV.run = null; if (lmPlayOne()) lmShow(300); };
 A.lmturn = () => { const T = lmTurn(); if (!T) return; LMV.run = T.id; lmTick(); };
@@ -759,11 +750,12 @@ A.lmskip = () => { const L = lmL(); if (!L) return; if (L.phase === 'start') lmS
 A.lmduel = el => { const b = lmDuel(); if (!b || !b.opp) return; if (el.dataset.v === 'sim') { lmDuelRun(true); render(); } else lmDuelRun(false); };
 A.lmres = () => { WK.lm.open = 0; render(); window.scrollTo(0, 0); };
 A.lmgo = () => { WK.lm.open = 0; render(); window.scrollTo(0, 0); };
+// the weekend page: the map and who owns what
+WKF.lm = { on: () => !!(WK && WK.lm && lmL()), nopts: true, name: 'Land Monopoly', tab: 'Land map', html: () => `<div class="lm-grid">${lmMapBox()}<div class="lm-side"><h3>Land register</h3>${lmTable()}<h3>Constructors</h3>${lmTeams()}</div></div>` };
 viewWeekend = (function (prev) { return function () {
   const W = WK && WK.lm, L = W && lmL();
   if (L && W.open && (WK.stage === 'results' || (WK.stage === 'fp' && !WK.fp.length))) return lmPage();
-  const h = prev.apply(this, arguments);
-  return L && WK.stage === 'results' && lmPending() ? h.replace(/(data-a="(?:tohq|endseason)" data-enter="1">)Continue</, `$1${L.cur ? 'Back to the land map' : 'To the land map'}<`).replace(/ENTER or Continue to (?:return to HQ|see the season review)\./, 'ENTER to go to the land map.') : h;
+  return prev.apply(this, arguments);
 }; })(viewWeekend);
 
 // ---------- results and standings ----------
@@ -790,7 +782,16 @@ function lmBoard() {
     return;
   }
   const n = lmCounts(), run = R.order();
-  setHtml(el, `<div class="ld-colh"><span>POS</span><span>DRIVER</span><span>SPACES</span><span>MOVES</span><span></span></div>${run.map((c, i) => { const id = c.d.id, p = lmIx(id), k = c.out ? 1 : lmPay(i + 1, run.length); return `<div class="wc-avr ld-r ${c.player ? 'me' : ''} ${c.out ? 'ld-off' : ''}"><span>${i + 1}</span><i style="background:${L.col[id] || '#555'}"></i><b>${esc(c.d.name)}</b><em>${p >= 0 ? n[p] : 0}</em><small class="ld-up">+${k}</small><small>${c.out ? 'OUT' : ''}</small></div>`; }).join('')}`);
+  setHtml(el, `<div class="lm-lv">${lmFlat()}<div><b>Before Round ${G.round + 1}</b>${lmLegend()}<span class="lm-lg"><i class="dr"></i>Driver</span></div></div>
+    <table class="s5t lnd"><thead><tr><th>Driver</th><th>Spaces</th><th>Moves now</th><th>If it ends now</th></tr></thead><tbody>${run.map((c, i) => { const p = lmIx(c.d.id), h = p >= 0 ? n[p] : 0, k = c.out ? 1 : lmPay(i + 1, run.length); return `${s5Tr(c)}${s5Drv(c, i).replace('</div>', `<em style="background:${L.col[c.d.id] || '#555'}"></em></div>`)}<td>${h}</td><td class="g">+${k}</td><td><b>${h + k}</b></td></tr>`; }).join('')}</tbody></table>`);
+}
+// the land map drawn flat, for the live screen: it does not change during a race
+function lmFlat() {
+  const L = G.land; if (LMV.flat && LMV.flat.R === RACE) return LMV.flat.h;
+  const g = lmGeo(L.map), P = g.sq ? [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]] : [[0, -0.577], [0.5, -0.2887], [0.5, 0.2887], [0, 0.577], [-0.5, 0.2887], [-0.5, -0.2887]], C = { '#': '#10151F', B: '#F0A78F', M: '#F4DF5B', G: '#FFB92E', '.': '#1D2744' }, by = {}, S = 14, X = i => (g.x[i] - g.x0 + 0.6) * S, Y = i => (g.y[i] - g.y0 + 0.7) * S;
+  for (let i = 0; i < g.n; i++) { const o = L.own[i], f = o >= 0 ? L.col[L.pool[o]] : C[L.map.ty[i]]; (by[f + (o >= 0 ? '' : '_')] = by[f + (o >= 0 ? '' : '_')] || []).push('M' + P.map(([a, b]) => (X(i) + a * S).toFixed(1) + ' ' + (Y(i) + b * S).toFixed(1)).join('L') + 'Z'); }
+  const h = `<svg viewBox="0 0 ${((g.x1 - g.x0 + 1.2) * S).toFixed(0)} ${((g.y1 - g.y0 + 1.4) * S).toFixed(0)}" role="img" aria-label="The land map: every driver's spaces in his colour">${Object.entries(by).map(([f, d]) => `<path d="${d.join('')}" fill="${f.replace('_', '')}" stroke="${/_$/.test(f) ? '#43507F' : '#0E1116'}" stroke-width=".7"/>`).join('')}${L.pos.map(i => i == null || i < 0 ? '' : `<circle cx="${X(i).toFixed(1)}" cy="${Y(i).toFixed(1)}" r="${S * 0.36}" fill="#fff" stroke="#0E1116" stroke-width="1.4"/>`).join('')}</svg>`;
+  LMV.flat = { R: RACE, h }; return h;
 }
 updateRaceUI = (function (prev) { return function () {
   const r = prev.apply(this, arguments);
@@ -808,21 +809,20 @@ function lmHQ() {
 }
 const _lm_hqTabs = hqTabs;
 hqTabs = function () { const t = _lm_hqTabs.apply(this, arguments); if (lmOn() && !t.includes('land')) t.splice(t.indexOf('standings') + 1, 0, 'land'); return t; };
-TAB_NAMES.land = '🗺️ Land Map';
-const _lm_viewHQ = viewHQ;
-viewHQ = function () { if (TAB === 'land' && lmOn()) return lmHQ(); return _lm_viewHQ.apply(this, arguments); };
+TAB_NAMES.land = 'Land map'; HQ_FMT.land = lmHQ;
+WK_GO.push(() => { const L = WK && WK.lm && lmL(); return L && lmPending() ? L.cur ? 'Back to the land map' : 'To the land map' : ''; });
 // the HQ home page: the map and its biggest owners in place of the title fight
 function lmHqCard(n) {
   const L = lmL(); if (!L) return ''; LMV.at = null; LMV.hi = null;
-  return `<div class="card lm-home ${G.player ? 'wide' : ''}"><h3>Land Monopoly</h3><div data-a="tab" data-v="land" class="lm-mini" title="Open the land map">${lmSvg({ mini: true })}</div><div>${L.pool.length ? lmTable(Math.max(n, 10)) : `<div class="mut small">The drivers pick their starting spaces when the Round 1 weekend opens.</div>`}<button class="sm" data-a="tab" data-v="land" style="margin-top:8px">Open the land map</button></div></div>`;
+  return pgBox('Land Monopoly', `<div class="lm-home wp-fmt dk"><div data-a="tab" data-v="land" class="lm-mini" title="Open the land map">${lmSvg({ mini: true })}</div><div>${L.pool.length ? lmTable(Math.max(n, 10)) : pgTx('The drivers pick their starting spaces when the round 1 weekend opens.')}</div></div>`, pgBt('Open the land map', 'tab', { v: 'land' }));
 }
-viewSeasonEnd = (function (prev) { return function () { const h = prev.apply(this, arguments), L = G && G.land; if (!L || !L.fin || !SEASON_SUM || L.year !== SEASON_SUM.year) return h; LMV.hi = null; LMV.at = null; return h + `<div class="card lm-home wide" style="margin-top:12px"><h3>Land Monopoly ${L.year}: the final map</h3><div class="lm-mini">${lmSvg({ mini: true })}</div><div>${lmTable(10)}</div></div>`; }; })(viewSeasonEnd);
+SEASON_X.push(s => { const L = G && G.land; if (!L || !L.fin || L.year !== s.year) return ''; LMV.hi = null; LMV.at = null; return pgBox(`Land Monopoly ${L.year}, the final map`, `<div class="lm-home wp-fmt dk"><div class="lm-mini">${lmSvg({ mini: true })}</div><div>${lmTable(10)}</div></div>`); });
 
 // ---------- FIA documents ----------
 function lmDocs() {
   const L = lmL(), W = WK.lm, have = k => docState().list.some(d => d.key === k), race = docSched(WK).race, nm = id => lmNm(id); if (!L || !W) return;
   const maps = lmMaps(), start = (i, key, title, t, notes) => { const M = maps[i], g = lmGeo(M.map), at = c => `Row ${g.r[c] - Math.min(...g.r) + 1}, space ${g.r.slice(0, c + 1).filter(r => r === g.r[c]).length}`; docAdd(key, 'Land Monopoly - ' + title, 'Decision', t[0], t[1], { kind: 'lmtab', title: 'Land Monopoly - ' + (i ? title : 'Colours and Starting Spaces'), head: ['PICK', 'DRIVER', 'COLOUR', 'STARTING SPACE'], rows: M.log[0].s.map(([p, c], j) => [j + 1, nm(L.pool[p]), L.col[L.pool[p]].toUpperCase(), at(c)]), notes: [`The picking order was drawn by lot. The map has ${M.map.ty.length} spaces, ${M.map.ty.replace(/#/g, '').length} of them open. ` + notes] }); };
-  if (W.r === 0 && !['new', 'start'].includes(L.phase) && !have('lmstart')) start(0, 'lmstart', 'Starting Spaces', [0, 600], `After each Grand Prix every driver gets moves by his place in the classification. With ${WK.grid.length} cars, ${lmPayText(WK.grid.length)}. Retired cars get 1.`);
+  if (W.r === 0 && !['new', 'start'].includes(L.phase) && !have('lmstart')) start(0, 'lmstart', 'Starting Spaces', [0, 600], `After each Grand Prix every driver gets moves by his place in the classification. With ${WK.entries.length} cars, ${lmPayText(WK.entries.length)}. Retired cars get 1.`);
   const h = L.hist[L.hist.length - 1]; if (!h || h.round !== W.r + 1) return;
   maps.forEach((M, i) => { if (i && maps[i - 1].r === h.round && !have('lmmap' + i)) start(i, 'lmmap' + i, `Map ${i + 1} and Starting Spaces`, [race[0], race[1] + 140 + i], 'It replaces a map on which every space was taken. All spaces won so far are kept; a starting space on this map adds nothing to the total.'); });
   h.duels.forEach((b, j) => { if (!have('lmduel' + j)) docAdd('lmduel' + j, `Land Monopoly - Duel ${h.duels.length > 1 ? j + 1 + ' ' : ''}Classification`, 'Timing Sheet', race[0], race[1] + 150 + j * 12, { kind: 'lmtab', title: `${b.k === 1 ? '1v1 Battle Space' : 'Mystery Box 1v2'} Duel - Classification`, head: ['POS', 'DRIVER'].concat([1, 2, 3, 4, 5].map(x => 'LAP ' + x), ['AVERAGE', 'SPACES']), rows: b.res.map((r, i) => [i + 1, nm(r.id)].concat([0, 1, 2, 3, 4].map(k => r.tl && r.tl[k] != null ? fmtTime(r.tl[k]) + (r.del && r.del[k] ? ' DEL' : '') : ''), [r.avg != null ? fmtTime(r.avg) : r.out ? 'DNF' : '-', i ? '-' + b.take[r.id] : '+' + Object.values(b.take).reduce((s, x) => s + x, 0)])), notes: ["An out lap and five timed laps. The best average of the timed laps wins; the winner takes half of each loser's spaces, rounded down."] }); });

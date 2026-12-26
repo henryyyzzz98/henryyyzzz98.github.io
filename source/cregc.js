@@ -93,8 +93,6 @@ function crcPreRace() {
   });
 }
 const _crc_startrace = A.startrace; A.startrace = function () { if (WK && WK.stage !== 'sgrid') crcPreRace(); return _crc_startrace.apply(this, arguments); };
-const _crc_deskGrid = deskGrid;
-deskGrid = function (sprint) { if (!sprint) crcPreRace(); return _crc_deskGrid.apply(this, arguments); };
 // worn units fail more often
 hxVal('relMul', 1, (m, race, c) => {
   if (!crcCompOn(race.G)) return m;
@@ -123,20 +121,7 @@ function crcTable() {
   const cap = CRC_COMP[r.comp], lim = CRC_TEST[r.test];
   const rows = Object.values(G.teams).filter(t => !t.xt);
   const dr = t => Object.values(G.drivers).filter(d => d.team === t.id);
-  return `<div class="cr-ers"><div class="small" style="margin:10px 0 4px"><b>💼 Commercial picture</b></div><table class="small"><tr><th>Team</th>${r.test ? `<th>Test laps${lim !== Infinity ? ' / ' + lim : ''}</th>` : ''}${r.comp ? `<th>Engines used${cap !== Infinity ? ' (cap ' + cap + ')' : ''}</th><th>Gearboxes used</th>` : ''}</tr>
-    ${rows.map(t => `<tr class="${t.id === G.player ? 'me' : ''}"><td>${tbar(t.id)}${esc(t.name)}</td>${r.test ? `<td>${crcTest(G).laps[t.id] || 0}</td>` : ''}${r.comp ? `<td>${dr(t).map(d => `${esc(d.code)} ${crcComp(G, d.id).eng.units}`).join(' · ')}</td><td>${dr(t).map(d => `${esc(d.code)} ${crcComp(G, d.id).gb.units}`).join(' · ')}</td>` : ''}</tr>`).join('')}</table></div>`;
+  const n = [r.test, r.comp, r.comp].filter(Boolean).length, w = Math.round(66 / n), un = (t, k) => dr(t).map(d => `${esc(d.code)} ${crcComp(G, d.id)[k].units}`).join(', ');
+  return pgBox('Commercial picture', pgTable([['Team', 34], ...(r.test ? [['Test laps', w, 'ra']] : []), ...(r.comp ? [['Engines', w, 'ra'], ['Gearboxes', w, 'ra']] : [])], rows.map(t => ({ col: t.color, tprof: t.id, me: t.id === G.player, c: [`<b>${esc(t.name)}</b>`, ...(r.test ? [crcTest(G).laps[t.id] || 0] : []), ...(r.comp ? [un(t, 'eng'), un(t, 'gb')] : [])] })))
+    + pgTx(`${r.test && lim !== Infinity ? `At most ${lim} test laps a season. ` : ''}${r.comp && cap !== Infinity ? `At most ${cap} engines and ${cap} gearboxes per driver.` : ''}`));
 }
-const _crc_hqMenu = hqMenu;
-hqMenu = function () { const h = _crc_hqMenu.apply(this, arguments), t = crcTable(); return t ? h.replace(/<\/div>\s*$/, t + '</div>') : h; };
-function crcCarCard() {
-  if (!G || G.spectator || !G.teams[G.player]) return ''; const r = crOf(G); if (!r.test && !r.comp) return '';
-  const me = G.teams[G.player], left = r.test ? crcTestLeft(G, me.id) : 0, capLeft = capFor(G) - me.spent, cap = CRC_COMP[r.comp];
-  const test = r.test ? `<div class="card" style="background:var(--panel2);padding:10px"><div class="row"><b class="sp">🧪 Private testing</b><span class="small">${crcTest(G).laps[me.id] || 0} laps run${left === Infinity ? '' : ` · ${left} left`}</span></div>
-      <div class="row" style="margin-top:6px">${[25, 50, 100].map(n => { const l = Math.min(n, left), c = l * CRC_LAPCOST; return `<button class="sm" data-a="crtest" data-v="${n}" ${l <= 0 || me.money < c || capLeft < c ? 'disabled' : ''}>${n} laps · ${fmtM(n * CRC_LAPCOST)}</button>`; }).join('')}</div>
-      <div class="small mut" style="margin-top:6px">Small gains to aero, chassis and reliability. The more laps you've already run this season, the less each new lap teaches you.</div></div>` : '';
-  const comp = r.comp ? `<div class="card" style="background:var(--panel2);padding:10px"><b>⚙️ Components</b> <span class="small mut">${cap === Infinity ? 'no cap' : `cap ${cap} engines · ${cap} gearboxes per driver`} · beyond the cap: engine 10 places, gearbox 5 places</span>
-      ${Object.values(G.drivers).filter(d => d.team === me.id).map(d => { const st = crcComp(G, d.id); return `<div class="row" style="margin:5px 0"><span class="sp">${esc(d.name)}</span><span class="small">Engine ${st.eng.units} · wear <b class="${st.eng.wear > 0.8 ? 'bad' : ''}">${Math.round(st.eng.wear * 100)}%</b> &nbsp; Gearbox ${st.gb.units} · wear <b class="${st.gb.wear > 0.8 ? 'bad' : ''}">${Math.round(st.gb.wear * 100)}%</b></span></div>`; }).join('')}
-      <div class="small mut">Worn-out units are swapped automatically before the race.</div></div>` : '';
-  return `<div class="card" style="grid-column:1/-1"><h3>💼 Commercial regulations</h3><div class="grid g2">${test}${comp}</div></div>`;
-}
-{ const _crc_hqCar = hqCar; hqCar = function () { const h = _crc_hqCar.apply(this, arguments), c = crcCarCard(); return c ? h.replace(/<\/div>\s*$/, c + '</div>') : h; }; }

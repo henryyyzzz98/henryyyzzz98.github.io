@@ -40,8 +40,6 @@ function diceZero() {
   Object.values(G.drivers).filter(d => d.team && !d.retired).forEach(diceKeepD);
   diceApply();
 }
-// the manager screens' stat bars run from 0 to the season's maximum (7 a round) instead of 60–100
-statBar = (function (prev) { return function (label, v, max, min, col) { if (diceOn() && G.dice && !G.dice.restored) return prev.call(this, label, v, 7 * Math.max(1, G.cal.length), 0, col); return prev.apply(this, arguments); }; })(statBar);
 function diceRestore() {
   const S = G && G.dice; if (!S || S.restored) return;
   Object.entries(S.orig.d).forEach(([id, v]) => { const d = G.drivers[id]; if (d) Object.assign(d, v); });
@@ -55,14 +53,8 @@ const diceSum = (v, ks) => ks.reduce((s, [k]) => s + (v[k] || 0), 0);
 const diceOvr = v => v.pace * 0.45 + v.craft * 0.2 + v.cons * 0.15 + v.wet * 0.1 + v.tyre * 0.1;
 
 // ---------- the season planner ----------
-viewSprintPlanner = (function (prev) { return function () {
-  let h = prev.apply(this, arguments);
-  if (!G) return h;
-  if (SPRP.dice == null) SPRP.dice = !!(G.cr && G.cr.dice === G.year);
-  const card = `<div class="ld-plan dice-plan ${SPRP.dice ? 'on' : ''}"><div class="ld-ph"><b>🎲 Stat Dice Roll</b><span class="dk-mut">every stat starts at 0 and grows by dice rolls</span><span class="sp"></span><button class="${SPRP.dice ? 'pri' : ''}" data-a="dicetog">${SPRP.dice ? '✓ Stat Dice Roll is ON' : 'Turn Stat Dice Roll on'}</button></div>${SPRP.dice ? `<div class="dk-mut small">All drivers start at 0 for Pace, Racecraft, Consistency, Wet Weather and Tyre Management (overall rating 0), and all constructors at 0 for Aero, Chassis, Power and Reliability. Before every round each of those stats rolls 1d6 + 1 (2 to 7) and adds to a running total. The totals are used literally by the race engine: early-season cars are slow and fragile and get faster and stronger as the totals climb. R&D projects and development are off — the dice are the only source of stats. Works alongside every other format. Everything wipes back to 0 when a new season begins.</div>` : ''}</div>`;
-  const i = h.indexOf('<div class="ld-plan'), j = i >= 0 ? i : h.indexOf('<div class="row spp-tools">');
-  return j >= 0 ? h.slice(0, j) + card + h.slice(j) : card + h;
-}; })(viewSprintPlanner);
+PLAN_FMT.push({ k: 'dice', ic: 'dice', name: 'Stat Dice Roll', text: 'Every stat starts at 0 and grows by dice rolls.', a: 'dicetog', init: () => { if (SPRP.dice == null) SPRP.dice = !!(G.cr && G.cr.dice === G.year); },
+  more: () => '<p>Every skill of every driver and every rating of every car starts at 0. Before each round each of them rolls a die and adds 2 to 7 to its total, and the race uses those totals as they are. Early in the season the cars are slow and fragile, and they get faster and stronger as the totals climb. Car development is off, because the dice are the only source of stats. It works together with every other format, and everything goes back to 0 when a new season begins.</p>' });
 A.dicetog = () => { SPRP.dice = !SPRP.dice; render(); };
 A.sprdone = (function (prev) { return function () {
   const on = !!SPRP.dice;
@@ -128,7 +120,8 @@ function diceTables(i, rev, all) {
 }
 function diceScreen() {
   const i = WK.diceR, rev = !!WK.diceRev, tr = WK.track || {}, { th, dh } = diceTables(i, rev, false);
-  return `<div class="card dice-screen"><div class="row"><h3 class="sp">🎲 Stat Dice Roll — Round ${i + 1} of ${G.cal.length}${tr.name ? ' · ' + esc(tr.name) : ''}</h3>${rev ? '' : '<button class="pri" data-a="diceroll">🎲 Roll the dice</button>'}<button class="${rev ? 'pri' : ''}" data-a="dicego">${rev ? 'Continue to the weekend →' : 'Skip'}</button></div><div class="dk-mut small">Every stat rolls 1d6 + 1 (2–7) and adds to its season total. ${rev ? 'These totals are what the cars and drivers race with this weekend.' : 'Season totals before this round:'}</div><h4>🏎️ Constructors</h4>${th}<h4>👤 Drivers</h4>${dh}${rev ? '<div class="row" style="margin-top:10px"><button class="pri" data-a="dicego">Continue to the weekend →</button></div>' : ''}</div>`;
+  return pgFrame({ cls: 'dice', flag: tr.cc, title: 'STAT DICE ROLL', code: `ROUND ${i + 1}`, sub: esc(tr.short || ''), track: tr.id ? tr : null, go: rev ? ['dicego', 'To the weekend'] : ['diceroll', 'Roll the dice'], side: rev ? '' : pgBt('Skip', 'dicego'),
+    lead: `<p class="pg-in">${rev ? 'These totals are what the cars and drivers race with this weekend.' : 'Every stat rolls a die and adds 2 to 7 to its total. These are the totals before the roll.'}</p>`, body: `<div class="pg-2 e">${pgBox('Constructors', `<div class="wp-fmt dk">${th}</div>`)}${pgBox('Drivers', `<div class="wp-fmt dk">${dh}</div>`)}</div>` });
 }
 
 // ---------- the HQ tab ----------
@@ -141,9 +134,7 @@ function diceHQ() {
 }
 const _dice_hqTabs = hqTabs;
 hqTabs = function () { const t = _dice_hqTabs.apply(this, arguments); if (diceOn() && !t.includes('dice')) { const i = t.indexOf('standings'); t.splice(i + 1, 0, 'dice'); } return t; };
-TAB_NAMES.dice = '🎲 Dice';
-const _dice_viewHQ = viewHQ;
-viewHQ = function () { if (TAB === 'dice' && diceOn()) return diceHQ(); return _dice_viewHQ.apply(this, arguments); };
+TAB_NAMES.dice = 'Stat dice'; HQ_FMT.dice = diceHQ;
 
 // ---------- FIA documents ----------
 function diceDocs() {

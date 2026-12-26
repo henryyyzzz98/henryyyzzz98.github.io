@@ -1,7 +1,6 @@
-// ===================== RACE CONTROL FEED, PENALTY TRACKER, RACE PACE, POSITION CHART =====================
-// The boxes the live and telemetry screens share, and the session clock and race control messages behind them.
-// (They come from the retired "Pit Wall" telemetry design.)
-const P3F = '"JetBrains Mono",ui-monospace,monospace';
+// ===================== RACE CONTROL MESSAGES, PENALTIES, RACE PACE, POSITION CHART =====================
+// The session clock and race control messages, and the race pace and position panels of the live screen.
+const P3F = '"Geist Mono",ui-monospace,monospace';
 
 // ---------- clock: session time → wall-clock time in the viewer's own timezone ----------
 // the session clock counts up from 00:00:00 (a weekend split into several race sessions carries on from where the last one stopped)
@@ -153,16 +152,17 @@ function p3Traps(track) {
   const best = (a, b) => { let f = a, v = 0; for (let x = a; x <= b; x += 0.004) { const p = dkPAt(track, x); if (p > v) { v = p; f = x; } } return f; };
   return (g._p3t = [best(0.04, 0.32), best(0.36, 0.64), best(0.0, 0.999)]);
 }
+// the weather as it is measured now
+function p3Env(kind, S) {
+  const t = S.t || 0, env = dkEnv(S.wet || 0, t / 3000), r = seeded(WK.track.id + G.year + WK.round);
+  const hum = Math.round(Math.min(98, 35 + r() * 30 + (S.wet || 0) * 45 + Math.sin(t / 900) * 3));
+  const pres = (WK.track.alt ? 1013 - WK.track.alt / 8.3 : 1013 - r() * 25) - (S.wet || 0) * 6 + Math.sin(t / 1300) * 0.6;
+  const falling = kind === 'race' ? (RACE.wetTarget || 0) > 0.05 : (S.wet || 0) > 0.25;
+  return { t, air: env.air, track: env.track, hum, pres, wind: env.wind / 3.6, dir: env.dir, rain: falling ? env.rain : 0, wet: S.wet || 0, falling };
+}
 function p3Sample(kind, S) {
   const race = kind === 'race', t = race ? RACE.t : S.t, W = S.p3wx || (S.p3wx = []);
-  if (!W.length || t - W[W.length - 1].t >= 60) {
-    const env = dkEnv(S.wet || 0, t / 3000), r = seeded(WK.track.id + G.year + WK.round);
-    const hum = Math.round(Math.min(98, 35 + r() * 30 + (S.wet || 0) * 45 + Math.sin(t / 900) * 3));
-    const pres = (WK.track.alt ? 1013 - WK.track.alt / 8.3 : 1013 - r() * 25) - (S.wet || 0) * 6 + Math.sin(t / 1300) * 0.6;
-    const falling = race ? (RACE.wetTarget || 0) > 0.05 : (S.wet || 0) > 0.25;
-    W.push({ t, air: env.air, track: env.track, hum, pres, wind: env.wind / 3.6, dir: env.dir, rain: falling ? env.rain : 0, wet: S.wet || 0, falling });
-    if (W.length > 12) W.shift();
-  }
+  if (!W.length || t - W[W.length - 1].t >= 60) { W.push(p3Env(kind, S)); if (W.length > 12) W.shift(); }
   // speed traps (km/h): I1, I2 and the speed trap
   const T = p3Traps(S.track || WK.track);
   S.cars.forEach(c => {
@@ -172,12 +172,11 @@ function p3Sample(kind, S) {
     const p = c._p3f; c._p3f = f; if (p == null || !lapT) return;
     T.forEach((x, k) => { if (p < x && f >= x || (p > f && (x > p || x <= f))) {
       const v = (S.track || WK.track).km * 3600 / lapT * dkPAt(S.track || WK.track, x) * (1 + (seeded(c.d.id + ':' + k + ':' + (c.laps || 0))() - 0.5) * 0.012) * (k === 2 ? 1.03 : 1) * (1 + (seeded('trap' + c.t.id + k)() - 0.5) * 0.035);
-      c.p3v = c.p3v || [0, 0, 0]; if (v > c.p3v[k]) c.p3v[k] = v; } });
+      c.p3v = c.p3v || [0, 0, 0]; if (v > c.p3v[k]) c.p3v[k] = v; (c.p3l = c.p3l || [0, 0, 0])[k] = v; } });
   });
 }
 
 // ---------- shared pieces ----------
-const p3Clk = s => { s = Math.max(0, s || 0); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = Math.floor(s % 60); return (h ? h + ':' : '') + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0'); };
 const p3Sig = d => (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(3);
 
 // ---------- penalty tracker + race control ----------
@@ -186,12 +185,6 @@ function p3Pen(S) {
   if (!L.length) return '<div class="p3empty">No stewards\' decisions, warnings or investigations</div>';
   return L.slice(0, 60).map(e => `<div class="p3pr"><span class="p3pc">${esc(e.pen.c.d.code)} · #${p3Num(e.pen.c)}</span><span class="p3pw">${esc(e.pen.why)}</span><span class="p3tag ${e.pen.cls}">${esc(e.pen.tag)}</span></div>`).join('');
 }
-const P3_TAGC = { GRN: 'grn', YEL: 'yel', SC: 'yel', VSC: 'yel', RED: 'red', CHQ: 'chq', BLU: 'blu', STW: 'stw', FL: 'fl' };
-function p3Feed(kind, S) {
-  const L = S.p3rc || []; if (!L.length) return '<div class="p3empty">No messages yet</div>';
-  return L.slice(0, 120).map(e => `<div class="p3rcr"><span class="p3rt">${p3HMS(p3Wall(kind, S, e.t))}</span><span class="p3tag ${P3_TAGC[e.tag] || ''}">${e.tag}</span>${kind === 'race' && e.lap ? `<span class="dk-mut p3rl">L${e.lap}</span>` : ''}<span class="p3rx">${esc(e.txt)}</span></div>`).join('');
-}
-
 // ---------- race pace grid ----------
 const P3_PACE = [[-1.5, 'p0', '≥1.5s faster'], [-0.5, 'p1', '0.5–1.5s faster'], [0.5, 'p2', '±0.5s'], [1.0, 'p3', '0.5–1.0s slower'], [2.0, 'p4', '1.0–2.0s slower'], [Infinity, 'p5', '≥2.0s slower']];
 function p3Pace(ord) {

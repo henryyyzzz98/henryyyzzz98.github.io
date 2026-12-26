@@ -115,23 +115,7 @@ function crbTechTable() {
   if (!G) return '';
   const r = crOf(G), con = r.era, wt = r.weight; if (!con && !wt) return '';
   const rows = Object.values(G.teams).filter(t => !t.xt);
-  return `<div class="cr-ers"><div class="small" style="margin:10px 0 4px"><b>🔧 Technical picture</b>${wt ? ` <span class="mut">· minimum weight ${crbWmin(G)} kg</span>` : ''}${con && con !== 'bal' ? ` <span class="mut">· ${esc(CR_DEF.find(d => d.k === 'era').opts.find(o => o[0] === con)[1])}</span>` : ''}</div>
-    <table class="small"><tr><th>Team</th>${con ? '<th>Concept</th><th>Era effect</th>' : ''}${wt ? '<th>Chassis weight</th>' : ''}</tr>${rows.map(t => { const c = con ? crbConcept(G, t.id) : null, v = c ? (CRB_ERA[con] || {})[c] || 0 : 0;
-      return `<tr class="${t.id === G.player ? 'me' : ''}"><td>${tbar(t.id)}${esc(t.name)}</td>${con ? `<td>${CRB_CONCEPTS[c]}</td><td class="${v > 0 ? 'good' : v < 0 ? 'bad' : 'mut'}">${v > 0 ? '▲ gains' : v < 0 ? '▼ loses' : '—'}</td>` : ''}${wt ? `<td>${crbWeight(G, t.id).toFixed(1)} kg</td>` : ''}</tr>`; }).join('')}</table></div>`;
+  return pgBox('Technical picture', pgTable([['Team', con ? 30 : 60], ...(con ? [['Concept', con && wt ? 30 : 48], ['This era', 18, 'ra']] : []), ...(wt ? [['Weight', con ? 24 : 40, 'ra']] : [])], rows.map(t => { const c = con ? crbConcept(G, t.id) : null, v = c ? (CRB_ERA[con] || {})[c] || 0 : 0; return { col: t.color, tprof: t.id, me: t.id === G.player, c: [`<b>${esc(t.name)}</b>`, ...(con ? [CRB_CONCEPTS[c], v > 0 ? 'Gains' : v < 0 ? 'Loses' : ''] : []), ...(wt ? [crbWeight(G, t.id).toFixed(1) + ' kg'] : [])] }; }))
+    + pgTx(`${con && con !== 'bal' ? `Rules: ${esc(CR_DEF.find(d => d.k === 'era').opts.find(o => o[0] === con)[1])}. ` : ''}${wt ? `The minimum weight is ${crbWmin(G)} kg.` : ''}`), '', 'hd');
 }
-const _crb_hqMenu = hqMenu;
-hqMenu = function () { const h = _crb_hqMenu.apply(this, arguments), t = crbTechTable(); return t ? h.replace(/<\/div>\s*$/, t + '</div>') : h; };
-function crbCarCard() {
-  if (!G || G.spectator || !G.teams[G.player]) return '';
-  const r = crOf(G), me = G.teams[G.player]; if (!r.era && !r.weight) return '';
-  const capLeft = capFor(G) - me.spent, P = G.crWtProj;
-  const con = r.era ? `<div class="card" style="background:var(--panel2);padding:10px"><div class="row"><b class="sp">Car concept</b>${r.era !== 'bal' ? `<span class="small mut">${esc(CR_DEF.find(d => d.k === 'era').opts.find(o => o[0] === r.era)[1])}</span>` : ''}</div>
-      <select data-a="crcon" ${G.round > 0 ? 'disabled' : ''} style="width:100%;margin-top:6px">${Object.entries(CRB_CONCEPTS).map(([k, n]) => { const v = (CRB_ERA[r.era] || {})[k] || 0; return `<option value="${k}" ${crbConcept(G, me.id) === k ? 'selected' : ''}>${n}${v > 0 ? ' ▲' : v < 0 ? ' ▼' : ''}</option>`; }).join('')}</select>
-      <div class="small mut" style="margin-top:6px">${G.round > 0 ? 'The concept is locked for this season — choose again before round 1 next year.' : 'Choose before round 1: the concept is locked once the season starts. ▲ gains / ▼ loses under the current era.'}</div></div>` : '';
-  const wt = r.weight ? `<div class="card" style="background:var(--panel2);padding:10px"><div class="row"><b class="sp">Chassis weight</b><span class="small">${crbWeight(G, me.id).toFixed(1)} kg · limit ${crbWmin(G)} kg</span></div>
-      ${P ? `<div class="small" style="margin-top:6px">${RD_SIZES[P.size].name} weight-saving project · ${P.left} race${P.left > 1 ? 's' : ''} to go</div>` : `<div class="row" style="margin-top:6px">${Object.entries(RD_SIZES).map(([sk, s]) => `<button class="sm" data-a="crwt" data-size="${sk}" ${capLeft < s.cost || me.money < s.cost || G.round >= G.cal.length || crbWeight(G, me.id) <= crbWmin(G) ? 'disabled' : ''}>${s.name} ${fmtM(s.cost)} · ${s.races}r</button>`).join('')}</div>`}
-      <div class="small mut" style="margin-top:6px">Every kilo over the limit costs about 0.03 s a lap. Each new season's car starts a few kilos heavier.</div></div>` : '';
-  return `<div class="card" style="grid-column:1/-1"><h3>🔧 Technical regulations</h3><div class="grid g2">${con}${wt}</div></div>`;
-}
-{ const _crb_hqCar = hqCar; hqCar = function () { const h = _crb_hqCar.apply(this, arguments), c = crbCarCard(); return c ? h.replace(/<\/div>\s*$/, c + '</div>') : h; }; }
 document.addEventListener('change', ev => { const el = ev.target; if (el && el.dataset && el.dataset.a === 'crcon') A.crcon(el); }, true);
