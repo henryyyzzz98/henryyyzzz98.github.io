@@ -3931,7 +3931,37 @@
     "Regular"
    ],
    "polaroid": 20
+  },
+  {
+   "id": "emy5gfhxrz43",
+   "g": "rmy5gfhxr",
+   "artist": "artms",
+   "date": "2027-01-12",
+   "time": "19:00",
+   "event": "개인영통",
+   "organizer": "STARLIKEMUSIC",
+   "xlink": "",
+   "winners": 20,
+   "polas": [
+    {
+     "t": "signed",
+     "n": 20
+    }
+   ],
+   "members": [
+    "희진",
+    "김립",
+    "진솔",
+    "최리"
+   ],
+   "entryStart": "2026-12-27T15:00",
+   "entryEnd": "2026-12-29T23:59",
+   "announce": "2026-12-30T15:00",
+   "versions": [
+    "Regular"
+   ],
+   "polaroid": 20
   }
  ],
- "updated": "2026-12-27T06:15:00.618Z"
+ "updated": "2026-12-27T06:15:38.474Z"
 }
