@@ -3901,7 +3901,37 @@
     "OMA"
    ],
    "polaroid": 60
+  },
+  {
+   "id": "emy5geopwimz",
+   "g": "rmy5geopw",
+   "artist": "artms",
+   "date": "2027-01-12",
+   "time": "19:00",
+   "event": "단체영통",
+   "organizer": "STARLIKEMUSIC",
+   "xlink": "https://x.com/starlikemusicco/status/2137065949677179221",
+   "winners": 20,
+   "polas": [
+    {
+     "t": "signed",
+     "n": 20
+    }
+   ],
+   "members": [
+    "희진",
+    "김립",
+    "진솔",
+    "최리"
+   ],
+   "entryStart": "2026-12-27T15:00",
+   "entryEnd": "2026-12-29T23:59",
+   "announce": "2026-12-30T15:00",
+   "versions": [
+    "Regular"
+   ],
+   "polaroid": 20
   }
  ],
- "updated": "2026-12-27T06:12:15.429Z"
+ "updated": "2026-12-27T06:15:00.618Z"
 }
