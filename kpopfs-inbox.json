@@ -1230,6 +1230,60 @@
     }
    ],
    "added": "2026-12-26T05:15:36.809Z"
+  },
+  {
+   "id": "2137020657670221864",
+   "url": "https://x.com/applemusic_m/status/2137020657670221864",
+   "handle": "applemusic_m",
+   "account": "애플뮤직 APPLE MUSIC",
+   "posted": "2026-12-27T03:00:03.000Z",
+   "text": "[📢] #아이딧 #IDID\nSingle Album [#FLY!]\nFAN SIGN & VIDEO CALL EVENT OPEN💌\n\n🌟본 이벤트는 이번 활동 국내 마지막 사인회 이벤트입니다🌟\n🎁본 이벤트에서 FLY! 무대가 진행됩니다🎁\n\n📌~12/28 (월) 11:59PM\n\n🎁애플뮤직 단독 셀피 포토카드 1종 (7종 중 랜덤)\n📸당첨자 추첨 친필 사인 폴라로이드 1매\n\n🗓12/30 (수)\n\n❤️대면 7PM\nhttps://t.co/KR0dmXiXFz\n\n🩶영상통화 9PM\nhttps://t.co/V0FJpc3Mxg",
+   "images": [
+    "https://pbs.twimg.com/media/HaS3S9RagAAy5sH.jpg",
+    "https://pbs.twimg.com/media/HaS3S9VbAAAvaMO.jpg",
+    "https://pbs.twimg.com/media/HaS3S9TbMAAPjds.jpg",
+    "https://pbs.twimg.com/media/HaS3S9WaoAAY1cS.jpg",
+    "https://pbs.twimg.com/media/HaS3S9VbUAAH0qE.jpg"
+   ],
+   "events": [
+    {
+     "artist": "IDID",
+     "date": "2026-12-30",
+     "time": "19:00",
+     "event": "대면팬싸",
+     "organizer": "Apple Music",
+     "winners": 30,
+     "polaroid": 1,
+     "members": [],
+     "items": [
+      "IDID - THE 1st EP [I did it] ('Yesterday' ver.)",
+      "IDID - THE 1st EP [I did it] ('After Sunset' ver.)"
+     ],
+     "entryStart": "2026-12-27 12:00",
+     "entryEnd": "2026-12-28 23:59",
+     "announce": "2026-12-29 15:00",
+     "notes": "Member names are not given (all-member participation is not confirmed). Venue is announced to winners only. The FLY! stage is performed at this event. Final domestic fansign of this promotion. Each applicant gets 1 of 7 random selfie photocards. The post text mentions a signed polaroid for winners, and the image says entry is by album purchase; the post's 'FLY!' single album differs from the image's EP name."
+    },
+    {
+     "artist": "IDID",
+     "date": "2026-12-30",
+     "time": "21:00",
+     "event": "기타",
+     "organizer": "Apple Music",
+     "winners": 20,
+     "polaroid": 1,
+     "members": [],
+     "items": [
+      "IDID - THE 1st EP [I did it] ('Yesterday' ver.)",
+      "IDID - THE 1st EP [I did it] ('After Sunset' ver.)"
+     ],
+     "entryStart": "2026-12-27 12:00",
+     "entryEnd": "2026-12-28 23:59",
+     "announce": "2026-12-29 15:00",
+     "notes": "Video call event; unclear whether it is a group or 1:1 call, and members are not named. Duplicate entry and winning across both sessions is allowed. Each applicant gets 1 of 7 random selfie photocards."
+    }
+   ],
+   "added": "2026-12-27T03:15:33.135Z"
   }
  ],
  "done": [
@@ -1247,6 +1301,6 @@
   "2134848631559892996",
   "2134846546286084345"
  ],
- "sinceId": "2136830897597079601",
- "updated": "2026-12-26T14:45:36.018Z"
+ "sinceId": "2137020657670221864",
+ "updated": "2026-12-27T03:15:33.571Z"
 }
