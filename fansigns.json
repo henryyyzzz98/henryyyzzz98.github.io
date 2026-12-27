@@ -3864,7 +3864,44 @@
     "OMA"
    ],
    "polaroid": 30
+  },
+  {
+   "id": "emy5gb592u0n",
+   "g": "rmy5g7xzw",
+   "date": "2027-01-03",
+   "time": "13:00",
+   "event": "개인영통",
+   "organizer": "EVERLINE",
+   "xlink": "https://x.com/EVERLINESHOP/status/2137065949266358732",
+   "winners": 60,
+   "polas": [
+    {
+     "t": "signed",
+     "n": 60
+    }
+   ],
+   "members": [
+    "혜린",
+    "채연",
+    "유빈",
+    "카에데",
+    "다현",
+    "니엔",
+    "마유",
+    "하연",
+    "시온",
+    "채원",
+    "설린",
+    "서아"
+   ],
+   "entryStart": "2026-12-27T15:00",
+   "entryEnd": "2026-12-29T23:59",
+   "announce": "2026-12-30T17:00",
+   "versions": [
+    "OMA"
+   ],
+   "polaroid": 60
   }
  ],
- "updated": "2026-12-27T06:09:45.648Z"
+ "updated": "2026-12-27T06:12:15.429Z"
 }
