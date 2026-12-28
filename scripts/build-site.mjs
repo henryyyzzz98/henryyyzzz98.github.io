@@ -123,6 +123,8 @@ export async function build() {
   }
 
   const { collections, ids, state, owner } = await loadAll(`${DATA_DIR}/meta`);
+  // newer card pictures found by the "Refresh objekt images" workflow (refresh-images.mjs)
+  let newer = {}; try { newer = JSON.parse(await readFile(`${DATA_DIR}/meta/images.json`, "utf8")); } catch {}
   // entries that turned out to be the same collection (e.g. unit objekts once filed under each member) are merged
   const byKey = new Map();
   for (let i = 0; i < collections.length; i++) {
@@ -134,7 +136,8 @@ export async function build() {
   const index = [], posOf = new Array(collections.length);
   for (const [key, list] of byKey) {
     for (const j of list) posOf[j] = index.length;
-    const i = list[0], [artist, season, member, coll, cls, color, image] = collections[i];
+    const i = list[0], [artist, season, member, coll, cls] = collections[i];
+    const image = newer[key]?.image || collections[i][6], color = newer[key]?.color || collections[i][5];
     const all = list.length === 1 ? ids[i] : list.flatMap(j => ids[j]).sort((a, b) => a - b);
     index.push({ key, artist, season, member, coll, cls, color, image, copies: all.length });
     const out = { key, artist, season, member, coll, cls, color, image, ids: all };
