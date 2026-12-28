@@ -137,6 +137,7 @@
   .vbadge { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 999px; background: var(--mint);
     color: #0d0d12; font-size: 11px; line-height: 18px; text-align: center; }
   .vbadge[hidden] { display: none; }
+  .vt[hidden] { display: none; }
   body:not([data-view="live"]) .liveOnly, body:not([data-view="live"]) #feed { display: none !important; }
   body[data-view="collections"] #browse { display: block; }
   body:not([data-view="collections"]) #browse { display: none !important; }
@@ -536,6 +537,9 @@
   .strip .r2 span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 
   /* ----- live feed cards (same tile, with addresses in the strip) ----- */
+  #cosmoNote { max-width: 1232px; margin: 16px auto 0; width: calc(100% - 28px); box-sizing: border-box; background: #26262b; color: #ecebe6; border: 1px solid #45454d; border-radius: 12px; padding: 9px 14px; font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
+  #cosmoNote[hidden] { display: none; }
+  #cosmoNote button { background: #f6d83c; color: #111; border: 0; border-radius: 999px; padding: 3px 11px; font: 700 12.5px inherit; font-family: inherit; cursor: pointer; margin-left: 4px; }
   main#feed { max-width: 1280px; margin: 0 auto; padding: 20px 24px 60px; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
   .card { background: #ffffff; border: none; border-radius: 16px; padding: 7px; gap: 7px; overflow: visible; color: var(--ink); }
   .card .thumb { border-radius: 10px; background-color: #d9d7d0; }
@@ -908,7 +912,7 @@
         <span class="brand">Objekt Live by jyuubin318 <button class="themeBtn" id="themeBtn" type="button" aria-label="Switch light or dark mode" title="Switch light or dark mode">🌙 Dark</button></span>
         <nav class="views" aria-label="Sections">
           <button class="vt" data-view="collections">Collections</button>
-          <button class="vt" data-view="live">Live activity <span class="vbadge" id="liveBadge" hidden></span></button>
+          <button class="vt" data-view="live" hidden>Live activity <span class="vbadge" id="liveBadge" hidden></span></button>
           <button class="vt" data-view="contest">Contest</button>
           <button class="vt" data-view="sales">Sales</button>
           <button class="vt" data-view="wallets">Wallets</button>
@@ -1170,11 +1174,14 @@
   </div>
 </div>
 
+<div class="liveOnly" id="cosmoNote" hidden><span></span> <button type="button" id="cosmoRetry">Try COSMO again</button></div>
 <main id="feed"><div class="empty" id="empty">Waiting for Objekt activity…</div></main>
 <footer>Data from the Base blockchain (Abstract and Polygon for older history) · Explorer links via <a href="https://basescan.org" target="_blank" rel="noopener">Basescan</a></footer>
 
 <script>
 /* ===== Config ===== */
+// The Live activity tab: false = off (tab hidden, and the page doesn't listen to the blockchain), true = on
+const LIVE_TAB = false;
 /* Objekts have lived on three blockchains (same token IDs throughout):
      Polygon  → until April 2025
      Abstract → April 2025 until 7 Dec 2026, 10:00:43 KST
@@ -1356,10 +1363,10 @@ async function tokenURI(id) {
 
 /* Every request to COSMO goes through here: a few at a time, spaced out.
    COSMO can refuse requests that come from this website (a 403 without the headers browsers need, which shows up as
-   "blocked by CORS policy"). After two refusals the browser remembers it and doesn't ask COSMO for 12 hours; new
+   "blocked by CORS policy"). After two refusals the browser remembers it and doesn't ask COSMO for an hour; new
    objekts then get their details from Alchemy. One request after that checks whether COSMO answers again. */
 let cosmoSlotAt = 0, cosmoBusy = 0, cosmoFails = 0, cosmoOffUntil = 0;
-try { const v = JSON.parse(localStorage.getItem("cosmoOff") || "null"); if (v) { cosmoOffUntil = v; cosmoFails = 1; } } catch {}
+try { const v = JSON.parse(localStorage.getItem("cosmoOff") || "null"); if (v) { cosmoOffUntil = Math.min(v, Date.now() + 3600_000); cosmoFails = 1; } } catch {}
 const cosmoOff = () => Date.now() < cosmoOffUntil;
 async function cosmoFetch(url) {
   const refused = () => new Error("COSMO isn't answering this website");
@@ -1375,10 +1382,10 @@ async function cosmoFetch(url) {
     try { r = await fetch(url, { signal: AbortSignal.timeout(20000) }); } catch (e) { err = e; }
     if (err && (err.name === "TimeoutError" || !navigator.onLine)) throw err;   // slow or offline isn't a refusal
     if (!r || r.status === 403) {
-      if (++cosmoFails >= 2) { cosmoOffUntil = Date.now() + 12 * 3600_000; try { localStorage.setItem("cosmoOff", String(cosmoOffUntil)); } catch {} }
+      if (++cosmoFails >= 2) { cosmoOffUntil = Date.now() + 3600_000; try { localStorage.setItem("cosmoOff", String(cosmoOffUntil)); } catch {} liveNote(); }
       throw err || refused();
     }
-    if (cosmoFails) { cosmoFails = 0; try { localStorage.removeItem("cosmoOff"); } catch {} }
+    if (cosmoFails) { cosmoFails = 0; try { localStorage.removeItem("cosmoOff"); } catch {} liveNote(); }
     return r;
   } finally { cosmoBusy--; }
 }
@@ -1405,6 +1412,7 @@ function metaFrom(m, id) {
 // when COSMO refuses: Alchemy's copy of the same metadata (it may take a while to have the very newest tokens).
 // Tokens asked for around the same time go in one request, up to 100 at once.
 let alchWait = [], alchTimer = 0, alchChain = Promise.resolve();
+const alchLast = { asked: 0, found: 0, error: "" };   // for the note above the live cards
 function metaAlchemy(id) {
   if (!ALCHEMY_KEY) return Promise.resolve(null);
   return new Promise(done => { alchWait.push({ id: String(id), done }); alchTimer ||= setTimeout(alchFlush, 200); });
@@ -1413,30 +1421,77 @@ function alchFlush() {
   alchTimer = 0;
   while (alchWait.length) {
     const part = alchWait.splice(0, 100);
-    alchChain = alchChain.then(async () => {   // one request after another
-      const got = new Map();
-      try {
-        const body = JSON.stringify({ tokens: part.map(p => ({ contractAddress: CONTRACT, tokenId: p.id, tokenType: "ERC721" })), tokenUriTimeoutInMs: 8000, refreshCache: false });
-        let r;
-        for (let n = 0; n < 4; n++) {
-          r = await fetch(`https://base-mainnet.g.alchemy.com/nft/v3/${ALCHEMY_KEY}/getNFTMetadataBatch`, { method: "POST",
-            headers: { "content-type": "application/json", accept: "application/json" }, body, signal: AbortSignal.timeout(30000) });
-          if (r.status !== 429) break;
-          await new Promise(w => setTimeout(w, 1500 * 2 ** n));
-        }
-        const j = r.ok ? await r.json() : [];
-        for (const n of Array.isArray(j) ? j : j.nfts || []) {
-          const md = n.raw?.metadata, id = String(n.tokenId ?? "");
-          const m = md?.attributes?.length ? metaFrom(md, id) : null;
-          if (m?.season && m.member && m.coll) got.set(BigInt(id).toString(), m);
-        }
-      } catch {}
-      part.forEach(p => p.done(got.get(p.id) || null));
-    });
+    alchAsk(part.map(p => p.id)).then(got => part.forEach(p => p.done(got.get(p.id) || null)));
   }
 }
+// up to 100 token IDs → Map(id → details) of the ones Alchemy has. fresh = have Alchemy fetch them again itself.
+// One lookup costs 80 of Alchemy's units and a request for up to 100 costs 480, so a few are asked one by one.
+function alchAsk(ids, fresh = false) {
+  const run = alchChain.then(async () => {   // one after another
+    const got = new Map(), base = `https://base-mainnet.g.alchemy.com/nft/v3/${ALCHEMY_KEY}`;
+    const call = async (url, opt = {}) => {
+      let r;
+      for (let n = 0; n < 4; n++) {
+        r = await fetch(url, { ...opt, signal: AbortSignal.timeout(30000) });
+        if (r.status !== 429) break;
+        await new Promise(w => setTimeout(w, 1500 * 2 ** n));
+      }
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    };
+    try {
+      let list = [];
+      if (ids.length <= 5) {
+        list = await Promise.all(ids.map(id => call(`${base}/getNFTMetadata?contractAddress=${CONTRACT}&tokenId=${id}&tokenType=ERC721&tokenUriTimeoutInMs=8000&refreshCache=${fresh}`)
+          .then(n => ({ ...n, tokenId: id })).catch(e => ({ tokenId: id, raw: { error: e.message } }))));
+      } else {
+        const j = await call(`${base}/getNFTMetadataBatch`, { method: "POST", headers: { "content-type": "application/json", accept: "application/json" },
+          body: JSON.stringify({ tokens: ids.map(id => ({ contractAddress: CONTRACT, tokenId: id, tokenType: "ERC721" })), tokenUriTimeoutInMs: 8000, refreshCache: fresh }) });
+        list = Array.isArray(j) ? j : j.nfts || [];
+      }
+      for (const n of list) {
+        const md = n.raw?.metadata, id = String(n.tokenId ?? "");
+        const m = md?.attributes?.length ? metaFrom(md, id) : null;
+        if (m?.season && m.member && m.coll) got.set(BigInt(id).toString(), m);
+      }
+      alchLast.error = got.size ? "" : list.map(n => n.raw?.error).find(Boolean) || "no details yet";
+    } catch (e) { alchLast.error = e.message; }
+    alchLast.asked += ids.length; alchLast.found += got.size;
+    return got;
+  });
+  alchChain = run.catch(() => {});
+  return run;
+}
+/* Live cards still waiting for details while COSMO refuses this browser: asked for together every 15 seconds
+   (less often while Alchemy has none of them), for up to 40 minutes each, and only while the page is being looked at. */
+const liveWait = new Map();   // token ID → { since, fill }
+let liveTimer = 0, liveDry = 0;
+function liveLater(id, fill) {
+  if (!liveWait.has(id)) liveWait.set(id, { since: Date.now(), fill });
+  liveTimer ||= setTimeout(liveTick, 8000); liveNote();
+}
+async function liveTick() {
+  for (const [id, w] of liveWait) if (Date.now() - w.since > 40 * 60_000) liveWait.delete(id);
+  if (!document.hidden && liveWait.size) {
+    const ids = [...liveWait.keys()].reverse().slice(0, 100);   // newest first
+    // the first tries use what Alchemy has; every other try has it look at the source again
+    const got = await alchAsk(ids, liveDry % 2 === 1);
+    liveDry = got.size ? 0 : liveDry + 1;
+    for (const [id, m] of got) { metaCache.set(id, Promise.resolve(m)); const w = liveWait.get(id); liveWait.delete(id); w?.fill(); }
+    if (!cosmoOff()) for (const [id, w] of [...liveWait]) { liveWait.delete(id); w.fill(); }   // COSMO is worth asking again
+  }
+  liveTimer = liveWait.size ? setTimeout(liveTick, liveDry < 4 ? 15_000 : liveDry < 8 ? 60_000 : 180_000) : 0;
+  liveNote();
+}
+function liveNote() {
+  const el = document.getElementById("cosmoNote"); if (!el) return;
+  el.hidden = !cosmoOff(); if (el.hidden) return;
+  el.querySelector("span").textContent = "COSMO isn't answering your connection right now, so names and pictures of new mints come from Alchemy and can take longer."
+    + (liveWait.size ? ` ${liveWait.size} waiting.` : "") + (alchLast.asked && !alchLast.found ? ` Alchemy has none of them yet (${String(alchLast.error).slice(0, 90)}).` : "");
+}
 // → details; { failed: true } when nobody could answer just now (not remembered, so it's asked again next time)
-function getMeta(id) {
+// live = for a card in Live activity: those are asked from Alchemy together a little later (liveLater), not one by one
+function getMeta(id, live = false) {
   if (!metaCache.has(id)) {
     metaCache.set(id, (async () => {
       const own = await metaFromCrawl(id).catch(() => null);
@@ -1451,7 +1506,7 @@ function getMeta(id) {
         if (!(out.season && out.member && out.coll)) { const v1 = await metaV1(id); if (v1) return v1; }
         return out;
       } catch {
-        const alt = await metaAlchemy(id);
+        const alt = live ? null : await metaAlchemy(id);
         if (alt) return alt;
         metaCache.delete(id);
         return { name: `Objekt #${id}`, image: null, failed: true };
@@ -1530,8 +1585,8 @@ function render(ev) {
   applyFilter(card);
   while ($("feed").children.length > MAX_CARDS) $("feed").lastElementChild.remove();
 
-  const fill = (tries = 0) => getMeta(ev.id).then(m => {
-    if (m.failed && tries < 4) setTimeout(() => { if (card.isConnected) fill(tries + 1); }, [70, 180, 420, 900][tries] * 1000);
+  const fill = () => getMeta(ev.id, true).then(m => {
+    if (m.failed) liveLater(ev.id, () => { if (card.isConnected) fill(); });
     freshFromLive(ev.id, m);   // a new mint, or a copy the crawl saw before COSMO revealed it
     const nameEl = card.querySelector(".name");
     nameEl.textContent = m.name;
@@ -4575,6 +4630,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) saveS
 window.addEventListener("pagehide", saveScroll);
 function setView(v, { push = true, toTop = false } = {}) {
   if (!["collections", "live", "contest", "sales", "wallets", "batches", "fansigns"].includes(v)) v = "collections";
+  if (v === "live" && !LIVE_TAB) { v = "collections"; push = true; }   // an old link to the switched-off tab
   const prev = document.body.dataset.view;
   if (prev && prev !== v) viewScroll[prev] = window.scrollY;
   const backTo = viewScroll[v] || 0;   // read now: redrawing the section below can briefly shorten the page
@@ -5980,7 +6036,17 @@ setInterval(() => document.querySelectorAll(".ago").forEach(el => {
   el.textContent = s < 5 ? "just now" : s < 60 ? `${s}s ago` : `${Math.round(s / 60)}m ago`;
 }), 5000);
 
-loadHistory().then(connectWS);
+liveNote();
+$("cosmoRetry").onclick = () => {   // forget the refusal and ask COSMO for the waiting cards (one request first)
+  cosmoOffUntil = 0; cosmoFails = 1; try { localStorage.removeItem("cosmoOff"); } catch {}
+  liveNote(); clearTimeout(liveTimer); liveTimer = 0; liveDry = 0;
+  const waiting = [...liveWait.values()]; liveWait.clear(); waiting.forEach(w => w.fill());
+  if (!waiting.length) cosmoFetch(uriPattern.prefix + "1").catch(() => {});
+};
+if (LIVE_TAB) {
+  document.querySelector('.vt[data-view="live"]').hidden = false;
+  loadHistory().then(connectWS);
+}
 </script>
 </body>
 </html>
