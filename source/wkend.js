@@ -426,7 +426,7 @@ function wkPage() {
   if (WP.step === 1 && !wpHasPrep(now)) WP.step = 2; if (WP.step && now.act) WP.step = 0;
   const T = [['over', 'Overview'], R.length ? ['results', 'Results'] : null, F && F.tab ? ['fmt', F.tab] : null, ['reports', 'Reports']].filter(Boolean); if (!T.some(t => t[0] === WP.tab)) WP.tab = 'over';
   const gp = wpGP().toUpperCase(), last = now.done && G.round >= G.cal.length, act = now.act && WP.tab === 'fmt' ? now.act : null, lab = now.done ? WK_GO.map(x => x()).find(Boolean) : '';
-  const go = now.done ? [last ? 'endseason' : 'tohq', lab || (last ? 'Season review' : 'Continue')] : WP.step === 2 || act && !act.a ? null : [act ? 'wpact' : 'wpgo', act ? act.label : 'Continue'];
+  const go = now.done ? Array.isArray(lab) ? [lab[1], lab[0]] : [last ? 'endseason' : 'tohq', lab || (last ? 'Season review' : 'Continue')] : WP.step === 2 || act && !act.a ? null : [act ? 'wpact' : 'wpgo', act ? act.label : 'Continue'];
   const fh = !WP.step && WP.tab === 'fmt' ? F.html() : '', mr = act && act.more ? act.more.filter(([a, v]) => !new RegExp(`data-a="${a}" data-v="${v}"`).test(fh)) : [];
   const more = mr.length ? `<div class="wp-act">${mr.map(([a, v, l]) => `<button class="wp-bt" data-a="${a}" ${v ? `data-v="${v}"` : ''}>${l}</button>`).join('')}</div>` : '';
   const body = WP.step === 1 ? wpPagePrep(now) : WP.step === 2 ? wpPageOpts(now) : WP.tab === 'results' ? wpPageResults() : WP.tab === 'reports' ? wpPageReports(now) : WP.tab === 'fmt' ? `<div class="wp-fmt dk">${more}${fh}</div>` : wpPageOver(now), o = { cls: `s${WP.step} t-${WP.tab}`, track: WK.track, go, body };

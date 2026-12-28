@@ -50,9 +50,9 @@ function render() {
 
 
 function seatsOK() { return teamDrivers(G, G.player).length >= Math.min(2, G.teams[G.player].cars || 2); }
-// a season run in another championship format (The Ladder, The Time Hotel, King of Survival, Land Monopoly): no title-fight maths and no constructors' table,
+// a season run in another championship format (The Ladder, The Time Hotel, Tier Breakout, Land Monopoly): no title-fight maths and no constructors' table,
 // just that format's own standings (the formats add their card through hqFmtCard)
-function hqFmtCard(n) { try { if (thOn()) return thHqCard(n); if (kosOn()) return kosHqCard(n); if (lmOn()) return lmHqCard(n); if (ldOn()) return ldHqCard(n); } catch (e) { console.warn(e); } return ''; }
+function hqFmtCard(n) { try { if (thOn()) return thHqCard(n); if (tbOn()) return tbHqCard(n); if (lmOn()) return lmHqCard(n); if (ldOn()) return ldHqCard(n); } catch (e) { console.warn(e); } return ''; }
 
 // ---------- Driver modal ----------
 // what you can do with a driver: follow him, talk about a contract, let him go. The result stands in his profile
@@ -143,7 +143,7 @@ const PLAN_WHOLE = [];   // it runs a whole season, so no weekend can have anoth
 const SEASON_X = [];   // the season review: html
 const CR_WHY = [];   // the regulations: why a rule can't be changed, or what else to say about it: (key, rules, ctx) → { lock: [article, why] } or { note }
 const WK_FIN = {};   // a weekend with a classification of its own: () => ({ table, more }) or null
-const WK_MORE = [], WK_GO = [];   // more to do or to see after the race: () => html · the words on the red button: () => label or ''
+const WK_MORE = [], WK_GO = [];   // more to do or to see after the race: () => html · the red button: () => its label, [label, action] or ''
 const ARCH_FMT = [];   // a past round of its own kind: { title, has(r, k), tabs(r): [[key, name]], body(r, k, tab) }
 function qCut(n) { return Math.round(n * 0.27); }
 function curQS() { return WK.stage === 'squali' ? WK.SQ : WK.Q; }

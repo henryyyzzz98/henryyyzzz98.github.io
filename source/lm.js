@@ -430,16 +430,16 @@ function lmRules() {
   const s = lmRes(G.round), n = s && s.rows && s.year === G.year ? Math.max(...s.rows.map(r => r.pos || 0)) : clamp(Object.values(G.drivers).filter(d => d.team).length, 5, 26), N = lmSize(G.cal.length), li = [`The map has ${N} × ${N} = ${N * N} hexagonal spaces for ${G.cal.length} rounds. Everyone gets a colour of his own and picks a starting space on the outermost row before Round 1.`, `After each Grand Prix every driver gets moves, in finishing order: 1 for the last group of positions, and 1 more for every five positions further up. With ${n} drivers, ${lmPayText(n)}. Retired drivers always get 1.`, `One move takes a driver to a neighbouring space nobody owns, and it is his. He can't go back to a space he owns.`, `<b>Surrounded</b>: only when no space next to his pawn is free, 1 move puts the pawn on another space of his that has a free neighbour (branching). That claims nothing.`, `If all his land is enclosed, he goes on from any free space on the outermost row, or anywhere once that row is full.`, `<b>Map full</b>: a new map is drawn at once. Everybody keeps his spaces and picks a new starting space, which adds nothing to his total.`, `<b>Swamp</b>: nobody can enter.`, `<b>1v1 Battle Space</b>: challenge any driver who owns at least ${LM_MIN} spaces to a duel (out lap + 5 timed laps, best average wins). The winner takes half of the loser's spaces, those from earlier maps included.`, `<b>Mystery Box</b>: ${LM_BOX} more moves, or a 1v2 duel against two drivers of your choice. The winner takes half of the spaces of both losers.`, `<b>Golden Chest</b> in the centre: ${LM_CHEST} more moves for the first driver there.`, `Whoever owns the most spaces after the last round is world champion. A constructor scores the spaces of its active drivers.`];
   return `<ul class="lm-rules">${li.map(x => `<li>${x}</li>`).join('')}</ul>`;
 }
-const lmPlanOff = () => { SPRP.ld = false; SPRP.th = false; SPRP.kos = false; };
+const lmPlanOff = () => { SPRP.ld = false; SPRP.th = false; SPRP.tb = false; };
 A.lmtog = () => { SPRP.lm = !SPRP.lm; if (SPRP.lm) { lmPlanOff(); sprClearAll(); } render(); };
 A.lmopt = el => { SPRP.lmo[el.dataset.k] = el.dataset.v; render(); };
-['ldtog', 'thtog', 'kostog'].forEach(a => { A[a] = (function (prev) { return function () { prev.apply(this, arguments); if ((SPRP.ld || SPRP.th || SPRP.kos) && SPRP.lm) { SPRP.lm = false; render(); } }; })(A[a]); });
+['ldtog', 'thtog', 'tbtog'].forEach(a => { A[a] = (function (prev) { return function () { prev.apply(this, arguments); if ((SPRP.ld || SPRP.th || SPRP.tb) && SPRP.lm) { SPRP.lm = false; render(); } }; })(A[a]); });
 fmtPlannerBlock('lm', '🗺️ Land Monopoly is on: every round is a standard weekend');
 A.sprdone = (function (prev) { return function () {
   const on = !!SPRP.lm; if (on) lmPlanOff();
   const o = SPRP.lmo, r = prev.apply(this, arguments);
   G.cr = G.cr || {};
-  if (on) { G.cr.land = G.year; G.cr.landOpt = { car: o.car }; ['ladder', 'hotel', 'kos'].forEach(k => { if (G.cr[k] === G.year) delete G.cr[k]; }); ['sprintR', 'h2R', 'wcR', 'ccR', 'arR', 'cwR'].forEach(k => G.cr[k] = []); G.sprPlanY = G.year; lmInit(); lmView(); if (VIEW === 'hq') TAB = 'land'; }   // the season opens on the blank map
+  if (on) { G.cr.land = G.year; G.cr.landOpt = { car: o.car }; ['ladder', 'hotel', 'tb'].forEach(k => { if (G.cr[k] === G.year) delete G.cr[k]; }); ['sprintR', 'h2R', 'wcR', 'ccR', 'arR', 'cwR'].forEach(k => G.cr[k] = []); G.sprPlanY = G.year; lmInit(); lmView(); if (VIEW === 'hq') TAB = 'land'; }   // the season opens on the blank map
   else if (G.cr.land === G.year) delete G.cr.land;
   SPRP.lm = null; autosave(); if (on) render(); return r;
 }; })(A.sprdone);

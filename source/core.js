@@ -44,7 +44,7 @@ SIM_UI.push(['Race engine 2.0', [
   ['e2Start', 'Launches and the Turn 1 scramble', 'bool'], ['e2Radio', 'Strategy radio calls', 'bool'], ['e2Era', 'Era calibration: retirements match real history', 'bool']]]);
 const e2 = k => !!simC(k);
 // a normal Grand Prix / Sprint (special weekend formats keep their own rules for strategy, starts and stewarding)
-const e2Std = r => !!r && !(r.wc || r.cc || r.ar || r.cw || r.th || r.elim || r.h2h || (r.kos && r.kos.duel) || (r.lm && r.lm.duel) || (r.ld && r.ld.duel));
+const e2Std = r => !!r && !(r.wc || r.cc || r.ar || r.cw || r.th || r.elim || r.h2h || (r.tb && r.tb.duel) || (r.lm && r.lm.duel) || (r.ld && r.ld.duel));
 const e2Frac = (race, c) => { const L = race.L; return (((c.dist % L) + L) % L) / L; };
 const e2Near = (p, f, w) => { const d = Math.abs(p - f); return Math.min(d, 1 - d) <= w; };
 const e2Gap = (race, a, b) => (a.dist - b.dist) / (race.L / Math.max(1, b.curLT)); // seconds b is behind a
@@ -2006,7 +2006,7 @@ weekendEntries = (function (prev) { return function (G0) {
   if (e7('e7Res')) try { e7ResEnsure(G0); } catch (e) { }
   let L = prev.apply(this, arguments);
   try {
-    if (!e7('e7Res') || !G0.crRes) return L;
+    if (!e7('e7Res') || !G0.crRes || tbOn(G0)) return L;
     const key = G0.year + ':' + G0.round, I = G0.e7ill || (G0.e7ill = {});
     if (!I[key]) { I[key] = L.filter(e => !e.standin && Math.random() < 0.0025).map(e => e.d.id); I[key].forEach(id => { const d = G0.drivers[id]; if (d) news(G0, `🤒 ${d.name} is ill and can't race this weekend.`); }); }
     const used = new Set(L.map(e => e.d.id));
@@ -2294,7 +2294,7 @@ hxChain('raceInit', race => {
   WK.e8ill = 1; const G0 = race.G, key = G0.year + ':' + G0.round;
   race.cars.forEach(c => {
     if (Math.random() > E8_P.ill) return;
-    if (Math.random() < 0.5) { c.d.e8sick = key; race.msg(`🤒 ${c.d.code} is unwell after qualifying but will race`, true); news(G0, `🤒 ${c.d.name} raced unwell at ${race.track.short}.`); return; }
+    if (Math.random() < 0.5 || tbOn()) { c.d.e8sick = key; race.msg(`🤒 ${c.d.code} is unwell after qualifying but will race`, true); news(G0, `🤒 ${c.d.name} raced unwell at ${race.track.short}.`); return; }
     e7ResEnsure(G0); const rid = G0.crRes && G0.crRes[c.t.id], d = rid && G0.drivers[rid] && !race.cars.some(x => x.d.id === rid) ? G0.drivers[rid] : null; if (!d) { c.d.e8sick = key; return; }
     const was = c.d; crNum(G0, d); c.d = d; G0.e7sub = G0.e7sub || {}; G0.e7sub[d.id] = G0.year;
     c.dist = Math.min(...race.cars.map(x => x.dist)) - 16;
@@ -4134,7 +4134,7 @@ const E14_PROT = [
   { k: 'fuel', why: 'exceeding the fuel-flow limit', p: 0.12, pen: 0, tech: true, y: 2014 },
   { k: 'floor', why: 'an illegal floor', p: 0.06, pen: 0, tech: true, y: 1983 }
 ];
-const e14Fmt = () => { try { return WK && ['ld', 'ar', 'cc', 'kos', 'th', 'cw', 'wc', 'h2gp'].some(k => WK[k]); } catch (e) { return false; } }; // special formats keep their own results
+const e14Fmt = () => { try { return WK && ['ld', 'ar', 'cc', 'tb', 'th', 'cw', 'wc', 'h2gp'].some(k => WK[k]); } catch (e) { return false; } }; // special formats keep their own results
 function e14Amend(R, row, sec, dsq) { // apply a penalty after the race and re-sort the classification
   const c = row.c;
   if (dsq) { c.out = 'Disqualified (protest)'; row.out = c.out; row.time = null; }
@@ -6289,7 +6289,7 @@ function e55Donor(race, own) { // the running teammate who would give up his car
   const c = L.sort((a, b) => e55Rank(race.G, a.d) - e55Rank(race.G, b.d))[0]; return e55Rank(race.G, c.d) < e55Rank(race.G, own.d) - 1.5 ? c : null;
 }
 hxChain('onLap', race => { try {
-  if (!e55on('e55Share') || race.G.year > 1957 || race.laps < 15 || !e55Std(race) || !race.e55 || race.chequered) return;
+  if (!e55on('e55Share') || race.G.year > 1957 || race.laps < 15 || !e55Std(race) || race.tb || !race.e55 || race.chequered) return;
   race.cars.forEach(own => { if (!own.out || own.e55chk || own.handed) return; own.e55chk = 1;
     if (E55_HURT.test(String(own.out)) || race.leaderLap < 2 || race.leaderLap > race.laps * 0.78 || race.cars.some(c => c.t.id === own.t.id && c.share && c.share.length)) return;
     const c = e55Donor(race, own); if (!c) return;

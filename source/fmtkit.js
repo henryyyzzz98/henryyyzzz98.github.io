@@ -376,7 +376,7 @@ function fmtText(t, v, base) {
   const s = t.replace(/\{(\w+)\}/g, (m, k) => { const x = (v && v[k] != null) ? v[k] : base[k]; return x != null && x !== '' ? x : m; });
   return /\{\w+\}/.test(s) ? null : s;
 }
-// ---------- seasons where one format fills every round (Ladder, Time Hotel, King of Survival, Land Monopoly) ----------
+// ---------- seasons where one format fills every round (Ladder, Time Hotel, Tier Breakout, Land Monopoly) ----------
 // on(): the season runs · name · lottery: said when the
 // Lottery Draw is ticked while the season runs (left out: the Lottery Draw may run too)
 function fmtWholeSeason(on, name, lottery) {
@@ -398,10 +398,17 @@ function fmtPlannerBlock(key, text) {
 // every other weekend format is cleared
 const sprClearAll = () => [sprPlanSet, sprH2Set, sprWCSet, sprCCSet, sprARSet, sprCWSet].forEach(f => { try { f().clear(); } catch (e) { } });
 // the drivers' championship in the format's own order (order(): ids, best first); the others follow by points
+const FMT_ORD = []; let FMT_LAST = null;
 function fmtSeasonOrder(on, order) {
+  FMT_ORD.push([on, order]);
   standingsDrivers = (function (prev) { return function (G0, upto, ptsOf) {
-    if (ptsOf || !on(G0)) return prev.apply(this, arguments);
-    const idx = new Map(order().map((id, i) => [id, i]));
+    const L = ptsOf ? null : on(G0) ? order() : FMT_LAST && FMT_LAST.on === on ? FMT_LAST.ids : null; if (!L) return prev.apply(this, arguments);
+    const idx = new Map(L.map((id, i) => [id, i]));
     return prev.call(this, G0, upto, d => idx.has(d.id) ? 1e7 - idx.get(d.id) : -1e7 + (d.pts || 0));
   }; })(standingsDrivers);
 }
+// the last real season closes as a free career season, in which no format is on: its order is kept for the champion
+endSeasonTimeline = (function (prev) { return function (G0) {
+  const f = HIST.years[G0.year + 1] ? null : FMT_ORD.find(x => x[0](G0)); if (!f) return prev.apply(this, arguments);
+  FMT_LAST = { on: f[0], ids: f[1]() }; try { return prev.apply(this, arguments); } finally { FMT_LAST = null; }
+}; })(endSeasonTimeline);
