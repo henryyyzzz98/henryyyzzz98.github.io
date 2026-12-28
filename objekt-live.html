@@ -1202,12 +1202,14 @@ const CONTEST_JSON = "data/contest.json";
 // Every collection's token IDs, generated hourly from COSMO metadata by scripts/build-site.mjs
 const OBJEKT_DATA = "objekts";
 const objKey = (artist, season, member, coll) => `${artist}-${season}-${member}-${coll}`.toLowerCase().replace(/[^a-z0-9-]/g, "");
-let objIndex;
+let objIndex, objIndexJob = null;
 async function loadObjIndex() {
   if (objIndex !== undefined) return objIndex;
-  try { const r = await fetch(`${OBJEKT_DATA}/index.json?t=${Date.now()}`, { cache: "no-store" }); objIndex = r.ok ? await r.json() : null; }
-  catch { objIndex = null; }
-  return objIndex;
+  return objIndexJob ||= (async () => {   // asked for several times at once: one download
+    try { const r = await fetch(`${OBJEKT_DATA}/index.json?t=${Date.now()}`, { cache: "no-store" }); objIndex = r.ok ? await r.json() : null; }
+    catch { objIndex = null; }
+    return objIndex;
+  })();
 }
 const crawlCaughtUp = ix => ix && (!ix.latest || ix.crawledUpTo >= ix.latest);
 async function localColl(key) {
@@ -1352,26 +1354,108 @@ async function tokenURI(id) {
   return first.id === id ? first.uri : fetchTokenURI(id);
 }
 
+/* Every request to COSMO goes through here: a few at a time, spaced out.
+   COSMO can refuse requests that come from this website (a 403 without the headers browsers need, which shows up as
+   "blocked by CORS policy"). After two refusals the browser remembers it and doesn't ask COSMO for 12 hours; new
+   objekts then get their details from Alchemy. One request after that checks whether COSMO answers again. */
+let cosmoSlotAt = 0, cosmoBusy = 0, cosmoFails = 0, cosmoOffUntil = 0;
+try { const v = JSON.parse(localStorage.getItem("cosmoOff") || "null"); if (v) { cosmoOffUntil = v; cosmoFails = 1; } } catch {}
+const cosmoOff = () => Date.now() < cosmoOffUntil;
+async function cosmoFetch(url) {
+  const refused = () => new Error("COSMO isn't answering this website");
+  if (cosmoOff()) throw refused();
+  // while it's unsure whether COSMO answers, one request goes first and the others wait for it
+  while (cosmoBusy >= (cosmoFails ? 1 : 4)) await new Promise(r => setTimeout(r, 60));
+  cosmoBusy++;
+  try {
+    const at = Math.max(Date.now(), cosmoSlotAt); cosmoSlotAt = at + 120;
+    if (at > Date.now()) await new Promise(r => setTimeout(r, at - Date.now()));
+    if (cosmoOff()) throw refused();
+    let r = null, err = null;
+    try { r = await fetch(url, { signal: AbortSignal.timeout(20000) }); } catch (e) { err = e; }
+    if (err && (err.name === "TimeoutError" || !navigator.onLine)) throw err;   // slow or offline isn't a refusal
+    if (!r || r.status === 403) {
+      if (++cosmoFails >= 2) { cosmoOffUntil = Date.now() + 12 * 3600_000; try { localStorage.setItem("cosmoOff", String(cosmoOffUntil)); } catch {} }
+      throw err || refused();
+    }
+    if (cosmoFails) { cosmoFails = 0; try { localStorage.removeItem("cosmoOff"); } catch {} }
+    return r;
+  } finally { cosmoBusy--; }
+}
+// details of a token the crawler already knows, from this site's own files (no request to COSMO)
+async function metaFromCrawl(id) {
+  const ix = await loadObjIndex();
+  if (!ix || BigInt(id) > BigInt(ix.crawledUpTo)) return null;
+  const chunk = ix.tokenChunk || 10000, v = (await tokenChunk(Number(BigInt(id) / BigInt(chunk))))[Number(BigInt(id) % BigInt(chunk))];
+  const c = v && ix.collections[v - 1];
+  return c ? { name: `${c.season} ${c.member} ${c.coll}`, image: c.image || null, season: c.season, member: c.member, coll: c.coll, cls: c.cls || "", artist: c.artist, color: c.color || null } : null;
+}
+// COSMO's metadata → what the page uses
+function metaFrom(m, id) {
+  const season = attr(m, "Season"), member = memberOf(m), coll = attr(m, "Collection");
+  return {
+    name: (season && member && coll) ? `${season} ${member} ${coll}` : (m.name || `Objekt #${id}`).replace(/\s*#\d+$/, ""),
+    image: m.image || null,
+    season, member, coll,
+    cls: attr(m, "Class") || (/^idntt$/i.test(attr(m, "Artist") || "") ? attr(m, "Type") : ""),
+    artist: attr(m, "Artist"),
+    color: m.background_color || null,
+  };
+}
+// when COSMO refuses: Alchemy's copy of the same metadata (it may take a while to have the very newest tokens).
+// Tokens asked for around the same time go in one request, up to 100 at once.
+let alchWait = [], alchTimer = 0, alchChain = Promise.resolve();
+function metaAlchemy(id) {
+  if (!ALCHEMY_KEY) return Promise.resolve(null);
+  return new Promise(done => { alchWait.push({ id: String(id), done }); alchTimer ||= setTimeout(alchFlush, 200); });
+}
+function alchFlush() {
+  alchTimer = 0;
+  while (alchWait.length) {
+    const part = alchWait.splice(0, 100);
+    alchChain = alchChain.then(async () => {   // one request after another
+      const got = new Map();
+      try {
+        const body = JSON.stringify({ tokens: part.map(p => ({ contractAddress: CONTRACT, tokenId: p.id, tokenType: "ERC721" })), tokenUriTimeoutInMs: 8000, refreshCache: false });
+        let r;
+        for (let n = 0; n < 4; n++) {
+          r = await fetch(`https://base-mainnet.g.alchemy.com/nft/v3/${ALCHEMY_KEY}/getNFTMetadataBatch`, { method: "POST",
+            headers: { "content-type": "application/json", accept: "application/json" }, body, signal: AbortSignal.timeout(30000) });
+          if (r.status !== 429) break;
+          await new Promise(w => setTimeout(w, 1500 * 2 ** n));
+        }
+        const j = r.ok ? await r.json() : [];
+        for (const n of Array.isArray(j) ? j : j.nfts || []) {
+          const md = n.raw?.metadata, id = String(n.tokenId ?? "");
+          const m = md?.attributes?.length ? metaFrom(md, id) : null;
+          if (m?.season && m.member && m.coll) got.set(BigInt(id).toString(), m);
+        }
+      } catch {}
+      part.forEach(p => p.done(got.get(p.id) || null));
+    });
+  }
+}
+// → details; { failed: true } when nobody could answer just now (not remembered, so it's asked again next time)
 function getMeta(id) {
   if (!metaCache.has(id)) {
     metaCache.set(id, (async () => {
+      const own = await metaFromCrawl(id).catch(() => null);
+      if (own) return own;
       try {
         let uri = await tokenURI(id);
         if (uri.startsWith("ipfs://")) uri = "https://ipfs.io/ipfs/" + uri.slice(7);
-        const r = await fetch(uri);
+        const r = await cosmoFetch(uri);
         const m = r.ok ? await r.json() : {};
         // Cosmo metadata: name "Atom02 ChaeWon 113Z #14908813", attributes Artist/Class/Member/Season/Collection
-        const season = attr(m, "Season"), member = memberOf(m), coll = attr(m, "Collection");
-        if (!(season && member && coll)) { const v1 = await metaV1(id); if (v1) return v1; }
-        return {
-          name: (season && member && coll) ? `${season} ${member} ${coll}` : (m.name || `Objekt #${id}`).replace(/\s*#\d+$/, ""),
-          image: m.image || null,
-          season, member, coll,
-          cls: attr(m, "Class") || (/^idntt$/i.test(attr(m, "Artist") || "") ? attr(m, "Type") : ""),
-          artist: attr(m, "Artist"),
-          color: m.background_color || null,
-        };
-      } catch { return { name: `Objekt #${id}`, image: null }; }
+        const out = metaFrom(m, id);
+        if (!(out.season && out.member && out.coll)) { const v1 = await metaV1(id); if (v1) return v1; }
+        return out;
+      } catch {
+        const alt = await metaAlchemy(id);
+        if (alt) return alt;
+        metaCache.delete(id);
+        return { name: `Objekt #${id}`, image: null, failed: true };
+      }
     })());
   }
   return metaCache.get(id);
@@ -1380,7 +1464,7 @@ const attr = (m, k) => (m.attributes || []).find(a => a.trait_type === k)?.value
 // COSMO's older metadata address: it sometimes has a token the newer one doesn't (yet)
 async function metaV1(id) {
   try {
-    const r = await fetch("https://api.cosmo.fans/objekt/v1/token/" + id, { signal: AbortSignal.timeout(15000) });
+    const r = await cosmoFetch("https://api.cosmo.fans/objekt/v1/token/" + id);
     if (!r.ok) return null;
     const o = (await r.json())?.objekt;
     if (!o?.season || !o.member || !o.collectionNo) return null;
@@ -1446,7 +1530,8 @@ function render(ev) {
   applyFilter(card);
   while ($("feed").children.length > MAX_CARDS) $("feed").lastElementChild.remove();
 
-  getMeta(ev.id).then(m => {
+  const fill = (tries = 0) => getMeta(ev.id).then(m => {
+    if (m.failed && tries < 4) setTimeout(() => { if (card.isConnected) fill(tries + 1); }, [70, 180, 420, 900][tries] * 1000);
     freshFromLive(ev.id, m);   // a new mint, or a copy the crawl saw before COSMO revealed it
     const nameEl = card.querySelector(".name");
     nameEl.textContent = m.name;
@@ -1459,10 +1544,11 @@ function render(ev) {
     card.style.setProperty("--sbg", st.bg); card.style.setProperty("--sfg", st.fg);
     card.dataset.search += " " + [m.name, m.member, m.season, m.coll, m.cls, m.artist].join(" ").toLowerCase();
     const t = card.querySelector(".thumb");
-    if (m.image) { t.style.backgroundImage = `url("${m.image}")`; t.querySelector(".ph").remove(); }
-    else t.querySelector(".ph").textContent = "No image";
+    if (m.image) { t.style.backgroundImage = `url("${m.image}")`; t.querySelector(".ph")?.remove(); }
+    else if (t.querySelector(".ph")) t.querySelector(".ph").textContent = m.failed ? "Details soon" : "No image";
     applyFilter(card);
   });
+  fill();
 }
 
 function applyFilter(card) {
@@ -3065,7 +3151,7 @@ const lc2 = x => String(x || "").toLowerCase();
 async function cosmoMeta(id) {
   let r;
   for (let attempt = 0; attempt < 6; attempt++) {
-    r = await fetch(uriPattern.prefix + id + (uriPattern.suffix || ""));
+    r = await cosmoFetch(uriPattern.prefix + id + (uriPattern.suffix || ""));
     if (r.status !== 429) break;
     await new Promise(res => setTimeout(res, Math.min(10000, 1000 * 2 ** attempt)));   // COSMO says slow down
   }
@@ -3106,9 +3192,10 @@ async function groupByCollection(ids, onProgress) {
     while (work.length) {
       const id = work.shift();
       let m = null;
-      for (let attempt = 0; attempt < 3 && !m; attempt++) {
+      for (let attempt = 0; attempt < 3 && !m && !cosmoOff(); attempt++) {
         try { m = await cosmoMeta(id); } catch { await new Promise(r => setTimeout(r, 1000 * (attempt + 1))); }
       }
+      if (!m && cosmoOff()) m = await metaAlchemy(id);
       if (m) place(id, m); else missed++;
       onProgress?.(++done, ask.length);
     }
@@ -4433,7 +4520,7 @@ function loadFresh() {
     let done = 0, i = 0;
     const step = () => freshNote(todo.length - done > 0 ? ` · checking ${(todo.length - done).toLocaleString()} more…` : "");
     step();
-    await Promise.all(Array.from({ length: 6 }, async () => {
+    await Promise.all(Array.from({ length: cosmoOff() ? 100 : 6 }, async () => {   // Alchemy takes 100 at once
       while (i < todo.length) {
         const id = todo[i++], m = await getMeta(id);
         done++;
