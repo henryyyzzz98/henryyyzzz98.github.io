@@ -1,12 +1,12 @@
 name: Refresh objekt images
 
 # Run this by hand when COSMO changes the front picture of an objekt: Actions → Refresh objekt images → Run workflow.
-# Type which objekts to check, e.g. "Cream02 JiWoo 101Z", a whole season like "Cream02", or "all".
+# Type which objekts to check, e.g. "Cream02 101Z" (every member), "Cream02 JiWoo 101Z" (one member), "Cream02" (whole season), or "all".
 on:
   workflow_dispatch:
     inputs:
       what:
-        description: 'Which objekts? e.g. Cream02 JiWoo 101Z (commas for several, or: all)'
+        description: 'Which collection? e.g. Cream02 101Z = every member (commas for several, or: all)'
         required: true
 
 permissions:
