@@ -1,0 +1,64 @@
+name: Refresh objekt images
+
+# Run this by hand when COSMO changes the front picture of an objekt: Actions → Refresh objekt images → Run workflow.
+# Type which objekts to check, e.g. "Cream02 JiWoo 101Z", a whole season like "Cream02", or "all".
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: 'Which objekts? e.g. Cream02 JiWoo 101Z (commas for several, or: all)'
+        required: true
+
+permissions:
+  actions: write    # ask the site to publish
+  contents: write   # save to the data branch
+
+concurrency:
+  group: refresh-images
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Get the data branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: git clone --quiet --depth 1 --branch data "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" store
+
+      - name: Fetch the pictures again
+        env:
+          WHAT: ${{ inputs.what }}
+          META_DIR: store/data/meta
+          TIME_BUDGET_MIN: "40"
+        run: node scripts/refresh-images.mjs
+
+      - name: Save to the data branch
+        id: save
+        run: |
+          cd store
+          git config user.name "objekt-bot"
+          git config user.email "objekt-bot@users.noreply.github.com"
+          [ -f data/meta/images.json ] && git add data/meta/images.json
+          if git diff --cached --quiet; then echo "No pictures changed"; exit 0; fi
+          git commit --quiet -m "Refresh objekt images"
+          for i in 1 2 3 4 5; do
+            if git push --quiet origin data; then echo "saved=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+            git pull --quiet --rebase -X theirs origin data || true
+            sleep $((i * 5))
+          done
+          exit 1
+
+      - name: Publish the site with the new pictures
+        if: steps.save.outputs.saved == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run site.yml --ref "${{ github.event.repository.default_branch }}"
