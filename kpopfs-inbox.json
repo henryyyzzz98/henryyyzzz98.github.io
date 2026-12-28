@@ -1878,6 +1878,61 @@
     }
    ],
    "added": "2026-12-28T06:15:58.325Z"
+  },
+  {
+   "id": "2137458675501703585",
+   "url": "https://x.com/Withmuu_twt/status/2137458675501703585",
+   "handle": "Withmuu_twt",
+   "account": "위드뮤 WITHMUU",
+   "posted": "2026-12-28T08:00:34.000Z",
+   "text": "[📢] ERIC 1st EP [THE ENERGY PART.1] 팬사인회 이벤트 안내\n\n[ 🕒 응모 기간 ]\n12/28(월) 17:00 ~ 12/30(수) 23:59 (KST)\n\n[ 🎁 응모자 특전 ]\n- 대면 : 위드뮤 단독 미공개 포토카드 2종 중 1종 랜덤 증정 (새해 복 많이 받으세양 ver.)\n- 영통 : 위드뮤 단독 미공개 포토카드 2종 중 1종 랜덤 증정 (오늘의 날씨는? ver.)\n\n[ 🎁 당첨자 특전 ]\n- 대면: 친필 사인 폴라로이드 1매 증정 (3명 추첨)\n- 영통: ① 2명 추첨 스페셜 영상통화 이벤트 진행 (통화시간: 4분)\n            ② 친필 사인 폴라로이드 1매 증정 (3명 추첨)\n\n🧡 이벤트 일시: 1/22(금) 20:00 ~\n⚡ 당첨자 발표: 12/31(목) 15:00 이후\n\n🔗KR https://t.co/bH72OHw8M2\n🔗CN https://t.co/vF6k3HGn0m\n🔗JP https://t.co/pwgbFlCmYx\n🔗GLOBAL https://t.co/kR05E9GOcp\n\n에릭 사인회 응모가 시작되었습니다!\n지금 #위드뮤 에서 확인해 주세요!\n\n#ERIC #에릭 #THEENERGY",
+   "images": [
+    "https://pbs.twimg.com/media/HanHVTxaMAAi4Eu.jpg",
+    "https://pbs.twimg.com/media/HanHVTubgAARpse.jpg",
+    "https://pbs.twimg.com/media/HanHVTtaQAAz44v.jpg",
+    "https://pbs.twimg.com/media/HanHVTtaoAAR3vC.jpg"
+   ],
+   "events": [
+    {
+     "artist": "ERIC",
+     "date": "2027-01-22",
+     "time": "20:00",
+     "event": "대면팬싸",
+     "organizer": "위드뮤",
+     "winners": 30,
+     "polaroid": 3,
+     "members": [
+      "ERIC"
+     ],
+     "items": [
+      "THE ENERGY PART.1 album"
+     ],
+     "entryStart": "2026-12-28 17:00",
+     "entryEnd": "2026-12-30 23:59",
+     "announce": "2026-12-31 15:00",
+     "notes": "Private session; venue is sent to winners individually and the time may change. Winners can pick up one album to be signed on site."
+    },
+    {
+     "artist": "ERIC",
+     "date": "2027-01-22",
+     "time": "",
+     "event": "개인영통",
+     "organizer": "위드뮤",
+     "winners": 15,
+     "polaroid": 3,
+     "members": [
+      "ERIC"
+     ],
+     "items": [
+      "THE ENERGY PART.1 album"
+     ],
+     "entryStart": "2026-12-28 17:00",
+     "entryEnd": "2026-12-30 23:59",
+     "announce": "2026-12-31 15:00",
+     "notes": "Starts after the in-person session ends, so no exact time is given. 15 winners include 2 special 4-minute calls, held one at a time over KakaoTalk or WeChat."
+    }
+   ],
+   "added": "2026-12-28T08:15:37.744Z"
   }
  ],
  "done": [
@@ -1895,6 +1950,6 @@
   "2134848631559892996",
   "2134846546286084345"
  ],
- "sinceId": "2137429995371016419",
- "updated": "2026-12-28T06:16:00.315Z"
+ "sinceId": "2137460990929248767",
+ "updated": "2026-12-28T08:15:38.291Z"
 }
