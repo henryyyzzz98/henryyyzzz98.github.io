@@ -50,9 +50,9 @@ function render() {
 
 
 function seatsOK() { return teamDrivers(G, G.player).length >= Math.min(2, G.teams[G.player].cars || 2); }
-// a season run in another championship format (The Ladder, The Time Hotel, Tier Breakout, Land Monopoly): no title-fight maths and no constructors' table,
+// a season run in another championship format (The Ladder, Highway Rollers, Tier Breakout, Land Monopoly): no title-fight maths and no constructors' table,
 // just that format's own standings (the formats add their card through hqFmtCard)
-function hqFmtCard(n) { try { if (thOn()) return thHqCard(n); if (tbOn()) return tbHqCard(n); if (lmOn()) return lmHqCard(n); if (ldOn()) return ldHqCard(n); } catch (e) { console.warn(e); } return ''; }
+function hqFmtCard(n) { try { if (hrOn()) return hrHqCard(n); if (tbOn()) return tbHqCard(n); if (lmOn()) return lmHqCard(n); if (ldOn()) return ldHqCard(n); } catch (e) { console.warn(e); } return ''; }
 
 // ---------- Driver modal ----------
 // what you can do with a driver: follow him, talk about a contract, let him go. The result stands in his profile

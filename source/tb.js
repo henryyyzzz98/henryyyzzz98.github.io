@@ -157,13 +157,13 @@ function tbRulesHtml() {
     `Knocked-out drivers race on as <b>ghosts</b>. They can’t win anything, but getting stuck behind one raises the pressure. The line-ups are locked: nobody is replaced during the season.`];
   return `<ul class="lm-rules tb-rules">${li.map(x => `<li>${x}</li>`).join('')}</ul>${B ? `<h4>The Boss squad of ${G.year}</h4>${tbBossHtml(B.L)}${B.L.some(x => x.king && G.drivers[x.id] && G.drivers[x.id].team) ? `<p>${tbJoin(B.L.filter(x => x.king && G.drivers[x.id] && G.drivers[x.id].team).map(x => `<b>${esc(tbNm(x.id))}</b>`))} would normally race in ${G.year}. A Brain King in the Boss squad sits out the regular season, and another driver gets his car.</p>` : ''}` : ''}`;
 }
-A.tbtog = () => { if (!SPRP.tb && G.cal.length < 5) return toast('Tier Breakout needs at least 5 rounds'); SPRP.tb = !SPRP.tb; if (SPRP.tb) { SPRP.ld = false; SPRP.th = false; sprClearAll(); } render(); };
-['ldtog', 'thtog'].forEach(a => { A[a] = (function (prev) { return function () { prev.apply(this, arguments); if ((SPRP.ld || SPRP.th) && SPRP.tb) { SPRP.tb = false; render(); } }; })(A[a]); });
+A.tbtog = () => { if (!SPRP.tb && G.cal.length < 5) return toast('Tier Breakout needs at least 5 rounds'); SPRP.tb = !SPRP.tb; if (SPRP.tb) { SPRP.ld = false; SPRP.hr = false; sprClearAll(); } render(); };
+['ldtog', 'hrtog'].forEach(a => { A[a] = (function (prev) { return function () { prev.apply(this, arguments); if ((SPRP.ld || SPRP.hr) && SPRP.tb) { SPRP.tb = false; render(); } }; })(A[a]); });
 fmtPlannerBlock('tb', 'Tier Breakout is on: every round is a standard weekend');
 A.sprdone = (function (prev) { return function () {
-  const on = !!SPRP.tb && G.cal.length >= 5; if (on) { SPRP.ld = false; SPRP.th = false; }
+  const on = !!SPRP.tb && G.cal.length >= 5; if (on) { SPRP.ld = false; SPRP.hr = false; }
   const r = prev.apply(this, arguments); G.cr = G.cr || {};
-  if (on) { G.cr.tb = G.year; ['ladder', 'hotel'].forEach(k => { if (G.cr[k] === G.year) delete G.cr[k]; }); ['sprintR', 'h2R', 'wcR', 'ccR', 'arR', 'cwR'].forEach(k => { G.cr[k] = []; }); G.sprPlanY = G.year; tbInit(); ldModesOff(); }
+  if (on) { G.cr.tb = G.year; ['ladder', 'hr'].forEach(k => { if (G.cr[k] === G.year) delete G.cr[k]; }); ['sprintR', 'h2R', 'wcR', 'ccR', 'arR', 'cwR'].forEach(k => { G.cr[k] = []; }); G.sprPlanY = G.year; tbInit(); ldModesOff(); }
   else if (G.cr.tb === G.year) delete G.cr.tb;
   SPRP.tb = null; autosave(); if (on) render(); return r;
 }; })(A.sprdone);
@@ -396,7 +396,8 @@ function tbSettle(W, race, s, out) {
   // the duels: the better finish wins the seat
   if (W.st === 2 || W.st === 3) (W.pairs || []).forEach(p => { const w = pos(p.a) < pos(p.b) ? p.a : p.b; h.ch.push(Object.assign({}, p, { w })); if (w === p.a) { tbSwap(p.a, p.b); h.swap.push([p.a, p.b]); if (p.tb === 'S') tbSay(`${tbNm(p.a)} beats ${tbNm(p.b)} and takes his seat in Tier S.`); } });
   if (W.st === 2) {
-    const E = tbCutN(); h.swap.push(...tbBreak(T.tier, h.tier, pos, W.n === 1)); const [Z, L] = tbZone(pos, prs, T.tier); h.zone = Z;   // break out, or go out h.over = L.slice(0, E).filter(id => Z.includes(id) && prs(id) >= 100);
+    const E = tbCutN(); h.swap.push(...tbBreak(T.tier, h.tier, pos, W.n === 1)); const [Z, L] = tbZone(pos, prs, T.tier); h.zone = Z;   // break out, or go out
+    h.over = L.slice(0, E).filter(id => Z.includes(id) && prs(id) >= 100);
     L.slice(0, E).reverse().forEach(id => { tbOut(id, h.over.includes(id) ? `pressure at 100% in the danger zone of Tier ${T.tier[id]}` : `knocked out of Tier ${T.tier[id]}`); h.out.unshift(id); });
     if (h.out.length) { tbSay(`${tbJoin(h.out.map(tbNm))} ${h.out.length > 1 ? 'are' : 'is'} knocked out${h.over.length ? ` (${tbJoin(h.over.map(tbSur))} with the pressure at 100%)` : ''}. ${tbAlive().length} are left.`); news(G, `🧠 Tier Breakout: ${tbJoin(h.out.map(tbNm))} ${h.out.length > 1 ? 'are' : 'is'} knocked out.`); }
   }

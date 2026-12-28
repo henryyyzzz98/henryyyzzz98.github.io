@@ -449,6 +449,6 @@ Object.assign(A, {
 // the weekend stages between the sessions belong to this page
 viewWeekend = (function (prev) { return function () {
   const S = WK && WK.stage, busy = WK && (fpLive() || ['quali', 'squali'].includes(S) && curQS().live && !curQS().live.done);
-  if (WK && !busy && ['fp', 'squali', 'sgrid', 'sresults', 'quali', 'grid', 'wbreak', 'results'].includes(S) && !(WK.diceShow && diceOn() && G.dice && S === WK.diceStage) && !(WK.lm && lmL() && WK.lm.open && (S === 'results' || S === 'fp' && !WK.fp.length))) return wkPage();
+  if (WK && !busy && ['fp', 'squali', 'sgrid', 'sresults', 'quali', 'grid', 'wbreak', 'results'].includes(S) && !(WK.diceShow && diceOn() && G.dice && S === WK.diceStage) && !(WK.hr && hrL() && WK.hr.open && S === 'results') && !(WK.lm && lmL() && WK.lm.open && (S === 'results' || S === 'fp' && !WK.fp.length))) return wkPage();
   return prev.apply(this, arguments);
 }; })(viewWeekend);

@@ -371,12 +371,10 @@ function fmtArchClass(r, S, days, cls, name = e => `${dkFlag(e.d.nat)} ${esc(e.d
 }
 const fmtArchComm = (S, days, cls) => (S.comm || []).length ? `<div class="wc-comm${cls}"><div class="wc-ch">🎙 The weekend in commentary</div>${fmtCommLines(S.comm, days)}</div>` : '';
 
-// a line with its {tokens} filled from v, else from base; null if one is left
-function fmtText(t, v, base) {
-  const s = t.replace(/\{(\w+)\}/g, (m, k) => { const x = (v && v[k] != null) ? v[k] : base[k]; return x != null && x !== '' ? x : m; });
-  return /\{\w+\}/.test(s) ? null : s;
-}
-// ---------- seasons where one format fills every round (Ladder, Time Hotel, Tier Breakout, Land Monopoly) ----------
+// ---------- seasons where one format fills every round (Ladder, Highway Rollers, Tier Breakout, Land Monopoly) ----------
+// what a format shows in the standings (a change for every round) and on the race result page in place of the points; each adds its own
+function thStandLD() { return null; }
+function thRaceStand() { return null; }
 // on(): the season runs · name · lottery: said when the
 // Lottery Draw is ticked while the season runs (left out: the Lottery Draw may run too)
 function fmtWholeSeason(on, name, lottery) {

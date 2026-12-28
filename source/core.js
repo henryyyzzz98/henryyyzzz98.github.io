@@ -4134,7 +4134,7 @@ const E14_PROT = [
   { k: 'fuel', why: 'exceeding the fuel-flow limit', p: 0.12, pen: 0, tech: true, y: 2014 },
   { k: 'floor', why: 'an illegal floor', p: 0.06, pen: 0, tech: true, y: 1983 }
 ];
-const e14Fmt = () => { try { return WK && ['ld', 'ar', 'cc', 'tb', 'th', 'cw', 'wc', 'h2gp'].some(k => WK[k]); } catch (e) { return false; } }; // special formats keep their own results
+const e14Fmt = () => { try { return WK && ['ld', 'ar', 'cc', 'tb', 'hr', 'cw', 'wc', 'h2gp'].some(k => WK[k]); } catch (e) { return false; } }; // special formats keep their own results
 function e14Amend(R, row, sec, dsq) { // apply a penalty after the race and re-sort the classification
   const c = row.c;
   if (dsq) { c.out = 'Disqualified (protest)'; row.out = c.out; row.time = null; }
