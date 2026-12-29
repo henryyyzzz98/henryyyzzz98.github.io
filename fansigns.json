@@ -4624,7 +4624,37 @@
     "Regular"
    ],
    "polaroid": 10
+  },
+  {
+   "id": "emy8b6fgm5fi",
+   "g": "rmy8b4dkf",
+   "artist": "artms",
+   "date": "2027-01-15",
+   "time": "19:00",
+   "event": "개인영통",
+   "organizer": "EVERLINE",
+   "xlink": "https://x.com/EVERLINESHOP/status/2137790718970065392",
+   "winners": 20,
+   "polas": [
+    {
+     "t": "signed",
+     "n": 20
+    }
+   ],
+   "members": [
+    "희진",
+    "김립",
+    "진솔",
+    "최리"
+   ],
+   "entryStart": "2026-12-29T15:00",
+   "entryEnd": "2026-12-31T23:59",
+   "announce": "2027-01-04T17:00",
+   "versions": [
+    "Regular"
+   ],
+   "polaroid": 20
   }
  ],
- "updated": "2026-12-29T06:11:14.160Z"
+ "updated": "2026-12-29T06:12:05.254Z"
 }
