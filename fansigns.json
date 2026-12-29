@@ -4490,7 +4490,44 @@
     "Regular"
    ],
    "polaroid": 20
+  },
+  {
+   "id": "emy8awivj13e",
+   "g": "rmy8awivj",
+   "date": "2027-01-05",
+   "time": "19:00",
+   "event": "단체영통",
+   "organizer": "JUMPUP",
+   "xlink": "https://x.com/JumpUp_ent/status/2137790728499802548",
+   "winners": 20,
+   "polas": [
+    {
+     "t": "signed",
+     "n": 20
+    }
+   ],
+   "members": [
+    "서연",
+    "지우",
+    "유연",
+    "나경",
+    "유빈",
+    "카에데",
+    "연지",
+    "신위",
+    "린",
+    "주빈",
+    "채원",
+    "지연"
+   ],
+   "entryStart": "2026-12-29T15:00",
+   "entryEnd": "2026-12-31T23:59",
+   "announce": "2027-01-04T12:00",
+   "versions": [
+    "OMA"
+   ],
+   "polaroid": 20
   }
  ],
- "updated": "2026-12-28T06:11:21.108Z"
+ "updated": "2026-12-29T06:04:13.277Z"
 }
