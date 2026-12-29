@@ -3934,7 +3934,7 @@ const fsPolaText = p => { const k = FS_POLA[p.t], n = Number(p.n);
   return k ? `<b>${n}</b> ${n === 1 ? k[1] : k[2]}` : `<b>${n}</b> × ${esc(p.t)}`; };
 function fsPolaRow(p = { t: "signed", n: 0 }) {
   const custom = !FS_POLA[p.t];
-  return `<div class="fsPolaRow"><select data-k="type">${Object.entries(FS_POLA).map(([k, v]) => `<option value="${k}"${!custom && p.t === k ? " selected" : ""}>${v[0]} (${v[1]})</option>`).join("")}<option value="other"${custom ? " selected" : ""}>Other…</option></select>
+  return `<div class="fsPolaRow"${p.per ? ` data-per="${Number(p.per)}"` : ""}><select data-k="type">${Object.entries(FS_POLA).map(([k, v]) => `<option value="${k}"${!custom && p.t === k ? " selected" : ""}>${v[0]} (${v[1]})</option>`).join("")}<option value="other"${custom ? " selected" : ""}>Other…</option></select>
     <input data-k="name" placeholder="Name, e.g. 셀카 폴라로이드" value="${custom ? esc(p.t) : ""}"${custom ? "" : " hidden"}>
     <input data-k="n" type="number" min="0" value="${Number(p.n) || 0}" aria-label="How many">
     <button type="button" data-k="del" title="Remove this line" aria-label="Remove this line">×</button></div>`;
@@ -3948,7 +3948,7 @@ function fsPolaWire() {
   $("fsPolas").querySelectorAll(".fsPolaRow").forEach(r => {
     r.querySelector('[data-k="type"]').onchange = ev => { const nm = r.querySelector('[data-k="name"]'); nm.hidden = ev.target.value !== "other"; if (!nm.hidden) nm.focus(); fsPreview(); };
     r.querySelector('[data-k="del"]').onclick = () => { r.remove(); if (!$("fsPolas").children.length) fsPolaFill([]); fsPreview(); };
-    r.querySelectorAll("input").forEach(i => i.oninput = () => fsPreview());
+    r.querySelectorAll("input").forEach(i => i.oninput = () => { if (i.dataset.k === "n") delete r.dataset.per; fsPreview(); });   // typed: no longer follows the winners
   });
 }
 const fsPolaRead = () => [...$("fsPolas").querySelectorAll(".fsPolaRow")].map(r => {
@@ -4095,6 +4095,19 @@ function fsFormEvent() {
     orgRound: Math.max(0, Math.floor(Number($("fsOrgRound").value) || 0)), themed: $("fsThemed").value === "yes", theme: $("fsTheme").value.trim(),
     versions: [...$("fsVersions").querySelectorAll("input:checked")].map(i => i.value), winnerList: fsParseWinners($("fsWinList").value) };
 }
+// copies a round's shared details into the form (null = "new round": take back what was copied)
+function fsFromRound(e) {
+  const was = FS.copied || {}, now = {};
+  const from = { fsOrg: "organizer", fsX: "xlink", fsEntryStart: "entryStart", fsEntryEnd: "entryEnd", fsAnnounce: "announce" };
+  for (const [id, key] of Object.entries(from)) {
+    const el = $(id), v = e?.[key] || "";
+    if (el.value && el.value !== was[id]) continue;   // typed, or read from a poster
+    el.value = v; el.classList.toggle("filled", !!v); if (v) now[id] = v;
+  }
+  const boxes = [...$("fsVersions").querySelectorAll("input")], ticked = () => boxes.filter(i => i.checked).map(i => i.value).join("|");
+  if (!ticked() || ticked() === was.versions) { boxes.forEach(i => i.checked = (e?.versions || []).includes(i.value)); if (ticked()) now.versions = ticked(); }
+  FS.copied = now;
+}
 function fsThemeSet(themed, theme = "") { $("fsThemed").value = themed ? "yes" : ""; $("fsTheme").value = theme; $("fsThemeBox").hidden = !themed; }
 // the last round number used for this organizer (and artist), so the next one is easy to fill in
 function fsOrgRoundHint() {
@@ -4118,7 +4131,7 @@ function fsPreview() {
   $("fsOverall").textContent = r?.overall ?? "—"; $("fsPerson").textContent = r?.person || "—"; $("fsVideo").textContent = r?.video || "—";
 }
 function fsReset() {
-  FS.editing = null; fsThemeSet(false);
+  FS.editing = null; FS.copied = null; fsThemeSet(false);
   ["fsOrgRound", "fsTime", "fsOrg", "fsX", "fsEntryStart", "fsEntryEnd", "fsAnnounce", "fsWinList"].forEach(id => $(id).value = ""); fsWinHint();
   $("fsWinners").value = 0; fsPolaFill([]); $("fsGroup").value = ""; $("fsType").value = "대면팬싸";
   $("fsMembers").querySelectorAll("input").forEach(i => i.checked = false);
@@ -4219,7 +4232,10 @@ function fsApply(ev) {
   if (ev.themed || ev.theme) { fsThemeSet(true, String(ev.theme || "").trim()); $("fsThemed").classList.add("filled"); $("fsTheme").classList.add("filled"); }
   else if (!FS.editing) fsThemeSet(false);
   const pl = (Array.isArray(ev.polaroids) ? ev.polaroids : Number(ev.polaroid) > 0 ? [{ type: "signed", n: ev.polaroid }] : [])
-    .map(p => ({ t: fsPolaKey(p.type), n: Number(p.n ?? p.count) || 0 })).filter(p => p.n > 0);
+    .map(p => ({ t: fsPolaKey(p.type), n: Number(p.n ?? p.count) || 0, per: p.perWinner ? Number(p.n ?? p.count) || 1 : 0 })).filter(p => p.n > 0 || p.per)
+    // "당첨자 전원에게 1장": one for every winner, so the total is the number of winners
+    .map(p => p.per ? { ...p, n: p.per * (Number($("fsWinners").value) || 0) } : p);
+  const each = pl.some(p => p.per), noWinners = each && !(Number($("fsWinners").value) > 0);
   if (pl.length) { fsPolaFill(pl); $("fsPolas").querySelectorAll("select, input").forEach(i => i.classList.add("filled")); }
   const art = /artms|아르테미스/i.test(ev.artist || "") ? "artms" : /triples|트리플에스/i.test(ev.artist || "") ? "triples" : null;
   if (art && art !== $("fsArtist").value) { $("fsArtist").value = art; $("fsArtist").classList.add("filled"); $("fsMembers").querySelectorAll("input").forEach(i => i.checked = false); fsFillForm(); }
@@ -4227,7 +4243,8 @@ function fsApply(ev) {
   const picked = (ev.members || []).map(n => pool.find(m => m.toLowerCase() === String(n).trim().toLowerCase() || (KO_NAMES[m] || "").toLowerCase() === String(n).trim().toLowerCase())).filter(Boolean);
   if (picked.length) $("fsMembers").querySelectorAll("input").forEach(i => i.checked = picked.includes(i.value));
   fsPreview();
-  fsMsg("Filled in from the poster — check the highlighted fields, add the 𝕏 link, then Add event." + (ev.notes ? ` (Note: ${ev.notes})` : ""));
+  fsMsg("Filled in from the poster — check the highlighted fields, add the 𝕏 link, then Add event."
+    + (noWinners ? " Every winner gets a polaroid, but the poster doesn't say how many winners there are: type the winners and the polaroid count follows." : each ? " Every winner gets a polaroid, so the polaroid count follows the number of winners." : "") + (ev.notes ? ` (Note: ${ev.notes})` : ""));
 }
 async function fsReadPoster() {
   if (!FS.imgs.length || FS.busy) return;
@@ -4238,7 +4255,7 @@ async function fsReadPoster() {
     if (!key) throw new Error("add your Claude API key first (under “Members list, import and backup”)");
     const prompt = `These images are a K-pop fansign event announcement (one poster, possibly split over several images). Read them together and list every fansign session they announce.
 Reply with JSON only, no other text, in exactly this shape:
-{"events":[{"artist":"tripleS | ARTMS","date":"YYYY-MM-DD","time":"HH:MM","event":"대면팬싸 | 단체영통 | 개인영통 | Objekt Trading Event | One Day Manager Event","organizer":"","round":0,"themed":false,"theme":"","winners":0,"polaroids":[{"type":"signed | twoshot | group | unsigned | other name","n":0}],"members":[],"versions":[],"entryStart":"YYYY-MM-DD HH:MM","entryEnd":"YYYY-MM-DD HH:MM","announce":"YYYY-MM-DD HH:MM","notes":""}]}
+{"events":[{"artist":"tripleS | ARTMS","date":"YYYY-MM-DD","time":"HH:MM","event":"대면팬싸 | 단체영통 | 개인영통 | Objekt Trading Event | One Day Manager Event","organizer":"","round":0,"themed":false,"theme":"","winners":0,"polaroids":[{"type":"signed | twoshot | group | unsigned | other name","n":0,"perWinner":false}],"members":[],"versions":[],"entryStart":"YYYY-MM-DD HH:MM","entryEnd":"YYYY-MM-DD HH:MM","announce":"YYYY-MM-DD HH:MM","notes":""}]}
 Rules:
 - date and time: when the fansign itself takes place (not the sales or application period), in Korean time, 24-hour.
 - event: 대면팬싸 for an in-person fansign, 단체영통 for a group video call, 개인영통 for a 1:1 video call, "Objekt Trading Event" for an objekt trading event, "One Day Manager Event" for a one day manager (일일 매니저) event.
@@ -4246,7 +4263,7 @@ Rules:
 - round: the organizer's own round number when the poster gives one (e.g. "3차 팬사인회" or "Round 3" = 3), 0 if it doesn't. Don't confuse it with a session or part number (1부, 2부).
 - themed / theme: true when the poster says the fansign has a theme, concept or dress code for the members (테마, 컨셉, 드레스코드), with that theme as a short name in the poster's own words (e.g. "크리스마스", "교복"); false and "" if it doesn't say so. Don't guess from the poster's artwork. If it's themed but the theme isn't revealed, use true and "".
 - winners: number of winners (당첨인원).
-- polaroids: each kind of polaroid prize with how many: "signed" for signed polaroids (사인 폴라로이드 / 사인폴라), "twoshot" for two-shot polaroids (투샷 폴라로이드), "group" for group polaroids (단체 폴라로이드), "unsigned" for plain polaroids; any other kind, use its name as written. [] if none mentioned.
+- polaroids: each kind of polaroid prize with how many: "signed" for signed polaroids (사인 폴라로이드 / 사인폴라), "twoshot" for two-shot polaroids (투샷 폴라로이드), "group" for group polaroids (단체 폴라로이드), "unsigned" for plain polaroids; any other kind, use its name as written. n is how many there are in total. When every winner gets them ("당첨자 전원", "전원 증정", "모든 당첨자", "1인당 1장" and the like), set perWinner to true and give the number EACH winner gets; don't multiply it yourself (e.g. "당첨자 전원에게 사인 폴라로이드 1장 증정" = 1 and true). When only some winners get one (e.g. "10명 추첨", "랜덤 5명"), use the total and false. "(멤버 랜덤)" only means which member's polaroid you get is random; it doesn't change the number. [] if none mentioned.
 - artist: "tripleS" or "ARTMS" (아르테미스), whichever the poster is for.
 - members: who takes part, using these exact spellings — tripleS: ${FS.data.members.join(", ")}; ARTMS: ${fsArtMembers("artms").join(", ")}. If it says all members, list all of that artist's members.
 - versions: which items count as an entry for this session (album versions or other products), from: ${FS_VERSIONS.join(", ")} (일반반 = Regular, 와펜 = Wappen). [] if not stated.
@@ -4319,16 +4336,19 @@ function fsWire() {
   $("fsOrg").addEventListener("input", fsOrgRoundHint);
   $("fsThemed").onchange = () => { $("fsThemeBox").hidden = $("fsThemed").value !== "yes"; if (!$("fsThemeBox").hidden) $("fsTheme").focus(); };
   $("fsGroup").addEventListener("change", () => {
-    // joining an existing round: tick the members of that round's latest session (they're usually the same line-up)
+    // joining an existing round: copy what its sessions share from the latest one (organizer, X link, entry period,
+    // announcement, entry items) and tick its members. Anything you typed or a poster filled in is left alone;
+    // only what an earlier choice of round copied is replaced.
     const g = $("fsGroup").value;
+    fsFromRound(g ? FS.data.events.filter(e => e.g === g && e.id !== FS.editing).sort((a, b) => fsKey(b).localeCompare(fsKey(a)))[0] : null);
     if (g) {
       const num = FS.data.events.find(e => e.g === g && Number(e.orgRound))?.orgRound;
       if (num) $("fsOrgRound").value = num;   // same round, same organizer round number
       const last = FS.data.events.filter(e => e.g === g && e.id !== FS.editing).sort((a, b) => fsKey(b).localeCompare(fsKey(a)))[0];
       if (last?.members?.length) {
         $("fsMembers").querySelectorAll("input").forEach(i => i.checked = last.members.includes(i.value));
-        fsMsg(`Members filled in from this round's latest session (${last.date} ${last.event}) — change any that differ.`);
       }
+      if (last) fsMsg(`Members, X link and entry details filled in from this round's latest session (${last.date} ${last.event}) — change any that differ.`);
     }
     fsPreview();
   });
@@ -4337,6 +4357,9 @@ function fsWire() {
   fsPolaFill([]);
   $("fsMembers").addEventListener("change", () => fsAbsentDraw());
   $("fsArtist").onchange = () => { $("fsMembers").querySelectorAll("input").forEach(i => i.checked = false); $("fsGroup").value = ""; fsFillForm(); };
+  // polaroids for every winner (read from a poster) follow the number of winners
+  $("fsWinners").addEventListener("input", () => $("fsPolas").querySelectorAll(".fsPolaRow[data-per]").forEach(r => {
+    r.querySelector('[data-k="n"]').value = Number(r.dataset.per) * (Number($("fsWinners").value) || 0); }));
   $("fsPolaAdd").onclick = () => { $("fsPolas").insertAdjacentHTML("beforeend", fsPolaRow({ t: "twoshot", n: 0 })); fsPolaWire(); $("fsPolas").lastElementChild.querySelector('[data-k="n"]').focus(); };
   $("fsWinRead").onclick = () => $("fsWinFile").click();
   $("fsWinFile").onchange = () => { fsReadWinners($("fsWinFile").files); $("fsWinFile").value = ""; };
