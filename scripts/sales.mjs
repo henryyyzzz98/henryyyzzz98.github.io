@@ -9,6 +9,9 @@
 // website's Sales tab saves (as admin). Nothing minted outside a member's window is counted (figures lock).
 // A bonus copy counts when it came with a sale copy: same wallet, same transaction or within a minute.
 //
+// Buyers = different wallets that got at least one sale copy, per member and for the whole sale (a wallet that
+// bought from several members counts once in the sale's total).
+//
 // Writes data/sales.json for the website, and data/sales-state.json to remember work between runs.
 // How: every copy minted since the first sale started is read from the chain, and COSMO's metadata says
 // which season/member/collection it is, so brand-new copies count straight away (no OpenSea needed).
@@ -30,8 +33,8 @@ const CONFIG_FILE = process.env.SALES_CONFIG || "sales-config.json";
 const OUT_FILE = process.env.OUT_FILE || "data/sales.json";
 const STATE_FILE = process.env.STATE_FILE || "data/sales-state.json";
 const BUDGET_MS = Number(process.env.TIME_BUDGET_MIN || 25) * 60_000;
-const started = Date.now();
-const outOfTime = (margin = 0) => Date.now() - started > BUDGET_MS - margin;
+const startedAt = Date.now();
+const outOfTime = (margin = 0) => Date.now() - startedAt > BUDGET_MS - margin;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 const topicOf = id => "0x" + BigInt(id).toString(16).padStart(64, "0");
@@ -131,6 +134,63 @@ async function scanMints(st, sales, toBlock, chain) {
     if (logs.length < 300 && step < 50000) step *= 2;   // quiet stretch: take bigger steps
   }
   log(`  ${CHAINS[chain].name}: checked ${seen.toLocaleString()} new mints, kept ${kept} for the sales being counted`);
+}
+
+/* ---------- buyers: the different wallets behind a member's sale ---------- */
+// Finished sales keep their wallets in the state (st.buyers[sale key]), shortened to 12 characters each and joined,
+// so the whole sale's total can still be worked out after the copies themselves are dropped.
+const W = 12, shortWallet = a => a.slice(2, 2 + W).toLowerCase();
+const packWallets = set => [...set].sort().join("");
+const unpackWallets = str => new Set(str.match(new RegExp(`.{${W}}`, "g")) || []);
+
+// Sales that finished before buyers were counted: their mints are read from the chain once more. The crawler's own
+// files say what each copy is, so COSMO is only asked about the odd copy the crawler doesn't know.
+async function fillBuyers(st, need, soldOf, until) {
+  if (!need.length) return;
+  const dir = process.env.CRAWL_DIR || OUT_FILE.replace(/[^/]+$/, "") + "meta";
+  const colls = await readJSON(`${dir}/collections.json`, null);
+  if (!colls) { log("  buyers of past sales: the crawler's files aren't here — skipped"); return; }
+  const chunks = new Map();
+  const whatIs = async id => {
+    const n = Math.floor(id / 10000);
+    if (!chunks.has(n)) { if (chunks.size > 60) chunks.clear(); chunks.set(n, await readJSON(`${dir}/chunks/${n}.json`, [])); }
+    const c = colls[(chunks.get(n)[id % 10000] || 0) - 1];
+    return c ? { a: c[0], s: c[1], m: c[2], c: String(c[3]).toUpperCase(), k: c[4] || "" } : null;
+  };
+  log(`Counting the buyers of ${need.length} finished sale(s)`);
+  const work = new Map(need.map(x => [x, { wallets: new Set(), copies: 0, left: new Set(x.parts) }]));
+  let asked = 0, stored = 0;
+  for (const ch of ["abstract", "base"]) {
+    const parts = need.flatMap(x => x.parts.filter(q => q.ch === ch).map(q => ({ x, q }))).sort((a, b) => a.q.b0 - b.q.b0);
+    if (!parts.length) continue;
+    const step = ch === "base" ? 40_000 : 10_000, end = Math.max(...parts.map(p => p.q.b1));
+    for (let a = parts[0].q.b0; a < end; ) {
+      if (Date.now() > until) { log("  out of time — the rest next run"); return; }
+      const on = parts.filter(p => p.q.b1 > a);
+      if (Math.min(...on.map(p => p.q.b0)) > a) { a = Math.min(...on.map(p => p.q.b0)); continue; }   // a gap between sales
+      const b = Math.min(end - 1, a + step - 1);
+      for (const l of await logsWindowed(ch, [TRANSFER, ZERO32], a, b, { start: 2000 })) {
+        const block = Number(l.blockNumber), here = on.filter(p => block >= p.q.b0 && block < p.q.b1);
+        if (!here.length) continue;
+        const id = Number(BigInt(l.topics[3]));
+        let m = await whatIs(id);
+        if (!m && asked < 300) { asked++; const f = await metaWithRetry(id); if (f) m = { a: f.artist, s: f.season, m: f.member, c: String(f.coll).toUpperCase(), k: f.cls || "" }; }
+        if (!m) continue;
+        for (const { x } of here) if (isMain(x.def, m) && lc(m.m) === lc(x.member)) { const w = work.get(x); w.wallets.add(shortWallet("0x" + l.topics[2].slice(26))); w.copies++; }
+      }
+      a = b + 1;
+      for (const { x, q } of on) {
+        const w = work.get(x);
+        if (q.b1 > a || !w.left.delete(q) || w.left.size) continue;
+        // this member's window has been read completely: the copies should match what was counted at the time
+        const sold = soldOf(x), off = Math.abs(w.copies - sold), tries = ((st.buyerTries ||= {})[x.key] = (st.buyerTries[x.key] || 0) + 1);
+        if (off) log(`  ${x.def.name} ${x.member}: found ${w.copies} copies, ${sold} were counted at the time`);
+        if (off > Math.max(5, sold * 0.01) && tries < 3) continue;   // too different: try again next run (3 times at most)
+        st.buyers[x.key] = packWallets(w.wallets); delete st.buyerTries[x.key]; stored++;
+      }
+    }
+  }
+  log(`  buyers saved for ${stored} sale(s)`);
 }
 
 /* ---------- bonus objekts (Premier, or the sale's bonus collection) that came with a sale copy ---------- */
@@ -263,17 +323,28 @@ export async function main() {
     } catch (e) { scanErr = e.message; log(`  scan failed: ${e.message}`); }
   }
 
+  // buyers of sales that finished before buyers were counted (briefly while a sale is live, so its counts aren't held up)
+  st.buyers ||= {};
+  for (const k of [...Object.keys(st.buyers), ...Object.keys(st.buyerTries || {})]) if (!sales.some(x => x.key === k)) { delete st.buyers[k]; delete st.buyerTries?.[k]; }
+  try {
+    const need = started.filter(x => st.final[x.key] && st.buyers[x.key] == null && x.parts?.length);
+    await fillBuyers(st, need, x => oldRow(x)?.sold || 0, Math.min(startedAt + BUDGET_MS - 4 * 60_000, sales.some(x => x.status === "live") ? Date.now() + 3 * 60_000 : Infinity));
+  } catch (e) { log(`  couldn't count the buyers of past sales this time: ${e.message}`); }
+
   // rows
   const counted = [];
   for (const x of sales) {
     const row = { member: x.member, start: new Date(x.start).toISOString(), end: new Date(x.end).toISOString(), status: x.status, sold: 0, perColl: {} };
     const old = oldRow(x);
     if (x.status === "upcoming") { x.row = row; continue; }
-    if (st.final[x.key] && old) { const { stale, error, ...keepOld } = old; x.row = { ...keepOld, status: "ended" }; continue; }
+    if (st.final[x.key] && old) { const { stale, error, ...keepOld } = old; x.row = { ...keepOld, status: "ended" };
+      if (st.buyers[x.key] != null) { x.wallets = unpackWallets(st.buyers[x.key]); x.row.buyers = x.wallets.size; }
+      continue; }
     if (!x.parts) { x.row = { ...(old || row), status: x.status, stale: true, ...(scanErr ? { error: scanErr } : {}) }; continue; }
     // this member's sale copies minted inside her window (on whichever chain)
     const inWindow = Object.values(st.mints).filter(m => isMain(x.def, m) && lc(m.m) === lc(x.member) && inPart(x, m));
     for (const mint of inWindow) { (row.perColl[mint.c] ||= { sold: 0 }).sold++; row.sold++; }
+    x.wallets = new Set(inWindow.map(m => shortWallet(m.to))); row.buyers = x.wallets.size;
     x.saleMints = inWindow; row.premier = 0; row.premierColl = {};
     const waiting = Object.values(st.retry || {}).some(r => inPart(x, r));
     const coveredAll = x.parts.every(q => (st.cur[q.key] ?? 0) >= Math.min(q.b1, latest[q.ch] + 1))
@@ -281,7 +352,7 @@ export async function main() {
     row.checked = coveredAll && !waiting;
     if (!row.checked) row.stale = true;
     if (scanErr) row.error = scanErr;
-    if (x.status === "ended" && row.checked) st.final[x.key] = true;
+    if (x.status === "ended" && row.checked) { st.final[x.key] = true; st.buyers[x.key] = packWallets(x.wallets); }
     x.row = row; counted.push(x);
   }
   // seconds per block on each chain, from the windows (for "within a minute" in blocks)
@@ -299,15 +370,24 @@ export async function main() {
 
   const out = { updated: new Date().toISOString(), chainTime: new Date(chainNow).toISOString(), current: config?.current || null,
     seasons: Object.keys(config?.seasons || {}), data: {}, custom: {} };
+  // different wallets across the whole sale; left out until every started member's wallets are known
+  const allBuyers = (def, prev) => {
+    const list = sales.filter(x => x.def.id === def.id && x.status !== "upcoming");
+    if (!list.length) return {};
+    if (list.some(x => !x.wallets)) return prev?.buyers != null ? { buyers: prev.buyers } : {};
+    const all = new Set(); for (const x of list) for (const w of x.wallets) all.add(w);
+    return { buyers: all.size };
+  };
   const sum = (rows, f) => rows.reduce((a, m) => a + (m[f] || 0), 0);
   for (const def of saleDefs(config)) {
     const rows = sales.filter(x => x.def.id === def.id).map(x => x.row);
     if (def.kind === "fc") {
       const sd = out.data[def.sName] ||= { editions: {} };
-      sd.editions[def.ed] = { name: def.name, colls: def.colls, members: rows, sold: sum(rows, "sold"), premier: sum(rows, "premier") };
+      sd.editions[def.ed] = { name: def.name, colls: def.colls, members: rows, sold: sum(rows, "sold"), premier: sum(rows, "premier"),
+        ...allBuyers(def, prevOut?.data?.[def.sName]?.editions?.[def.ed]) };
     } else {
       out.custom[def.cid] = { name: def.name, artist: def.artist, season: def.season, colls: def.colls, bonus: def.bonusColls,
-        members: rows, sold: sum(rows, "sold"), premier: sum(rows, "premier") };
+        members: rows, sold: sum(rows, "sold"), premier: sum(rows, "premier"), ...allBuyers(def, prevOut?.custom?.[def.cid]) };
     }
   }
   // copies no sale still needs are dropped
