@@ -3,7 +3,7 @@
 // ---------- Points progression (full page) ----------
 const PG = { all: false };
 function pgSeries(S, mode) {
-  const ptsOf = (r, f) => r.rows.filter(f).reduce((a, x) => a + (x.pts || 0), 0) + (r.sprint ? r.sprint.filter(f).reduce((a, x) => a + (x.pts || 0), 0) : 0);
+  const val = x => mode !== 'd' && x.cp != null ? x.cp : x.pts || 0, ptsOf = (r, f) => r.rows.filter(f).reduce((a, x) => a + val(x), 0) + (r.sprint ? r.sprint.filter(f).reduce((a, x) => a + (x.pts || 0), 0) : 0);
   const tmOf = id => (S.allTeams || S.teams).find(t => t.id === id);
   let list;
   if (mode === 'd') {
@@ -12,7 +12,7 @@ function pgSeries(S, mode) {
     // second driver of a team (in this list) is drawn dotted with hollow markers
     const seen = {}; list.forEach(s => { s.mate = !!seen[s.team]; seen[s.team] = 1; });
   } else list = (PG.all ? S.teams : S.teams.slice(0, 8)).map(t => ({ id: t.id, name: t.name, col: t.color, f: x => x.team === t.id, mate: false }));
-  list.forEach(s => { let c = 0; s.cum = S.sp && S.sp[mode === 'd' ? 'd' : 't'][s.id] || S.results.map(r => c += ptsOf(r, s.f)); });
+  list.forEach(s => { let c = 0; s.cum = S.sp && (S.sp[mode === 'd' ? 'd' : 't'] || {})[s.id] || S.results.map(r => c += ptsOf(r, s.f)); });
   return list;
 }
 function pgRender(S, mode) {
@@ -27,7 +27,7 @@ function pgRender(S, mode) {
   let grid = '';
   for (let v = 0; v <= max; v += step) grid += `<line x1="${L}" x2="${X(R - 1)}" y1="${Y(v)}" y2="${Y(v)}" class="pg-gl"/><text x="${L - 10}" y="${Y(v) + 5}" class="pg-yl">${v}</text>`;
   for (let i = 0; i < R; i++) grid += `<line x1="${X(i)}" x2="${X(i)}" y1="${T}" y2="${H - B}" class="pg-vl ${i < N ? 'done' : ''}"/><text x="${X(i)}" y="${H - B + 22}" class="pg-xl">R${i + 1}</text><text x="${X(i)}" y="${H - B + 42}" class="pg-xl b">${esc(code(i))}</text>`;
-  const lines = series.map(s => `<g class="pg-s"><polyline fill="none" stroke="${s.col}" stroke-width="${s.mate ? 2.2 : 3}" ${s.mate ? 'stroke-dasharray="2 7" stroke-linecap="round"' : ''} points="${s.cum.map((v, i) => X(i) + ',' + Y(v)).join(' ')}"/>${s.cum.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="${s.mate ? 5 : 6}" ${s.mate ? `fill="#000" stroke="${s.col}" stroke-width="2"` : `fill="${s.col}"`}><title>${esc(s.name)} · R${i + 1} ${esc(code(i))}: ${v} ${S.sp ? 'spaces' : 'pts'}</title></circle>`).join('')}</g>`).join('');
+  const lines = series.map(s => `<g class="pg-s"><polyline fill="none" stroke="${s.col}" stroke-width="${s.mate ? 2.2 : 3}" ${s.mate ? 'stroke-dasharray="2 7" stroke-linecap="round"' : ''} points="${s.cum.map((v, i) => X(i) + ',' + Y(v)).join(' ')}"/>${s.cum.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="${s.mate ? 5 : 6}" ${s.mate ? `fill="#000" stroke="${s.col}" stroke-width="2"` : `fill="${s.col}"`}><title>${esc(s.name)} · R${i + 1} ${esc(code(i))}: ${v} ${S.sp && !S.sp.pts ? 'spaces' : 'pts'}</title></circle>`).join('')}</g>`).join('');
   // end labels, nudged apart so they never overlap
   const labs = series.map(s => ({ s, y0: Y(s.cum[N - 1]), y: Y(s.cum[N - 1]) })).sort((a, b) => a.y - b.y);
   for (let i = 1; i < labs.length; i++) labs[i].y = Math.max(labs[i].y, labs[i - 1].y + 20);

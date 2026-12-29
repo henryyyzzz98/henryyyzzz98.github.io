@@ -67,7 +67,8 @@ function stPress(s) {
     if (d && stWins(w.id) === 1) t = pick([`My first win in Formula 1… I don't have the words. I've dreamed about this since I was a kid.`, `First Grand Prix win! I'll need a few days for this to sink in.`]);
     else if (w.grid >= 5) t = pick([`Starting P${w.grid}, I honestly didn't think this was possible today. The strategy was perfect.`, `From P${w.grid} to the top step — we stayed out of trouble and the pace came alive in the race.`]);
     else if (mate && mate.pos === 2) t = `A one-two for ${tm(w)}! That's the best result we could ask for. Great job by everyone.`;
-    if (lead && lead.id === w.id && second) t += ` ${lead.pts - second.pts > 25 ? `The gap in the championship is nice, but we keep our feet on the ground.` : `It's tight at the top, so every point matters.`}`;
+    if (sfOf() && !sfOf().teams) { }   // the title is not decided by the points
+    else if (lead && lead.id === w.id && second) t += ` ${lead.pts - second.pts > 25 ? `The gap in the championship is nice, but we keep our feet on the ground.` : `It's tight at the top, so every point matters.`}`;
     else if (champPos(w.id) > 1 && lead) t += ` We're chasing ${stSh(lead.id)} in the standings and today we took a bite out of that gap.`;
     add(w, 'Winner', t);
   }
@@ -183,7 +184,9 @@ function stHeadlines() {
     return out;
   }
   const [a, b] = ds;
-  if (lmL()) { if (a && b && G.land.done === done) out.push({ ic: '🗺️', title: left ? `${nm(a)} owns the most land` : `${a.name} is the ${G.year} world champion!`, text: `${a.pts} spaces to ${nm(b)}'s ${b.pts}${left ? ` with ${left} race${left === 1 ? '' : 's'} left` : ''}.`, hot: true }); }   // Land Monopoly counts spaces, not points
+  if (sfL()) { const h = sfOf().headline(); if (h) out.push(h); }
+  if (sfL() && !sfOf().teams) { }
+  else if (lmL()) { if (a && b && G.land.done === done) out.push({ ic: '🗺️', title: left ? `${nm(a)} owns the most land` : `${a.name} is the ${G.year} world champion!`, text: `${a.pts} spaces to ${nm(b)}'s ${b.pts}${left ? ` with ${left} race${left === 1 ? '' : 's'} left` : ''}.`, hot: true }); }   // Land Monopoly counts spaces, not points
   else if (a && b) {
     const gap = a.pts - b.pts;
     if (!left) out.push({ ic: '🏆', title: `${a.name} is the ${G.year} world champion!`, text: gap ? `Champion by ${gap} point${gap === 1 ? '' : 's'}.` : `Level on points with ${nm(b)} — the title goes to ${nm(a)} on countback.`, hot: true });
@@ -192,7 +195,7 @@ function stHeadlines() {
     else out.push({ ic: '⚔️', title: gap <= per ? `Neck and neck: ${nm(a)} vs ${nm(b)}` : `${nm(a)} leads the championship`, text: `${a.pts} – ${b.pts} (${gap === 0 ? 'level on points' : gap + ' point' + (gap === 1 ? '' : 's')}) with ${left} race${left === 1 ? '' : 's'} left${ds[2] && a.pts - ds[2].pts <= per * 1.2 ? `, and ${nm(ds[2])} is still within ${a.pts - ds[2].pts}` : ''}.`, hot: gap <= per });
   }
   if (lmL()) { if (ts[0] && ts[1] && G.land.done === done) out.push({ ic: '🏗️', title: left ? `${ts[0].name} lead the constructors` : `${ts[0].name} are the constructors' champions`, text: `Their drivers own ${ts[0].pts} spaces, ${ts[1].name}'s ${ts[1].pts}.`, hot: false }); }
-  else if (ts[0] && ts[1]) { const g = ts[0].pts - ts[1].pts; out.push({ ic: '🏗️', title: `Constructors: ${ts[0].name} ${g > maxLeft * 2 ? 'are champions' : g < 20 ? `vs ${ts[1].name} is on a knife edge` : `lead by ${g}`}`, text: `${ts[0].pts} – ${ts[1].pts}.`, hot: false }); }
+  else if (ts[0] && ts[1] && !(sfL() && sfOf().teams)) { const g = ts[0].pts - ts[1].pts; out.push({ ic: '🏗️', title: `Constructors: ${ts[0].name} ${g > maxLeft * 2 ? 'are champions' : g < 20 ? `vs ${ts[1].name} is on a knife edge` : `lead by ${g}`}`, text: `${ts[0].pts} – ${ts[1].pts}.`, hot: false }); }
   // streaks
   const winners = G.results.map(r => (r.rows.find(x => x.pos === 1 && !x.out) || {}).id);
   let st = 1; for (let i = winners.length - 2; i >= 0 && winners[i] === winners[winners.length - 1]; i--) st++;

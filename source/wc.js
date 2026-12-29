@@ -250,9 +250,10 @@ function wcTimed(R, c) {
   for (let i = 2; i <= R.laps; i++) { if (c.cross[i] == null || c.cross[i - 1] == null) break; out.push({ t: c.cross[i] - c.cross[i - 1], del: !!(c.p3del && c.p3del.has(i)), jk: c.wcJoker === i, neu: c.wcNeutral === i, str: c.wcStruck === i }); }
   return out;
 }
+const wcBonus = (R, c) => R.sx && R.sx.bonus && R.sx.bonus[c.d.id] || 0;   // a season format can give a driver a head start, in seconds over all timed laps
 function wcStat(R, c) {   // neutralised (red flag / VSC) and struck laps are excused: they neither count nor count against
   const L = wcTimed(R, c), ok = L.filter(x => !x.del && !x.neu && !x.str), v = ok.map(x => x.t), exc = L.filter(x => x.neu || x.str).length;
-  return { n: R.laps - 1, done: L.length, valid: v.length, exc, cnt: v.length + exc, avg: v.length ? v.reduce((s, x) => s + x, 0) / v.length : null, best: v.length ? Math.min(...v) : null, laps: L };
+  return { n: R.laps - 1, done: L.length, valid: v.length, exc, cnt: v.length + exc, avg: v.length ? v.reduce((s, x) => s + x, 0) / v.length - wcBonus(R, c) / (R.laps - 1) : null, best: v.length ? Math.min(...v) : null, laps: L };
 }
 function wcRank(R) { return fmtRank(R, wcStat, (a, b) => R.order().indexOf(a) - R.order().indexOf(b)); }
 // ---------- pit stops: banned in every session except emergencies ----------
@@ -379,6 +380,7 @@ function wcJokBtn(c) {
   if (!wcDuel(RACE)) return av;
   const air = `<span class="wc-airb${c.wcWasDirty ? ' dirty' : ''}" title="Only matters while you are within a second of the other car">${c.wcWasDirty ? '💨 Dirty air' : '💨'}<button class="wc-jk ${c.wcAir === 'push' ? 'on' : ''}" data-a="wcair" data-d="${c.d.id}" data-v="push" title="Find 0.3 s in the dirty air — double lock-up and overheating risk">🔥 Push</button><button class="wc-jk ${c.wcAir === 'cool' ? 'on' : ''}" data-a="wcair" data-d="${c.d.id}" data-v="cool" title="Drop 0.2 s back to cool tyres and engine — no lock-up or overheating risk">❄ Back off</button></span>`;
   if (!wcKOr(RACE)) return av + air;
+  if ((c.wcJokPlan || 0) > RACE.laps) return air + (RACE.sx && !RACE.sx.joker ? '' : '<span class="wc-jk done">No Joker Lap</span>') + av;
   const st = RACE.started, jDone = c.wcJoker && st && c.laps >= c.wcJoker, jNow = c.wcJoker && st && !jDone;
   return air + `<span class="dk-mut" title="Rolled on a d10 before the duel">🎲</span>${jDone ? `<span class="wc-jk done">🃏 Joker taken · T${c.wcJoker - 1}</span>` : `<span class="wc-jk ${jNow ? 'on' : ''}">🃏 Joker ${jNow ? 'lap now' : 'on'} · T${(c.wcJokPlan || 1) - 1}</span>`}${av}`;
 }
@@ -678,7 +680,7 @@ updateRaceUI = (function (prev) { return function () {
 function wcAvgBox() {
   const el = fmtBoardEl('wcavg', 'wc-avg'); if (!el) return;
   const rk = wcRank(RACE), lead = rk[0] && rk[0].s, it = RACE.wc, nT = RACE.laps - 1;
-  let html = `<div class="wc-avh">${it.t === 'sd' ? '⚡ SUDDEN DEATH · ONE FLYING LAP' : `BEST AVERAGE · ${nT} TIMED LAPS`}${RACE.wcRFd ? ' · 🚩 RESET' : ''}</div>` + (it.t === 'lcq' ? (b => b && b.avg != null ? `<div class="wc-avr wc-bm"><span>⚑</span><i></i><b>${esc(wcEnt(b.id).d.code)}</b><em>${fmtTime(b.avg)}</em><small>P8 benchmark — beat it for the QF</small><small></small></div>` : '')(wcBench()) : '') + rk.map(({ c, s }, i) => {
+  let html = `<div class="wc-avh">${it.t === 'sd' ? '⚡ SUDDEN DEATH · ONE FLYING LAP' : RACE.sx && nT === 1 ? 'ONE FLYING LAP' : `BEST AVERAGE · ${nT} TIMED LAPS`}${RACE.wcRFd ? ' · 🚩 RESET' : ''}</div>` + (it.t === 'lcq' ? (b => b && b.avg != null ? `<div class="wc-avr wc-bm"><span>⚑</span><i></i><b>${esc(wcEnt(b.id).d.code)}</b><em>${fmtTime(b.avg)}</em><small>P8 benchmark — beat it for the QF</small><small></small></div>` : '')(wcBench()) : '') + rk.map(({ c, s }, i) => {
     const lc = lead.cnt != null ? lead.cnt : lead.valid, sc = s.cnt != null ? s.cnt : s.valid;
     const gap = i === 0 || s.avg == null || lead.avg == null ? '' : sc < lc ? `${lc - sc}L` : '+' + (s.avg - lead.avg).toFixed(3);
     const st = c.out ? 'OUT' : c.laps < 1 ? 'OUT LAP' : c.finished ? '✓' : `T${Math.min(nT, Math.max(1, c.laps))}`;
@@ -694,13 +696,13 @@ function wcVirt(R) {
   const strip = (c, s) => `<div class="wc-vs"><b>${esc(c.d.code)}</b>${Array.from({ length: s.n }, (_, i) => { const x = s.laps[i], plan = (c.wcJokPlan || 0) - 1 === i + 1, o = (c === A ? sb : sa).laps[i];
     const cls = !x ? (plan ? 'jp' : '') : x.neu ? 'neu' : x.str ? 'str' : x.del ? 'del' : x.jk ? 'jk' : o && ok(o) && !o.jk && x.t < o.t ? 'win' : '';
     return `<span class="${cls}" title="T${i + 1}${x ? ' ' + fmtTime(x.t) : ''}${plan && !x ? ' · Joker planned' : ''}">${x && x.jk ? '🃏' : plan && !x ? '🃏' : i + 1}</span>`; }).join('')}</div>`;
-  if (!k) return `<div class="wc-virt">${strip(A, sa)}${strip(B, sb)}<div class="wc-vt dk-mut">Jokers: ${esc(A.d.code)} T${(A.wcJokPlan || 1) - 1} · ${esc(B.d.code)} T${(B.wcJokPlan || 1) - 1}</div></div>`;
-  const sum = (L, n) => L.slice(0, n).reduce((s, x) => s + x.t, 0), ta = sum(la, k), tb = sum(lb, k);
-  const owe = (c, L) => L.slice(0, k).some(x => x.jk) ? 0 : WC_JOKER;   // the Joker still to come
+  if (!k) return `<div class="wc-virt">${strip(A, sa)}${strip(B, sb)}${R.sx && !R.sx.joker ? '' : `<div class="wc-vt dk-mut">Jokers: ${[A, B].map(c => `${esc(c.d.code)} ${(c.wcJokPlan || 0) > R.laps ? 'none' : 'T' + ((c.wcJokPlan || 1) - 1)}`).join(' · ')}</div>`}</div>`;
+  const sum = (L, n) => L.slice(0, n).reduce((s, x) => s + x.t, 0), ta = sum(la, k) - wcBonus(R, A), tb = sum(lb, k) - wcBonus(R, B);
+  const free = c => (c.wcJokPlan || 0) > R.laps, owe = (c, L) => free(c) || L.slice(0, k).some(x => x.jk) ? 0 : WC_JOKER;   // the Joker still to come
   const clk = tb - ta, vir = (tb + owe(B, lb)) - (ta + owe(A, la));
   const say = (d, what) => Math.abs(d) < 0.0005 ? `${what}: dead level` : `${what}: <b>${esc((d > 0 ? A : B).d.code)}</b> by ${Math.abs(d).toFixed(3)} s`;
-  const pend = [A, B].filter(c => !(c === A ? la : lb).slice(0, k).some(x => x.jk)).map(c => `${esc(c.d.code)} T${(c.wcJokPlan || 1) - 1}`);
-  return `<div class="wc-virt">${strip(A, sa)}${strip(B, sb)}<div class="wc-vt">⏱ ${say(clk, `On the clock (${k} lap${k > 1 ? 's' : ''})`)}</div><div class="wc-vt v">🃏 ${say(vir, 'After both Jokers')}${pend.length ? ` <small class="dk-mut">(still to come: ${pend.join(', ')})</small>` : ''}</div></div>`;
+  const pend = [A, B].filter(c => !free(c) && !(c === A ? la : lb).slice(0, k).some(x => x.jk)).map(c => `${esc(c.d.code)} T${(c.wcJokPlan || 1) - 1}`);
+  return `<div class="wc-virt">${strip(A, sa)}${strip(B, sb)}<div class="wc-vt">⏱ ${say(clk, `On the clock (${k} lap${k > 1 ? 's' : ''})`)}</div>${R.sx && !R.sx.joker ? '' : `<div class="wc-vt v">🃏 ${say(vir, 'After both Jokers')}${pend.length ? ` <small class="dk-mut">(still to come: ${pend.join(', ')})</small>` : ''}</div>`}</div>`;
 }
 // ---------- the World Cup tab and the next session ----------
 function wcRowName(id, extra = '', short) {

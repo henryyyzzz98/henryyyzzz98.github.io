@@ -70,7 +70,7 @@ XPH.onLap = (race, c, n) => {
     if (c.wear > 0.72 && !c.radioFlags.tyre) { c.radioFlags.tyre = true; radio(race, c, pick(['The tyres are gone, I can\'t push anymore.', 'Rears are finished, mate.', 'I\'m losing so much grip, these tyres are dead.']), c.player ? [['Box this lap', 'box'], ['Stay out', 'stay']] : null); }
     if (race.wet > 0.25 && 'SMH'.includes(c.tyre) && !c.radioFlags.rain) { c.radioFlags.rain = true; radio(race, c, pick(['It\'s raining in sector 2!', 'Track is getting really slippery here.', 'Rain! I need inters.']), c.player ? [['Box for inters', 'inter'], ['Stay out', 'stay']] : null); }
     if (race.wet < 0.15 && 'IW'.includes(c.tyre) && !c.radioFlags.dry) { c.radioFlags.dry = true; radio(race, c, 'There\'s a dry line now, slicks soon?', c.player ? [['Box for slicks', 'slick'], ['Stay out', 'stay']] : null); }
-    if (c.player && ahead && ahead.player && race.teamOrder !== 'hold' && ahead.curLT - c.curLT > 0.35 && gapAhead < 1.5 && !c.radioFlags.swap) { c.radioFlags.swap = n; radio(race, c, `I'm much faster than ${ahead.d.code}, let me through!`, [['Swap positions', 'swap'], ['Hold positions', 'hold']]); }
+    if (c.player && ahead && ahead.player && race.teamOrder !== 'hold' && !sfNoTO(race, c, ahead) && ahead.curLT - c.curLT > 0.35 && gapAhead < 1.5 && !c.radioFlags.swap) { c.radioFlags.swap = n; radio(race, c, `I'm much faster than ${ahead.d.code}, let me through!`, [['Swap positions', 'swap'], ['Hold positions', 'hold']]); }
     if (c.radioFlags.swap && n - c.radioFlags.swap > 6) c.radioFlags.swap = 0;
   }
   if (n === race.laps && pos === 0) radio(race, c, pick(['YES! Get in there! What a car!', 'Let\'s gooo! Thank you guys!', 'Unbelievable. That one\'s for the whole team.']));

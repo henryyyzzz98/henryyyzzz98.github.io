@@ -367,7 +367,7 @@ function s5AskHtml(c) {
   return q ? `<div class="s5ask"><span>${s5AskTxt(q)}</span>${s5AskBtns(q)}</div>` : '';
 }
 function s5Orders() {
-  const mine = RACE.cars.filter(c => c.player && !c.out && !c.finished); if (mine.length < 2 || e14Fmt()) return '';
+  const mine = RACE.cars.filter(c => c.player && !c.out && !c.finished); if (mine.length < 2 || e14Fmt() || sfNoMine()) return '';
   const riv = Math.round(G.xp ? G.xp.rivalry : 0), ban = e54on('e54Ord') && e54Era(G.year) === 'banned';
   return `<span class="s5-seg f" title="${ban ? 'Orders that change the result are banned this year: a swap goes out as a coded message, and the stewards can fine the team.' : 'Team orders'}">${[['free', 'Free to race'], ['hold', 'Hold positions'], ['swap', 'Swap cars']].map(([k, v]) => `<button class="${RACE.teamOrder === k ? 'on' : ''}" data-a="xporder" data-v="${k}">${v}</button>`).join('')}</span><span class="mut" title="How tense it is between your two drivers. The higher, the more often an order is ignored.">Rivalry ${riv}</span>`;
 }

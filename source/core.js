@@ -3360,7 +3360,7 @@ hxChain('onLap', (race, c, n) => {
   }
   // late on, the plan that's working gets the track position
   const left = race.laps - n;
-  if (!behind && left <= 12 && left > 2 && e12Orders(race.G.year) && c.e2 && !c.e2.letgo && mate.curLT < c.curLT - 0.3 && e2Gap(race, c, mate) < 1.2 && (mate.e11.aiChoice || 'A') !== (c.e11.aiChoice || 'A')) {
+  if (!behind && left <= 12 && left > 2 && e12Orders(race.G.year) && !sfNoTO(race, c, mate) && c.e2 && !c.e2.letgo && mate.curLT < c.curLT - 0.3 && e2Gap(race, c, mate) < 1.2 && (mate.e11.aiChoice || 'A') !== (c.e11.aiChoice || 'A')) {
     c.e2.letgo = mate.d.id; e12Log(race, c, `lets ${mate.d.code} through — the other strategy is working better`); if (c.fav || mate.fav) race.msg(`📻 ${c.t.name}: ${c.d.code} is told to let ${mate.d.code} by`, false);
   }
 });
@@ -6014,7 +6014,7 @@ function e53MorAdd(G0, key, d) { const M = G0.e53mor || (G0.e53mor = {}); M[key]
 staffMul = (function (prev) { return function (G0, role) { const v = prev.apply(this, arguments); try { if (e53on('e53Mor') && G0 && G0.xp && G0.xp.staff && G0.xp.staff[role]) return v * (0.92 + 0.16 * e53Mor(G0, 'st:' + role) / 100); } catch (e) { } return v; }; })(staffMul);
 applyRaceResult = (function (prev) { return function (G0, race) {
   const out = prev.apply(this, arguments);
-  try { if (e53on('e53Mor') && G0.player && race && !race.sprint && race.result) { const mine = race.result.filter(r => r.c && r.c.t && r.c.t.id === G0.player), best = mine.length ? race.result.indexOf(mine[0]) : 99;
+  try { if (e53on('e53Mor') && G0.player && race && !race.sprint && race.result) { const mine = race.result.filter(r => r.c && r.c.t && r.c.t.id === G0.player), best = mine.length ? race.result.indexOf(mine[0]) : 99; if (!mine.length && WK && WK.ld) return out;   // the team did not race in this Ladder round
     const d = best === 0 ? 3 : best < 3 ? 2 : best < 10 ? 0.5 : -1; const keys = e52StaffList(G0).map(s => s.kind === 'staff' ? 'st:' + s.key : 'eng:' + s.key);
     keys.forEach(k => e53MorAdd(G0, k, d)); } } catch (e) { }
   return out;
@@ -6123,7 +6123,7 @@ const E54_FINE = y => y < 2007 ? 1 : 0.1; // $M (Austria 2002 fine, Germany 2010
 function e54Ahead(G0, a, b) { return (b.d.pts || 0) - (a.d.pts || 0); } // + if b is ahead in the drivers' standings
 hxChain('onLap', (race, c, n) => { try {
   recOf(c).hold = null; if (!e54on('e54Ord') || c.out || c.finished || c.player || race.sc || race.vsc || race.sprint) return; const G0 = race.G, y = G0.year, left = race.laps - n, era = e54Era(y);
-  const ord = race._ord || race.order(), i = ord.indexOf(c), b = ord[i + 1]; if (!b || b.t.id !== c.t.id || b.player || b.out) return;
+  const ord = race._ord || race.order(), i = ord.indexOf(c), b = ord[i + 1]; if (!b || b.t.id !== c.t.id || b.player || b.out || sfNoTO(race, c, b)) return;
   const gap = (c.dist - b.dist) / (race.L / Math.max(1, b.curLT));
   if (left <= 5 && gap < 1.0 && era !== 'banned') { recOf(c).hold = b.d.id; } // hold position: teammates don't fight in the last laps
   const late = G0.cal && G0.round >= G0.cal.length * 0.55, lead = e54Ahead(G0, c, b);

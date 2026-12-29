@@ -137,7 +137,7 @@ applyRaceResult = function (G0, race, wk) {
 };
 function hxShareSplit(G0, race, s) {
   race.cars.filter(c => c.prevD).forEach(c => {
-    const row = s.rows.find(r => r.id === c.d.id && r.team === c.t.id && r.pos === race.result.find(x => x.c === c).pos); if (!row) return;
+    const row = s.rows.find(r => r.id === c.d.id && r.team === c.t.id && r.pos === (race.result.find(x => x.c === c) || {}).pos); if (!row) return;
     // the taking-over driver's own (retired) car leaves the classification
     const own = race.cars.find(x => x !== c && x.d.id === c.d.id && x.handed);
     if (own) { const k = s.rows.findIndex(r => r !== row && r.id === c.d.id); if (k >= 0) { s.rows.splice(k, 1); const d = G0.drivers[c.d.id]; const z = d.res.lastIndexOf(0); if (z >= 0 && d.res.length > 1) d.res.splice(z, 1); } }

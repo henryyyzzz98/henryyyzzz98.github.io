@@ -144,11 +144,12 @@ function lmBfs(g, from, ok) { const d = new Array(g.n).fill(Infinity), Q = [from
 function lmInit() {
   if (!lmOn()) return null;
   const L = G.land; if (L && L.year === G.year && !(L.phase === 'new' && L.v < 5)) {
+    if (L.phase === 'new' && !L.top) L.top = LM_TOP;
     if (L.v < 5) { const ty = L.map.ty.split(''); lmApart(lmGeo(L.map), ty, i => L.own[i] < 0); L.map.ty = ty.join(''); L.v = 5; }   // a season that began before this rule
     return L;
   }
   const map = lmMake(lmSize(G.cal.length));
-  return G.land = { v: 5, year: G.year, opt: Object.assign({ car: 'own' }, G.cr.landOpt || {}), map, own: new Array(map.ty.length).fill(-1), pool: [], col: {}, pos: [], bank: [], b0: [], old: [], line: null, log: [{ r: 0, s: [], m: [], x: [], k: [] }], hist: [], ev: [], order: [], pk: 0, phase: 'new', cur: null, done: 0, fin: null, auto: !!(G.land && G.land.auto) };
+  return G.land = { v: 5, top: LM_TOP, year: G.year, opt: Object.assign({ car: 'own' }, G.cr.landOpt || {}), map, own: new Array(map.ty.length).fill(-1), pool: [], col: {}, pos: [], bank: [], b0: [], old: [], line: null, log: [{ r: 0, s: [], m: [], x: [], k: [] }], hist: [], ev: [], order: [], pk: 0, phase: 'new', cur: null, done: 0, fin: null, auto: !!(G.land && G.land.auto) };
 }
 const lmIx = id => G.land.pool.indexOf(id);
 const lmFree = i => G.land.own[i] < 0 && G.land.map.ty[i] !== '#';
@@ -163,13 +164,22 @@ function lmOrder() {
   const L = G.land, n = lmCounts(), cb = new Map(), cbOf = id => { if (!cb.has(id)) cb.set(id, countback(G, x => x.id === id)); return cb.get(id); };
   return L.pool.map((id, i) => [id, n[i], i]).sort((a, b) => b[1] - a[1] || cbCompare(cbOf(a[0]), cbOf(b[0])) || a[2] - b[2]).map(x => x[0]);
 }
-// a constructor's total: the spaces of its active drivers, the ones who drove for it at the latest weekend
+// a constructor's total: the land of its two biggest owners. A driver counts for the last team he raced for, also when he misses a race;
+// before his first race, for the team that entered him (L.top; a season that began before this rule counts all drivers entered at the latest weekend)
 const lmLine = () => G.land.line || Object.fromEntries(Object.values(G.drivers).filter(d => d.team).map(d => [d.id, d.team]));
-function lmTeamSum(line, val) { const s = {}; Object.entries(line).forEach(([id, t]) => { s[t] = (s[t] || 0) + val(id); }); return s; }
+function lmTeamLine() {
+  const L = G.land, h = L.hist[L.hist.length - 1]; if (!L.top) return Object.assign({}, lmLine());
+  const o = Object.assign({}, h && h.line, lmLine());
+  (G.results || []).forEach(s => { if (s.year == null || s.year === G.year) s.rows.slice().reverse().forEach(x => { if (x.team) o[x.id] = x.team; }); });   // the better place last: it decides if he raced for two teams on one day
+  return o;
+}
+const LM_TOP = 2, lmTop2 = () => G.land.top || 99;
+function lmTeamIds(line, val) { const s = {}; Object.entries(line).forEach(([id, t]) => { (s[t] = s[t] || []).push([id, val(id)]); }); Object.keys(s).forEach(t => { s[t] = s[t].sort((x, y) => y[1] - x[1]).filter((x, j) => j < LM_TOP || x[1] > 0); }); return s; }
+function lmTeamSum(line, val) { const s = lmTeamIds(line, val), k = lmTop2(); return Object.fromEntries(Object.entries(s).map(([t, a]) => [t, a.slice(0, k).reduce((x, y) => x + y[1], 0)])); }
 // the championship totals are the number of spaces: drivers and constructors
 function lmSync() {
   const L = lmL(); if (!L || !L.pool.length) return; const n = lmCounts(), of = id => { const p = lmIx(id); return p < 0 ? 0 : n[p]; };
-  Object.values(G.drivers).forEach(d => { d.pts = of(d.id); d.dropped = 0; }); const T = lmTeamSum(lmLine(), of); Object.values(G.teams).forEach(t => { t.pts = T[t.id] || 0; });
+  Object.values(G.drivers).forEach(d => { d.pts = of(d.id); d.dropped = 0; }); const T = lmTeamSum(lmTeamLine(), of); Object.values(G.teams).forEach(t => { t.pts = T[t.id] || 0; });
 }
 fmtSeasonOrder(G0 => G0 === G && !!lmL(), () => lmOrder());
 recomputePoints = (function (prev) { return function (G0) { const r = prev.apply(this, arguments); if (G0 === G) lmSync(); return r; }; })(recomputePoints);
@@ -207,12 +217,14 @@ function lmMoves(p) {
 }
 const lmTurn = () => { const L = lmL(); return L && L.phase === 'move' && L.cur ? L.cur.q[L.cur.qi] || null : null; };
 // your own drivers are moved by you, unless you hand a driver over to his engineer
+const lmPn = t => t === 'Branching' ? 'Pawn relocated' : t;
 const lmMine = id => !!(G && G.player && !G.spectator && ((WK && WK.entries && WK.entries.some(e => e.d.id === id && e.t.id === G.player)) || (G.drivers[id] && G.drivers[id].team === G.player)));
 const lmPart = (id, label, v) => { const P = G.land.cur.parts, a = P[id] = P[id] || [], x = a.find(y => y[0] === label && label === 'Branching'); if (x) x[1] += v; else a.push([label, v]); };
 function lmLogMove(p, pos, v) { const m = lmLog().m; let x = m[m.length - 1]; if (!x || x[0] !== p || x[2] !== pos) m.push(x = [p, [], pos]); x[1].push(v); }
 function lmStep(cell) {   // one MP: on to a free space, or the pawn to another space of his
   const L = G.land, C = L.cur, T = lmTurn(), p = lmIx(T.id), nm = lmNm(T.id), ty = L.map.ty[cell], from = L.pos[p]; T.back = T.back || []; T.left--;
-  if (L.own[cell] === p) { L.pos[p] = cell; lmLogMove(p, T.pos, -1 - cell); lmPart(T.id, 'Branching', -1); T.back.push([-1 - cell, from]); return; }
+  if (L.own[cell] === p) { L.pos[p] = cell; lmLogMove(p, T.pos, -1 - cell); lmPart(T.id, 'Branching', -1); T.back.push([-1 - cell, from]); T.re = (T.re || 0) + 1; LMV.rel = { id: T.id, cell, map: L.map, t: Date.now() }; return; }
+  T.won = (T.won || 0) + 1; LMV.rel = LMV.rel && Date.now() - LMV.rel.t < LM_REL && LMV.rel.id !== T.id ? LMV.rel : null;
   if (lmMoves(p).edge.length) lmEv(`🚧 ${nm}'s land is enclosed: he goes on from ${lmCoast().length ? 'the outermost row' : 'another free space'}.`, T.id);
   lmClaim(p, cell); lmLogMove(p, T.pos, cell); if (ty === '.') T.back.push([cell, from]); else T.back = [];   // a step on to a special space can't be taken back
   if (ty === 'G') { T.left += LM_CHEST; T.n += LM_CHEST; lmPart(T.id, 'Golden Chest', LM_CHEST); lmEv(`🏆 ${nm} reaches the Golden Chest: ${LM_CHEST} more spaces.`, T.id); news(G, `🗺️ ${nm} opens the Golden Chest in the centre of the Land Monopoly map: ${LM_CHEST} extra spaces.`); }
@@ -223,18 +235,19 @@ function lmStep(cell) {   // one MP: on to a free space, or the pawn to another 
 }
 function lmUndo() {
   const L = G.land, T = lmTurn(); if (!T || !T.back || !T.back.length) return; const p = lmIx(T.id), [v, from] = T.back.pop(), m = lmLog().m, x = m[m.length - 1];
-  x[1].pop(); if (!x[1].length) m.pop(); T.left++; L.pos[p] = from; if (v >= 0) L.own[v] = -1; else { const a = L.cur.parts[T.id], b = a.find(y => y[0] === 'Branching'); if (b && ++b[1] === 0) a.splice(a.indexOf(b), 1); }
+  x[1].pop(); if (!x[1].length) m.pop(); T.left++; L.pos[p] = from; LMV.rel = null; if (v >= 0) { L.own[v] = -1; T.won--; } else { T.re--; const a = L.cur.parts[T.id], b = a.find(y => y[0] === 'Branching'); if (b && ++b[1] === 0) a.splice(a.indexOf(b), 1); }
 }
 // start the turn of the driver at the head of the queue (a driver new to the season first picks a starting space)
 function lmTurnOpen() {
   const L = G.land, T = lmTurn(); if (!T || T.go) return; T.go = 1; let p = lmIx(T.id);
   if (p < 0) { lmJoin([T.id]); p = lmIx(T.id); }
-  if (L.pos[p] < 0) { const c = lmAiStart(T.id); if (c >= 0) { lmPlace(p, c, lmLog()); lmEv(`🚩 ${lmNm(T.id)} joins the map with a starting space.`, T.id); } }
+  if (L.pos[p] < 0) { const row = lmCoast().length, c = lmAiStart(T.id); if (c >= 0) { lmPlace(p, c, lmLog()); lmEv(`🚩 ${lmNm(T.id)} joins the map with a starting space${row ? '' : '; the outermost row is full, so it is further in'}.`, T.id); } }
 }
 // moves left, but no free space on the whole map
 const lmFull = T => !!T && T.left > 0 && !G.land.own.some((_, i) => lmFree(i));
 function lmTurnEnd() {
   const L = G.land, C = L.cur, T = lmTurn(); if (!T) return;
+  if (T.re > 0 && !T.won) lmEv(`↪️ ${lmNm(T.id)} was surrounded: his pawn is relocated to the open border. No new space now, but he goes on from there.`, T.id);
   T.done = true; C.qi++; if (C.qi < C.q.length) lmTurnOpen(); else lmFinishRound(); lmSync(); autosave();
 }
 
@@ -401,7 +414,7 @@ function lmDuelDry(b) { const P = lmPaceOf(); return [b.id].concat(b.opp).map(id
 function lmFinishRound() {
   const L = G.land, C = L.cur, now = lmCounts(), s = lmRes(C.round), last = C.round >= G.cal.length;
   const rows = L.pool.map((id, i) => ({ id, before: C.before[id] || 0, after: now[i], parts: C.parts[id] || [] }));
-  L.hist.push({ round: C.round, track: s ? s.track : null, aw: C.aw, rows, line: s ? Object.fromEntries(s.rows.map(r => [r.id, r.team])) : lmLine(), duels: C.b.filter(b => !b.void).map(b => ({ id: b.id, k: b.k, opp: b.opp, w: b.w, take: b.take, res: b.res })) });
+  L.hist.push({ round: C.round, track: s ? s.track : null, aw: C.aw, rows, line: lmTeamLine(), duels: C.b.filter(b => !b.void).map(b => ({ id: b.id, k: b.k, opp: b.opp, w: b.w, take: b.take, res: b.res })) });
   L.done = C.round; L.cur = null; L.phase = last ? 'over' : 'idle';
   if (s) { const dl = new Map(rows.map(r => [r.id, r.after - r.before])); s.rows.forEach(r => { const v = r.sharedPart && s.rows.some(x => x !== r && x.id === r.id) ? 0 : dl.get(r.id) || 0; r.pts = v; const d = G.drivers[r.id]; if (d && d.res && d.res.length) d.res[d.res.length - 1] = v; }); }
   lmSync();
@@ -426,8 +439,9 @@ function lmAuto(real) {
 // ---------- the season planner ----------
 PLAN_FMT.push({ k: 'lm', ic: 'map', name: 'Land Monopoly', text: 'Results win land on a map. The biggest owner is champion.', a: 'lmtog', when: () => G.timeline, init: () => { if (SPRP.lm == null) { SPRP.lm = !!(G.cr && G.cr.land === G.year); SPRP.lmo = { car: (G.cr && G.cr.landOpt && G.cr.landOpt.car) || 'own' }; } },
   lock: 'While Land Monopoly is on every round is a standard weekend, and the other formats are off.', more: () => `${lmRules()}<h4>Cars in a duel</h4>${pgSeg([['own', 'Their own cars'], ['eq', 'Equal cars']], SPRP.lmo.car, 'lmopt', 'v', { k: 'car' })}` });
+const lmConsRule = () => G.land && !G.land.top ? 'A constructor scores the spaces of all drivers it entered at the latest race.' : `A constructor scores the spaces of its ${LM_TOP === 2 ? 'two' : LM_TOP} biggest owners. A driver counts for the last team he raced for, also when he misses a race.`;
 function lmRules() {
-  const s = lmRes(G.round), n = s && s.rows && s.year === G.year ? Math.max(...s.rows.map(r => r.pos || 0)) : clamp(Object.values(G.drivers).filter(d => d.team).length, 5, 26), N = lmSize(G.cal.length), li = [`The map has ${N} × ${N} = ${N * N} hexagonal spaces for ${G.cal.length} rounds. Everyone gets a colour of his own and picks a starting space on the outermost row before Round 1.`, `After each Grand Prix every driver gets moves, in finishing order: 1 for the last group of positions, and 1 more for every five positions further up. With ${n} drivers, ${lmPayText(n)}. Retired drivers always get 1.`, `One move takes a driver to a neighbouring space nobody owns, and it is his. He can't go back to a space he owns.`, `<b>Surrounded</b>: only when no space next to his pawn is free, 1 move puts the pawn on another space of his that has a free neighbour (branching). That claims nothing.`, `If all his land is enclosed, he goes on from any free space on the outermost row, or anywhere once that row is full.`, `<b>Map full</b>: a new map is drawn at once. Everybody keeps his spaces and picks a new starting space, which adds nothing to his total.`, `<b>Swamp</b>: nobody can enter.`, `<b>1v1 Battle Space</b>: challenge any driver who owns at least ${LM_MIN} spaces to a duel (out lap + 5 timed laps, best average wins). The winner takes half of the loser's spaces, those from earlier maps included.`, `<b>Mystery Box</b>: ${LM_BOX} more moves, or a 1v2 duel against two drivers of your choice. The winner takes half of the spaces of both losers.`, `<b>Golden Chest</b> in the centre: ${LM_CHEST} more moves for the first driver there.`, `Whoever owns the most spaces after the last round is world champion. A constructor scores the spaces of its active drivers.`];
+  const s = lmRes(G.round), n = s && s.rows && s.year === G.year ? Math.max(...s.rows.map(r => r.pos || 0)) : clamp(Object.values(G.drivers).filter(d => d.team).length, 5, 26), N = lmSize(G.cal.length), li = [`The map has ${N} × ${N} = ${N * N} hexagonal spaces for ${G.cal.length} rounds. Everyone gets a colour of his own and picks a starting space on the outermost row before Round 1.`, `After each Grand Prix every driver gets moves, in finishing order: 1 for the last group of positions, and 1 more for every five positions further up. With ${n} drivers, ${lmPayText(n)}. Retired drivers always get 1.`, `One move takes a driver to a neighbouring space nobody owns, and it is his. He can't go back to a space he owns.`, `<b>Surrounded</b>: only when no space next to his pawn is free, 1 move relocates it to another space of his at the open border. That claims nothing, but he goes on from there, also after the next race.`, `If all his land is enclosed, he goes on from any free space on the outermost row, or anywhere once that row is full.`, `<b>Map full</b>: a new map is drawn at once. Everybody keeps his spaces and picks a new starting space, which adds nothing to his total.`, `<b>New driver</b> during the season: after his first race he gets a starting space on the outermost row, or on any free space once that row is full.`, `<b>Swamp</b>: nobody can enter.`, `<b>1v1 Battle Space</b>: challenge any driver who owns at least ${LM_MIN} spaces to a duel (out lap + ${LM_TL} timed laps, best average wins; level averages: the fastest lap, then the challenged driver). The winner takes half of the loser's spaces, those from earlier maps included.`, `<b>Mystery Box</b>: ${LM_BOX} more moves, or a 1v2 duel against two drivers of your choice. The winner takes half of the spaces of both losers.`, `<b>Golden Chest</b> in the centre: ${LM_CHEST} more moves for the first driver there.`, `Whoever owns the most spaces after the last round is world champion. ${lmConsRule()}`];
   return `<ul class="lm-rules">${li.map(x => `<li>${x}</li>`).join('')}</ul>`;
 }
 const lmPlanOff = () => { SPRP.ld = false; SPRP.hr = false; SPRP.tb = false; };
@@ -501,8 +515,11 @@ const _lm_doPit = Race.prototype.doPit;
 Race.prototype.doPit = function (c) { if (this.lm && this.lm.duel && !wcEmergency(this, c)) { c.pitReq = null; return; } return _lm_doPit.apply(this, arguments); };
 const _lm_aiPit = Race.prototype.aiPit;
 Race.prototype.aiPit = function (c) { if (this.lm && this.lm.duel && !wcEmergency(this, c)) return null; return _lm_aiPit.apply(this, arguments); };
-// most counting laps first, then the best average (a retired car has fewer laps, so it loses)
-const lmDuelRows = R => fmtRank(R, cwStat, (a, b) => (a.out ? 1 : 0) - (b.out ? 1 : 0) || a.grid - b.grid).map(({ c, s }) => ({ id: c.d.id, avg: s.avg, cnt: s.valid, out: c.out || null, tl: s.laps.map(x => Math.round(x.t * 1000) / 1000), del: s.laps.map(x => x.del ? 1 : 0) }));
+// most counting laps first (a retired car has fewer, so it loses), then the best average, then the fastest lap, both to the thousandth as
+// they are shown. Still level: the driver who was challenged is ahead of the challenger, the one he chose first ahead of the other
+const lmStat = (R, c) => { const s = cwStat(R, c), ms = v => v == null ? v : Math.round(v * 1000) / 1000; return Object.assign(s, { avg: ms(s.avg), best: ms(s.best) }); };
+const lmRank = R => { const at = c => R.lm.duel.indexOf(c.d.id) || 99; return fmtRank(R, lmStat, (a, b) => (a.out ? 1 : 0) - (b.out ? 1 : 0) || at(a) - at(b)); };
+const lmDuelRows = R => lmRank(R).map(({ c, s }) => ({ id: c.d.id, avg: s.avg, cnt: s.valid, out: c.out || null, tl: s.laps.map(x => Math.round(x.t * 1000) / 1000), del: s.laps.map(x => x.del ? 1 : 0) }));
 finishRace = (function (prev) { return function () {
   const R = RACE, W = WK && WK.lm;
   if (!R || R.sprint || !R.lm || !W) return prev.apply(this, arguments);
@@ -585,7 +602,7 @@ function lmPaint() {
   if (LMV.map !== L.map) { render(); return true; }   // a new map
   lmOptions(); const S = lmShown();
   for (let i = 0; i < S.own.length; i++) { const e = document.getElementById('lt' + i); if (!e) continue; const [c, st] = lmTileSt(i, S.own); if (e.getAttribute('class') !== c) e.setAttribute('class', c); if ((e._st || '') !== st || (e._st === undefined && st)) { e.style.fill = st; e._st = st; } const a = L.map.ty[i] !== '.' && document.getElementById('la' + i); if (a) a.setAttribute('class', 'lma' + (S.own[i] >= 0 ? ' own' : '')); }
-  document.getElementById('lmpawn').innerHTML = lmPawns(S.pos);
+  document.getElementById('lmpawn').innerHTML = lmPawns(S.pos); lmRelTip();
   const sd = document.getElementById('lmside'), ft = document.getElementById('lmfoot'), tt = document.getElementById('lmttl'); if (tt) setHtml(tt, lmTitle()); if (sd) setHtml(sd, lmSide()); if (ft) setHtml(ft, lmFoot());
 }
 // what your driver can do now: the spaces he can take, and the spaces of his he can put his pawn on
@@ -607,7 +624,7 @@ function lmShow(wait) {
   if (L.phase !== 'start' && L.phase !== 'move') { LMV.run = null; return render(); }   // a duel, or the end of the round
   if (T && LMV.run !== T.id) LMV.run = null;
   if (T && lmMine(T.id) && !T.ai && lmFull(T)) lmFresh();
-  if (lmPaint()) return; lmFocus(); lmNear(); if (L.auto || LMV.run) LMV.t = setTimeout(lmTick, wait);
+  if (lmPaint()) return; lmFocus(); lmNear(); if (LMV.rel) lmRelTip(); if (L.auto || LMV.run) LMV.t = setTimeout(lmTick, wait);
 }
 // the automatic play: everything until it is your turn (Auto play), or the rest of one driver's turn (Whole turn)
 function lmTick() {
@@ -627,18 +644,31 @@ function lmFocus(force) {
   const b = box.getBoundingClientRect(), r = e.getBoundingClientRect(), dx = r.left + r.width / 2 - b.left - b.width / 2, dy = r.top + r.height / 2 - b.top - b.height / 2;
   if (force || Math.abs(dx) > b.width * 0.3 || Math.abs(dy) > b.height * 0.3) { box.scrollLeft += dx; box.scrollTop += dy; }
 }
+// the label at a pawn that has just been relocated: during that driver's turn, and for a moment after it
+const LM_REL = 2600;
+function lmRelTip() {
+  const inn = document.querySelector('#lmbox > .lm-in'), L = lmL(), r = LMV.rel, T = lmTurn(); let e = document.getElementById('lmrel'); clearTimeout(LMV.relT);
+  const mine = r && T && T.id === r.id, left = r ? LM_REL - (Date.now() - r.t) : 0, tile = r && L && r.map === L.map && !lmStop() && (mine || left > 0) && document.getElementById('lt' + r.cell);
+  if (!inn || !tile) { if (e) e.remove(); return; }
+  if (!e || e.parentNode !== inn) { if (e) e.remove(); e = document.createElement('div'); e.id = 'lmrel'; e.className = 'lm-rel'; e.setAttribute('role', 'status'); inn.appendChild(e); }
+  e.textContent = `${lmCd(r.id)}: relocated pawn to open border`;
+  const a = inn.getBoundingClientRect(), b = tile.getBoundingClientRect(), w = e.offsetWidth / 2 + 4, up = b.top - a.top > e.offsetHeight + b.height;
+  const box = inn.parentNode, x0 = box.scrollLeft + w;   // always inside the part of the map that is in view
+  e.style.left = clamp(b.left - a.left + b.width / 2, x0, Math.max(x0, box.scrollLeft + box.clientWidth - w)) + 'px'; e.style.top = (up ? b.top - a.top - b.height * 0.45 - e.offsetHeight : b.bottom - a.top + 6) + 'px';
+  if (!mine) LMV.relT = setTimeout(lmRelTip, left + 30);
+}
 function lmMapBox() {
   return `<div class="lm-map"><div class="lm-box" id="lmbox"><div class="lm-in" style="--z:${LMV.zoom}">${lmSvg()}</div></div>
     <div class="lm-tools"><span class="lm-tip" id="lmtip">${lmLegend()}</span><button class="sm" data-a="lmzoom" data-v="-1" aria-label="Zoom out" ${LMV.zoom <= 1 ? 'disabled' : ''}>−</button><button class="sm" data-a="lmzoom" data-v="1" aria-label="Zoom in" ${LMV.zoom >= 4 ? 'disabled' : ''}>+</button></div></div>`;
 }
 const lmLegend = () => `<span class="lm-lg"><i class="bt"></i>1v1 Battle</span><span class="lm-lg"><i class="my"></i>Mystery Box</span><span class="lm-lg"><i class="gd"></i>Golden Chest</span><span class="lm-lg"><i class="sw"></i>Swamp</span>`;
-A.lmzoom = el => { const z = [1, 1.6, 2.5, 4], i = clamp(z.indexOf(LMV.zoom) + +el.dataset.v, 0, 3), box = document.getElementById('lmbox'), inn = box && box.firstElementChild; if (!inn) return; const cx = (box.scrollLeft + box.clientWidth / 2) / box.scrollWidth, cy = (box.scrollTop + box.clientHeight / 2) / box.scrollHeight; LMV.zoom = z[i]; inn.style.setProperty('--z', z[i]); box.scrollLeft = cx * box.scrollWidth - box.clientWidth / 2; box.scrollTop = cy * box.scrollHeight - box.clientHeight / 2; el.parentNode.querySelectorAll('button').forEach((b, j) => { b.disabled = j ? i >= 3 : i <= 0; }); lmFocus(); };
+A.lmzoom = el => { const z = [1, 1.6, 2.5, 4], i = clamp(z.indexOf(LMV.zoom) + +el.dataset.v, 0, 3), box = document.getElementById('lmbox'), inn = box && box.firstElementChild; if (!inn) return; const cx = (box.scrollLeft + box.clientWidth / 2) / box.scrollWidth, cy = (box.scrollTop + box.clientHeight / 2) / box.scrollHeight; LMV.zoom = z[i]; inn.style.setProperty('--z', z[i]); box.scrollLeft = cx * box.scrollWidth - box.clientWidth / 2; box.scrollTop = cy * box.scrollHeight - box.clientHeight / 2; el.parentNode.querySelectorAll('button').forEach((b, j) => { b.disabled = j ? i >= 3 : i <= 0; }); lmFocus(); lmRelTip(); };
 // zoom so that a space is in the middle; on a touch screen spaces under 20 px are too small to hit
 const lmSmall = () => { const e = document.getElementById('lt0'); return !!e && LMV.zoom < 2.5 && e.getBoundingClientRect().width < 20 && !!(window.matchMedia && matchMedia('(pointer:coarse)').matches); };
 function lmZoomTo(i) {
   const box = document.getElementById('lmbox'), e = document.getElementById('lt' + i); if (!box || !e) return; box.firstElementChild.style.setProperty('--z', LMV.zoom);
   const b = box.getBoundingClientRect(), r = e.getBoundingClientRect(); box.scrollLeft += r.left + r.width / 2 - b.left - b.width / 2; box.scrollTop += r.top + r.height / 2 - b.top - b.height / 2;
-  document.querySelectorAll('.lm-tools button').forEach((x, j) => { x.disabled = j ? LMV.zoom >= 4 : LMV.zoom <= 1; });
+  document.querySelectorAll('.lm-tools button').forEach((x, j) => { x.disabled = j ? LMV.zoom >= 4 : LMV.zoom <= 1; }); lmRelTip();
 }
 A.lmhi = el => { LMV.hi = LMV.hi === el.dataset.v ? null : el.dataset.v; if (document.getElementById('lmsvg')) { if (document.getElementById('lmside')) lmPaint(); else { const y = window.scrollY; render(); window.scrollTo(0, y); } } };
 A.lmat = el => { const L = lmL(); if (!L) return; const n = lmStops().length - 1, v = clamp((LMV.at == null ? n : LMV.at) + +el.dataset.v, 0, n); LMV.at = v >= n ? null : v; const y = window.scrollY; render(); window.scrollTo(0, y); };
@@ -672,9 +702,9 @@ function lmTable(n) {
 }
 // the constructors: the spaces of their active drivers
 function lmTeams() {
-  const at = lmStop(), c = lmCounts(lmShown()), h = at ? G.land.hist.find(x => x.round === (at.end || at.r)) : null, line = (h && h.line) || lmLine(), of = id => { const p = lmIx(id); return p < 0 ? 0 : c[p]; }, sum = lmTeamSum(line, of);
+  const at = lmStop(), c = lmCounts(lmShown()), h = at ? G.land.hist.find(x => x.round === (at.end || at.r)) : null, line = (h && h.line) || lmTeamLine(), of = id => { const p = lmIx(id); return p < 0 ? 0 : c[p]; }, by = lmTeamIds(line, of), sum = lmTeamSum(line, of), k = lmTop2(), over = Object.values(by).some(a => a.length > k);
   const T = (at ? Object.values(G.teams).sort((a, b) => (sum[b.id] || 0) - (sum[a.id] || 0)) : standingsTeams(G)).filter(t => Object.values(line).includes(t.id));
-  return `<table class="dkfp lm-tab"><thead><tr><th>#</th><th class="l">Constructor</th><th class="l">Active drivers</th><th class="ra">Spaces</th></tr></thead><tbody>${T.map((t, i) => `<tr class="${t.id === G.player ? 'me' : ''}"><td>${i + 1}</td><td class="l"><b>${esc(t.name)}</b></td><td class="l small">${Object.keys(line).filter(id => line[id] === t.id).sort((a, b) => of(b) - of(a)).map(id => `${lmChip(id)}${esc(lmCd(id))} ${of(id)}`).join('&ensp;')}</td><td class="ra"><b>${sum[t.id] || 0}</b></td></tr>`).join('')}</tbody></table>`;
+  return `<table class="dkfp lm-tab"><thead><tr><th>#</th><th class="l">Constructor</th><th class="l">Drivers</th><th class="ra">Spaces</th></tr></thead><tbody>${T.map((t, i) => `<tr class="${t.id === G.player ? 'me' : ''}"><td>${i + 1}</td><td class="l"><b>${esc(t.name)}</b></td><td class="l small lm-ads">${by[t.id].slice(0, k + 3).map(([id, v], j) => `<span class="lm-ad ${j < k ? '' : 'off'}">${lmChip(id)}${esc(lmCd(id))} ${v}</span>`).join(' ')}${by[t.id].length > k + 3 ? ` <span class="lm-ad off" title="${esc(by[t.id].slice(k + 3).map(([id, v]) => `${lmNm(id)} ${v}`).join(', '))}">+${by[t.id].length - k - 3} more</span>` : ''}</td><td class="ra"><b>${sum[t.id] || 0}</b></td></tr>`).join('')}</tbody></table>${over ? `<div class="dk-mut small" style="margin-top:6px">Only a team's ${k} biggest owners count; the others are grey.</div>` : ''}`;
 }
 const lmFeed = (n, r) => { const a = G.land.ev.filter(x => r == null || x.r === r).slice(-n).reverse(); return a.length ? `<div class="lm-ev">${a.map(x => `<div>${esc(x.s)}</div>`).join('')}</div>` : ''; };
 function lmQueue() {   // everybody in finishing order with the moves he has left
@@ -691,9 +721,9 @@ function lmDuelHtml(b, live) {
 A.lmrival = el => { const b = lmDuel(); if (!b || b.opp || !lmMine(b.id)) return; const s = b.sel = b.sel || [], i = s.indexOf(el.dataset.v); if (i >= 0) s.splice(i, 1); else s.push(el.dataset.v); if (s.length >= b.k) { const ids = s.slice(0, b.k); delete b.sel; lmRivalsSet(b, ids); autosave(); } lmPaint(); };
 // what you can do, in words
 function lmHint(T) {
-  if (T.left <= 0) return 'Done: confirm the move.'; const m = lmMoves(lmIx(T.id));
+  if (T.left <= 0) return T.re > 0 && !T.won ? 'Pawn relocated to the open border. It wins no space now, but you go on from here after the next race. Confirm the move.' : 'Done: confirm the move.'; const m = lmMoves(lmIx(T.id));
   if (m.edge.length) return `Your land is enclosed: go on from ${lmCoast().length ? 'a free space on the outermost row' : 'any free space'}.`;
-  if (!m.open.length) return 'Your pawn is surrounded: tap one of the outlined spaces of yours to put it there (1 move, no new space).';
+  if (!m.open.length) return 'Your pawn is surrounded: tap one of the outlined spaces of yours to relocate it to the open border (1 move, no new space).';
   return 'Tap a highlighted space to take it.';
 }
 function lmSide() {
@@ -708,7 +738,7 @@ function lmSide() {
   else {
     const h = L.hist[L.hist.length - 1], cur = h && WK && WK.lm && h.round === WK.lm.r + 1 ? h : null;
     if (L.fin) top += `<div class="ld-champ">👑 ${esc(lmNm(L.fin[0]))} owns ${lmHas(L.fin[0])} spaces and is the ${G.year} world champion</div>`;
-    if (cur) top += `<h3>Round ${cur.round} settled</h3><div class="lm-acc">${cur.rows.filter(r => r.parts.length).sort((a, b) => (b.after - b.before) - (a.after - a.before)).map(r => `<div>${lmChip(r.id)}<b>${esc(lmCd(r.id))}</b><span>${r.parts.map(([t, v]) => esc(t) + (v ? ' ' + lmSg(v) : '')).join(' · ')}</span><em>${r.after}</em></div>`).join('')}</div>${cur.duels.map(b => lmDuelHtml(Object.assign({ done: true }, b))).join('')}`;
+    if (cur) top += `<h3>Round ${cur.round} settled</h3><div class="lm-acc">${cur.rows.filter(r => r.parts.length).sort((a, b) => (b.after - b.before) - (a.after - a.before)).map(r => `<div>${lmChip(r.id)}<b>${esc(lmCd(r.id))}</b><span>${r.parts.map(([t, v]) => esc(lmPn(t)) + (v ? ' ' + lmSg(v) : '')).join(' · ')}</span><em>${r.after}</em></div>`).join('')}</div>${cur.duels.map(b => lmDuelHtml(Object.assign({ done: true }, b))).join('')}`;
     else top += `<h3>Starting spaces</h3><div class="dk-mut small">All ${L.pool.length} drivers are on the map. Round 1 can begin.</div>`;
   }
   return top + `<h3>Land register</h3>${lmTable()}${L.phase === 'start' ? '' : `<h3>Constructors</h3>${lmTeams()}`}`;
@@ -726,7 +756,7 @@ function lmFoot() {
 const lmTitle = () => { const L = G.land, n = (L.old || []).length + 1; return L.phase === 'start' && !L.cur ? 'Before round 1, starting spaces' : `${esc(WK.track.short)}, round ${WK.lm.r + 1} of ${G.cal.length}${n > 1 ? `, map ${n}` : ''}${L.phase === 'start' ? ', starting spaces' : ''}`; };
 function lmPage() {
   lmOptions();
-  clearTimeout(LMV.t); LMV.t = setTimeout(lmTick, 500); LMV.shown = Date.now(); setTimeout(() => { if (LMV.zoom > 1) lmFocus(true); else lmNear(); }, 0);
+  clearTimeout(LMV.t); LMV.t = setTimeout(lmTick, 500); LMV.shown = Date.now(); setTimeout(() => { if (LMV.zoom > 1) lmFocus(true); else lmNear(); lmRelTip(); }, 0);
   return pgFrame({ cls: 'land', flag: WK.track.cc, title: 'LAND MONOPOLY', code: String(G.year), sub: `<span id="lmttl">${lmTitle()}</span>`, track: WK.track, body: `<div class="wp-fmt dk"><div class="lm-grid">${lmMapBox()}<div class="lm-side" id="lmside">${lmSide()}</div></div></div><div class="dk-fpfoot" id="lmfoot">${lmFoot()}</div>` });
 }
 A.lmnext = () => { LMV.run = null; if (lmPlayOne()) lmShow(300); };
@@ -764,7 +794,7 @@ function lmRaceStand(k) {
   const L = lmL(); if (!L) return null; const h = L.hist.find(x => x.round === k + 1); let now, was, dl;
   if (h) { now = new Map(h.rows.map(r => [r.id, r.after])); was = new Map(h.rows.map(r => [r.id, r.before])); dl = new Map(h.rows.map(r => [r.id, r.after - r.before])); }
   else { const s = lmRes(k + 1), n = lmCounts(), C = L.cur && L.cur.round === k + 1 ? L.cur : null; if (!s) return null; was = new Map(L.pool.map((id, i) => [id, C ? C.before[id] || 0 : n[i]])); dl = new Map((C ? C.aw.map(x => [x[0], x[2]]) : lmAwards(s.rows).map(x => [x.id, x.n]))); now = new Map(L.pool.concat([...dl.keys()]).map(id => [id, (was.get(id) || 0) + (dl.get(id) || 0)])); }
-  const res = lmRes(k + 1), line = (h && h.line) || (res ? Object.fromEntries(res.rows.map(r => [r.id, r.team])) : {}), tm = m => new Map(Object.entries(lmTeamSum(line, id => m.get(id) || 0)));
+  const line = (h && h.line) || lmTeamLine(), tm = m => new Map(Object.entries(lmTeamSum(line, id => m.get(id) || 0)));
   const ord = m => [...now.keys()].sort((a, b) => (m.get(b) || 0) - (m.get(a) || 0));
   return { now, was, dl, ordNow: ord(now), ordWas: ord(was), fD: lmSg, fT: v => v, no: '0', h: `<th class="c" title="${h ? 'Spaces won and lost in this round' : 'Spaces awarded for the race; the moves and duels follow on the map'}">Spaces</th>`, title: h ? 'LAND AFTER THE ROUND' : 'LAND WITH THE RACE AWARDS', col: 'Spaces', tNow: tm(now), tWas: tm(was), tTitle: 'CONSTRUCTORS: SPACES OF THEIR DRIVERS' };
 }
@@ -777,7 +807,7 @@ fmtOfRace = (function (prev) { return function (R) { if (R && R.lm && !R.sprint)
 function lmBoard() {
   const L = lmL(), el = RACE && RACE.lm && L && fmtBoardEl('lmsb', 'ar-sb ld-sb lm-sb'); if (!el) return; const R = RACE;
   if (R.lm.duel) {
-    const v = s => s.avg == null ? 1e9 : s.avg, all = R.cars.every(c => c.out || c.finished), rk = all ? fmtRank(R, cwStat) : R.cars.map(c => ({ c, s: cwStat(R, c) })).sort((a, b) => (a.c.out ? 1 : 0) - (b.c.out ? 1 : 0) || v(a.s) - v(b.s)), lead = rk[0] && rk[0].s;   // while it runs: by the average so far
+    const v = s => s.avg == null ? 1e9 : s.avg, all = R.cars.every(c => c.out || c.finished), rk = all ? lmRank(R) : R.cars.map(c => ({ c, s: cwStat(R, c) })).sort((a, b) => (a.c.out ? 1 : 0) - (b.c.out ? 1 : 0) || v(a.s) - v(b.s)), lead = rk[0] && rk[0].s;   // while it runs: by the average so far
     setHtml(el, `<div class="ar-rb">Out lap + ${LM_TL} timed laps · best average wins${R.lm.eq != null ? ' · equal cars' : ''}</div>${rk.map(({ c, s }, i) => `<div class="lm-dr ${i || s.avg == null ? '' : 'w'} ${c.player ? 'me' : ''}"><span>${i + 1}</span>${lmChip(c.d.id)}<b>${esc(c.d.name)}</b><span class="t">${s.avg != null ? 'avg ' + fmtTime(s.avg) : c.out ? 'out' : 'out lap'}</span><em>${i && s.avg != null && lead.avg != null && !c.out ? '+' + (s.avg - lead.avg).toFixed(3) : fmtBoardSt(c, LM_TL)}</em></div><div class="lm-tl">${Array.from({ length: LM_TL }, (_, j) => { const x = s.laps[j]; return `<span class="${x && x.del ? 'del' : ''}">${x ? fmtTime(x.t) : '–'}</span>`; }).join('')}</div><div class="dk-mut small lm-stk">${lmHas(c.d.id)} spaces, ${lmHalf(lmHas(c.d.id))} at stake</div>`).join('')}`);
     return;
   }
@@ -825,9 +855,9 @@ function lmDocs() {
   if (W.r === 0 && !['new', 'start'].includes(L.phase) && !have('lmstart')) start(0, 'lmstart', 'Starting Spaces', [0, 600], `After each Grand Prix every driver gets moves by his place in the classification. With ${WK.entries.length} cars, ${lmPayText(WK.entries.length)}. Retired cars get 1.`);
   const h = L.hist[L.hist.length - 1]; if (!h || h.round !== W.r + 1) return;
   maps.forEach((M, i) => { if (i && maps[i - 1].r === h.round && !have('lmmap' + i)) start(i, 'lmmap' + i, `Map ${i + 1} and Starting Spaces`, [race[0], race[1] + 140 + i], 'It replaces a map on which every space was taken. All spaces won so far are kept; a starting space on this map adds nothing to the total.'); });
-  h.duels.forEach((b, j) => { if (!have('lmduel' + j)) docAdd('lmduel' + j, `Land Monopoly - Duel ${h.duels.length > 1 ? j + 1 + ' ' : ''}Classification`, 'Timing Sheet', race[0], race[1] + 150 + j * 12, { kind: 'lmtab', title: `${b.k === 1 ? '1v1 Battle Space' : 'Mystery Box 1v2'} Duel - Classification`, head: ['POS', 'DRIVER'].concat([1, 2, 3, 4, 5].map(x => 'LAP ' + x), ['AVERAGE', 'SPACES']), rows: b.res.map((r, i) => [i + 1, nm(r.id)].concat([0, 1, 2, 3, 4].map(k => r.tl && r.tl[k] != null ? fmtTime(r.tl[k]) + (r.del && r.del[k] ? ' DEL' : '') : ''), [r.avg != null ? fmtTime(r.avg) : r.out ? 'DNF' : '-', i ? '-' + b.take[r.id] : '+' + Object.values(b.take).reduce((s, x) => s + x, 0)])), notes: ["An out lap and five timed laps. The best average of the timed laps wins; the winner takes half of each loser's spaces, rounded down."] }); });
-  if (!have('lmcons')) { const line = h.line || lmLine(), sum = lmTeamSum(line, lmHas); docAdd('lmcons', `Land Monopoly - Constructors after Round ${h.round}`, 'Championship Points', race[0], race[1] + 201, { kind: 'lmtab', title: `Constructors after Round ${h.round}`, head: ['POS', 'CONSTRUCTOR', 'DRIVERS', 'SPACES'], rows: standingsTeams(G).filter(t => sum[t.id] != null).map((t, i) => [i + 1, t.name, Object.keys(line).filter(id => line[id] === t.id).map(id => `${nm(id)} ${lmHas(id)}`).join(', '), sum[t.id]]), notes: ['A constructor scores the spaces owned by its active drivers.'] }); }
-  if (!have('lmreg')) docAdd('lmreg', `Land Monopoly - Land Register after Round ${h.round}`, 'Championship Points', race[0], race[1] + 200, { kind: 'lmtab', title: `Land Register after Round ${h.round}`, head: ['POS', 'DRIVER', 'BEFORE', 'THIS ROUND', 'SPACES'], rows: lmOrder().map((id, i) => { const r = h.rows.find(x => x.id === id) || { before: 0, after: 0, parts: [] }; return [i + 1, nm(id), r.before, r.parts.map(([t, v]) => t + (v ? ` ${v > 0 ? '+' : ''}${v}` : '')).join(', ') || '-', r.after]; }), notes: L.fin ? [`${nm(L.fin[0])} owns the most spaces after the last round and is the ${G.year} World Champion.`] : ['The driver who owns the most spaces after the last round is World Champion.'] });
+  h.duels.forEach((b, j) => { if (!have('lmduel' + j)) docAdd('lmduel' + j, `Land Monopoly - Duel ${h.duels.length > 1 ? j + 1 + ' ' : ''}Classification`, 'Timing Sheet', race[0], race[1] + 150 + j * 12, { kind: 'lmtab', title: `${b.k === 1 ? '1v1 Battle Space' : 'Mystery Box 1v2'} Duel - Classification`, head: ['POS', 'DRIVER'].concat([1, 2, 3, 4, 5].map(x => 'LAP ' + x), ['AVERAGE', 'SPACES']), rows: b.res.map((r, i) => [i + 1, nm(r.id)].concat([0, 1, 2, 3, 4].map(k => r.tl && r.tl[k] != null ? fmtTime(r.tl[k]) + (r.del && r.del[k] ? ' DEL' : '') : ''), [r.avg != null ? fmtTime(r.avg) : r.out ? 'DNF' : '-', i ? '-' + b.take[r.id] : '+' + Object.values(b.take).reduce((s, x) => s + x, 0)])), notes: ["An out lap and five timed laps. The best average of the timed laps wins, then the fastest lap; if both are level, the challenged driver wins. The winner takes half of each loser's spaces, rounded down."] }); });
+  if (!have('lmcons')) { const line = h.line || lmTeamLine(), by = lmTeamIds(line, lmHas), sum = lmTeamSum(line, lmHas); docAdd('lmcons', `Land Monopoly - Constructors after Round ${h.round}`, 'Championship Points', race[0], race[1] + 201, { kind: 'lmtab', title: `Constructors after Round ${h.round}`, head: ['POS', 'CONSTRUCTOR', 'DRIVERS', 'SPACES'], rows: standingsTeams(G).filter(t => sum[t.id] != null).map((t, i) => [i + 1, t.name, by[t.id].slice(0, lmTop2() + 3).map(([id, v], j) => j < lmTop2() ? `${nm(id)} ${v}` : `(${nm(id)} ${v})`).join(', ') + (by[t.id].length > lmTop2() + 3 ? `, (${by[t.id].length - lmTop2() - 3} more)` : ''), sum[t.id]]), notes: [lmConsRule() + (Object.values(by).some(a => a.length > lmTop2()) ? ' Drivers in brackets do not count.' : '')] }); }
+  if (!have('lmreg')) docAdd('lmreg', `Land Monopoly - Land Register after Round ${h.round}`, 'Championship Points', race[0], race[1] + 200, { kind: 'lmtab', title: `Land Register after Round ${h.round}`, head: ['POS', 'DRIVER', 'BEFORE', 'THIS ROUND', 'SPACES'], rows: lmOrder().map((id, i) => { const r = h.rows.find(x => x.id === id) || { before: 0, after: 0, parts: [] }; return [i + 1, nm(id), r.before, r.parts.map(([t, v]) => lmPn(t) + (v ? ` ${v > 0 ? '+' : ''}${v}` : '')).join(', ') || '-', r.after]; }), notes: L.fin ? [`${nm(L.fin[0])} owns the most spaces after the last round and is the ${G.year} World Champion.`] : ['The driver who owns the most spaces after the last round is World Champion.'] });
 }
 docsSync = (function (prev) { return function () {
   if (!G || !WK || !WK.lm || !WK.entries || !lmL()) return prev.apply(this, arguments);

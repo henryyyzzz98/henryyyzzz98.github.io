@@ -268,7 +268,7 @@ applyRaceResult = function (G, race, wk) {
   return out;
 };
 function titleClinched(G) {
-  if (G.xp.clinchedYear === G.year) return null;
+  if (G.xp.clinchedYear === G.year || sfOf() && !sfOf().teams) return null;
   const ds = standingsDrivers(G); if (ds.length < 2) return null;
   const P1 = ((G.rules && G.rules.points) || POINTS)[0]; let left = (G.cal.length - G.round) * (P1 + 1);
   for (let i = G.round; i < G.cal.length; i++) if (isSprintRound(G, i)) left += 8;

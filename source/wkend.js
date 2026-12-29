@@ -1,10 +1,10 @@
 // ===================== THE WEEKEND PAGE =====================
 // Between the sessions of a Grand Prix weekend there is one page: what comes next, with an Overview, a Results and a Reports tab
-// (and a tab of its own for a special format). Continue leads to Preparation, where a manager sets the cars up, and then to the
-// Session options: manage or watch the session, simulate it, or simulate on to a later one.
+// (and a tab of its own for a special format). Continue shows the Overview of the next session first, then leads to Preparation, where a
+// manager sets the cars up, and then to the Session options: manage or watch the session, simulate it, or simulate on to a later one.
 // step: 0 the weekend page, 1 Preparation, 2 Session options · tab: over, results, reports or fmt · res, rep: the open result
-// and report · drv: the driver shown on a phone · at, n: the weekend and its number of results when the page was last drawn
-const WP = { step: 0, tab: 'over', res: null, rep: 'track', drv: 0, at: '', wk: '', n: 0 };
+// and report · drv: the driver shown on a phone · ov: the session whose Overview has been on the screen · at, n: the weekend and its number of results when the page was last drawn
+const WP = { step: 0, tab: 'over', res: null, rep: 'track', drv: 0, ov: '', at: '', wk: '', n: 0 };
 const wpFmt = () => Object.values(WKF).find(f => f.on()) || null;   // the special format of this weekend (each format file adds its own)
 const wpGP = () => dkGpName(G, WK.round, WK.track);
 const wpMgr = () => !!G.player && !G.spectator && myEntries().length > 0;
@@ -301,6 +301,7 @@ function wpPageReports(now) {
 function wpGoals() {
   const X = G && G.xp; if (!X || !X.board || !G.player || !WK || !myEntries().length) return null;
   if (X.goals && X.goals.y === G.year && X.goals.r === WK.round && X.goals.T) return X.goals;
+  if (ldIdle()) return null;
   const F = wpFmt(), sc = t => { try { return carScore(G, t, WK.track); } catch (e) { return 0; } }, tms = [...new Set(WK.entries.map(e => e.t))], rk = tms.slice().sort((a, b) => sc(b) - sc(a)).findIndex(t => t.id === G.player) + 1, n = WK.entries.length, two = myEntries().length > 1;
   const P = Math.min(rk === 1 ? 2 : rk * 2 - 1, Math.max(3, n - 2)), pts = G.rules && G.rules.points || POINTS, sum = (pts[P - 1] || 0) + (two ? pts[P + 2] || 0 : 0), m = e55EraM(G.year), T = [], kn = G.rules && G.rules.quali === 'knockout' && !(F && F.own) && !qH2H() && !WP_QN[qFmt()];
   const add = (k, txt, v, c, b) => T.push({ k, txt, v, c, b: Math.round(b * m * 100) / 100, st: 0 });
@@ -424,7 +425,7 @@ function wkPage() {
     const on = WP.wk === wk, seen = R.length > 0 && (on ? sig !== WP.n : WK.stage === 'results'); Object.assign(WP, { at, step: 0, n: sig, tab: on && now.act ? 'fmt' : seen ? 'results' : on && R.length && F && F.tab ? 'fmt' : 'over', res: seen ? null : WP.res, rep: WK.stage === 'results' ? 'post' : on ? WP.rep : 'track', wk });
   }
   if (WP.step === 1 && !wpHasPrep(now)) WP.step = 2; if (WP.step && now.act) WP.step = 0;
-  const T = [['over', 'Overview'], R.length ? ['results', 'Results'] : null, F && F.tab ? ['fmt', F.tab] : null, ['reports', 'Reports']].filter(Boolean); if (!T.some(t => t[0] === WP.tab)) WP.tab = 'over';
+  const T = [['over', 'Overview'], R.length ? ['results', 'Results'] : null, F && F.tab ? ['fmt', F.tab] : null, ['reports', 'Reports']].filter(Boolean); if (!T.some(t => t[0] === WP.tab)) WP.tab = 'over'; if (!WP.step && WP.tab === 'over') WP.ov = WP.at;
   const gp = wpGP().toUpperCase(), last = now.done && G.round >= G.cal.length, act = now.act && WP.tab === 'fmt' ? now.act : null, lab = now.done ? WK_GO.map(x => x()).find(Boolean) : '';
   const go = now.done ? Array.isArray(lab) ? [lab[1], lab[0]] : [last ? 'endseason' : 'tohq', lab || (last ? 'Season review' : 'Continue')] : WP.step === 2 || act && !act.a ? null : [act ? 'wpact' : 'wpgo', act ? act.label : 'Continue'];
   const fh = !WP.step && WP.tab === 'fmt' ? F.html() : '', mr = act && act.more ? act.more.filter(([a, v]) => !new RegExp(`data-a="${a}" data-v="${v}"`).test(fh)) : [];
@@ -435,7 +436,7 @@ function wkPage() {
 }
 const wpDraw = () => { render(); const m = document.querySelector('.wp main'); if (m) m.scrollTop = 0; };
 Object.assign(A, {
-  wpgo() { const now = wpNow(); if (now.act) WP.tab = 'fmt'; else WP.step = WP.step === 0 && wpHasPrep(now) ? 1 : 2; wpDraw(); },
+  wpgo() { const now = wpNow(); if (now.act) WP.tab = 'fmt'; else if (!WP.step && WP.ov !== WP.at) WP.tab = 'over'; else WP.step = WP.step === 0 && wpHasPrep(now) ? 1 : 2; wpDraw(); },
   wpact() { const c = wpNow().act; if (c && c.a) A[c.a](c.v ? { dataset: { v: c.v } } : undefined); if (VIEW === 'weekend' && document.querySelector('.wp')) wcKeepScroll(render); },
   wpback() { WP.step = WP.step === 2 && wpHasPrep(wpNow()) ? 1 : 0; wpDraw(); },
   wptab(el) { WP.tab = el.dataset.v; wpDraw(); },
@@ -449,6 +450,6 @@ Object.assign(A, {
 // the weekend stages between the sessions belong to this page
 viewWeekend = (function (prev) { return function () {
   const S = WK && WK.stage, busy = WK && (fpLive() || ['quali', 'squali'].includes(S) && curQS().live && !curQS().live.done);
-  if (WK && !busy && ['fp', 'squali', 'sgrid', 'sresults', 'quali', 'grid', 'wbreak', 'results'].includes(S) && !(WK.diceShow && diceOn() && G.dice && S === WK.diceStage) && !(WK.hr && hrL() && WK.hr.open && S === 'results') && !(WK.lm && lmL() && WK.lm.open && (S === 'results' || S === 'fp' && !WK.fp.length))) return wkPage();
+  if (WK && !busy && ['fp', 'squali', 'sgrid', 'sresults', 'quali', 'grid', 'wbreak', 'results'].includes(S) && !(WK.diceShow && diceOn() && G.dice && S === WK.diceStage) && !sfOpen() && !(WK.hr && hrL() && WK.hr.open && S === 'results') && !(WK.lm && lmL() && WK.lm.open && (S === 'results' || S === 'fp' && !WK.fp.length))) return wkPage();
   return prev.apply(this, arguments);
 }; })(viewWeekend);
