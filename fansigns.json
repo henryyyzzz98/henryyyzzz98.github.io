@@ -4527,7 +4527,44 @@
     "OMA"
    ],
    "polaroid": 20
+  },
+  {
+   "id": "emy8axgkal7u",
+   "g": "rmy8awivj",
+   "date": "2027-01-05",
+   "time": "19:00",
+   "event": "개인영통",
+   "organizer": "JUMPUP",
+   "xlink": "https://x.com/JumpUp_ent/status/2137790728499802548",
+   "winners": 60,
+   "polas": [
+    {
+     "t": "signed",
+     "n": 60
+    }
+   ],
+   "members": [
+    "서연",
+    "지우",
+    "유연",
+    "나경",
+    "유빈",
+    "카에데",
+    "연지",
+    "신위",
+    "린",
+    "주빈",
+    "채원",
+    "지연"
+   ],
+   "entryStart": "2026-12-29T15:00",
+   "entryEnd": "2026-12-31T23:59",
+   "announce": "2027-01-04T12:00",
+   "versions": [
+    "OMA"
+   ],
+   "polaroid": 60
   }
  ],
- "updated": "2026-12-29T06:04:13.277Z"
+ "updated": "2026-12-29T06:04:56.986Z"
 }
