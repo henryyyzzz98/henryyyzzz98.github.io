@@ -2565,10 +2565,13 @@ function renderSales() {
     : "The first counts appear shortly after a sale starts.";
 
   // under the tables, once there are buyers to show
-  const how = has => has ? `<p class="slIntro slHow"><b>Buyers</b>: different wallets. In the total, someone who bought from several members counts once.<br>
-    <b>Average</b>: copies sold ÷ buyers. A few very big buyers can pull it up.<br>
+  const how = (list, sale, adj) => {
+    if (!list.some(m => m?.buyers != null)) return "";
+    const has = [sale, ...list, ...Object.values(adj || {})].some(x => x?.median != null);
+    return `<p class="slIntro slHow"><b>Buyers</b>: different wallets. In the total, someone who bought from several members counts once.<br>
+    <b>Average</b>: copies sold ÷ buyers. A few very big buyers can pull it up.${has ? `<br>
     <b>Median</b>: what the middle buyer bought, if you line everyone up from fewest to most copies. It is closer to a typical buyer.<br>
-    <span>Example: 5 buyers get 1, 1, 2, 3 and 43 copies. The average is 10, the median is 2.</span></p>` : "";
+    <span>Example: 5 buyers get 1, 1, 2, 3 and 43 copies. The average is 10, the median is 2.</span>` : ""}</p>`; };
   if (custom) {
     $("slNote").innerHTML = updated();
     const id = salesSeason.slice(2), colls = (custom.colls || []).map(String);
@@ -2576,7 +2579,7 @@ function renderSales() {
     $("slEditions").innerHTML = rows.length ? salesSheet({ key: salesSeason, title: custom.name, sub: collsText(colls), colls, season: custom.season,
       artist: custom.artist, colour: custom.colour, members: custom.members, bonus: custom.bonus || [], noTeams: !!custom.noTeams, whole: salesOut?.custom?.[id], wholeAdj: custom.adjust?.[WHOLE_SALE], rows })
       : `<p class="slIntro">No sale times set for this sale yet.</p>`;
-    $("slEditions").innerHTML += how(rows.some(r => r.got?.buyers != null)) + notesHtml(custom.notes, custom.colour || seasonColour(custom.season), artistGroup(custom.artist));
+    $("slEditions").innerHTML += how(rows.map(r => r.got), salesOut?.custom?.[id], custom.adjust) + notesHtml(custom.notes, custom.colour || seasonColour(custom.season), artistGroup(custom.artist));
   } else {
     const conf = salesCfg?.seasons?.[salesSeason], res = salesOut?.data?.[salesSeason];
     if (!salesSeason || !conf) {
@@ -2590,7 +2593,7 @@ function renderSales() {
         return salesSheet({ key: ed, title: def.name, sub: `${def.from}Z–${def.to}Z`, colls: collList(def), season: salesSeason,
           artist: "tripleS", colour: conf.colour, members: conf.members, bonus: null, whole: res?.editions?.[ed], wholeAdj: conf.adjust?.[ed]?.[WHOLE_SALE], rows });
       }).join("") || `<p class="slIntro">No sale times set for ${esc(salesSeason)} yet.</p>`;
-      $("slEditions").innerHTML += how(Object.values(res?.editions || {}).some(e => e.members?.some(m => m.buyers != null))) + notesHtml(conf.notes, seasonColour(salesSeason), GROUPS.triples);
+      $("slEditions").innerHTML += (Object.entries(res?.editions || {}).map(([ed, e]) => [ed, e, how(e.members || [], e, conf.adjust?.[ed])]).sort((a, b) => b[2].length - a[2].length)[0]?.[2] || "") + notesHtml(conf.notes, seasonColour(salesSeason), GROUPS.triples);
     }
   }
   if (!salesKeepAdmin) renderSalesAdmin(); // a timed redraw leaves the admin form (and anything typed in it) alone
@@ -2669,6 +2672,7 @@ function salesSheet(o) {
   const hasBuyers = started.some(r => r.got.buyers != null), num = n => n == null ? "…" : fmt(n);
   const med = n => n == null ? "…" : Number.isInteger(n) ? fmt(n) : n.toFixed(1);
   const avg = (sold, n) => n > 0 ? (sold / n).toFixed(2) : "…";   // copies per buyer
+  const hasMedian = [o.whole, o.wholeAdj, ...started.map(r => r.got)].some(x => x?.median != null);   // sales before 30 Dec 2026 have none
   const whole = withCorrections(buyersPart(o.whole), o.wholeAdj, true), allBuyers = whole.buyers;   // the bottom row's buyers and median
   const wholeMark = keys => isAdmin() && Object.keys(o.wholeAdj || {}).some(keys) ? ` <span class="slAdj" title="Includes manual corrections: ${esc(adjText(o.wholeAdj))} (counted: ${num(o.whole?.buyers)} buyers, median ${med(o.whole?.median)})">✎</span>` : "";
   const pct = (p, t) => t ? (p / t * 100).toFixed(2) + "%" : "0.00%";
@@ -2694,9 +2698,9 @@ function salesSheet(o) {
       <td class="n" style="background:${bg};color:${ink}">${pct(g.premier, g.sold)}</td>` : ""}
       <td class="n shRank" style="background:${rankColour(i, started.length)}">${i + 1}</td>
       ${allDone ? "" : `<td class="shStCell">${status(r)}${g.stale ? `<div class="shNote" title="${esc(g.error || "")}">${g.error && isAdmin() ? "⚠️ error" : "counting…"}</div>` : ""}</td>`}
-      ${hasBuyers ? `<td class="n" style="background:${bg};color:${ink}">${num(g.buyers)}</td><td class="n" style="background:${bg};color:${ink}">${avg(g.sold, g.buyers)}</td><td class="n" style="background:${bg};color:${ink}">${med(g.median)}</td>` : ""}</tr>`);
+      ${hasBuyers ? `<td class="n" style="background:${bg};color:${ink}">${num(g.buyers)}</td><td class="n" style="background:${bg};color:${ink}">${avg(g.sold, g.buyers)}</td>${hasMedian ? `<td class="n" style="background:${bg};color:${ink}">${med(g.median)}</td>` : ""}` : ""}</tr>`);
   });
-  waiting.forEach(r => rowHtml.set(r, `<tr class="shWait">${nameCell(r)}${unitCell(r)}<td class="n" colspan="${colls.length + 3 + (hasBonus ? 2 : 0)}">—</td><td class="shRank"></td><td class="shStCell">${status(r)}</td>${hasBuyers ? `<td class="n">—</td><td class="n">—</td><td class="n">—</td>` : ""}</tr>`));
+  waiting.forEach(r => rowHtml.set(r, `<tr class="shWait">${nameCell(r)}${unitCell(r)}<td class="n" colspan="${colls.length + 3 + (hasBonus ? 2 : 0)}">—</td><td class="shRank"></td><td class="shStCell">${status(r)}</td>${hasBuyers ? `<td class="n">—</td><td class="n">—</td>${hasMedian ? `<td class="n">—</td>` : ""}` : ""}</tr>`));
   const ordered = salesBySNo ? [...started, ...waiting].sort((a, b) => mIdx(a.member) - mIdx(b.member)) : [...started, ...waiting];
   const body = ordered.map(r => rowHtml.get(r)).join("");
   // teams (tripleS only): each unit's members with their copies, the unit total and its rank
@@ -2717,10 +2721,10 @@ function salesSheet(o) {
     <div class="slEdHead"><h3>${esc(o.title)}<small>${esc(o.sub)}</small></h3><button class="chip shSave" data-name="${esc(o.title)}" type="button">Save as picture</button></div>
     <div class="shWrap"><div class="shScroll"><table class="sh">
       <thead><tr><th class="shHead" colspan="${nameCols}">Sale stats</th>${colls.map(c => `<th class="cc">${esc(head(c))}</th>`).join("")}<th class="cc">Total</th>
-        <th class="shHead" colspan="2">Difference</th>${hasBonus ? `<th class="pm">${esc(premHead)}</th><th class="pm">% of Total</th>` : ""}<th class="shHead">Rank</th>${allDone ? "" : `<th class="shHead">Status</th>`}${hasBuyers ? `<th class="cc" title="Different wallets that bought at least one copy">Buyers</th><th class="cc" title="Copies per buyer">Average</th><th class="cc" title="The middle buyer: half bought this many copies or fewer, half this many or more">Median</th>` : ""}</tr></thead>
+        <th class="shHead" colspan="2">Difference</th>${hasBonus ? `<th class="pm">${esc(premHead)}</th><th class="pm">% of Total</th>` : ""}<th class="shHead">Rank</th>${allDone ? "" : `<th class="shHead">Status</th>`}${hasBuyers ? `<th class="cc" title="Different wallets that bought at least one copy">Buyers</th><th class="cc" title="Copies per buyer">Average</th>${hasMedian ? `<th class="cc" title="The middle buyer: half bought this many copies or fewer, half this many or more">Median</th>` : ""}` : ""}</tr></thead>
       <tbody>${body}</tbody>
       <tfoot><tr><td class="shHead" colspan="${nameCols}">TOTAL:</td>${colls.map(c => `<td class="n cc">${fmt(tot.coll[c])}</td>`).join("")}<td class="n cc">${fmt(tot.sold)}</td>
-        <td colspan="2"></td>${hasBonus ? `<td class="n pm">${fmt(tot.prem)}</td><td class="n pm">${pct(tot.prem, tot.sold)}</td>` : ""}<td colspan="${allDone ? 1 : 2}"></td>${hasBuyers ? `<td class="n cc" title="Different wallets across the whole sale: someone who bought from several members counts once">${num(allBuyers)}${wholeMark(k => k !== "median")}</td><td class="n cc" title="Copies per buyer across the whole sale">${avg(tot.sold, allBuyers)}</td><td class="n cc" title="The middle buyer across the whole sale, with everything they bought from all members added up.">${med(whole.median)}${wholeMark(k => k !== "buyers")}</td>` : ""}</tr></tfoot>
+        <td colspan="2"></td>${hasBonus ? `<td class="n pm">${fmt(tot.prem)}</td><td class="n pm">${pct(tot.prem, tot.sold)}</td>` : ""}<td colspan="${allDone ? 1 : 2}"></td>${hasBuyers ? `<td class="n cc" title="Different wallets across the whole sale: someone who bought from several members counts once">${num(allBuyers)}${wholeMark(k => k !== "median")}</td><td class="n cc" title="Copies per buyer across the whole sale">${avg(tot.sold, allBuyers)}</td>${hasMedian ? `<td class="n cc" title="The middle buyer across the whole sale, with everything they bought from all members added up.">${med(whole.median)}${wholeMark(k => k !== "buyers")}</td>` : ""}` : ""}</tr></tfoot>
     </table></div>
     ${teamHtml ? `<div class="shScroll">${teamHtml}</div>` : ""}</div></div>`;
 }
@@ -2922,7 +2926,7 @@ function wireCorrections(box, workKey, initial, bonusName, counted, save) {   //
     if (raw.buyers == null) return "";
     const show = x => x == null ? "…" : String(x);
     return `${nameOf(m)}: buyers ${show(raw.buyers)} → ${show(now.buyers)}, median ${show(raw.median)} → ${show(now.median)}. `
-      + (!raw.spread && Object.keys(work[m] || {}).some(buyersOf) && !work[m].median ? "The median follows once the counter has saved how many copies each buyer got. " : "");
+      + (!raw.spread && Object.keys(work[m] || {}).some(buyersOf) && !work[m].median ? "The median can't be worked out for this sale (it finished before copies per buyer were saved): use Median (type it in). " : "");
   };
   drawAdj();
   // the whole sale only has buyers and a median of its own (its copies are the members added up)
