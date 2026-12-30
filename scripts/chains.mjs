@@ -111,7 +111,11 @@ export function chainSpans(from, to) {
 // endpoints is an Alchemy URL; returns logs in the usual shape (topics, blockNumber, transactionHash, logIndex).
 const alchemyOff = {};
 const pad = h => "0x" + String(h).replace(/^0x/, "").toLowerCase().padStart(64, "0");
-async function alchemyLogs(chain, topics, from, to) {
+// One bad reply (cut off, empty, busy) is tried again, then the range is halved; only when that keeps happening, or
+// Alchemy says it doesn't offer this, is the slow way used for the rest of the run.
+const alchemyFails = {};
+const tooLate = until => { if (Date.now() > until) throw Object.assign(new Error("out of time"), { late: true }); };
+async function alchemyLogs(chain, topics, from, to, until = Infinity) {
   const url = CHAINS[chain].rpcs.find(u => /alchemy\.com/.test(u));
   if (!url || alchemyOff[chain] || topics[0] !== TRANSFER || topics.length > 2 || (topics[1] && topics[1] !== ZERO32)) return null;
   const out = [];
@@ -123,31 +127,45 @@ async function alchemyLogs(chain, topics, from, to) {
         ...(topics[1] === ZERO32 ? { fromAddress: "0x0000000000000000000000000000000000000000" } : {}), ...(pageKey ? { pageKey } : {}) }] };
       let j;
       for (let attempt = 0; ; attempt++) {
-        j = await (await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(30_000) })).json();
-        if (!j.error || attempt >= 4 || !/rate|limit|capacity|429|timeout/i.test(j.error.message || "")) break;
-        await sleep(1500 * (attempt + 1));
+        tooLate(until);
+        try {
+          const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(30_000) });
+          const text = await r.text();
+          try { j = JSON.parse(text); } catch { throw new Error(`cut-off reply, HTTP ${r.status}, ${text.length} characters`); }
+        } catch (e) { j = { error: { message: e.message, passing: true } }; }
+        if (!j.error || attempt >= 4 || !(j.error.passing || /rate|limit|capacity|429|timeout|internal|unavailable/i.test(j.error.message || ""))) break;
+        await sleep(1000 * (attempt + 1));
       }
-      if (j.error) throw new Error(j.error.message);
+      if (j.error) throw Object.assign(new Error(j.error.message), { passing: j.error.passing });
       for (const t of j.result.transfers) {
         const li = Number(String(t.uniqueId || "").split(":log:")[1] ?? 0);
         out.push({ topics: [TRANSFER, pad(t.from), pad(t.to), pad(t.erc721TokenId ?? t.tokenId)], blockNumber: t.blockNum, transactionHash: t.hash, logIndex: "0x" + li.toString(16) });
       }
       pageKey = j.result.pageKey;
     } while (pageKey);
+    alchemyFails[chain] = 0;
     return out;
   } catch (e) {
+    if (e.late) throw e;
+    if (e.passing && (alchemyFails[chain] = (alchemyFails[chain] || 0) + 1) < 6) {
+      if (to - from < 50) return null;   // just this small stretch the slow way
+      console.log(`Alchemy had trouble with ${chain} blocks ${from}–${to} (${e.message}) — trying smaller pieces`);
+      const mid = Math.floor((from + to) / 2), a = await alchemyLogs(chain, topics, from, mid, until), b = a && await alchemyLogs(chain, topics, mid + 1, to, until);
+      return b && [...a, ...b];
+    }
     console.log(`Alchemy transfer list unavailable on ${chain} (${e.message}) — reading logs instead`);
     alchemyOff[chain] = true;
     return null;
   }
 }
-export async function logsWindowed(chain, topics, from, to, { start = 100_000, max = 2_000_000 } = {}) {
-  const fast = await alchemyLogs(chain, topics, from, to);
+export async function logsWindowed(chain, topics, from, to, { start = 100_000, max = 2_000_000, until = Infinity } = {}) {   // until: give up (throws) after this time
+  const fast = await alchemyLogs(chain, topics, from, to, until);
   if (fast) return fast;
   const rpc = rpcOn[chain], address = CHAINS[chain].contract, out = [];
   let size = start;
   for (let a = from; a <= to; ) {
     const b = Math.min(to, a + size - 1);
+    tooLate(until);
     try {
       const logs = await rpc("eth_getLogs", [{ address, fromBlock: "0x" + a.toString(16), toBlock: "0x" + b.toString(16), topics }]);
       out.push(...logs); a = b + 1;
