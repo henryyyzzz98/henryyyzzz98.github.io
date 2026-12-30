@@ -1019,6 +1019,7 @@
     <div class="slOpts">
       <label id="slPickWrap" hidden>Sale <select id="slPick"></select></label>
       <button type="button" class="slSort" id="slSort" aria-pressed="false" title="Show members in S-number order (S1, S2, S3…). Press again for the standings.">S1 → S24</button>
+      <button type="button" class="slSort" id="slSortB" aria-pressed="false" title="Show the member with the most buyers first. Rank and Difference still go by copies sold. Press again for the standings.">Most buyers</button>
       <span class="slTz" role="group" aria-label="Show times in"><button type="button" data-tz="local">Your time</button><button type="button" data-tz="kst">KST</button></span>
     </div>
   </div>
@@ -2487,7 +2488,7 @@ let salesTz = (() => { try { return localStorage.getItem("salesTz") === "kst" ? 
 const fmtWhen = ms => new Date(ms).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
   ...(salesTz === "kst" ? { timeZone: "Asia/Seoul" } : {}) });
 // row order: standings (default) or member order (S1, S2, S3… for tripleS), remembered in this browser
-let salesBySNo = (() => { try { return localStorage.getItem("salesOrder") === "s"; } catch { return false; } })();
+let salesOrder = (() => { try { const v = localStorage.getItem("salesOrder"); return ["s", "buyers"].includes(v) ? v : "rank"; } catch { return "rank"; } })();   // rank (copies) · s (S-number) · buyers
 const tzName = () => salesTz === "kst" ? "KST" : "your time";
 const hm = ms => { const m = Math.max(1, Math.ceil(ms / 60000)); return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`; };
 function saleStatus(start, end = start + SALE_MS, now = Date.now()) {
@@ -2537,8 +2538,10 @@ function saleRows(windows, resMembers, adjust) {
   }).filter(Boolean).sort((a, b) => a.start - b.start);
 }
 function renderSales() {
-  $("slSort").setAttribute("aria-pressed", salesBySNo);
-  $("slSort").onclick = () => { salesBySNo = !salesBySNo; try { localStorage.setItem("salesOrder", salesBySNo ? "s" : "rank"); } catch {} renderSales(); };
+  for (const [id, key] of [["slSort", "s"], ["slSortB", "buyers"]]) {
+    $(id).setAttribute("aria-pressed", salesOrder === key);
+    $(id).onclick = () => { salesOrder = salesOrder === key ? "rank" : key; try { localStorage.setItem("salesOrder", salesOrder); } catch {} renderSales(); };
+  }
   document.querySelectorAll(".slTz [data-tz]").forEach(b => {
     b.classList.toggle("on", b.dataset.tz === salesTz);
     b.onclick = () => { salesTz = b.dataset.tz; try { localStorage.setItem("salesTz", salesTz); } catch {} renderSales(); };
@@ -2701,7 +2704,9 @@ function salesSheet(o) {
       ${hasBuyers ? `<td class="n" style="background:${bg};color:${ink}">${num(g.buyers)}</td><td class="n" style="background:${bg};color:${ink}">${avg(g.sold, g.buyers)}</td>${hasMedian ? `<td class="n" style="background:${bg};color:${ink}">${med(g.median)}</td>` : ""}` : ""}</tr>`);
   });
   waiting.forEach(r => rowHtml.set(r, `<tr class="shWait">${nameCell(r)}${unitCell(r)}<td class="n" colspan="${colls.length + 3 + (hasBonus ? 2 : 0)}">—</td><td class="shRank"></td><td class="shStCell">${status(r)}</td>${hasBuyers ? `<td class="n">—</td><td class="n">—</td>${hasMedian ? `<td class="n">—</td>` : ""}` : ""}</tr>`));
-  const ordered = salesBySNo ? [...started, ...waiting].sort((a, b) => mIdx(a.member) - mIdx(b.member)) : [...started, ...waiting];
+  const ordered = [...started, ...waiting];   // by copies; members whose sale hasn't started come last
+  if (salesOrder === "s") ordered.sort((a, b) => mIdx(a.member) - mIdx(b.member));
+  if (salesOrder === "buyers" && hasBuyers) { const n = r => started.includes(r) ? r.got.buyers ?? -1 : -2; ordered.sort((a, b) => n(b) - n(a)); }
   const body = ordered.map(r => rowHtml.get(r)).join("");
   // teams (tripleS only): each unit's members with their copies, the unit total and its rank
   const teams = !tri || o.noTeams ? [] : UNITS.map(u => {
