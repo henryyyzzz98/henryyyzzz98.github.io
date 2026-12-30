@@ -11,6 +11,7 @@
 //
 // Buyers = different wallets that got at least one sale copy, per member and for the whole sale (a wallet that
 // bought from several members counts once in the sale's total).
+// Median = the copies the middle buyer got, per member and for the whole sale (all her or his copies added up).
 //
 // Writes data/sales.json for the website, and data/sales-state.json to remember work between runs.
 // How: every copy minted since the first sale started is read from the chain, and COSMO's metadata says
@@ -138,10 +139,30 @@ async function scanMints(st, sales, toBlock, chain) {
 
 /* ---------- buyers: the different wallets behind a member's sale ---------- */
 // Finished sales keep their wallets in the state (st.buyers[sale key]), shortened to 12 characters each and joined,
-// so the whole sale's total can still be worked out after the copies themselves are dropped.
+// so the whole sale's total can still be worked out after the copies themselves are dropped. After a "|" come the
+// copies each of them bought, in the same order ("<wallets>|3,1,12"), which the median needs. Sales saved before
+// that was added have no "|" and are read from the chain once more (fillBuyers).
 const W = 12, shortWallet = a => a.slice(2, 2 + W).toLowerCase();
-const packWallets = set => [...set].sort().join("");
-const unpackWallets = str => new Set(str.match(new RegExp(`.{${W}}`, "g")) || []);
+const addCopy = (wallets, to, n = 1) => wallets.set(to, (wallets.get(to) || 0) + n);
+export const packWallets = map => { const all = [...map].sort((a, b) => a[0] < b[0] ? -1 : 1); return all.map(x => x[0]).join("") + "|" + all.map(x => x[1]).join(","); };
+export const unpackWallets = str => {   // → Map wallet → copies (null when they weren't saved)
+  const [w, n] = str.split("|"), counts = n ? n.split(",").map(Number) : [];
+  return new Map((w.match(new RegExp(`.{${W}}`, "g")) || []).map((x, i) => [x, n == null ? null : counts[i]]));
+};
+const hasCopies = str => str != null && str.includes("|");
+export function medianCopies(wallets) {   // the middle buyer's copies; null while they aren't known for everyone
+  const n = [...wallets.values()].sort((a, b) => a - b), mid = n.length >> 1;
+  if (!n.length || n.some(x => x == null)) return null;
+  return n.length % 2 ? n[mid] : (n[mid - 1] + n[mid]) / 2;
+}
+// spread = how many buyers got 1 copy, 2 copies… ([[1, 210], [2, 95], …]); the website uses it to work the median
+// out again when the admin adds buyers the counter missed
+const buyerStats = wallets => {
+  const median = medianCopies(wallets);
+  if (median == null) return { buyers: wallets.size };
+  const by = new Map(); for (const n of wallets.values()) by.set(n, (by.get(n) || 0) + 1);
+  return { buyers: wallets.size, median, spread: [...by].sort((a, b) => a[0] - b[0]) };
+};
 
 // Sales that finished before buyers were counted: their mints are read from the chain once more. The crawler's own
 // files say what each copy is, so COSMO is only asked about the odd copy the crawler doesn't know.
@@ -158,7 +179,7 @@ async function fillBuyers(st, need, soldOf, until) {
     return c ? { a: c[0], s: c[1], m: c[2], c: String(c[3]).toUpperCase(), k: c[4] || "" } : null;
   };
   log(`Counting the buyers of ${need.length} finished sale(s)`);
-  const work = new Map(need.map(x => [x, { wallets: new Set(), copies: 0, left: new Set(x.parts) }]));
+  const work = new Map(need.map(x => [x, { wallets: new Map(), copies: 0, left: new Set(x.parts) }]));
   let asked = 0, stored = 0;
   for (const ch of ["abstract", "base"]) {
     const parts = need.flatMap(x => x.parts.filter(q => q.ch === ch).map(q => ({ x, q }))).sort((a, b) => a.q.b0 - b.q.b0);
@@ -176,7 +197,7 @@ async function fillBuyers(st, need, soldOf, until) {
         let m = await whatIs(id);
         if (!m && asked < 300) { asked++; const f = await metaWithRetry(id); if (f) m = { a: f.artist, s: f.season, m: f.member, c: String(f.coll).toUpperCase(), k: f.cls || "" }; }
         if (!m) continue;
-        for (const { x } of here) if (isMain(x.def, m) && lc(m.m) === lc(x.member)) { const w = work.get(x); w.wallets.add(shortWallet("0x" + l.topics[2].slice(26))); w.copies++; }
+        for (const { x } of here) if (isMain(x.def, m) && lc(m.m) === lc(x.member)) { const w = work.get(x); addCopy(w.wallets, shortWallet("0x" + l.topics[2].slice(26))); w.copies++; }
       }
       a = b + 1;
       for (const { x, q } of on) {
@@ -323,11 +344,11 @@ export async function main() {
     } catch (e) { scanErr = e.message; log(`  scan failed: ${e.message}`); }
   }
 
-  // buyers of sales that finished before buyers were counted (briefly while a sale is live, so its counts aren't held up)
+  // buyers of sales that finished before buyers (or their copies) were counted (briefly while a sale is live, so its counts aren't held up)
   st.buyers ||= {};
   for (const k of [...Object.keys(st.buyers), ...Object.keys(st.buyerTries || {})]) if (!sales.some(x => x.key === k)) { delete st.buyers[k]; delete st.buyerTries?.[k]; }
   try {
-    const need = started.filter(x => st.final[x.key] && st.buyers[x.key] == null && x.parts?.length);
+    const need = started.filter(x => st.final[x.key] && !hasCopies(st.buyers[x.key]) && x.parts?.length);
     await fillBuyers(st, need, x => oldRow(x)?.sold || 0, Math.min(startedAt + BUDGET_MS - 4 * 60_000, sales.some(x => x.status === "live") ? Date.now() + 3 * 60_000 : Infinity));
   } catch (e) { log(`  couldn't count the buyers of past sales this time: ${e.message}`); }
 
@@ -338,13 +359,13 @@ export async function main() {
     const old = oldRow(x);
     if (x.status === "upcoming") { x.row = row; continue; }
     if (st.final[x.key] && old) { const { stale, error, ...keepOld } = old; x.row = { ...keepOld, status: "ended" };
-      if (st.buyers[x.key] != null) { x.wallets = unpackWallets(st.buyers[x.key]); x.row.buyers = x.wallets.size; }
+      if (st.buyers[x.key] != null) { x.wallets = unpackWallets(st.buyers[x.key]); Object.assign(x.row, buyerStats(x.wallets)); }
       continue; }
     if (!x.parts) { x.row = { ...(old || row), status: x.status, stale: true, ...(scanErr ? { error: scanErr } : {}) }; continue; }
     // this member's sale copies minted inside her window (on whichever chain)
     const inWindow = Object.values(st.mints).filter(m => isMain(x.def, m) && lc(m.m) === lc(x.member) && inPart(x, m));
     for (const mint of inWindow) { (row.perColl[mint.c] ||= { sold: 0 }).sold++; row.sold++; }
-    x.wallets = new Set(inWindow.map(m => shortWallet(m.to))); row.buyers = x.wallets.size;
+    x.wallets = new Map(); for (const m of inWindow) addCopy(x.wallets, shortWallet(m.to)); Object.assign(row, buyerStats(x.wallets));
     x.saleMints = inWindow; row.premier = 0; row.premierColl = {};
     const waiting = Object.values(st.retry || {}).some(r => inPart(x, r));
     const coveredAll = x.parts.every(q => (st.cur[q.key] ?? 0) >= Math.min(q.b1, latest[q.ch] + 1))
@@ -374,9 +395,10 @@ export async function main() {
   const allBuyers = (def, prev) => {
     const list = sales.filter(x => x.def.id === def.id && x.status !== "upcoming");
     if (!list.length) return {};
-    if (list.some(x => !x.wallets)) return prev?.buyers != null ? { buyers: prev.buyers } : {};
-    const all = new Set(); for (const x of list) for (const w of x.wallets) all.add(w);
-    return { buyers: all.size };
+    if (list.some(x => !x.wallets)) return prev?.buyers != null ? { buyers: prev.buyers, ...(prev.median != null ? { median: prev.median } : {}), ...(prev.spread ? { spread: prev.spread } : {}) } : {};
+    const all = new Map();   // someone who bought from several members: their copies added up
+    for (const x of list) for (const [w, n] of x.wallets) all.set(w, n == null || all.get(w) === null ? null : (all.get(w) || 0) + n);
+    return buyerStats(all);
   };
   const sum = (rows, f) => rows.reduce((a, m) => a + (m[f] || 0), 0);
   for (const def of saleDefs(config)) {
