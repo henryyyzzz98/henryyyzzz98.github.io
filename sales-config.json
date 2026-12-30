@@ -71,7 +71,7 @@
   }
  },
  "current": "Divine02",
- "updated": "2026-12-23T01:18:35.613Z",
+ "updated": "2026-12-30T00:37:17.973Z",
  "custom": {
   "triples-winter-hope-j9qk": {
    "name": "tripleS Winter Hope",
@@ -164,6 +164,69 @@
     "JiYeon": "2026-12-25T02:45:00.000Z"
    },
    "colour": "#c8161d"
+  },
+  "2026-triples-awards-nytx": {
+   "name": "2026 tripleS Awards",
+   "artist": "tripleS",
+   "season": "Divine02",
+   "colls": [
+    "323Z",
+    "324Z",
+    "325Z"
+   ],
+   "members": [
+    "SeoYeon",
+    "HyeRin",
+    "JiWoo",
+    "ChaeYeon",
+    "YooYeon",
+    "SooMin",
+    "NaKyoung",
+    "YuBin",
+    "Kaede",
+    "DaHyun",
+    "Kotone",
+    "YeonJi",
+    "Nien",
+    "SoHyun",
+    "Xinyu",
+    "Mayu",
+    "Lynn",
+    "JooBin",
+    "HaYeon",
+    "ShiOn",
+    "ChaeWon",
+    "Sullin",
+    "SeoAh",
+    "JiYeon"
+   ],
+   "windows": {
+    "SeoYeon": "2026-12-30T02:55:00.000Z",
+    "HyeRin": "2026-12-30T02:50:00.000Z",
+    "JiWoo": "2026-12-30T02:45:00.000Z",
+    "ChaeYeon": "2026-12-30T02:40:00.000Z",
+    "YooYeon": "2026-12-30T02:35:00.000Z",
+    "SooMin": "2026-12-30T02:30:00.000Z",
+    "NaKyoung": "2026-12-30T02:25:00.000Z",
+    "YuBin": "2026-12-30T02:20:00.000Z",
+    "Kaede": "2026-12-30T02:15:00.000Z",
+    "DaHyun": "2026-12-30T02:10:00.000Z",
+    "Kotone": "2026-12-30T02:05:00.000Z",
+    "YeonJi": "2026-12-30T02:00:00.000Z",
+    "Nien": "2026-12-30T01:55:00.000Z",
+    "SoHyun": "2026-12-30T01:50:00.000Z",
+    "Xinyu": "2026-12-30T01:45:00.000Z",
+    "Mayu": "2026-12-30T01:40:00.000Z",
+    "Lynn": "2026-12-30T01:35:00.000Z",
+    "JooBin": "2026-12-30T01:30:00.000Z",
+    "HaYeon": "2026-12-30T01:25:00.000Z",
+    "ShiOn": "2026-12-30T01:20:00.000Z",
+    "ChaeWon": "2026-12-30T01:15:00.000Z",
+    "Sullin": "2026-12-30T01:10:00.000Z",
+    "SeoAh": "2026-12-30T01:05:00.000Z",
+    "JiYeon": "2026-12-30T01:00:00.000Z"
+   },
+   "colour": "#fd7379"
   }
  }
 }
