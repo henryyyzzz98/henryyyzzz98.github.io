@@ -5,11 +5,11 @@ Object.assign(S5_ICO, {
   team: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.500 6 6M16 5.200a3.5 3.5 0 0 1 0 5.600M17.5 14.5c2.200.8 3.5 2.900 3.500 5.500"/>', helm: '<path d="M4 14a8 8 0 0 1 16 0v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM11 12h9M11 12v3h9"/>',
   bank: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M15 15h3"/>', stat: '<path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/>', news: '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 13h7M7 16h4"/>',
   menu: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r=".9"/><circle cx="15" cy="15" r=".9"/><circle cx="15" cy="9" r=".9"/><circle cx="9" cy="15" r=".9"/>',
-  spoon: '<ellipse cx="8" cy="8" rx="4.5" ry="5.5" transform="rotate(-45 8 8)"/><path d="M11.500 11.500L20 20"/>', route: '<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3.500 3.500 0 0 0 0-7H9a3.500 3.500 0 0 1 0-7h6.500"/>', duel: '<path d="M4 4l13 13M20 4L7 17M14.5 19.5l5-5M9.5 19.5l-5-5M17 17l3 3M7 17l-3 3"/>', ladder: '<path d="M8 3v18M16 3v18M8 7h8M8 12h8M8 17h8"/>', tier: '<path d="M10 4h4M8 9h8M6 14h12M3 19h18"/>', road: '<path d="M8 3L4 21M16 3l4 18M12 4v3M12 10.5v3M12 17v3"/>', map: '<path d="M12 3l7 4v8l-7 4-7-4V7zM12 11l7-4M12 11L5 7M12 11v8"/>', play: '<path d="M7 5l12 7-12 7z"/>'
+  spoon: '<ellipse cx="8" cy="8" rx="4.5" ry="5.5" transform="rotate(-45 8 8)"/><path d="M11.500 11.500L20 20"/>', route: '<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3.500 3.500 0 0 0 0-7H9a3.500 3.500 0 0 1 0-7h6.500"/>', duel: '<path d="M4 4l13 13M20 4L7 17M14.5 19.5l5-5M9.5 19.5l-5-5M17 17l3 3M7 17l-3 3"/>', ladder: '<path d="M8 3v18M16 3v18M8 7h8M8 12h8M8 17h8"/>', tier: '<path d="M10 4h4M8 9h8M6 14h12M3 19h18"/>', board: '<path d="M4 4h5v5H4zM9 4h6v5H9zM15 4h5v5h-5zM15 9h5v6h-5zM15 15h5v5h-5zM9 15h6v5H9zM4 15h5v5H4z"/>', map: '<path d="M12 3l7 4v8l-7 4-7-4V7zM12 11l7-4M12 11L5 7M12 11v8"/>', play: '<path d="M7 5l12 7-12 7z"/>'
 });
-const PG_TILE = { calendar: 'cal', standings: 'cup', car: 'car', team: 'team', drivers: 'helm', finance: 'bank', stats: 'stat', story: 'news', menu: 'menu', ladder: 'ladder', road: 'road', tier: 'tier', land: 'map', cup: 'cup', duels: 'duel', amazing: 'route', class: 'spoon', challenge: 'flag', dice: 'dice' };
+const PG_TILE = { calendar: 'cal', standings: 'cup', car: 'car', team: 'team', drivers: 'helm', finance: 'bank', stats: 'stat', story: 'news', menu: 'menu', ladder: 'ladder', board: 'board', tier: 'tier', land: 'map', cup: 'cup', duels: 'duel', amazing: 'route', class: 'spoon', challenge: 'flag', dice: 'dice' };
 const pgStar = n => '★'.repeat(Math.max(1, Math.min(5, n || 1)));
-const pgFmtOn = () => ldOn() || hrOn() || tbOn() || lmOn() || !!sfOf();
+const pgFmtOn = () => ldOn() || bgOn() || tbOn() || lmOn() || !!sfOf();
 // the days of a race weekend: "5 to 7 April" (three days, as the calendar counts them)
 function pgDates(i, short) {
   const c = (G.calInfo && G.calInfo[i]) || {}, d = c.date ? new Date(c.date + 'T12:00:00Z') : null; if (!d) return '';
@@ -64,7 +64,7 @@ function hqHome() {
   const me = G.player ? G.teams[G.player] : null, over = G.round >= G.cal.length, T = G.testing && G.testing.y === G.year ? G.testing.days.length : 0;
   const go = over ? ['endseason', 'Season review'] : xrTestNeeded(G) ? ['xrtestgo', T ? 'Continue testing' : 'Testing'] : me && !seatsOK() ? ['tab', 'Sign a driver', 'drivers'] : ['gowk', 'Race weekend'];
   const card = f => { try { return f() || ''; } catch (e) { console.warn(e); return ''; } };
-  const rank = me && G.results.length ? `P${teamRank(G, G.player)}, ${me.pts} ${lmOn() || hrOn() ? 'spaces' : pgPts(me.pts)}` : 'Not started', fav = !me && G.follow && G.drivers[G.follow];
+  const rank = me && G.results.length ? `P${teamRank(G, G.player)}, ${me.pts} ${lmOn() ? 'spaces' : pgPts(me.pts)}` : 'Not started', fav = !me && G.follow && G.drivers[G.follow];
   const stat = me ? [...pgMoney(), ['Constructors', rank]] : [['Watching', 'Spectator'], fav ? ['Favourite', esc(fav.name)] : ['Favourite', 'None yet']];
   const body = `${card(pgBgRun)}${card(pgLottery)}<div class="pg-top">${pgNext()}${pgTiles()}</div>
   <div class="pg-side"><div>${card(() => pgChamps(me ? 5 : 10))}${pgBox('Paddock news', G.news.slice(0, 10).map(pgNewsRow).join('') || pgTx('Nothing yet.'))}${card(pgPenGuide)}</div>

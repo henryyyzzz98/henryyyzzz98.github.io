@@ -31,8 +31,8 @@ function dkArchiveSeason(G0) {
       res: G0.results.map(r => ({ r: r.rows.map(pack), s: r.sprint ? r.sprint.map(pack) : null, f: r.fastest ? r.fastest.code : null })),
       d: Object.fromEntries([...ids].filter(id => G0.drivers[id]).map(id => { const d = G0.drivers[id]; return [id, [d.name, d.nat, d.code, d.team || d.hteam || null, d.pts]]; })),
       t: Object.fromEntries(Object.values(G0.teams).map(t => [t.id, [t.name, t.color, ...eng(t), t.pts]])) };
-    if (tbOn(G0) || hrOn(G0) || ldOn(G0) || G0 === G && sfL()) A0.ord = standingsDrivers(G0).map(d => d.id);   // not decided by the score alone
-    if (hrOn(G0)) A0.sp = hrSpaces(G0); else if (ldOn(G0)) A0.sp = ldTotals(G0);
+    if (tbOn(G0) || bgOn(G0) || ldOn(G0) || G0 === G && sfL()) A0.ord = standingsDrivers(G0).map(d => d.id);   // not decided by the score alone
+    if (bgOn(G0)) A0.sp = bgSpaces(G0); else if (ldOn(G0)) A0.sp = ldTotals(G0);
     localStorage.setItem('pitwall_hist_' + dkSid(G0) + '_' + G0.year, JSON.stringify(A0));
     G0.histYears = G0.histYears || []; if (!G0.histYears.includes(G0.year)) G0.histYears.push(G0.year);
   } catch (e) { }
@@ -75,10 +75,10 @@ function dkMix(t) {
 function dkSeasonData(y) {
   if (y == null || y === G.year) {
     const eng = t => { const e = G.engines[t.engine]; const owner = Object.values(G.teams).find(x => x.works && x.engine === t.engine) || t; return [e ? e.name : '', owner.color]; };
-    return { year: G.year, cur: true, sp: hrL() ? hrSpaces(G) : ldOn() && G.ladder && G.ladder.year === G.year ? ldTotals(G) : null, acad: dkAcad(), n: G.cal.length, cal: G.cal.map((id, i) => { const t = roundTrack(G, i); return [t.short, t.cc]; }), results: G.results,
+    return { year: G.year, cur: true, sp: bgL() ? bgSpaces(G) : ldOn() && G.ladder && G.ladder.year === G.year ? ldTotals(G) : null, acad: dkAcad(), n: G.cal.length, cal: G.cal.map((id, i) => { const t = roundTrack(G, i); return [t.short, t.cc]; }), results: G.results,
       drivers: (() => { const L = standingsDrivers(G), have = new Set(L.map(d => d.id)), ran = new Set(); G.results.forEach(r => [r.rows, r.sprint || []].forEach(rs => rs.forEach(x => ran.add(x.id))));
         const all = L.concat([...ran].filter(id => !have.has(id) && G.drivers[id]).map(id => G.drivers[id])); const cb = new Map(all.map(d => [d.id, countback(G, x => x.id === d.id)]));
-        const LO = sfL() && !sfOf().teams ? new Map(sfOf().order().map((id, i) => [id, i])) : ldOn() && G.ladder && G.ladder.year === G.year ? new Map(ldOrder().map((id, i) => [id, i]))  : hrL() ? new Map(hrOrder().map((id, i) => [id, i])) : lmL() ? new Map(lmOrder().map((id, i) => [id, i])) : tbS() && G.tb.line ? new Map(tbOrder().map((id, i) => [id, i])) : null; if (LO) return all.sort((a, b) => (LO.has(a.id) ? LO.get(a.id) : 1e4) - (LO.has(b.id) ? LO.get(b.id) : 1e4) || b.pts - a.pts || a.name.localeCompare(b.name)); return all.sort((a, b) => b.pts - a.pts || cbCompare(cb.get(a.id), cb.get(b.id)) || a.name.localeCompare(b.name)); })().filter(d => d.team || d.pts > 0 || G.results.some(r => r.rows.some(x => x.id === d.id))).map(d => ({ id: d.id, name: d.name + (ldOn() && G.ladder && G.ladder.year === G.year ? (G.ladder.fin && G.ladder.fin[0] === d.id ? ' 🏆' : G.ladder.st[d.id] === 'out' ? ' ✕' : G.ladder.st[d.id] === 'in' ? '' : ' (guest)') : ''), nat: d.nat, team: d.team || d.hteam || null, pts: d.pts })),
+        const LO = sfL() && !sfOf().teams ? new Map(sfOf().order().map((id, i) => [id, i])) : ldOn() && G.ladder && G.ladder.year === G.year ? new Map(ldOrder().map((id, i) => [id, i]))  : bgL() ? new Map(bgOrder().map((id, i) => [id, i])) : lmL() ? new Map(lmOrder().map((id, i) => [id, i])) : tbS() && G.tb.line ? new Map(tbOrder().map((id, i) => [id, i])) : null; if (LO) return all.sort((a, b) => (LO.has(a.id) ? LO.get(a.id) : 1e4) - (LO.has(b.id) ? LO.get(b.id) : 1e4) || b.pts - a.pts || a.name.localeCompare(b.name)); return all.sort((a, b) => b.pts - a.pts || cbCompare(cb.get(a.id), cb.get(b.id)) || a.name.localeCompare(b.name)); })().filter(d => d.team || d.pts > 0 || G.results.some(r => r.rows.some(x => x.id === d.id))).map(d => ({ id: d.id, name: d.name + (ldOn() && G.ladder && G.ladder.year === G.year ? (G.ladder.fin && G.ladder.fin[0] === d.id ? ' 🏆' : G.ladder.st[d.id] === 'out' ? ' ✕' : G.ladder.st[d.id] === 'in' ? '' : ' (guest)') : ''), nat: d.nat, team: d.team || d.hteam || null, pts: d.pts })),
       teams: standingsTeams(G).map(t => ({ id: t.id, name: t.name, color: t.color, eng: eng(t)[0], engCol: eng(t)[1], pts: t.pts })),
       allTeams: Object.values(G.teams).map(t => ({ id: t.id, name: t.name, color: t.color, eng: eng(t)[0], engCol: eng(t)[1], pts: t.pts })) };
   }

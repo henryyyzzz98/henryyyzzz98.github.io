@@ -153,7 +153,7 @@ WK_MORE.push(() => { const F = sfOf(), L = F && F.st(), H = L && WK && L.hist.fi
 
 // ---------- the season planner ----------
 // o: k, ic, name, text, tab: its page in the headquarters, min: rounds it needs, more(): its rules, init(): start the season
-const SF_PLAN = ['ld', 'hr', 'tb', 'lm'];
+const SF_PLAN = ['ld', 'bg', 'tb', 'lm'];
 function sfPlanner(o) {
   const k = o.k, tog = k + 'tog', off = () => SF_PLAN.forEach(x => { if (x !== k) SPRP[x] = false; }); SF_PLAN.push(k);
   PLAN_FMT.push({ k, ic: o.ic, name: o.name, text: o.text, a: tog, when: () => G.timeline && G.cal.length >= o.min, init: () => { if (SPRP[k] == null) SPRP[k] = !!(G.cr && G.cr[k] === G.year); }, lock: `While ${o.name} is on, every round is a standard weekend and the other formats are off.`, more: o.more });
@@ -162,7 +162,7 @@ function sfPlanner(o) {
   fmtPlannerBlock(k, `${o.name} is on: every round is a standard weekend`);
   A.sprdone = (function (prev) { return function () {
     const on = !!SPRP[k] && G.cal.length >= o.min; if (on) off(); const r = prev.apply(this, arguments); G.cr = G.cr || {};
-    if (on) { G.cr[k] = G.year; ['ladder', 'hr', 'tb', 'land'].concat(Object.keys(SF)).forEach(x => { if (x !== k && G.cr[x] === G.year) delete G.cr[x]; }); ['sprintR', 'h2R', 'wcR', 'ccR', 'arR', 'cwR'].forEach(x => { G.cr[x] = []; }); G.sprPlanY = G.year; o.init(); if (VIEW === 'hq') TAB = o.tab; }
+    if (on) { G.cr[k] = G.year; ['ladder', 'bg', 'tb', 'land'].concat(Object.keys(SF)).forEach(x => { if (x !== k && G.cr[x] === G.year) delete G.cr[x]; }); ['sprintR', 'h2R', 'wcR', 'ccR', 'arR', 'cwR'].forEach(x => { G.cr[x] = []; }); G.sprPlanY = G.year; o.init(); if (VIEW === 'hq') TAB = o.tab; }
     else if (G.cr[k] === G.year) delete G.cr[k];
     SPRP[k] = null; autosave(); if (on) render(); return r;
   }; })(A.sprdone);

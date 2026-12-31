@@ -371,7 +371,7 @@ function fmtArchClass(r, S, days, cls, name = e => `${dkFlag(e.d.nat)} ${esc(e.d
 }
 const fmtArchComm = (S, days, cls) => (S.comm || []).length ? `<div class="wc-comm${cls}"><div class="wc-ch">🎙 The weekend in commentary</div>${fmtCommLines(S.comm, days)}</div>` : '';
 
-// ---------- seasons where one format fills every round (Ladder, Highway Rollers, Tier Breakout, Land Monopoly) ----------
+// ---------- seasons where one format fills every round (Ladder, Board Game Island, Tier Breakout, Land Monopoly) ----------
 // what a format shows in the standings (a change for every round) and on the race result page in place of the points; each adds its own
 function thStandLD() { return null; }
 function thRaceStand() { return null; }

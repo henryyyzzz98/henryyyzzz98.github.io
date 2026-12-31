@@ -163,7 +163,7 @@ fmtPlannerBlock('tb', 'Tier Breakout is on: every round is a standard weekend');
 A.sprdone = (function (prev) { return function () {
   const on = !!SPRP.tb && G.cal.length >= 5; if (on) { SPRP.ld = false; SPRP.hr = false; }
   const r = prev.apply(this, arguments); G.cr = G.cr || {};
-  if (on) { G.cr.tb = G.year; ['ladder', 'hr'].forEach(k => { if (G.cr[k] === G.year) delete G.cr[k]; }); ['sprintR', 'h2R', 'wcR', 'ccR', 'arR', 'cwR'].forEach(k => { G.cr[k] = []; }); G.sprPlanY = G.year; tbInit(); ldModesOff(); }
+  if (on) { G.cr.tb = G.year; ['ladder', 'bg'].forEach(k => { if (G.cr[k] === G.year) delete G.cr[k]; }); ['sprintR', 'h2R', 'wcR', 'ccR', 'arR', 'cwR'].forEach(k => { G.cr[k] = []; }); G.sprPlanY = G.year; tbInit(); ldModesOff(); }
   else if (G.cr.tb === G.year) delete G.cr.tb;
   SPRP.tb = null; autosave(); if (on) render(); return r;
 }; })(A.sprdone);

@@ -101,7 +101,7 @@ render = function () {
 };
 document.addEventListener('keydown', e => {
   const dk = document.getElementById('dk'); if (!dk || document.getElementById('modal') || (e.target.closest && e.target.closest('input,textarea,select'))) return;
-  if ((e.key === 'Enter' || e.key === ' ') && (!dkStage() || document.getElementById('lmside') || document.getElementById('hrside'))) { const b = dk.querySelector('[data-enter]'); if (b) { e.preventDefault(); if (!lmHold(e, b)) b.click(); } }
+  if ((e.key === 'Enter' || e.key === ' ') && (!dkStage() || document.getElementById('lmside') || document.getElementById('bgside'))) { const b = dk.querySelector('[data-enter]'); if (b) { e.preventDefault(); if (!lmHold(e, b)) b.click(); } }
 });
 Object.assign(A, {
   dkst(el) { DK2.st = el.dataset.v; DK2.panel = 'grid'; render(); },

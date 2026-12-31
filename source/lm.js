@@ -453,7 +453,7 @@ A.sprdone = (function (prev) { return function () {
   const on = !!SPRP.lm; if (on) lmPlanOff();
   const o = SPRP.lmo, r = prev.apply(this, arguments);
   G.cr = G.cr || {};
-  if (on) { G.cr.land = G.year; G.cr.landOpt = { car: o.car }; ['ladder', 'hr', 'tb'].forEach(k => { if (G.cr[k] === G.year) delete G.cr[k]; }); ['sprintR', 'h2R', 'wcR', 'ccR', 'arR', 'cwR'].forEach(k => G.cr[k] = []); G.sprPlanY = G.year; lmInit(); lmView(); if (VIEW === 'hq') TAB = 'land'; }   // the season opens on the blank map
+  if (on) { G.cr.land = G.year; G.cr.landOpt = { car: o.car }; ['ladder', 'bg', 'tb'].forEach(k => { if (G.cr[k] === G.year) delete G.cr[k]; }); ['sprintR', 'h2R', 'wcR', 'ccR', 'arR', 'cwR'].forEach(k => G.cr[k] = []); G.sprPlanY = G.year; lmInit(); lmView(); if (VIEW === 'hq') TAB = 'land'; }   // the season opens on the blank map
   else if (G.cr.land === G.year) delete G.cr.land;
   SPRP.lm = null; autosave(); if (on) render(); return r;
 }; })(A.sprdone);
