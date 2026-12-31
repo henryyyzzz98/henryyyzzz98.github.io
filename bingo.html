@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Daub Club</title>
+<meta name="claude:search" content="Daub Club is a single-player bingo game with endless generated levels. Draw balls, tap numbers to daub them, fill the target pattern before the balls run out, and spend points on power-ups such as swaps, extra balls and wild daubs. Glossy 3D look: shiny balls tumble in a glass globe above moulded plastic cards with wet gel daubs.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Bowlby+One&display=swap">
+<link rel="stylesheet" href="bingo.css">
+</head>
+<body>
+
+<header>
+  <div>
+    <h1 id="levelName">Level 1</h1>
+    <p id="hallName">Pier Pavilion</p>
+  </div>
+  <p class="points"><b id="points">0</b> points</p>
+  <button id="menuBtn" type="button">Menu</button>
+</header>
+
+<main>
+<div class="col">
+  <section class="goal" aria-label="Goal">
+    <div id="goalArt" aria-hidden="true"></div>
+    <div>
+      <h2 id="goalText"></h2>
+      <p id="progress"></p>
+    </div>
+    <ul id="twists"></ul>
+  </section>
+
+  <section class="powers">
+    <h2>Power-ups</h2>
+    <div id="powers"></div>
+  </section>
+</div>
+<div class="col">
+  <section id="cards" aria-label="Your bingo card"></section>
+
+  <details id="calledBox">
+    <summary>Called numbers</summary>
+    <div id="called"></div>
+  </details>
+</div>
+<div class="col">
+  <section class="rack" aria-label="Drawn balls">
+    <div class="globe" aria-hidden="true"><canvas id="globe"></canvas></div>
+    <div id="chute"></div>
+    <p id="say" role="status"></p>
+  </section>
+
+  <section class="draw">
+    <button id="drawBtn" type="button"><span id="drawText">Draw ball</span><small id="drawSub"></small></button>
+    <label class="auto"><input type="checkbox" id="autoDraw"><span>Auto draw</span></label>
+    <p id="odds"></p>
+  </section>
+</div>
+</main>
+
+<dialog id="win" aria-labelledby="winTitle">
+  <canvas id="burst" aria-hidden="true"></canvas>
+  <p id="winTitle" class="shout">Bingo!</p>
+  <div id="winStars"></div>
+  <p id="winNote"></p>
+  <table id="winTable"></table>
+  <button id="nextBtn" type="button" class="main">Next level</button>
+  <button id="againBtn" type="button" class="plain">Play this level again</button>
+</dialog>
+
+<dialog id="menu" aria-label="Menu">
+  <div class="menuTop"><h2>Levels</h2><button id="closeMenu" type="button" class="plain">Close</button></div>
+  <div class="hallNav">
+    <button id="hallPrev" type="button" aria-label="Previous hall">&lsaquo;</button>
+    <p id="hallTitle"></p>
+    <button id="hallNext" type="button" aria-label="Next hall">&rsaquo;</button>
+  </div>
+  <div id="levelGrid"></div>
+  <button id="restartBtn" type="button" class="plain">Restart this level with a new card</button>
+
+  <h2>Settings</h2>
+  <label class="opt"><input type="checkbox" id="optSound"><span>Sound effects</span></label>
+  <label class="opt"><input type="checkbox" id="optVoice"><span>Read each ball aloud</span></label>
+  <label class="opt"><input type="checkbox" id="optDaub"><span>Daub for me <small>(no speed or streak points)</small></span></label>
+
+  <h2>How to play</h2>
+  <ul class="how">
+    <li>Draw balls and tap matching numbers on your card. Fill the goal before the balls run out.</li>
+    <li>Daub quickly for extra points. Daubing every match before the next ball builds a streak worth up to 3 more per square.</li>
+    <li>Tapping a number that hasn&rsquo;t been called ends your streak.</li>
+    <li>Spend points on power-ups. Each one costs more every time you use it in the same level, and prices rise in each new hall.</li>
+    <li>Every 10th level is a jackpot level and pays triple. Unused balls pay points too.</li>
+    <li>If you run out of balls, you keep your points and can retry as often as you like.</li>
+  </ul>
+  <button id="resetBtn" type="button" class="plain">Erase all progress</button>
+</dialog>
+
+<script src="bingo.js"></script>
+</body>
+</html>
