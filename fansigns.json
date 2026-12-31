@@ -5460,7 +5460,44 @@
     "Wappen"
    ],
    "polaroid": 30
+  },
+  {
+   "id": "emyb5vdwrqhc",
+   "g": "rmyb5ur99",
+   "date": "2027-01-08",
+   "time": "19:00",
+   "event": "개인영통",
+   "organizer": "BEATROAD",
+   "xlink": "https://x.com/beatroadevent/status/2138515510140559512",
+   "winners": 60,
+   "polas": [
+    {
+     "t": "signed",
+     "n": 60
+    }
+   ],
+   "members": [
+    "혜린",
+    "채연",
+    "유연",
+    "수민",
+    "유빈",
+    "다현",
+    "코토네",
+    "니엔",
+    "마유",
+    "채원",
+    "설린",
+    "지연"
+   ],
+   "entryStart": "2026-12-31T15:00",
+   "entryEnd": "2027-01-02T23:59",
+   "announce": "2027-01-04T15:00",
+   "versions": [
+    "Wappen"
+   ],
+   "polaroid": 60
   }
  ],
- "updated": "2026-12-31T06:06:11.827Z"
+ "updated": "2026-12-31T06:06:41.618Z"
 }
