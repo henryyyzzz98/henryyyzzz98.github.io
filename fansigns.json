@@ -28,6 +28,7 @@
  "organizers": [
   "1stMusic",
   "APPLEMUSIC",
+  "BEATROAD",
   "BSTAGE",
   "EVERLINE",
   "HELLOLIVE",
@@ -5422,7 +5423,44 @@
     "Regular"
    ],
    "polaroid": 20
+  },
+  {
+   "id": "emyb5ur998f5",
+   "g": "rmyb5ur99",
+   "date": "2027-01-08",
+   "time": "19:00",
+   "event": "대면팬싸",
+   "organizer": "BEATROAD",
+   "xlink": "https://x.com/beatroadevent/status/2138515510140559512",
+   "winners": 30,
+   "polas": [
+    {
+     "t": "signed",
+     "n": 30
+    }
+   ],
+   "members": [
+    "혜린",
+    "채연",
+    "유연",
+    "수민",
+    "유빈",
+    "다현",
+    "코토네",
+    "니엔",
+    "마유",
+    "채원",
+    "설린",
+    "지연"
+   ],
+   "entryStart": "2026-12-31T15:00",
+   "entryEnd": "2027-01-02T23:59",
+   "announce": "2027-01-04T15:00",
+   "versions": [
+    "Wappen"
+   ],
+   "polaroid": 30
   }
  ],
- "updated": "2026-12-30T08:14:30.150Z"
+ "updated": "2026-12-31T06:06:11.827Z"
 }
