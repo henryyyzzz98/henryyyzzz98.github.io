@@ -71,7 +71,7 @@
   }
  },
  "current": "Divine02",
- "updated": "2026-12-31T03:01:07.872Z",
+ "updated": "2026-12-31T03:04:25.013Z",
  "custom": {
   "triples-winter-hope-j9qk": {
    "name": "tripleS Winter Hope",
@@ -226,13 +226,7 @@
     "SeoAh": "2026-12-30T01:05:00.000Z",
     "JiYeon": "2026-12-30T01:00:00.000Z"
    },
-   "colour": "#cdb3ff",
-   "adjust": {
-    "SeoYeon": {
-     "325Z": 1,
-     "x1": 1
-    }
-   }
+   "colour": "#cdb3ff"
   }
  }
 }
