@@ -145,7 +145,8 @@ function bgRoll() {
   if (S[0] === 'd1' || S[0] === 'g3') { if (bgDuelOpen(id, S[0] === 'd1' ? 'd' : 'g')) return x; b.push(['txt', `${S[2]}: nobody is left to race`]); } else go(S[1], S[2]);
   bgTail(); return x;
 }
-function bgTail() { const L = G.bgi, C = L.cur, x = C.q[C.qi]; x.done = true; C.qi++; L.phase = 'move'; if (C.qi >= C.q.length) bgEndRound(); }
+// the end of a turn. After the last one the round stays open until its turn has been shown (A.bggo, bgStep)
+function bgTail() { const L = G.bgi, C = L.cur, x = C.q[C.qi]; x.done = true; C.qi++; L.phase = 'move'; }
 
 // ---------- duels and gauntlets ----------
 // a rating for driver and car together, on this circuit
@@ -317,7 +318,7 @@ function bgSide() {
     const x = BGV.x && C.q.includes(BGV.x) ? BGV.x : null, nx = bgTurn(), du = L.phase !== 'move', show = BGV.busy ? x : du ? C.q[C.qi] : null;
     if (du && !BGV.busy) h += bgDuelHtml();
     if (show) h += `<h3>${bgMine(show.id) ? 'Your driver' : 'Rolling now'}</h3>${bgNowHtml(show)}<div id="bgsteps" class="bg-steps">${BGV.busy ? '' : show.b.map(s => bgStepHtml(s, 1)).join('')}</div>`;
-    else { if (x) h += `<h3>${esc(bgNm(x.id))}, now ${bgOn1(x.id)}</h3><div id="bgsteps" class="bg-steps"></div>`; if (nx) h += `<h3>${bgMine(nx.id) ? 'Your driver is next' : 'Next'}</h3>${bgNowHtml(nx)}`; if (!C.qi) h += bgMDone(C); }
+    else { if (x) h += `<h3>${esc(bgNm(x.id))}, now ${bgOn1(x.id)}</h3><div id="bgsteps" class="bg-steps"></div>`; if (nx) h += `<h3>${bgMine(nx.id) ? 'Your driver is next' : 'Next'}</h3>${bgNowHtml(nx)}`; if (!C.qi) h += bgMDone(C); if (!nx) h += '<p>Everybody has rolled.</p>'; }
     h += `<h3>This round <span class="dk-mut small">the winner rolls first</span></h3>${bgQueueHtml()}`;
   } else { const r = L.hist[L.hist.length - 1]; if (L.phase === 'over') h += `<div class="tb-crown">${esc(bgNm(L.over[0]))} is the ${G.year} World Champion</div>`; if (r) h += `<h3>Round ${r.round} is over</h3>${bgFeed(12, r.round)}`; }
   return noEmo(h + `<h3>The board <span class="dk-mut small">${L.sp.length} spaces</span></h3>${bgTable()}<h3>Constructors <span class="dk-mut small">points for the places on the board</span></h3>${bgTeams()}`);
@@ -330,7 +331,7 @@ function bgDuelHtml() {
 function bgFoot() {
   const L = G.bgi, b = (a, t, x = '') => `<button data-a="${a}" ${x}>${t}</button>`, pri = 'class="pri" data-enter="1"', sp = '<span class="sp"></span>', skip = b('bgskip', 'Skip to the end of the round');
   if (L.phase === 'lucky') return `${sp}${skip}${b('bggo', 'Roll the dice-off', pri)}`;
-  if (L.phase === 'move' || BGV.busy) { const x = BGV.busy ? null : bgTurn(); return `<span class="dk-mut kbhint">ENTER to roll.</span>${sp}${skip}${b('bgrun', BGV.run ? 'Pause' : 'Play by itself')}${b('bggo', x ? `Roll for ${esc(bgSur(x.id))}` : 'Show the result', pri)}`; }
+  if (L.phase === 'move' || BGV.busy) { const x = BGV.busy ? null : bgTurn(); if (!x && !BGV.busy) return `${sp}${b('bggo', 'Finish the round', pri)}`; return `<span class="dk-mut kbhint">ENTER to roll.</span>${sp}${skip}${b('bgrun', BGV.run ? 'Pause' : 'Play by itself')}${b('bggo', x ? `Roll for ${esc(bgSur(x.id))}` : 'Show the result', pri)}`; }
   if (L.cur) return `${sp}${skip}${bgNow() ? b('bgrace', 'Simulate it', 'data-v="sim"') + b('bgrace', L.phase === 'match' ? 'Watch the match' : L.phase === 'duel' ? 'Watch the duel' : 'Watch the gauntlet', pri) : ''}`;
   return `${sp}${b('bgres', 'Race results')}${b(G.round >= G.cal.length ? 'endseason' : 'tohq', 'Continue', pri)}`;
 }
@@ -359,7 +360,7 @@ function bgStepNext() {
 function bgPlayEnd() {
   const L = bgL(), x = BGV.x; bgStop(); BGV.busy = false; BGV.pos = null; if (!L || !bgEl('bgsvg')) return; const box = bgEl('bgsteps'); if (box && x) box.innerHTML = x.b.map(s => bgStepHtml(s, 1)).join('');
   if (L.phase !== 'move') { BGV.run = BGV.run && !!L.cur; if (!L.cur) return render(); }   // the round is over
-  bgPaint(1); if (BGV.run && L.phase === 'move') BGV.t = setTimeout(() => A.bggo(), 420);
+  bgPaint(1); if (BGV.run && L.phase === 'move') BGV.t = setTimeout(() => A.bggo(), bgTurn() ? 420 : 1600);
 }
 // redraw what changes: the cars, the panel and the buttons. keep: leave the steps of the last turn where they are
 function bgPaint(keep) {
@@ -367,13 +368,14 @@ function bgPaint(keep) {
 }
 function bgPage() {
   const L = G.bgi; BGV.at = Date.now(); bgStop(); BGV.busy = false; BGV.pos = null;
-  setTimeout(() => { bgDraw(); if (!bgEl('bgsvg')) return; const w = BGV.wait; BGV.wait = null; if (w && L.year === G.year) return bgPlay(...w); const x = bgTurn(); if (x) bgFollow(bgEl('bc-' + x.id), true); if (BGV.run && x) BGV.t = setTimeout(() => A.bggo(), 700); }, 0);
+  setTimeout(() => { bgDraw(); if (!bgEl('bgsvg')) return; const w = BGV.wait; BGV.wait = null; if (w && L.year === G.year) return bgPlay(...w); const x = bgTurn(); if (x) bgFollow(bgEl('bc-' + x.id), true); if (BGV.run && L.phase === 'move') BGV.t = setTimeout(() => A.bggo(), 700); }, 0);
   return pgFrame({ cls: 'land bgp', flag: WK.track.cc, title: 'BOARD GAME ISLAND', code: String(G.year), sub: `${esc(WK.track.short)}, round ${WK.bg.r + 1} of ${G.cal.length}`, track: WK.track, body: `<div class="wp-fmt dk tb"><div class="bg-grid">${bgMap(1)}<div class="bg-side" id="bgside">${bgSide()}</div></div></div><div class="dk-fpfoot" id="bgfoot">${bgFoot()}</div>` });
 }
 // a roll: the driver who is next takes his whole turn, and the screen plays it
 A.bggo = () => {
   const L = bgL(); if (!L) return; if (BGV.busy) return bgPlayEnd(); if (L.phase === 'lucky') { bgLucky(); autosave(); return render(); }
-  const x = bgTurn(); if (!x) return; const pos = Object.assign({}, L.pos); bgRoll(); bgSync(); autosave(); bgPlay(x, 0, pos);
+  const x = bgTurn(); if (!x) { if (L.cur && L.phase === 'move') { bgStop(); BGV.run = false; BGV.x = null; bgEndRound(); bgSync(); autosave(); render(); } return; }   // everybody has rolled: the round is over
+  const pos = Object.assign({}, L.pos); bgRoll(); bgSync(); autosave(); bgPlay(x, 0, pos);
 };
 A.bgrun = () => { BGV.run = !BGV.run; if (BGV.run && !BGV.busy && bgTurn()) return A.bggo(); if (!BGV.run && !BGV.busy) bgStop(); const f = bgEl('bgfoot'); if (f) f.innerHTML = bgFoot(); };
 A.bgskip = () => { BGV.run = false; bgStop(); const L = bgL(), r = L && L.cur && L.cur.round; let k = 0; while (L && L.cur && L.cur.round === r && k++ < 400) bgStep(true); Object.assign(BGV, { wait: null, x: null, busy: false }); bgSync(); autosave(); render(); };
