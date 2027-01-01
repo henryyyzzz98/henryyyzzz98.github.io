@@ -38,6 +38,12 @@ const HOST_LINES = {
     "Welcome to the stage, {name}. Twenty-six cases, and one of them is going home with you. Pick it.",
     "Good to have you here, {name}. Take your time and choose the case that feels right.",
   ],
+  welcomeBack: [
+    "Welcome back, {name}. Everything is just as you left it.",
+    "There you are, {name}. Let's pick up where we stopped.",
+  ],
+  hint: ["That cost you half the offer, {name}. Your case is on the {value} side. Deal or no deal?"],
+  hintBoth: ["Your amount is listed on both sides of the board, {name}. Deal or no deal?"],
   caseChosen: [
     "Case {value} it is. Nobody opens that one until the end. Now let's clear the board.",
     "Case {value} stays with you. Find me some small numbers, {name}.",
@@ -431,6 +437,23 @@ const Show = (() => {
   const nameInput = nameField.querySelector("input");
   nameInput.value = showStore("dond.name") || "";
 
+  /* Saved game, at the top of the main menu */
+  const continueCard = showElement(`
+    <div class="continue-card hidden">
+      <div><strong>Game in progress</strong><span></span></div>
+      <button type="button">Continue game</button>
+    </div>`);
+  setupBox.insertBefore(continueCard, nameField);
+
+  /* The top bar is swapped for the offer bar, so the offer screen has its own button */
+  const menuButtons = ["Menu", "Quit to main menu"].map((label) => {
+    const button = showElement('<button type="button" class="menu-button"></button>');
+    button.textContent = label;
+    return button;
+  });
+  menuButtons[0].setAttribute("aria-label", "Quit to main menu");
+  document.querySelector(".hud").appendChild(menuButtons[0]);
+
   const hostCard = showElement(`
     <div class="host-card">
       <div class="host-words"><small>Host</small><p id="hostLine" aria-live="polite"></p></div>
@@ -447,19 +470,29 @@ const Show = (() => {
     </div>`);
   document.querySelector(".prompt").appendChild(playOnBar);
 
-  /* Reminder of the Banker's round 3 hint, for the rest of the game */
+  /* The hint for sale, next to the offer */
+  const hintShop = showElement(`
+    <div class="hint-shop hidden">
+      <button type="button">Buy the Banker's hint</button>
+      <p></p>
+    </div>`);
+  const bankerInfo = document.getElementById("bankerInfo");
+  bankerInfo.appendChild(hintShop);
+  bankerInfo.appendChild(menuButtons[1]);
+
+  /* Reminder of the hint once it is bought, for the rest of the game */
   const hintNote = showElement('<p class="hint-note hidden"></p>');
   playOnBar.before(hintNote);
   const finalHint = showElement('<p class="hint-note hidden"></p>');
   document.querySelector("#finalChoice .final-buttons").before(finalHint);
 
-  /* dond.js records the hint in the game log when the Banker gives it */
+  /* dond.js records the hint in the game log when it is bought */
   function showHint() {
     const hint = gameLog.find((e) => e.type === "BANKER_HINT");
     [hintNote, finalHint].forEach((note) => {
       note.classList.toggle("hidden", !hint);
       if (hint) {
-        note.innerHTML = `<b>Banker's hint</b> <span>Your case is on the </span><strong>${hint.side}</strong> side<span> of the board</span>`;
+        note.innerHTML = `<b>Banker's hint</b> <span>Your case is on ${hint.side === "BOTH" ? "" : "the "}</span><strong>${hint.side}</strong> side${hint.side === "BOTH" ? "s" : ""}<span> of the board</span>`;
       }
     });
   }
@@ -656,11 +689,13 @@ const Show = (() => {
     ["dealButton", "noDealButton", "superChestBenefitButton"].forEach((id) => {
       document.getElementById(id).disabled = locked;
     });
+    hintShop.querySelector("button").disabled = locked;
   }
 
   async function ring() {
     lockBanker(true);
     taunt.classList.add("hidden");
+    hintShop.classList.add("hidden");
     say("calling");
     Sound.play("ring");
     await delay(1300);
@@ -867,7 +902,7 @@ const Show = (() => {
         }
       });
 
-      document.getElementById("gameScreen").appendChild(box);
+      document.body.appendChild(box);
       (focusNo ? noButton : yesButton).focus();
     });
   }
@@ -948,8 +983,101 @@ const Show = (() => {
       say("welcome");
     },
 
+    /* ---------- Main menu, saved game ---------- */
+
+    onMenu(action) {
+      menuButtons.forEach((button) => button.addEventListener("click", action));
+    },
+
+    onContinue(action) {
+      continueCard.querySelector("button").addEventListener("click", action);
+    },
+
+    paintContinue() {
+      const saved = loadSavedGame();
+      continueCard.classList.toggle("hidden", !saved);
+      if (!saved) return;
+
+      const left = saved.cases.filter((c) => !c.opened).length;
+      continueCard.querySelector("span").textContent = saved.dealAmount
+        ? `Deal taken: ${formatMoney(saved.dealAmount)}`
+        : `Round ${Math.min(saved.round, ROUND_CASES.length)}, ${left} cases left, your case is ${saved.playerCase}`;
+    },
+
+    gameContinued(memory) {
+      lastAverage = memory.lastAverage;
+      bankerLine = memory.bankerLine;
+      showStore("dond.name", playerName());
+      Sound.unlock();
+      window.scrollTo(0, 0);
+      showHint();
+      say("welcomeBack");
+    },
+
+    /* What the Banker needs to remember in a saved game */
+    bankerMemory() {
+      return { lastAverage, bankerLine };
+    },
+
+    confirmQuit() {
+      return ask({
+        title: "Quit this game?",
+        text: "You'll go back to the main menu and this game will be lost.",
+        yes: "Yes, quit",
+        no: "Keep playing",
+        focusNo: true,
+      });
+    },
+
+    confirmNewGame() {
+      return ask({
+        title: "Start a new game?",
+        text: "Your game in progress will be lost. You can go back and continue it instead.",
+        yes: "Start new game",
+        no: "Go back",
+        focusNo: true,
+      });
+    },
+
+    /* ---------- Hint for sale ---------- */
+
+    onBuyHint(action) {
+      hintShop.querySelector("button").addEventListener("click", action);
+    },
+
+    paintHintShop() {
+      const state = getHintState();
+      hintShop.classList.toggle("hidden", !state);
+      hintShop.querySelector("button").classList.toggle("hidden", state !== "available");
+      hintShop.querySelector("p").textContent =
+        state === "useless"
+          ? "No hint this round: every prize left is on the same side of the board."
+          : `Learn which side of the board your case is on. This offer drops from ${formatMoney(offerOnTable)} to ${formatMoney(offerAfterHint(offerOnTable))}.`;
+    },
+
+    confirmHint(before, after) {
+      return ask({
+        title: "Buy the hint?",
+        text: `You give back ${formatMoney(before - after)}, so this offer drops to ${formatMoney(after)}. You can buy only one hint per game.`,
+        yes: "Buy the hint",
+        no: "No thanks",
+        focusNo: true,
+      });
+    },
+
+    async hintBought(before, after, side) {
+      lockBanker(true);
+      hintShop.classList.add("hidden");
+      await offerCounter.roll(before, after);
+      Sound.play("offer");
+      showHint();
+      say(side === "BOTH" ? "hintBoth" : "hint", side);
+      lockBanker(false);
+    },
+
     reset() {
       lastAverage = null;
+      hintShop.classList.add("hidden");
       stopTension();
       lockBanker(false);
       taunt.classList.add("hidden");
