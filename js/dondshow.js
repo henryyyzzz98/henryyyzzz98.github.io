@@ -20,6 +20,9 @@ const SHOW_SETTINGS = {
   lightsDimFrom: 0.4, // tension level (0 to 1) where the lights go down
   overpayChance: 0.25, // round 7 onwards: chance of an above-average offer
   overpayChanceTopPrize: 0.4, // same, while the top prize is still hidden
+  counterRestMs: 600, // the last offer stays on the counter this long before it rolls
+  counterRollMs: 1500, // when the right-hand wheel stops
+  counterStaggerMs: 220, // each wheel further left stops this much later
   bigWinShare: 0.25, // confetti from this share of the top prize
 };
 
@@ -444,6 +447,28 @@ const Show = (() => {
     </div>`);
   document.querySelector(".prompt").appendChild(playOnBar);
 
+  /* Reminder of the Banker's round 3 hint, for the rest of the game */
+  const hintNote = showElement('<p class="hint-note hidden"></p>');
+  playOnBar.before(hintNote);
+  const finalHint = showElement('<p class="hint-note hidden"></p>');
+  document.querySelector("#finalChoice .final-buttons").before(finalHint);
+
+  /* dond.js records the hint in the game log when the Banker gives it */
+  function showHint() {
+    const hint = gameLog.find((e) => e.type === "BANKER_HINT");
+    [hintNote, finalHint].forEach((note) => {
+      note.classList.toggle("hidden", !hint);
+      if (hint) {
+        note.innerHTML = `<b>Banker's hint</b> <span>Your case is on the </span><strong>${hint.side}</strong> side<span> of the board</span>`;
+      }
+    });
+  }
+
+  function hideHint() {
+    hintNote.classList.add("hidden");
+    finalHint.classList.add("hidden");
+  }
+
   const taunt = showElement(`
     <div class="banker-taunt hidden"><small>The Banker</small><p></p></div>`);
   document.getElementById("bankerInfo").prepend(taunt);
@@ -578,6 +603,7 @@ const Show = (() => {
 
   /* Opening the player's own case */
   async function finalSuspense() {
+    hideHint(); // it was about the original case, and the answer is coming now
     say("finalReveal");
     playerCaseElement.classList.add("opening");
     startTension(1);
@@ -642,35 +668,152 @@ const Show = (() => {
     await delay(1100);
   }
 
-  /* Counts an amount up (or on from an earlier offer), then lands on it exactly */
-  function countUp(element, from, to) {
-    if (showReducedMotion()) {
-      element.textContent = formatMoney(to);
-      return Promise.resolve();
-    }
+  /* ---------- Offer counter: number wheels ----------
 
-    return new Promise((resolve) => {
-      const started = performance.now();
-      const length = 1400;
-      const timer = setInterval(() => {
-        const p = Math.min(1, (performance.now() - started) / length);
-        const eased = 1 - Math.pow(1 - p, 3);
+      The amount itself stays in the page as hidden text
+      (dond.js reads the offer from it). The wheels are a
+      picture of that amount.
 
-        if (p === 1) {
-          clearInterval(timer);
-          element.textContent = formatMoney(to);
-          resolve();
-          return;
-        }
+      Wheels roll up when the offer rises and down when it
+      falls. Like a real counter, a wheel only turns if the
+      amount actually passes through its digit.
+  */
 
-        element.textContent = formatMoney(Math.floor(from + (to - from) * eased));
-        Sound.play("tick", p);
-      }, 55);
-    });
+  const WHEEL_HEIGHT = 1.3; // in em, same as .wheel in dondshow.css
+
+  function digitAt(units, place) {
+    return Math.floor(units / 10 ** place) % 10;
   }
 
+  /* Builds the wheels for a move between two amounts */
+  function buildWheels(counter, from, to) {
+    const cents = Number.isInteger(to) ? 0 : 2;
+    const scale = 10 ** cents;
+    const a = cents ? Math.round(from * scale) : Math.floor(from);
+    const b = Math.round(to * scale);
+    const up = b >= a;
+    const places = Math.max(String(a).length, String(b).length, cents + 1);
+    const wheels = [];
+    let widthEm = 0.75;
+
+    counter.innerHTML = '<span class="counter-sign">$</span>';
+
+    for (let place = places - 1; place >= 0; place--) {
+      const unit = 10 ** place;
+      const leading = place > cents; // zeros in front are left blank
+      const first = leading && a < unit ? "" : digitAt(a, place);
+      const last = leading && b < unit ? "" : digitAt(b, place);
+
+      /* Long spins are shortened by whole turns */
+      let steps = Math.abs(Math.floor(b / unit) - Math.floor(a / unit));
+      if (steps > 29) steps = 20 + (steps % 10);
+
+      const faces = [first];
+      for (let i = 1; i < steps; i++) {
+        faces.push((((digitAt(a, place) + (up ? i : -i)) % 10) + 10) % 10);
+      }
+      if (steps) faces.push(last);
+      if (!up) faces.reverse();
+
+      const wheel = showElement('<span class="wheel"><span class="strip"></span></span>');
+      const strip = wheel.firstElementChild;
+      faces.forEach((f) => strip.appendChild(showElement(`<i>${f}</i>`)));
+      strip.style.transform = `translateY(${up ? 0 : -steps * WHEEL_HEIGHT}em)`;
+      if (last === "") wheel.classList.add("empty");
+      counter.appendChild(wheel);
+      wheels.push({ strip, steps, end: up ? -steps * WHEEL_HEIGHT : 0, place });
+      widthEm += 0.84;
+
+      const whole = place - cents;
+      const mark = cents && place === cents ? "." : whole > 0 && whole % 3 === 0 ? "," : "";
+      if (mark) {
+        const dot = showElement(`<span class="counter-mark">${mark}</span>`);
+        if (last === "") dot.classList.add("empty");
+        counter.appendChild(dot);
+        widthEm += 0.36;
+      }
+    }
+
+    counter.style.setProperty("--width-em", widthEm);
+    return { wheels, up };
+  }
+
+  /* Turns the text in `textElement` into a rolling counter */
+  function makeCounter(textElement) {
+    const counter = showElement('<div class="offer-counter" aria-hidden="true"></div>');
+    let run = 0; // goes up with every roll, so an old one knows to stop
+
+    textElement.classList.add("offer-source");
+    textElement.after(counter);
+
+    /* Rolls from one amount to another. Gives false if it was stopped early. */
+    async function roll(from, to) {
+      const mine = ++run;
+      const stopped = () => mine !== run;
+
+      counter.classList.remove("landed");
+
+      if (showReducedMotion() || from === to) {
+        buildWheels(counter, to, to);
+        textElement.textContent = formatMoney(to);
+        return true;
+      }
+
+      const { wheels, up } = buildWheels(counter, from, to);
+      const { counterRestMs, counterRollMs, counterStaggerMs } = SHOW_SETTINGS;
+      await delay(counterRestMs);
+      if (stopped()) return false;
+
+      let longest = 0;
+      wheels.forEach(({ strip, steps, end, place }) => {
+        if (!steps) return;
+        const ms = counterRollMs + place * counterStaggerMs;
+        longest = Math.max(longest, ms);
+        strip.style.transition = `transform ${ms}ms cubic-bezier(0.25, 0.1, 0.2, 1)`;
+        strip.style.transform = `translateY(${end}em)`;
+      });
+
+      /* Clicks that climb or fall with the amount, slowing towards the end */
+      const started = performance.now();
+      let clicking = true;
+      (async () => {
+        for (;;) {
+          const p = Math.min(1, (performance.now() - started) / longest);
+          if (!clicking || p === 1 || stopped()) return;
+          Sound.play("tick", up ? p : 1 - p);
+          await delay(45 + p * p * 170);
+        }
+      })();
+
+      await delay(longest + 60);
+      clicking = false;
+      if (stopped()) return false;
+
+      /* Wheels that are no longer needed fold away */
+      counter.classList.add("landed");
+      textElement.textContent = formatMoney(to);
+      await delay(300);
+      if (stopped()) return false;
+
+      buildWheels(counter, to, to);
+      counter.classList.remove("landed");
+      return true;
+    }
+
+    return {
+      roll,
+      stop() {
+        run++;
+      },
+    };
+  }
+
+  const offerCounter = makeCounter(document.getElementById("bankerOffer"));
+  const ghostCounter = makeCounter(ghostBox.querySelector("strong"));
+
   async function revealOffer(offer) {
-    await countUp(bankerOffer, 0, offer);
+    /* The newest offer is already last in the history */
+    await offerCounter.roll(offerHistory.length > 1 ? offerHistory[offerHistory.length - 2] : 0, offer);
     Sound.play("offer");
     taunt.querySelector("p").textContent = bankerLine;
     taunt.classList.remove("hidden");
@@ -681,7 +824,7 @@ const Show = (() => {
 
   async function boostOffer(from, to) {
     lockBanker(true);
-    await countUp(bankerOffer, from, to);
+    await offerCounter.roll(from, to);
     Sound.play("offer");
     Sound.play("cheer", 0.7);
     say("boost", formatMoney(to));
@@ -801,6 +944,7 @@ const Show = (() => {
     gameStarted() {
       showStore("dond.name", playerName());
       Sound.unlock();
+      window.scrollTo(0, 0); // the menu may have been scrolled on a phone
       say("welcome");
     },
 
@@ -810,6 +954,8 @@ const Show = (() => {
       lockBanker(false);
       taunt.classList.add("hidden");
       verdictBadge.classList.add("hidden");
+      hideHint();
+      ghostCounter.stop();
       playOnBar.classList.add("hidden");
       ghostBox.classList.add("hidden");
       playerCaseElement.classList.remove("opening");
@@ -851,6 +997,7 @@ const Show = (() => {
     },
 
     noDealMade(offer) {
+      showHint();
       Sound.play("noDeal");
       say("noDeal", formatMoney(offer));
     },
@@ -859,6 +1006,7 @@ const Show = (() => {
       document.body.classList.add("play-on");
       playOnBar.querySelector("#bankedAmount").textContent = `Banked: ${formatMoney(offer)}`;
       playOnBar.classList.remove("hidden");
+      showHint();
       taunt.classList.add("hidden");
       say("playOn");
     },
@@ -866,17 +1014,34 @@ const Show = (() => {
     /* The offer he would have made: shown with a Keep going button only */
     ghostOffer(offer, banked) {
       const diff = offer - banked;
-      ghostBox.querySelector("strong").textContent = formatMoney(offer);
-      ghostBox.querySelector("small").textContent =
-        diff === 0
-          ? "The same as your deal"
-          : `${formatMoney(Math.abs(diff))} ${diff > 0 ? "more" : "less"} than your deal`;
+      const note = ghostBox.querySelector("small");
+      const button = ghostBox.querySelector("button");
+      const previous = ghostOffers.length > 1 ? ghostOffers[ghostOffers.length - 2] : banked;
+
+      note.textContent = "\u00a0";
+      renderOfferLadder(null);
       ghostBox.classList.remove("hidden");
-      Sound.play("offer");
-      say(diff > 0 ? "ghostHigher" : "ghostLower", formatMoney(offer));
+
+      ghostCounter.roll(previous, offer).then((landed) => {
+        if (!landed) return; // the player has already moved on
+        note.textContent =
+          diff === 0
+            ? "The same as your deal"
+            : `${formatMoney(Math.abs(diff))} ${diff > 0 ? "more" : "less"} than your deal`;
+        renderOfferLadder(offer);
+        Sound.play("offer");
+        say(diff > 0 ? "ghostHigher" : "ghostLower", formatMoney(offer));
+      });
+
       return new Promise((resolve) => {
-        const button = ghostBox.querySelector("button");
-        button.addEventListener("click", resolve, { once: true });
+        button.addEventListener(
+          "click",
+          () => {
+            ghostCounter.stop();
+            resolve();
+          },
+          { once: true },
+        );
         button.focus({ preventScroll: true });
       });
     },
