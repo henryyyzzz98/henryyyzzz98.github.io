@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400..900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&display=swap");
 
 /* =========================================================
    DEAL OR NO DEAL: SHOW LAYER
@@ -7,7 +7,10 @@
 ========================================================= */
 
 /* Game font. This overrides --font in dondstyle.css. */
+/* Only weights 400 to 600 are loaded (see the top line), so anything
+   set bolder, here or in dondstyle.css, is shown at 600. */
 :root { --font: "Geist Mono", ui-monospace, Consolas, monospace; }
+html { font-synthesis: none; } /* no fake extra-bold */
 
 /* Name on the main menu */
 .name-field { margin-bottom: 20px; }
@@ -22,7 +25,7 @@
 }
 .host-words { flex: 1; min-width: 0; }
 .host-card small, .banker-taunt small {
-  display: block; margin-bottom: 3px; font-size: 11px; font-weight: 700;
+  display: block; margin-bottom: 3px; font-size: 11px; font-weight: 600;
   letter-spacing: 0.16em; text-transform: uppercase; color: #daaa00;
 }
 .host-card p { margin: 0; font-size: 16px; line-height: 1.35; }
@@ -74,11 +77,9 @@ body.tension .case.opening, body.tension .player-case.opening { box-shadow: 0 0 
   display: flex; align-items: center; justify-content: center; gap: 0.06em;
   /* as large as the screen allows, but always narrow enough to fit the box */
   font-size: min(clamp(36px, 5.2vw, 60px), calc((100cqw - 28px) / var(--width-em, 6)));
-  font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums;
+  font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums;
 }
 .ghost-text .offer-counter { font-size: min(44px, calc((100cqw - 10px) / var(--width-em, 6))); margin: 6px 0; }
-.counter-sign { width: 0.69em; text-align: center; color: #daaa00; }
-.counter-mark { position: relative; z-index: 1; display: flex; justify-content: center; width: 0.3em; align-self: flex-end; color: #dfe3ee; }
 .wheel {
   position: relative; width: 0.78em; height: 1.3em; overflow: hidden; border-radius: 0.1em;
   background: linear-gradient(180deg, #4a4e58, #2a2d35 49%, #15171c 51%, #24272e);
@@ -89,6 +90,9 @@ body.tension .case.opening, body.tension .player-case.opening { box-shadow: 0 0 
   display: block; height: 1.3em; line-height: 1.34em; text-align: center; font-style: normal;
   color: #eceff5; text-shadow: 0 2px 2px rgba(0, 0, 0, 0.6);
 }
+/* Comma and decimal point: same tile, narrower */
+.wheel.mark { width: 0.44em; }
+.wheel.mark i { display: flex; justify-content: center; }
 /* Drum shading and the seam across the middle */
 .wheel::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -100,7 +104,7 @@ body.tension .case.opening, body.tension .player-case.opening { box-shadow: 0 0 
 
 /* ---------- Playing on after a deal ---------- */
 .play-on-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; }
-.play-on-bar span { font-weight: 800; color: #daaa00; font-variant-numeric: tabular-nums; }
+.play-on-bar span { font-weight: 600; color: #daaa00; font-variant-numeric: tabular-nums; }
 .play-on-bar button {
   min-height: 44px; padding: 0 16px; background: transparent; color: var(--text);
   border: 1px solid var(--line); border-radius: 999px; font-weight: 600;
@@ -113,14 +117,14 @@ body.tension .case.opening, body.tension .player-case.opening { box-shadow: 0 0 
 }
 .ghost-text { flex: 0 1 400px; min-width: 0; container-type: inline-size; display: grid; text-align: center; font-variant-numeric: tabular-nums; }
 .ghost-text > span, .ghost-text > small { font-size: 14px; color: var(--muted); }
-.ghost-offer button { min-height: 56px; padding: 0 28px; background: #daaa00; color: #1b1503; border: 0; border-radius: var(--radius); font-size: 18px; font-weight: 800; }
+.ghost-offer button { min-height: 56px; padding: 0 28px; background: #daaa00; color: #1b1503; border: 0; border-radius: var(--radius); font-size: 18px; font-weight: 600; }
 
 /* ---------- Dialogs, verdict, confetti ---------- */
 .show-dialog { z-index: 65; }
 .show-dialog .dialog-yes { background: #daaa00; color: #1b1503; }
 .verdict {
   display: inline-block; margin-bottom: 12px; padding: 6px 18px; border-radius: 999px;
-  font-weight: 900; font-size: 18px; letter-spacing: 0.08em; text-transform: uppercase;
+  font-weight: 600; font-size: 18px; letter-spacing: 0.08em; text-transform: uppercase;
   background: #daaa00; color: #1b1503;
 }
 .verdict[data-kind="good"] { background: #44bd33; color: #071d08; }
