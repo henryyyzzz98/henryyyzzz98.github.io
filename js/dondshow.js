@@ -694,9 +694,9 @@ const Show = (() => {
     const up = b >= a;
     const places = Math.max(String(a).length, String(b).length, cents + 1);
     const wheels = [];
-    let widthEm = 0.75;
+    let widthEm = 0.84; // the $ tile
 
-    counter.innerHTML = '<span class="counter-sign">$</span>';
+    counter.innerHTML = '<span class="wheel"><span class="strip"><i>$</i></span></span>';
 
     for (let place = places - 1; place >= 0; place--) {
       const unit = 10 ** place;
@@ -727,10 +727,10 @@ const Show = (() => {
       const whole = place - cents;
       const mark = cents && place === cents ? "." : whole > 0 && whole % 3 === 0 ? "," : "";
       if (mark) {
-        const dot = showElement(`<span class="counter-mark">${mark}</span>`);
+        const dot = showElement(`<span class="wheel mark"><span class="strip"><i>${mark}</i></span></span>`);
         if (last === "") dot.classList.add("empty");
         counter.appendChild(dot);
-        widthEm += 0.36;
+        widthEm += 0.5;
       }
     }
 
