@@ -134,6 +134,19 @@ let gameOver = false;
 
 let waitingForDeal = false;
 
+/*
+    After a deal the player can open the rest of the
+    cases "for fun" to see what would have happened.
+*/
+
+let playOn = false;
+
+let playOnSkip = false;
+
+let dealAmount = 0;
+
+let ghostOffers = [];
+
 /* =========================================================
    SUPER CHEST STATE
 ========================================================= */
@@ -367,6 +380,8 @@ function startGame() {
   instruction.textContent = "CHOOSE YOUR CASE";
 
   message.textContent = "";
+
+  Show.gameStarted();
 }
 
 /* =========================================================
@@ -408,6 +423,12 @@ function resetGame() {
   gameOver = false;
 
   waitingForDeal = false;
+
+  playOn = false;
+  playOnSkip = false;
+  dealAmount = 0;
+  ghostOffers = [];
+  Show.reset();
 
   superChestAvailable = false;
   superChestBenefitAvailable = false;
@@ -726,6 +747,8 @@ function handleCaseClick(gameCase) {
     message.textContent =
       "YOUR CASE HAS BEEN SELECTED. " + "CHOOSE A CASE TO START.";
 
+    Show.caseChosen(gameCase.number);
+
     renderCases();
 
     return;
@@ -765,7 +788,9 @@ async function openCase(gameCase) {
 
   instruction.textContent = `OPENING CASE ${String(gameCase.number)}...`;
 
-  await delay(1200);
+  const mood = Show.judge(gameCase);
+
+  await Show.suspense();
 
   /*
         Mark opened.
@@ -784,9 +809,9 @@ async function openCase(gameCase) {
     */
 
   addLog({
-    type: "CASE_OPENED",
+    type: playOn ? "AFTER_DEAL_CASE" : "CASE_OPENED",
 
-    round: round,
+    [playOn ? "afterRound" : "round"]: round,
 
     caseNumber: gameCase.number,
 
@@ -806,7 +831,7 @@ async function openCase(gameCase) {
     `CASE ${String(gameCase.number)} CONTAINS ` +
     `${formatMoney(gameCase.value)}.`;
 
-  await delay(900);
+  await Show.react(mood, gameCase.value);
 
   /*
         Remove prize from board.
@@ -820,7 +845,18 @@ async function openCase(gameCase) {
 
   updateGameInfo();
 
-  await delay(500);
+  await delay(300);
+
+  /*
+        Playing on after a deal: stop when asked to,
+        or when there is nothing left to find out.
+    */
+
+  if (playOn && (playOnSkip || onlyTopPrizesRemain())) {
+    finishPlayOn();
+
+    return;
+  }
 
   /*
         Only top prize cases left? The player has won.
@@ -839,7 +875,11 @@ async function openCase(gameCase) {
   if (openedCasesThisRound >= casesToOpen) {
     waitingForDeal = true;
 
-    showBanker();
+    if (playOn) {
+      showGhostOffer();
+    } else {
+      showBanker();
+    }
   } else {
     waitingForDeal = false;
 
@@ -847,6 +887,8 @@ async function openCase(gameCase) {
 
     instruction.textContent =
       `OPEN ${remaining} MORE CASE` + `${remaining === 1 ? "" : "S"}`;
+
+    Show.nextCasePrompt(remaining);
   }
 }
 
@@ -979,7 +1021,7 @@ async function showBanker() {
       isPlayerCase: gameCase.isPlayerCase,
     }));
 
-  bankerOffer.textContent = formatMoney(offer);
+  bankerOffer.textContent = formatMoney(0);
 
   offerHistory.push(offer);
 
@@ -997,11 +1039,24 @@ async function showBanker() {
   instruction.textContent = "THE BANKER IS CALLING...";
   message.textContent = "PLEASE WAIT FOR THE BANKER'S OFFER.";
 
-  await delay(1200);
+  /* The offer joins the list only after it has been revealed */
+  renderOfferLadder(null);
+
+  renderOfferHistory();
+
+  bankerHintElement.classList.add("hidden");
+
+  superChestBenefitButton.classList.add("hidden");
+
+  await Show.ring();
 
   bankerWaiting.classList.add("hidden");
 
   bankerOfferContent.classList.remove("hidden");
+
+  instruction.textContent = "THE BANKER HAS MADE AN OFFER";
+
+  await Show.revealOffer(offer);
 
   if (superChestBenefitAvailable && !superChestBenefitUsed) {
     superChestBenefitButton.classList.remove("hidden");
@@ -1014,8 +1069,6 @@ async function showBanker() {
   instruction.textContent = "DEAL OR NO DEAL?";
 
   renderOfferLadder(offer);
-
-  renderOfferHistory();
 
   focusBanker();
 
@@ -1144,7 +1197,9 @@ async function pickSuperChestCase(c) {
   if (button) button.classList.add("opening");
 
   superChestInstruction.textContent = `Opening case ${String(c.number)}…`;
-  await delay(1200);
+  Show.chestOpening();
+  await delay(1800);
+  Show.chestOpened(c.value);
 
   c.revealed = true;
   superChestBoostPct = c.value;
@@ -1249,7 +1304,7 @@ function useSuperChestBenefit() {
 
   superChestBenefitUsed = true;
   superChestBenefitAvailable = false;
-  bankerOffer.textContent = formatMoney(boostedOffer);
+  Show.boostOffer(currentOffer, boostedOffer);
   offerHistory[offerHistory.length - 1] = boostedOffer;
   renderOfferLadder(boostedOffer);
   superChestBenefitButton.classList.add("hidden");
@@ -1400,6 +1455,15 @@ function calculateBankerOffer() {
   offer *= randomFactor;
 
   /*
+        Banker's mood (see dondshow.js): a little less after
+        a lucky round, a little more when he is nervous.
+    */
+
+  const bankerMood = Show.bankerMood(expectedValue, remainingValues);
+
+  offer *= bankerMood.factor;
+
+  /*
         Minimum offer.
     */
 
@@ -1408,16 +1472,27 @@ function calculateBankerOffer() {
   offer = Math.max(offer, minimumOffer);
 
   /*
-        Never exceed expected value.
+        Never exceed expected value, except when the
+        Banker decides to overpay late in the game.
     */
 
   offer = Math.min(offer, expectedValue);
+
+  if (bankerMood.overpay) {
+    offer = expectedValue * bankerMood.overpay;
+  }
 
   /*
         Round amount.
     */
 
   offer = smartRoundOffer(offer);
+
+  /*
+        Never above the biggest prize still in play.
+    */
+
+  offer = Math.min(offer, highestPrize);
 
   return offer;
 }
@@ -1426,13 +1501,26 @@ function calculateBankerOffer() {
    DEAL
 ========================================================= */
 
-dealButton.addEventListener("click", takeDeal);
+dealButton.addEventListener("click", askToConfirmDeal);
 
-function takeDeal() {
+async function askToConfirmDeal() {
   const offer = Number(bankerOffer.textContent.replace(/[$,]/g, ""));
 
+  if (await Show.confirmDeal(offer)) {
+    takeDeal();
+  } else {
+    focusBanker();
+  }
+}
+
+async function takeDeal() {
+  const offer = Number(bankerOffer.textContent.replace(/[$,]/g, ""));
+
+  dealAmount = offer;
+
   /*
-        Record Deal.
+        Record Deal, with the cases still closed
+        at this moment (for the game log).
     */
 
   addLog({
@@ -1441,11 +1529,13 @@ function takeDeal() {
     round: round,
 
     amount: offer,
+
+    unopenedCases: cases
+      .filter((gameCase) => !gameCase.opened)
+      .map((gameCase) => ({ ...gameCase })),
   });
 
-  gameOver = true;
-
-  waitingForDeal = false;
+  waitingForDeal = true;
 
   hideBankerUi();
 
@@ -1453,10 +1543,9 @@ function takeDeal() {
 
   message.textContent = `YOU ACCEPTED ` + `${formatMoney(offer)}!`;
 
-  revealPlayerCase();
-
   /*
-        Record final result.
+        Record final result. The winnings are fixed here:
+        nothing that happens afterwards can change them.
     */
 
   addLog({
@@ -1470,6 +1559,148 @@ function takeDeal() {
 
     playerCaseValue: playerCaseValue,
   });
+
+  Show.dealMade(offer);
+
+  await delay(2400);
+
+  /*
+        After round 9 only two cases are left,
+        so there is nothing more to play.
+    */
+
+  if (round < ROUND_CASES.length && (await Show.askPlayOn(offer))) {
+    playOn = true;
+
+    bankerHintElement.classList.add("hidden");
+
+    superChestBenefitButton.classList.add("hidden");
+
+    Show.playOnStarted(offer);
+
+    nextPlayOnRound();
+
+    return;
+  }
+
+  finishPlayOn();
+}
+
+/* =========================================================
+   PLAY ON AFTER A DEAL (FOR FUN)
+========================================================= */
+
+Show.playOnBar.querySelector("button").addEventListener("click", () => {
+  if (!playOn || playOnSkip) return;
+
+  playOnSkip = true;
+
+  /* A case that is opening right now finishes first */
+  if (!waitingForDeal) finishPlayOn();
+  else if (!Show.ghostBox.classList.contains("hidden")) {
+    Show.ghostBox.querySelector("button").click();
+  }
+});
+
+function nextPlayOnRound() {
+  round++;
+
+  if (playOnSkip || round > ROUND_CASES.length) {
+    finishPlayOn();
+
+    return;
+  }
+
+  casesToOpen = ROUND_CASES[round - 1];
+
+  openedCasesThisRound = 0;
+
+  waitingForDeal = false;
+
+  instruction.textContent =
+    `OPEN ${casesToOpen} CASE` + `${casesToOpen === 1 ? "" : "S"}`;
+
+  message.textContent = "JUST FOR FUN. YOUR DEAL IS SAFE.";
+
+  updateGameInfo();
+}
+
+async function showGhostOffer() {
+  const offer = calculateBankerOffer();
+
+  ghostOffers.push(offer);
+
+  addLog({
+    type: "AFTER_DEAL_OFFER",
+
+    afterRound: round,
+
+    offer: offer,
+  });
+
+  instruction.textContent = "WHAT WOULD HE HAVE OFFERED?";
+
+  message.textContent = "JUST FOR FUN. YOUR DEAL IS SAFE.";
+
+  closePrizes();
+
+  document.body.classList.add("banker-active");
+
+  bankerSection.classList.remove("hidden");
+
+  bankerWaiting.classList.add("hidden");
+
+  bankerOfferContent.classList.add("hidden");
+
+  renderOfferLadder(offer);
+
+  await Show.ghostOffer(offer, dealAmount);
+
+  Show.ghostBox.classList.add("hidden");
+
+  hideBankerUi();
+
+  nextPlayOnRound();
+}
+
+/* Opens the player's case and compares it with the deal */
+async function finishPlayOn() {
+  waitingForDeal = true;
+
+  instruction.textContent = "WHAT WAS IN YOUR CASE?";
+
+  message.textContent = `YOU TOOK ${formatMoney(dealAmount)}.`;
+
+  await Show.finalSuspense();
+
+  revealPlayerCase();
+
+  const verdict =
+    dealAmount > playerCaseValue
+      ? "good"
+      : dealAmount < playerCaseValue
+        ? "bad"
+        : "even";
+
+  addLog({
+    type: "AFTER_DEAL_RESULT",
+
+    verdict: verdict,
+
+    caseValue: playerCaseValue,
+  });
+
+  message.textContent = `YOUR CASE HELD ${formatMoney(playerCaseValue)}.`;
+
+  Show.verdict(verdict, playerCaseValue, dealAmount);
+
+  await delay(2200);
+
+  playOn = false;
+
+  gameOver = true;
+
+  waitingForDeal = false;
 
   showGameLogButton();
 
@@ -1504,6 +1735,8 @@ function continueGame(isAutomaticNoDeal = false) {
   } else {
     message.textContent = "NO DEAL! THE GAME CONTINUES.";
   }
+
+  Show.noDealMade(Number(bankerOffer.textContent.replace(/[$,]/g, "")));
 
   /*
       Reset Banker / Counter UI.
@@ -1586,6 +1819,8 @@ function startFinalStage() {
 ========================================================= */
 
 function showFinalChoice() {
+  Show.finalChoice();
+
   finalChoice.classList.remove("hidden");
 }
 
@@ -1659,7 +1894,17 @@ function completeFinalChoice(shouldSwap) {
    FINAL REVEAL
 ========================================================= */
 
-function revealFinalResult() {
+async function revealFinalResult() {
+  waitingForDeal = true;
+
+  instruction.textContent = "YOUR FINAL CASE";
+
+  playerCaseElement.textContent = String(playerCase);
+
+  renderCases();
+
+  await Show.finalSuspense();
+
   gameOver = true;
 
   waitingForDeal = false;
@@ -1695,6 +1940,10 @@ function revealFinalResult() {
 
     finalCaseValue: finalCase.value,
   });
+
+  Show.finalWin(finalCase.value);
+
+  await delay(2200);
 
   showGameLogButton();
 
@@ -1950,7 +2199,11 @@ function generateGameLog() {
         Listed once, as they stood when the game ended.
     */
 
-  const unopened = cases.filter((gameCase) => !gameCase.opened);
+  const dealEvent = gameLog.find((event) => event.type === "DEAL");
+
+  const unopened = dealEvent
+    ? dealEvent.unopenedCases
+    : cases.filter((gameCase) => !gameCase.opened);
 
   if (unopened.length > 0) {
     output += "========================================\n";
@@ -1972,6 +2225,52 @@ function generateGameLog() {
     });
 
     output += "\n";
+  }
+
+  /*
+        AFTER THE DEAL (played on for fun)
+    */
+
+  const afterDealRounds = {};
+
+  gameLog.forEach((event) => {
+    if (!event.afterRound) {
+      return;
+    }
+
+    if (!afterDealRounds[event.afterRound]) {
+      afterDealRounds[event.afterRound] = { opened: [], offer: null };
+    }
+
+    if (event.type === "AFTER_DEAL_CASE") {
+      afterDealRounds[event.afterRound].opened.push(event);
+    } else {
+      afterDealRounds[event.afterRound].offer = event.offer;
+    }
+  });
+
+  if (Object.keys(afterDealRounds).length > 0) {
+    output += "========================================\n";
+
+    output += "AFTER THE DEAL (JUST FOR FUN)\n";
+
+    output += "========================================\n\n";
+
+    Object.keys(afterDealRounds).forEach((afterRound) => {
+      const { opened, offer } = afterDealRounds[afterRound];
+
+      output += `Round ${afterRound}:\n`;
+
+      opened.forEach((event) => {
+        output += `Case #${event.caseNumber} → ${formatMoney(event.value)}\n`;
+      });
+
+      if (offer !== null) {
+        output += `Banker Would Have Offered: ${formatMoney(offer)}\n`;
+      }
+
+      output += "\n";
+    });
   }
 
   /*
@@ -2018,6 +2317,16 @@ function generateGameLog() {
     }
 
     output += `Winnings: ${formatMoney(finalGameEnd.winnings)}\n`;
+
+    const afterDealResult = gameLog.find(
+      (event) => event.type === "AFTER_DEAL_RESULT",
+    );
+
+    if (afterDealResult) {
+      output += `Player's Case Held: ${formatMoney(afterDealResult.caseValue)}\n`;
+
+      output += `Verdict: ${afterDealResult.verdict.toUpperCase()} DEAL\n`;
+    }
   }
 
   output += "\n";
@@ -2209,7 +2518,7 @@ function renderOfferLadder(offer) {
 
   const row = (v) =>
     `<div class="ladder-row" data-tier="${getTier(v)}"><span class="money-symbol">$</span><span>${formatMoney(v).replace("$", "")}</span></div>`;
-  const offerRow =
+  const offerRow = offer === null ? "" :
     `<div class="ladder-offer"><small>Current offer</small><div><span>$</span><span>${formatMoney(offer).replace("$", "")}</span></div></div>`;
 
   let html = '<div class="ladder-title">Still in play</div>';
@@ -2272,6 +2581,8 @@ function declareTopPrizeWin() {
     playerCaseValue: maxPrize,
   });
 
+  Show.topPrizeWin();
+
   showGameLogButton();
   newGameButton.classList.remove("hidden");
   showResult();
@@ -2289,20 +2600,28 @@ function showResult() {
   if (end.reason === "DEAL") {
     const held = playerCaseValue;
     const diff = held - end.winnings;
-    resultTitle.textContent = `You took ${formatMoney(end.winnings)}`;
+    const bestLater = Math.max(0, ...ghostOffers);
+    resultTitle.textContent = Show.address(`You took ${formatMoney(end.winnings)}`);
     resultDetail.textContent =
       diff > 0
         ? `Your case held ${formatMoney(held)}. The Banker came out ${formatMoney(diff)} ahead.`
         : diff < 0
           ? `Your case held ${formatMoney(held)}. You beat it by ${formatMoney(-diff)}.`
           : `Your case held exactly ${formatMoney(held)}.`;
+
+    if (ghostOffers.length) {
+      resultDetail.textContent +=
+        bestLater > end.winnings
+          ? ` If you had waited, his best offer would have been ${formatMoney(bestLater)}.`
+          : " No later offer would have beaten your deal.";
+    }
   } else if (end.reason === "TOP_PRIZE_GUARANTEED") {
     resultTitle.textContent = `Top prize: ${formatMoney(end.winnings)}`;
     resultDetail.textContent =
       "You opened every case that held a smaller prize. Every case left holds the top prize, so you win it.";
   } else {
     const other = cases.find((c) => !c.opened && c.number !== playerCase);
-    resultTitle.textContent = `You won ${formatMoney(end.winnings)}`;
+    resultTitle.textContent = Show.address(`You won ${formatMoney(end.winnings)}`);
     resultDetail.textContent = other
       ? `The other case held ${formatMoney(other.value)}.`
       : "";
