@@ -1,8 +1,13 @@
+@import url("https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400..900&display=swap");
+
 /* =========================================================
    DEAL OR NO DEAL: SHOW LAYER
    Styles for dondshow.js. Load after dondstyle.css.
    Uses the colours and font set in dondstyle.css.
 ========================================================= */
+
+/* Game font. This overrides --font in dondstyle.css. */
+:root { --font: "Geist Mono", ui-monospace, Consolas, monospace; }
 
 /* Name on the main menu */
 .name-field { margin-bottom: 20px; }
@@ -28,6 +33,15 @@
 .mute-button:hover { border-color: #daaa00; }
 .mute-button[aria-pressed="true"] { color: var(--muted); }
 
+/* ---------- Banker's hint reminder ---------- */
+.hint-note {
+  display: inline-block; margin: 10px 0 0; padding: 7px 12px; border-radius: 10px;
+  background: rgba(218, 170, 0, 0.1); border: 1px solid rgba(218, 170, 0, 0.45);
+  font-size: 14px; line-height: 1.4; color: var(--text);
+}
+.hint-note b { color: #daaa00; margin-right: 6px; }
+.final-card .hint-note { margin: 0 0 20px; color: var(--text); }
+
 /* ---------- Suspense: the lights go down around the opening case ---------- */
 .hud, .money-column, .case, .host-card, .stage-lights { transition: opacity 0.5s, transform 0.15s, box-shadow 0.15s; }
 body.tension .hud, body.tension .money-column, body.tension .host-card { opacity: 0.3; }
@@ -50,6 +64,40 @@ body.tension .case.opening, body.tension .player-case.opening { box-shadow: 0 0 
 .banker-taunt small { color: #ff8fa1; }
 .banker-taunt p { margin: 0; font-size: 16px; line-height: 1.35; }
 
+/* ---------- Offer counter: number wheels ---------- */
+.banker-bar .offer-box { container-type: inline-size; position: relative; }
+.banker-bar .offer-box .offer-source, .ghost-text .offer-source {
+  position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap; font-size: 16px;
+}
+.offer-counter {
+  display: flex; align-items: center; justify-content: center; gap: 0.06em;
+  /* as large as the screen allows, but always narrow enough to fit the box */
+  font-size: min(clamp(36px, 5.2vw, 60px), calc((100cqw - 28px) / var(--width-em, 6)));
+  font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums;
+}
+.ghost-text .offer-counter { font-size: min(44px, calc((100cqw - 10px) / var(--width-em, 6))); margin: 6px 0; }
+.counter-sign { width: 0.69em; text-align: center; color: #daaa00; }
+.counter-mark { position: relative; z-index: 1; display: flex; justify-content: center; width: 0.3em; align-self: flex-end; color: #dfe3ee; }
+.wheel {
+  position: relative; width: 0.78em; height: 1.3em; overflow: hidden; border-radius: 0.1em;
+  background: linear-gradient(180deg, #4a4e58, #2a2d35 49%, #15171c 51%, #24272e);
+  box-shadow: 0 0 0 2px #08090d, 0 0 0 3px rgba(218, 170, 0, 0.35);
+}
+.strip { display: block; will-change: transform; }
+.strip i {
+  display: block; height: 1.3em; line-height: 1.34em; text-align: center; font-style: normal;
+  color: #eceff5; text-shadow: 0 2px 2px rgba(0, 0, 0, 0.6);
+}
+/* Drum shading and the seam across the middle */
+.wheel::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(180deg, transparent calc(50% - 1px), rgba(0, 0, 0, 0.5) calc(50% - 1px), rgba(0, 0, 0, 0.5) calc(50% + 1px), transparent calc(50% + 1px)),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.72), transparent 30%, transparent 70%, rgba(0, 0, 0, 0.72));
+}
+.offer-counter.landed .empty { width: 0; opacity: 0; margin-left: -0.06em; transition: width 0.25s, opacity 0.2s, margin 0.25s; }
+
 /* ---------- Playing on after a deal ---------- */
 .play-on-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; }
 .play-on-bar span { font-weight: 800; color: #daaa00; font-variant-numeric: tabular-nums; }
@@ -63,9 +111,8 @@ body.tension .case.opening, body.tension .player-case.opening { box-shadow: 0 0 
   display: flex; align-items: center; justify-content: center; gap: 14px clamp(16px, 4vw, 48px);
   max-width: 1280px; min-height: 96px; margin: 0 auto;
 }
-.ghost-text { display: grid; text-align: center; font-variant-numeric: tabular-nums; }
-.ghost-text span, .ghost-text small { font-size: 14px; color: var(--muted); }
-.ghost-text strong { font-size: clamp(32px, 5vw, 48px); font-weight: 900; line-height: 1.1; color: #daaa00; }
+.ghost-text { flex: 0 1 400px; min-width: 0; container-type: inline-size; display: grid; text-align: center; font-variant-numeric: tabular-nums; }
+.ghost-text > span, .ghost-text > small { font-size: 14px; color: var(--muted); }
 .ghost-offer button { min-height: 56px; padding: 0 28px; background: #daaa00; color: #1b1503; border: 0; border-radius: var(--radius); font-size: 18px; font-weight: 800; }
 
 /* ---------- Dialogs, verdict, confetti ---------- */
@@ -88,7 +135,18 @@ body.tension .case.opening, body.tension .player-case.opening { box-shadow: 0 0 
   .prompt { flex: 1 1 200px; }
 }
 @media (max-width: 719px) {
+  .player-case { font-size: 18px; }
   .ghost-offer { gap: 12px; justify-content: space-between; min-height: 76px; }
   .ghost-text { text-align: left; }
+  .ghost-text .offer-counter { justify-content: flex-start; }
   .ghost-offer button { padding: 0 18px; font-size: 16px; }
+}
+
+/* Phones held upright: 4 bigger cases per row */
+@media (max-width: 560px) {
+  .case { --cols: 4; --gap: 10px; aspect-ratio: 1.5; font-size: 19px; border-radius: 10px; }
+  .case .case-num { margin-top: 4%; }
+  .case.revealed { font-size: 16px; }
+  .cases-container { --gap: 10px; gap: 10px; padding-top: 4px; }
+  .prompt .hint-note span { display: none; } /* short form: "Banker's hint RIGHT side" */
 }
