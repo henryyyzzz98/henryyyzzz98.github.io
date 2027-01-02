@@ -5533,7 +5533,43 @@
     "OMA"
    ],
    "polaroid": 55
+  },
+  {
+   "id": "emye1gvh2oo3",
+   "g": "rmye1etvz",
+   "date": "2027-01-09",
+   "time": "19:00",
+   "event": "대면팬싸",
+   "organizer": "JUMPUP",
+   "xlink": "https://x.com/JumpUp_ent/status/2139240274819985785",
+   "winners": 30,
+   "polas": [
+    {
+     "t": "signed",
+     "n": 30
+    }
+   ],
+   "members": [
+    "혜린",
+    "지우",
+    "채연",
+    "유연",
+    "나경",
+    "유빈",
+    "카에데",
+    "코토네",
+    "니엔",
+    "마유",
+    "하연"
+   ],
+   "entryStart": "2026-01-02T15:00",
+   "entryEnd": "2026-01-04T23:59",
+   "announce": "2026-01-05T15:00",
+   "versions": [
+    "OMA"
+   ],
+   "polaroid": 30
   }
  ],
- "updated": "2027-01-02T06:26:19.829Z"
+ "updated": "2027-01-02T06:26:44.113Z"
 }
