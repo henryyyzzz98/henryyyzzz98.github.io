@@ -5599,7 +5599,37 @@
     "Regular"
    ],
    "polaroid": 30
+  },
+  {
+   "id": "emye35x94rff",
+   "g": "rmye2wor7",
+   "artist": "artms",
+   "date": "2027-01-16",
+   "time": "13:00",
+   "event": "단체영통",
+   "organizer": "JUMPUP",
+   "xlink": "https://x.com/JumpUp_ent/status/2139240271959171545",
+   "winners": 10,
+   "polas": [
+    {
+     "t": "signed",
+     "n": 10
+    }
+   ],
+   "members": [
+    "희진",
+    "김립",
+    "진솔",
+    "최리"
+   ],
+   "entryStart": "2027-01-02T15:00",
+   "entryEnd": "2027-01-04T23:59",
+   "announce": "2027-01-05T15:00",
+   "versions": [
+    "Regular"
+   ],
+   "polaroid": 10
   }
  ],
- "updated": "2027-01-02T07:07:01.118Z"
+ "updated": "2027-01-02T07:14:11.697Z"
 }
