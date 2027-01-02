@@ -33,7 +33,7 @@ html { font-synthesis: none; } /* no fake extra-bold */
 .menu-button:hover { border-color: #daaa00; }
 .hud .hud-stats { margin-left: auto; }
 
-/* ---------- Hint for sale ---------- */
+/* ---------- Banker's hint ---------- */
 .hint-shop { padding: 14px; border-radius: 12px; background: rgba(41, 165, 200, 0.12); border: 1px solid rgba(41, 165, 200, 0.6); }
 .hint-shop button { width: 100%; min-height: 48px; margin-bottom: 10px; padding: 6px 12px; background: #29a5c8; color: #03151b; border: 0; border-radius: var(--radius); font-size: 15px; font-weight: 600; }
 .hint-shop p { margin: 0; font-size: 13px; line-height: 1.45; }
@@ -64,7 +64,6 @@ html { font-synthesis: none; } /* no fake extra-bold */
   font-size: 14px; line-height: 1.4; color: var(--text);
 }
 .hint-note b { color: #daaa00; margin-right: 6px; }
-.final-card .hint-note { margin: 0 0 20px; color: var(--text); }
 
 /* ---------- Suspense: the lights go down around the opening case ---------- */
 .hud, .money-column, .case, .host-card, .stage-lights { transition: opacity 0.5s, transform 0.15s, box-shadow 0.15s; }
@@ -142,6 +141,8 @@ body.tension .case.opening, body.tension .player-case.opening { box-shadow: 0 0 
 
 /* ---------- Dialogs, verdict, confetti ---------- */
 .show-dialog { z-index: 65; }
+.dialog-points { margin: -6px 0 22px; padding-left: 22px; text-align: left; font-size: 15px; line-height: 1.5; }
+.dialog-points li + li { margin-top: 6px; }
 .show-dialog .dialog-yes { background: #daaa00; color: #1b1503; }
 .verdict {
   display: inline-block; margin-bottom: 12px; padding: 6px 18px; border-radius: 999px;
