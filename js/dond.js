@@ -107,15 +107,21 @@ const MAX_TOP_PRIZE_CASES = 12;
 const ROUND_CASES = [6, 5, 4, 3, 2, 1, 1, 1, 1];
 
 /*
-    The Banker's hint is for sale: the player gives back
-    this share of the offer to see it, in these rounds only.
-*/
+    The Banker's hint (which side of the board the player's
+    case is on) can be taken once, at the offer in these rounds.
 
-const HINT_COST = 0.5;
+    - The Banker then knows it too: this offer and every later
+      one are based only on the prizes on that side.
+    - Playing on costs an extra case: the next offer is skipped.
+    - There is no keep or swap at the end.
+
+    Round 8 is the last one, because after round 9 there is
+    no next offer left to skip.
+*/
 
 const HINT_FIRST_ROUND = 6;
 
-const HINT_LAST_ROUND = 9;
+const HINT_LAST_ROUND = 8;
 
 /* =========================================================
    GAME STATE
@@ -909,7 +915,14 @@ function continueRound() {
   if (openedCasesThisRound >= casesToOpen) {
     waitingForDeal = true;
 
-    if (playOn) {
+    if (cases.filter((gameCase) => !gameCase.opened).length === 1) {
+      /* The hint was taken in round 8: only the player's case is left */
+      if (playOn) {
+        finishPlayOn();
+      } else {
+        revealFinalResult();
+      }
+    } else if (playOn) {
       showGhostOffer();
     } else {
       showBanker();
@@ -1025,79 +1038,122 @@ function boardSide(value) {
   return left && right ? "BOTH" : left ? "LEFT" : "RIGHT";
 }
 
-/* What is left of an offer after paying for the hint */
-function offerAfterHint(offer) {
-  const left = offer * (1 - HINT_COST);
+/* The hint the player took, or undefined */
+function getHint() {
+  return gameLog.find((event) => event.type === "BANKER_HINT");
+}
 
-  return left >= 1 ? Math.floor(left) : Math.floor(left * 100) / 100;
+/* The prizes the player's case can still hold, as far as the Banker knows */
+function getBankerValues() {
+  const hint = getHint();
+
+  return cases
+    .filter((c) => !c.opened)
+    .map((c) => c.value)
+    .filter((value) => !hint || boardSide(value) === hint.side);
 }
 
 /*
-    "available": the hint can be bought now
+    "available": the hint can be taken now
     "useless":   every prize left is on one side, which the
-                 player can already see, so it isn't sold
-    null:        wrong round, already bought, or nothing to give back
+                 player can already see, so it isn't offered
+    null:        wrong round, or already taken
 */
 function getHintState() {
-  if (round < HINT_FIRST_ROUND || round > HINT_LAST_ROUND || playOn) {
+  if (round < HINT_FIRST_ROUND || round > HINT_LAST_ROUND || playOn || getHint()) {
     return null;
   }
 
-  if (gameLog.some((event) => event.type === "BANKER_HINT")) {
-    return null;
-  }
-
-  if (offerAfterHint(offerOnTable) <= 0) {
-    return null;
-  }
-
-  const sides = new Set(
-    cases.filter((c) => !c.opened).map((c) => boardSide(c.value)),
-  );
+  const sides = new Set(getBankerValues().map(boardSide));
 
   return sides.size > 1 ? "available" : "useless";
 }
 
-async function buyBankerHint() {
+async function takeBankerHint() {
   if (getHintState() !== "available" || gameOver) {
     return;
   }
 
-  const before = offerOnTable;
-
-  const after = offerAfterHint(before);
-
-  if (!(await Show.confirmHint(before, after))) {
+  if (!(await Show.confirmHint(round === ROUND_CASES.length - 1))) {
     focusBanker();
 
     return;
   }
 
+  const before = offerOnTable;
+
   const side = boardSide(playerCaseValue);
+
+  const hint = {
+    type: "BANKER_HINT",
+    round: round,
+    side: side,
+    offerBefore: before,
+  };
+
+  addLog(hint);
+
+  /* From here on getBankerValues() only counts that side */
+
+  let after = calculateBankerOffer(true);
+
+  /* A Super Chest bonus already used on this offer still counts */
+
+  if (
+    gameLog.some(
+      (event) =>
+        event.type === "SUPER_CHEST_BENEFIT_USED" && event.round === round,
+    )
+  ) {
+    after = Math.min(
+      smartRoundOffer(after * (1 + superChestBoostPct / 100)),
+      getTopPrizeInPlay(),
+    );
+  }
+
+  gameLog[gameLog.length - 1].offerAfter = after;
 
   offerOnTable = after;
 
   offerHistory[offerHistory.length - 1] = after;
 
-  addLog({
-    type: "BANKER_HINT",
-    round: round,
-    side: side,
-    offerBefore: before,
-    offerAfter: after,
-  });
-
   saveGame("offer");
 
-  message.textContent = `YOU GAVE BACK ${formatMoney(before - after)} FOR THE HINT.`;
+  message.textContent = "NOW THE BANKER KNOWS IT TOO.";
 
   renderOfferLadder(null);
 
-  await Show.hintBought(before, after, side);
+  await Show.hintTaken(before, after, side);
 
   renderOfferLadder(after);
 
   focusBanker();
+}
+
+/*
+    Moves to the next round. If the hint was taken at this
+    round's offer, its price is due: the next round's cases
+    and one more are opened together, and that offer is skipped.
+    Returns true when that happens.
+*/
+function advanceRound() {
+  const hint = getHint();
+
+  const priceDue = Boolean(hint && hint.round === round);
+
+  if (!priceDue) {
+    round++;
+
+    casesToOpen = ROUND_CASES[round - 1] || 0;
+
+    return false;
+  }
+
+  casesToOpen = (ROUND_CASES[round] || 0) + (ROUND_CASES[round + 1] || 1);
+
+  round = Math.min(round + 2, ROUND_CASES.length);
+
+  return true;
 }
 
 /* =========================================================
@@ -1409,7 +1465,7 @@ function useSuperChestBenefit() {
   Show.paintHintShop();
   instruction.textContent = "SUPER CHEST BENEFIT ACTIVATED";
   message.textContent = wasCapped
-    ? `THE BANKER'S OFFER HAS BEEN RAISED TO ${formatMoney(boostedOffer)}, THE TOP PRIZE STILL IN PLAY.`
+    ? `THE BANKER'S OFFER HAS BEEN RAISED TO ${formatMoney(boostedOffer)}, THE MOST YOUR CASE CAN STILL HOLD.`
     : `THE BANKER'S OFFER HAS BEEN INCREASED BY ${superChestBoostPct}%: ${formatMoney(boostedOffer)}.`;
 }
 
@@ -1417,10 +1473,11 @@ function useSuperChestBenefit() {
    BANKER OFFER CALCULATION
 ========================================================= */
 
-function calculateBankerOffer() {
+/* `repriced` is true when the hint has just changed what he knows */
+function calculateBankerOffer(repriced = false) {
   const remainingCases = cases.filter((gameCase) => !gameCase.opened);
 
-  const remainingValues = remainingCases.map((gameCase) => gameCase.value);
+  const remainingValues = getBankerValues();
 
   if (remainingValues.length === 0) {
     return playerCaseValue;
@@ -1444,7 +1501,7 @@ function calculateBankerOffer() {
         Number of remaining cases.
     */
 
-  const casesRemaining = remainingValues.length;
+  const casesRemaining = remainingCases.length;
 
   /*
         Round factor.
@@ -1548,7 +1605,7 @@ function calculateBankerOffer() {
         a lucky round, a little more when he is nervous.
     */
 
-  const bankerMood = Show.bankerMood(expectedValue, remainingValues);
+  const bankerMood = Show.bankerMood(expectedValue, remainingValues, repriced);
 
   offer *= bankerMood.factor;
 
@@ -1699,15 +1756,13 @@ Show.playOnBar.querySelector("button").addEventListener("click", () => {
 });
 
 function nextPlayOnRound() {
-  round++;
+  advanceRound();
 
   if (playOnSkip || round > ROUND_CASES.length) {
     finishPlayOn();
 
     return;
   }
-
-  casesToOpen = ROUND_CASES[round - 1];
 
   openedCasesThisRound = 0;
 
@@ -1868,7 +1923,7 @@ function continueGame(isAutomaticNoDeal = false) {
       Move to next round.
   */
 
-  round++;
+  const hintPricePaid = advanceRound();
 
   /*
       Final stage.
@@ -1884,10 +1939,12 @@ function continueGame(isAutomaticNoDeal = false) {
       Set cases to open.
   */
 
-  casesToOpen = ROUND_CASES[round - 1];
-
   instruction.textContent =
     `OPEN ${casesToOpen} CASE` + `${casesToOpen === 1 ? "" : "S"}`;
+
+  if (hintPricePaid) {
+    message.textContent = `THE PRICE OF THE HINT: ${casesToOpen} CASES IN A ROW, NO OFFER IN BETWEEN.`;
+  }
 
   updateGameInfo();
 
@@ -1907,6 +1964,14 @@ function startFinalStage() {
     */
 
   if (unopenedCases.length !== 2) {
+    revealFinalResult();
+
+    return;
+  }
+
+  if (getHint()) {
+    message.textContent = "YOU TOOK THE HINT, SO THERE IS NO SWAP.";
+
     revealFinalResult();
 
     return;
@@ -2221,11 +2286,11 @@ function generateGameLog() {
 
       events.forEach((event) => {
         if (event.type === "BANKER_HINT") {
-          output += `Banker's Hint Bought: ${
+          output += `Banker's Hint Taken: ${
             event.side === "BOTH" ? "BOTH SIDES" : `${event.side} SIDE`
           } OF THE BOARD\n`;
 
-          output += `Offer After Giving Back ${HINT_COST * 100}%: ${formatMoney(event.offerAfter)}\n`;
+          output += `Offer Changed To: ${formatMoney(event.offerAfter)}\n`;
         }
 
         if (event.type === "SUPER_CHEST_BENEFIT_USED") {
@@ -2257,6 +2322,10 @@ function generateGameLog() {
 
       if (noDeal) {
         output += "Decision: NO DEAL\n";
+
+        if (events.some((event) => event.type === "BANKER_HINT")) {
+          output += `Price of the Hint: Extra case opened, round ${Number(roundNumber) + 1} offer skipped\n`;
+        }
       }
 
       output += "\n";
@@ -2598,10 +2667,14 @@ function refreshHud() {
 
 function renderOfferHistory() {
   const earlier = offerHistory.slice(0, -1);
+  /* Taken from the log, because taking the hint skips a round's offer */
+  const offerRounds = gameLog
+    .filter((event) => event.type === "BANKER_OFFER")
+    .map((event) => event.round);
   offerHistoryElement.innerHTML = earlier.length
     ? '<div class="label">Earlier offers</div>' +
       earlier
-        .map((o, i) => `<div class="row"><span>Round ${i + 1}</span><strong>${formatMoney(o)}</strong></div>`)
+        .map((o, i) => `<div class="row"><span>Round ${offerRounds[i]}</span><strong>${formatMoney(o)}</strong></div>`)
         .join("")
     : "";
 }
@@ -2655,11 +2728,9 @@ function focusBanker() {
   if (panel) panel.focus({ preventScroll: true });
 }
 
-/* Biggest prize in any unopened case (the player's case included) */
+/* Biggest prize the player's case can still hold. Without a hint, that is the biggest prize left. */
 function getTopPrizeInPlay() {
-  return Math.max(
-    ...cases.filter((c) => !c.opened).map((c) => c.value),
-  );
+  return Math.max(...getBankerValues());
 }
 
 /* True once every unopened case, including the player's, holds the top prize */
@@ -3102,6 +3173,6 @@ Show.onMenu(quitToMenu);
 
 Show.onContinue(continueSavedGame);
 
-Show.onBuyHint(buyBankerHint);
+Show.onTakeHint(takeBankerHint);
 
 Show.paintContinue();

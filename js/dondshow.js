@@ -42,8 +42,13 @@ const HOST_LINES = {
     "Welcome back, {name}. Everything is just as you left it.",
     "There you are, {name}. Let's pick up where we stopped.",
   ],
-  hint: ["That cost you half the offer, {name}. Your case is on the {value} side. Deal or no deal?"],
-  hintBoth: ["Your amount is listed on both sides of the board, {name}. Deal or no deal?"],
+  hint: [
+    "Your case is on the {value} side. And now he knows it too.",
+    "It's on the {value} side. Watch what that does to the offer.",
+  ],
+  hintBoth: ["Your amount is listed on both sides of the board. Watch the offer."],
+  newOffer: ["He's changed it to {value}. Deal or no deal?"],
+  onlyYours: ["Last one. After this, only your case is left, {name}."],
   caseChosen: [
     "Case {value} it is. Nobody opens that one until the end. Now let's clear the board.",
     "Case {value} stays with you. Find me some small numbers, {name}.",
@@ -127,6 +132,14 @@ const BANKER_LINES = {
     "Fine. That's more than I wanted to pay.",
     "I don't make offers like this twice.",
     "Name one person who would turn this down.",
+  ],
+  hintUp: [
+    "So now I have to take you seriously.",
+    "I was hoping you wouldn't ask.",
+  ],
+  hintDown: [
+    "I liked you better when we were both guessing.",
+    "You did ask. The old offer is gone.",
   ],
   steady: [
     "A fair number. Think about it.",
@@ -470,36 +483,32 @@ const Show = (() => {
     </div>`);
   document.querySelector(".prompt").appendChild(playOnBar);
 
-  /* The hint for sale, next to the offer */
+  /* The hint, next to the offer */
   const hintShop = showElement(`
     <div class="hint-shop hidden">
-      <button type="button">Buy the Banker's hint</button>
+      <button type="button">Take the Banker's hint</button>
       <p></p>
     </div>`);
   const bankerInfo = document.getElementById("bankerInfo");
   bankerInfo.appendChild(hintShop);
   bankerInfo.appendChild(menuButtons[1]);
 
-  /* Reminder of the hint once it is bought, for the rest of the game */
+  /* Reminder of the hint once it is taken, for the rest of the game */
   const hintNote = showElement('<p class="hint-note hidden"></p>');
   playOnBar.before(hintNote);
-  const finalHint = showElement('<p class="hint-note hidden"></p>');
-  document.querySelector("#finalChoice .final-buttons").before(finalHint);
 
-  /* dond.js records the hint in the game log when it is bought */
+  /* dond.js records the hint in the game log when the player takes it */
   function showHint() {
-    const hint = gameLog.find((e) => e.type === "BANKER_HINT");
-    [hintNote, finalHint].forEach((note) => {
-      note.classList.toggle("hidden", !hint);
-      if (hint) {
-        note.innerHTML = `<b>Banker's hint</b> <span>Your case is on ${hint.side === "BOTH" ? "" : "the "}</span><strong>${hint.side}</strong> side${hint.side === "BOTH" ? "s" : ""}<span> of the board</span>`;
-      }
-    });
+    const hint = getHint();
+    hintNote.classList.toggle("hidden", !hint);
+    if (hint) {
+      const both = hint.side === "BOTH";
+      hintNote.innerHTML = `<b>Banker's hint</b> <span>Your case is on ${both ? "" : "the "}</span><strong>${hint.side}</strong> side${both ? "s" : ""}<span> of the board</span>`;
+    }
   }
 
   function hideHint() {
     hintNote.classList.add("hidden");
-    finalHint.classList.add("hidden");
   }
 
   const taunt = showElement(`
@@ -657,9 +666,15 @@ const Show = (() => {
       Decides the Banker's mood from what everyone can see:
       the round, and the prizes still on the board.
   */
-  function bankerMood(average, values) {
+  function bankerMood(average, values, repriced = false) {
     const before = lastAverage === null ? prizes.reduce((t, v) => t + v, 0) / prizes.length : lastAverage;
     lastAverage = average;
+
+    /* The hint has just changed the offer: no mood swings, only the new facts */
+    if (repriced) {
+      bankerLine = pick(BANKER_LINES[average > before ? "hintUp" : "hintDown"], "banker-hint");
+      return { mood: "steady", factor: 1, overpay: null };
+    }
 
     const topAlive = Math.max(...values) === maxPrize;
     const chance = topAlive ? SHOW_SETTINGS.overpayChanceTopPrize : SHOW_SETTINGS.overpayChance;
@@ -868,7 +883,7 @@ const Show = (() => {
 
   /* ---------- Dialogs ---------- */
 
-  function ask({ title, text, yes, no, focusNo }) {
+  function ask({ title, text, points = [], yes, no, focusNo }) {
     return new Promise((resolve) => {
       const box = showElement(`
         <div class="final-choice show-dialog" role="dialog" aria-modal="true" aria-labelledby="showDialogTitle">
@@ -885,6 +900,15 @@ const Show = (() => {
 
       box.querySelector("h2").textContent = title;
       box.querySelector("p").textContent = text;
+      if (points.length) {
+        const list = showElement('<ul class="dialog-points"></ul>');
+        points.forEach((point) => {
+          const item = document.createElement("li");
+          item.textContent = point;
+          list.appendChild(item);
+        });
+        box.querySelector("p").after(list);
+      }
       yesButton.textContent = yes;
       noButton.textContent = no;
 
@@ -1039,9 +1063,9 @@ const Show = (() => {
       });
     },
 
-    /* ---------- Hint for sale ---------- */
+    /* ---------- Banker's hint ---------- */
 
-    onBuyHint(action) {
+    onTakeHint(action) {
       hintShop.querySelector("button").addEventListener("click", action);
     },
 
@@ -1052,26 +1076,41 @@ const Show = (() => {
       hintShop.querySelector("p").textContent =
         state === "useless"
           ? "No hint this round: every prize left is on the same side of the board."
-          : `Learn which side of the board your case is on. This offer drops from ${formatMoney(offerOnTable)} to ${formatMoney(offerAfterHint(offerOnTable))}.`;
+          : "Learn which side of the board your case is on. But he'll know it too, and change this offer.";
     },
 
-    confirmHint(before, after) {
+    confirmHint(lastOffer) {
       return ask({
-        title: "Buy the hint?",
-        text: `You give back ${formatMoney(before - after)}, so this offer drops to ${formatMoney(after)}. You can buy only one hint per game.`,
-        yes: "Buy the hint",
+        title: "Take the hint?",
+        text: "You learn which side your case is on, and so does he.",
+        points: [
+          "This offer goes up or down to match.",
+          lastOffer
+            ? "No Deal means no more offers: you open the other 2 cases and win what's in yours."
+            : "No Deal means opening 2 cases before his next offer.",
+          "No swapping cases at the end.",
+        ],
+        yes: "Take the hint",
         no: "No thanks",
         focusNo: true,
       });
     },
 
-    async hintBought(before, after, side) {
+    async hintTaken(before, after, side) {
       lockBanker(true);
       hintShop.classList.add("hidden");
+      taunt.classList.add("hidden");
+      showHint();
+      Sound.play("pick");
+      say(side === "BOTH" ? "hintBoth" : "hint", side);
+      await delay(1800);
       await offerCounter.roll(before, after);
       Sound.play("offer");
-      showHint();
-      say(side === "BOTH" ? "hintBoth" : "hint", side);
+      Sound.play(after > before ? "cheer" : "groan", 0.8);
+      taunt.querySelector("p").textContent = bankerLine;
+      taunt.classList.remove("hidden");
+      await delay(700);
+      say("newOffer", formatMoney(after));
       lockBanker(false);
     },
 
@@ -1097,7 +1136,8 @@ const Show = (() => {
     },
 
     nextCasePrompt(remaining) {
-      if (remaining === 1) say("lastCase");
+      if (remaining !== 1) return;
+      say(cases.filter((c) => !c.opened).length === 2 ? "onlyYours" : "lastCase");
     },
 
     confirmDeal(offer) {
