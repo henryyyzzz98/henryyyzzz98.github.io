@@ -18,7 +18,6 @@ let CW_QUIET = false, CW_ARCH = false;
 const cwPossible = () => !!(G && G.timeline);
 function isCW(G0, i) { return planHas(G0, 'cwR', i); }
 isAR = notWhen((G0, i) => isCW(G0, i), isAR);
-isCC = notWhen((G0, i) => isCW(G0, i), isCC);
 isWC = notWhen((G0, i) => isCW(G0, i), isWC);
 isH2GP = notWhen((G0, i) => isCW(G0, i), isH2GP);
 isSprintRound = notWhen((G0, i) => isCW(G0, i), isSprintRound);

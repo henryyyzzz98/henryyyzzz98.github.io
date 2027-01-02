@@ -44,7 +44,7 @@ SIM_UI.push(['Race engine 2.0', [
   ['e2Start', 'Launches and the Turn 1 scramble', 'bool'], ['e2Radio', 'Strategy radio calls', 'bool'], ['e2Era', 'Era calibration: retirements match real history', 'bool']]]);
 const e2 = k => !!simC(k);
 // a normal Grand Prix / Sprint (special weekend formats keep their own rules for strategy, starts and stewarding)
-const e2Std = r => !!r && !(r.wc || r.cc || r.ar || r.cw || r.th || r.elim || r.h2h || (r.tb && r.tb.duel) || (r.lm && r.lm.duel) || (r.ld && r.ld.duel));
+const e2Std = r => !!r && !(r.wc || r.ar || r.cw || r.th || r.elim || r.h2h || (r.tb && r.tb.duel) || (r.lm && r.lm.duel) || (r.ld && r.ld.duel));
 const e2Frac = (race, c) => { const L = race.L; return (((c.dist % L) + L) % L) / L; };
 const e2Near = (p, f, w) => { const d = Math.abs(p - f); return Math.min(d, 1 - d) <= w; };
 const e2Gap = (race, a, b) => (a.dist - b.dist) / (race.L / Math.max(1, b.curLT)); // seconds b is behind a
@@ -4134,7 +4134,7 @@ const E14_PROT = [
   { k: 'fuel', why: 'exceeding the fuel-flow limit', p: 0.12, pen: 0, tech: true, y: 2014 },
   { k: 'floor', why: 'an illegal floor', p: 0.06, pen: 0, tech: true, y: 1983 }
 ];
-const e14Fmt = () => { try { return WK && ['ld', 'ar', 'cc', 'tb', 'bg', 'cw', 'wc', 'h2gp'].some(k => WK[k]); } catch (e) { return false; } }; // special formats keep their own results
+const e14Fmt = () => { try { return WK && ['ld', 'ar', 'tb', 'bg', 'cw', 'wc', 'h2gp'].some(k => WK[k]); } catch (e) { return false; } }; // special formats keep their own results
 function e14Amend(R, row, sec, dsq) { // apply a penalty after the race and re-sort the classification
   const c = row.c;
   if (dsq) { c.out = 'Disqualified (protest)'; row.out = c.out; row.time = null; }
@@ -5715,7 +5715,7 @@ function e52Plan(race, c) {
   const b = ord[i + 1]; if (best.stops && best.next <= 3 && b && b.age <= 1 && b.stops > (recOf(c).planStops || 0) && gapAt(b) < 3) { best.next = 0; best.why = 'cover'; }
   return best;
 }
-function e52On(race) { return e52core('e52Strat') && race && race.e2 && race.e2.std && !race.refuel && !race.sprint && !race.ar && !race.cw && !race.cc && race.wet < 0.12; }
+function e52On(race) { return e52core('e52Strat') && race && race.e2 && race.e2.std && !race.refuel && !race.sprint && !race.ar && !race.cw && race.wet < 0.12; }
 Race.prototype.aiPit = (function (prev) { return function (c) {
   const def = prev.apply(this, arguments);
   try {

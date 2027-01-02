@@ -29,7 +29,7 @@ function crCell(D, r, ctx, why) {
 function crFormats(r) {
   const w = PLAN_WHOLE.find(x => x[0]()); if (w) return `<section class="wp-pn wp-pad pg-lk"><p>${w[1]} runs this season, so the weekend formats are off.</p></section>`;
   const row = (n, h) => `<div class="pg-pk"><h4>${n}</h4>${h}</div>`;
-  return `<section class="wp-pn wp-pad pg-box"><h3><span>Weekend formats</span></h3>${pgTx('Set in the season planner before each season. The rounds still to come can be changed here.')}${row('Sprint', sprPicker(r, 'g'))}${row('Head to Head', h2gpPicker(r))}${row('World Cup', wcPicker(r))}${row('Constructor’s Challenge', fmtPicker(r, 'ccR', 'ccr', 'weekend'))}${row('Amazing Race', fmtPicker(r, 'arR', 'arr', 'weekend'))}${row('Class Wars', fmtPicker(r, 'cwR', 'cwr', 'weekend'))}</section>`;
+  return `<section class="wp-pn wp-pad pg-box"><h3><span>Weekend formats</span></h3>${pgTx('Set in the season planner before each season. The rounds still to come can be changed here.')}${row('Sprint', sprPicker(r, 'g'))}${row('Head to Head', h2gpPicker(r))}${row('World Cup', wcPicker(r))}${row('Amazing Race', fmtPicker(r, 'arR', 'arr', 'weekend'))}${row('Class Wars', fmtPicker(r, 'cwR', 'cwr', 'weekend'))}</section>`;
 }
 // a round to switch on or off
 const pgPick = (L, on, done, a, d = {}) => `<div class="pg-pks">${L.map((x, i) => `<button type="button" class="${on.has(i + 1) ? 'on' : ''}" data-a="${a}"${Object.entries(d).map(([k, v]) => ` data-${k}="${v}"`).join('')} data-v="${i + 1}" ${i < done ? 'disabled title="Already run"' : ''}><small>${i + 1}</small>${esc(x.name)}</button>`).join('')}</div>`;
@@ -58,8 +58,8 @@ function viewSetup() {
 }
 
 // ---------- the season planner ----------
-const PLAN_WK = [['sp', 'Sprint', [['real', 'Real'], ['all', 'All'], ['none', 'None']]], ['h2', 'Head to Head', [['h2all', 'All'], ['h2none', 'None']]], ['wc', 'World Cup', [['wcall', 'All'], ['wcnone', 'None']]], ['cc', 'Constructor’s Challenge', [['ccall', 'All'], ['ccnone', 'None']]], ['ar', 'Amazing Race', [['arall', 'All'], ['arnone', 'None']]], ['cw', 'Class Wars', [['cwall', 'All'], ['cwnone', 'None']]]];
-function sprKindOf(n) { const set = sprPlanSet(); return sprCWSet().has(n) ? 'cw' : sprARSet().has(n) ? 'ar' : sprCCSet().has(n) ? 'cc' : sprWCSet().has(n) ? 'wc' : sprH2Set().has(n) ? 'h2' : set.has(n) ? 'sp' : 'std'; }
+const PLAN_WK = [['sp', 'Sprint', [['real', 'Real'], ['all', 'All'], ['none', 'None']]], ['h2', 'Head to Head', [['h2all', 'All'], ['h2none', 'None']]], ['wc', 'World Cup', [['wcall', 'All'], ['wcnone', 'None']]], ['ar', 'Amazing Race', [['arall', 'All'], ['arnone', 'None']]], ['cw', 'Class Wars', [['cwall', 'All'], ['cwnone', 'None']]]];
+function sprKindOf(n) { const set = sprPlanSet(); return sprCWSet().has(n) ? 'cw' : sprARSet().has(n) ? 'ar' : sprWCSet().has(n) ? 'wc' : sprH2Set().has(n) ? 'h2' : set.has(n) ? 'sp' : 'std'; }
 function viewSprintPlanner() {
   sprPlanSet(); const K = sprKinds(), F = PLAN_FMT.filter(f => !f.when || f.when()); F.forEach(f => f.init()); const on = F.filter(f => SPRP[f.k]), lock = on.find(f => f.lock), kinds = G.cal.map((_, i) => sprKindOf(i + 1)), cnt = k => kinds.filter(x => x === k).length, nm = Object.fromEntries(PLAN_WK.map(w => [w[0], w[1]]));
   const h = s => { const m = Math.round(s / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };

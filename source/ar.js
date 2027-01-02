@@ -15,7 +15,6 @@ const AR_DAYN = { Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday'
 let AR_QUIET = false, AR_ARCH = false;
 const arPossible = () => !!(G && G.timeline);
 function isAR(G0, i) { return planHas(G0, 'arR', i); }
-isCC = notWhen((G0, i) => isAR(G0, i), isCC);
 isWC = notWhen((G0, i) => isAR(G0, i), isWC);
 isH2GP = notWhen((G0, i) => isAR(G0, i), isH2GP);
 isSprintRound = notWhen((G0, i) => isAR(G0, i), isSprintRound);
@@ -590,7 +589,7 @@ function arWallLine(c) {
 }
 fmtWall('ar', c => arWallLine(c));
 
-// the older pickers: switching a round on there now also takes it off the Constructor's Challenge / Amazing Race (and the rest)
+// the older pickers: switching a round on there now also takes it off the Amazing Race (and the rest)
 [['crspr', 'sprintR'], ['crh2r', 'h2R'], ['crwcr', 'wcR']].forEach(([act, key]) => {
   const prev = A[act]; if (!prev) return;
   A[act] = function (el) {

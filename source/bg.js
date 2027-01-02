@@ -35,7 +35,7 @@ const bgL = () => bgOn() && G.bgi && G.bgi.year === G.year ? G.bgi : null;
 const bgNm = id => (G.drivers[id] || {}).name || id, bgCd = id => (G.drivers[id] || {}).code || id, bgSur = id => wpSur(bgNm(id));
 const bgD = n => 1 + Math.floor(Math.random() * n), bgSum = a => a.reduce((s, x) => s + x, 0), bgSpc = n => n === 1 ? '1 space' : `${n} spaces`, bgSg = v => v > 0 ? '+' + v : v < 0 ? '−' + -v : '0';
 const bgAnd = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
-[isCW, isAR, isCC, isWC, isH2GP, isSprintRound] = [isCW, isAR, isCC, isWC, isH2GP, isSprintRound].map(f => notWhen(bgOn, f));
+[isCW, isAR, isWC, isH2GP, isSprintRound] = [isCW, isAR, isWC, isH2GP, isSprintRound].map(f => notWhen(bgOn, f));
 const bgCrash = o => /collision|contact|accident|crash|spun|spin|wall|barrier/i.test(String(o || ''));
 
 // ---------- the board ----------
@@ -411,7 +411,7 @@ A.ldtog = (function (prev) { return function () { prev.apply(this, arguments); i
 fmtPlannerBlock('bg', 'Board Game Island is on: every round is a standard weekend');
 A.sprdone = (function (prev) { return function () {
   const on = !!SPRP.bg, code = SPRP.bgCode; if (on) SPRP.ld = false; const r = prev.apply(this, arguments); G.cr = G.cr || {};
-  if (on) { G.cr.bg = G.year; if (G.cr.ladder === G.year) delete G.cr.ladder; ['sprintR', 'h2R', 'wcR', 'ccR', 'arR', 'cwR'].forEach(k => { G.cr[k] = []; }); G.sprPlanY = G.year; const L = bgInit(); if (code && !L.sp) L.salt = code.split('_').pop().replace(/[^\w-]/g, '').slice(0, 40) || L.salt; ldModesOff(); }
+  if (on) { G.cr.bg = G.year; if (G.cr.ladder === G.year) delete G.cr.ladder; ['sprintR', 'h2R', 'wcR', 'arR', 'cwR'].forEach(k => { G.cr[k] = []; }); G.sprPlanY = G.year; const L = bgInit(); if (code && !L.sp) L.salt = code.split('_').pop().replace(/[^\w-]/g, '').slice(0, 40) || L.salt; ldModesOff(); }
   else if (G.cr.bg === G.year) delete G.cr.bg;
   SPRP.bg = null; SPRP.bgCode = ''; autosave(); return r;
 }; })(A.sprdone);

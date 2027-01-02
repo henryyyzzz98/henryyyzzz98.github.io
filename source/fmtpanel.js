@@ -1,10 +1,10 @@
 // ===================== Weekend-format boards =====================
-// The World Cup, Constructor's Challenge, Amazing Race and Class Wars boards (and those of the season formats) sit in the
+// The World Cup, Amazing Race and Class Wars boards (and those of the season formats) sit in the
 // fourth tab of the driver list, in place of the grid (live.js). The tab opens by itself when such a session starts.
-const FMT_BOARD_IDS = ['wcavg', 'ccsb', 'arsb', 'cwsb'];
+const FMT_BOARD_IDS = ['wcavg', 'arsb', 'cwsb'];
 function fmtOfRace(R) {
   if (!R || R.sprint) return null;
-  return R.cw ? 'Class Wars' : R.ar ? 'Amazing Race' : R.cc ? "Constructor's Challenge" : R.wc ? 'World Cup' : null;
+  return R.cw ? 'Class Wars' : R.ar ? 'Amazing Race' : R.wc ? 'World Cup' : null;
 }
 // the board code makes and updates its board by id; this keeps it in the tab
 function fmtDock() {

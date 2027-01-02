@@ -175,7 +175,7 @@ function s5Light(h) {
 }
 function dkOrderTable(kind, S, ord) { return ({ sector: s5SecTab, tyre: s5TyTab, grid: s5Grid }[DK.tab] || s5LapTab)(kind, S, ord); }
 // the name of the fourth tab when a weekend format has its own board
-const S5_FMT = { "Constructor's Challenge": 'Constructors', 'The Ladder': 'Ladder', 'Board Game Island': 'Board', 'Tier Breakout': 'Tiers' };
+const S5_FMT = { 'The Ladder': 'Ladder', 'Board Game Island': 'Board', 'Tier Breakout': 'Tiers' };
 const s5Fmt = (kind, S) => { const n = kind === 'race' ? fmtOfRace(RACE) : S && S.h2h ? 'Head to Head' : null; return n ? S5_FMT[n] || n : null; };
 
 // ---------- the frame ----------

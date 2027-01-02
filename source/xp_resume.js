@@ -112,7 +112,7 @@ const _xr_continue = A.continue;
 A.continue = function () {
   _xr_continue();
   if (wkRestore()) {
-    render(); window.scrollTo(0, 0);
+    render(); window.scrollTo(0, 0); if (!WK) return toast('This weekend starts again as a normal one.');   // its format is no longer in the game (noregs.js)
     const live = RACE && RACE.started && !RACE.done;
     toast(live ? `Back at ${WK.track.short} — race paused on lap ${Math.min(RACE.leaderLap + 1, RACE.laps)}` : `Back at the ${WK.track.short} weekend`);
   }

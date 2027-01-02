@@ -5,8 +5,7 @@
 // open(): settle the race that has just been run · pending(): something is still open · auto(real): do all of it without asking
 // (real: sessions may run on the engine) · page(): the page · done(X, rows, R): a session is over · go(): the red button of the
 // results page · order(): the drivers, best first · where(id): where a driver stands, in a few words (card(id): shorter, next to his place) · raw(G0): the state of any season
-// teams: true: the format is about the constructors, and the drivers' championship stays as it is (ch.js) · live(R): its own board of a
-// session on the track · hqCard(n), season(L): its own card on the home page and on the page of a season that is over
+// live(R): its own board of a session on the track
 // The state of a season has plan (the rounds), pool, st, ev (what happened), hist (per round: pts, P, ord, ses), names and fin
 const SF = {}, sfOf = () => { for (const k in SF) if (SF[k].on()) return SF[k]; return null; };
 const sfL = () => { const F = sfOf(); return F ? F.st() : null; };
@@ -53,41 +52,48 @@ const sfBefore = () => !!WK && (WK.stage === 'fp' || WK.stage === 'quali' && cur
 
 // ---------- a session on the track, on Sunday after the Grand Prix ----------
 // X: { k: the format, t, key: its name, ids: who drives, laps: timed laps, two: a duel, joker: { id: timed lap or 0 }, eq: equal cars, title, say }
-// bonus: { id: seconds of head start over all timed laps }
+// bonus: { id: seconds of head start over all timed laps } · add: { id: seconds added to every lap } · wet: this much water on the track, whatever
+// the weather (0: dry) · tyre, wear: the tyres everybody starts on · sk: { k: a skill, f: seconds a lap for every point below 80 } · any: drivers
+// who are not in this weekend's race may drive too
+// pure: the format works out the lap times itself · line: true: no averages. They start side by side, and after laps laps the first over the line wins
 // It runs on the engine of the World Cup weekend (R.wc): an out lap, then timed laps, and the best average wins
 let SF_GP = null, SF_BATCH = false;   // the Grand Prix, put back after the session · sessions run without the screen
+const sfCarOf = (id, X) => sfEntry(id) || (X.any && G.drivers[id] && sfTeam(id).id ? { d: G.drivers[id], t: sfTeam(id), setup: 0.6, tyreKnow: 0.3, qualiPrep: 0.3 } : null);
 const sfEntry = id => { const e = WK && WK.entries.find(x => x.d.id === id); if (e) return e; const d = G.drivers[id], t = sfTeam(id), s = sfRes(WK ? WK.round + 1 : 0); return d && t.id && s && s.rows.some(r => r.id === id) ? { d, t, setup: 0.6, tyreKnow: 0.3, qualiPrep: 0.3 } : null; };   // (one who took over a car during the race drives one of its team)
 function sfRun(X, sim) {
-  if (!WK || WK.stage !== 'results' || X.ids.length < 2 || !X.ids.every(sfEntry)) return false; WK.sx = X; if (!sim) { A.startrace(); return true; }
+  if (!WK || WK.stage !== 'results' || X.ids.length < 2 || !X.ids.every(id => sfCarOf(id, X))) return false; WK.sx = X; if (!sim) { A.startrace(); return true; }
   const was = SF_BATCH; SF_BATCH = true; try { A.startrace(true); if (!RACE || !RACE.sx) { WK.sx = null; return false; } raceToFlag(); } finally { SF_BATCH = was; } return true;
 }
 A.startrace = (function (prev) { return function () {
   const X = WK && WK.sx; if (!X || !['results', 'wbreak'].includes(WK.stage)) return prev.apply(this, arguments);
-  const keep = WK.grid; WK.grid = X.ids.map(sfEntry); WK.clockOff = 0; WK.stage = 'wbreak'; WK.salt = 'sx' + X.t + (X.key || '');
+  const keep = WK.grid; WK.grid = (X.line ? wcShuf(X.ids.slice()) : X.ids).map(id => sfCarOf(id, X)); WK.clockOff = 0; WK.stage = 'wbreak'; WK.salt = 'sx' + X.t + (X.key || '');
   try { return prev.apply(this, arguments); } finally { WK.grid = keep; delete WK.salt; }
 }; })(A.startrace);
 hxChain('raceInit', race => {
   const X = WK && WK.sx; if (!X || race.wk !== WK || race.sprint) return;
-  race.sx = X; race.wc = { t: X.two || X.joker ? 'ko' : 'lq', key: X.key }; race.laps = X.laps + 1; race.short = true; race.rules = Object.assign({}, race.rules, { twoCompound: false, sc: false, vsc: false }); fmtNoDns(race);
+  race.sx = X; if (!X.line) race.wc = { t: X.two || X.joker ? 'ko' : 'lq', key: X.key }; race.laps = X.laps + (X.line ? 0 : 1); race.short = true; race.rules = Object.assign({}, race.rules, { twoCompound: false, sc: false, vsc: false }); fmtNoDns(race);
   if (X.eq) { const v = race.cars.map(c => carScore(G, c.t, race.track)); race.sxEq = v.reduce((a, b) => a + b, 0) / v.length; }
-  race.cars.forEach(c => { c.share = null; if (race.wet <= 0.22) { c.tyre = 'S'; c.used = new Set(['S']); } c.wear = 0; c.wcJoker = null; c.wcJokPlan = X.joker && X.joker[c.d.id] ? X.joker[c.d.id] + 1 : 99; });
+  if (X.wet != null) { race.wet = race.wetTarget = X.wet; race.plan = []; race.weatherOn = false; }
+  race.cars.forEach((c, i) => { c.share = null; if (X.line) c.dist = -5 - i * 0.5; const ty = race.wet > 0.62 ? 'W' : race.wet > 0.22 ? X.wet != null ? 'I' : null : X.tyre || 'S'; if (ty) { c.tyre = ty; c.used = new Set([ty]); } c.wear = race.wet <= 0.22 && X.wear || 0; c.wcJoker = null; c.wcJokPlan = X.joker && X.joker[c.d.id] ? X.joker[c.d.id] + 1 : 99; });
   race.log = []; race.msg(X.say, true);
 });
-Race.prototype.lapTime = (function (prev) { return function (c) { const lt = prev.apply(this, arguments); return this.sxEq != null ? lt + (this.track.base || 90) * 0.0011 * (carScore(this.G, c.t, this.track) - this.sxEq) : lt; }; })(Race.prototype.lapTime);
+Race.prototype.lapTime = (function (prev) { return function (c) { let lt = prev.apply(this, arguments); const X = this.sx; if (this.sxEq != null) lt += (this.track.base || 90) * 0.0011 * (carScore(this.G, c.t, this.track) - this.sxEq); if (X && X.add) lt += X.add[c.d.id] || 0; if (X && X.sk) lt += X.sk.f * (80 - (c.d[X.sk.k] || 75)); return lt; }; })(Race.prototype.lapTime);
+hxMul('passMul', (m, race, c, a) => race.sx && race.sx.line ? c.curLT < a.curLT * 0.998 ? Infinity : m * 2 : m);   // a clearly faster car is not held up for three laps
+['doPit', 'aiPit'].forEach(f => { const prev = Race.prototype[f]; Race.prototype[f] = function (c) { if (this.sx && this.sx.line && !wcEmergency(this, c)) { c.pitReq = null; return null; } return prev.apply(this, arguments); }; });
 finishRace = (function (prev) { return function () {
   const R = RACE; if (!R || R.sprint || !R.sx) { if (R && !R.sprint && sfOf()) SF_GP = R; return prev.apply(this, arguments); }
-  cancelAnimationFrame(raf); const X = R.sx, rows = wcRank(R).map(({ c, s }) => ({ id: c.d.id, avg: s.avg, best: s.best, cnt: s.cnt, n: s.n, out: c.out || null, jk: c.wcJoker ? c.wcJoker - 1 : 0, tl: s.laps.map(x => Math.round(x.t * 1000) / 1000), tf: s.laps.map(x => x.neu ? 'n' : x.str ? 's' : x.del ? 'd' : '') }));
+  cancelAnimationFrame(raf); const X = R.sx, O = X.line ? R.order() : null, w = O && O[0], rows = O ? O.map((c, i) => ({ id: c.d.id, avg: c.finishT && !c.out ? c.finishT / R.laps : null, best: c.best, cnt: c.laps, n: R.laps, out: c.out || null, jk: 0, mis: c.sxMis || 0, gap: !i || c.out || !c.finishT || !w.finishT ? '' : '+' + (c.finishT - w.finishT).toFixed(3), tl: [], tf: [] })) : wcRank(R).map(({ c, s }) => ({ id: c.d.id, avg: s.avg, best: s.best, cnt: s.cnt, n: s.n, out: c.out || null, jk: c.wcJoker ? c.wcJoker - 1 : 0, mis: c.sxMis || 0, tl: s.laps.map(x => Math.round(x.t * 1000) / 1000), tf: s.laps.map(x => x.neu ? 'n' : x.str ? 's' : x.del ? 'd' : '') }));
   WK.sx = null; RACE = SF_GP && SF_GP.wk === WK ? SF_GP : null; WK.stage = 'results'; WK.sfo = 1; SF[X.k].done(X, rows, R);
   if (!E14_BG && !SF_BATCH) { autosave(); render(); window.scrollTo(0, 0); }
 }; })(finishRace);
 // the live screen: the name of the session and the board of the averages
 updateRaceUI = (function (prev) { return function () {
   const r = prev.apply(this, arguments), R = RACE;
-  try { if (R && R.sx) { const l = R.order().find(x => !x.out); fmtSessTitle(`${esc(R.sx.title.toUpperCase())}${R.sx.two ? ' · ' + R.cars.map(c => esc(c.d.code)).join(' V ') : ''} · LAP ${l ? Math.min(R.laps, l.laps + (l.finished ? 0 : 1)) : 0}/${R.laps}`); if (SF[R.sx.k].live) SF[R.sx.k].live(R); else wcAvgBox(); fmtDock(); } else if (R && !R.sprint && sfOf() && sfOf().board) sfOf().board(R); } catch (e) { console.warn(e); }
+  try { if (R && R.sx) { const l = R.order().find(x => !x.out); fmtSessTitle(`${esc(R.sx.title.toUpperCase())}${R.sx.two ? ' · ' + R.cars.map(c => esc(c.d.code)).join(' V ') : ''} · LAP ${l ? Math.min(R.laps, l.laps + (l.finished ? 0 : 1)) : 0}/${R.laps}`); if (SF[R.sx.k].live) SF[R.sx.k].live(R); else if (!R.sx.line) wcAvgBox(); fmtDock(); } else if (R && !R.sprint && sfOf() && sfOf().board) sfOf().board(R); } catch (e) { console.warn(e); }
   return r;
 }; })(updateRaceUI);
 // the laps of a finished session: average, gap, the timed laps
-const sfSess = (rows, how) => pgTable([['#', how ? 6 : 8, 'n'], ['Driver', how ? 34 : 42], ['Average', how ? 17 : 26, 'ra'], ['Gap', how ? 15 : 24, 'ra'], ...(how ? [['Result', 28, 'ra']] : [])], rows.map((r, i) => ({ col: sfTeam(r.id).color, prof: r.id, me: sfMine(r.id), cls: r.out ? 'gone' : '', c: [i + 1, how ? pgDrv(G.drivers[r.id]) : `<b>${esc(sfSur(r.id).toUpperCase())}</b>`, r.avg != null ? fmtTime(r.avg) : '', r.out ? 'Out' : i && r.avg != null && rows[0].avg != null ? r.cnt < rows[0].cnt ? `−${rsLaps(rows[0].cnt - r.cnt)}` : '+' + (r.avg - rows[0].avg).toFixed(3) : '', ...(how ? [how(r, i)] : [])] })));
+const sfSess = (rows, how) => pgTable([['#', how ? 6 : 8, 'n'], ['Driver', how ? 34 : 42], ['Average', how ? 17 : 26, 'ra'], ['Gap', how ? 15 : 24, 'ra'], ...(how ? [['Result', 28, 'ra']] : [])], rows.map((r, i) => ({ col: sfTeam(r.id).color, prof: r.id, me: sfMine(r.id), cls: r.out ? 'gone' : '', c: [i + 1, how ? pgDrv(G.drivers[r.id]) : `<b>${esc(sfSur(r.id).toUpperCase())}</b>`, r.avg != null ? fmtTime(r.avg) : '', r.out ? 'Out' : r.gap ? r.gap : i && r.avg != null && rows[0].avg != null ? r.cnt < rows[0].cnt ? `−${rsLaps(rows[0].cnt - r.cnt)}` : '+' + (r.avg - rows[0].avg).toFixed(3) : '', ...(how ? [how(r, i)] : [])] })));
 
 // ---------- team orders ----------
 // F.noTO(): pairs of drivers who race each other for a place in the format: no team orders between the two
@@ -141,14 +147,12 @@ const sfHqCard = (F, n) => { if (F.hqCard) return F.hqCard(n); const L = F.init(
 SEASON_X.push(s => Object.values(SF).map(F => { const L = G && F.raw(G); if (!L || !L.fin || L.year !== s.year || !L.names) return ''; if (F.season) return F.season(L); return pgBox(`${F.name} ${L.year}, the final order`, pgTable([['#', 9, 'n'], ['Driver', 38], ['Team', 27], ['How', 26, 'ra']], Object.keys(L.names).slice(0, 12).map((id, i) => { const [n, t, c] = L.names[id]; return { col: c, c: [i + 1, pgNm(n), esc(t), F.how(L, id, i)] }; }))); }).join(''));
 // the standings on the race result page: the format in place of the drivers' points (the race itself keeps its points: they are the constructors')
 function sfRaceStand(k) {
-  const F = sfOf(), L = F && !F.teams && F.st(), s = L && sfRes(k + 1); if (!s) return null; const H = L.hist.find(h => h.round === k + 1), B = L.hist.find(h => h.round === k), T = r => new Map(standingsTeams(G).map(t => [t.id, G.results.slice(0, r).reduce((a, x) => a + x.rows.reduce((b, y) => b + (y.team === t.id ? y.pts || 0 : 0), 0), 0)]));
+  const F = sfOf(), L = F && F.st(), s = L && sfRes(k + 1); if (!s) return null; const H = L.hist.find(h => h.round === k + 1), B = L.hist.find(h => h.round === k), T = r => new Map(standingsTeams(G).map(t => [t.id, G.results.slice(0, r).reduce((a, x) => a + x.rows.reduce((b, y) => b + (y.team === t.id ? y.pts || 0 : 0), 0), 0)]));
   const now = H ? H.P : L.hist.length ? L.hist[L.hist.length - 1].P : {}, ord = H ? H.ord : F.order(), was = B ? B.ord : ord;
   return { now: new Map(Object.entries(now)), was: new Map(), dl: new Map(s.rows.map(r => [r.id, r.pts || 0])), ordNow: ord, ordWas: was, fD: v => v, fT: v => v, no: 0, h: 'Points', title: `${F.the.toUpperCase()} ${H ? 'AFTER' : 'BEFORE'} THIS ROUND`, col: F.col, tNow: T(k + 1), tWas: T(k), tTitle: 'CONSTRUCTORS’ CHAMPIONSHIP' };
 }
-// the same for the constructors alone: their order and their points in the format before and after round k + 1
-function sfTeamStand(k) { const F = sfOf(), L = F && F.teams && F.st(); if (!L || !sfRes(k + 1)) return null; const H = L.hist.find(h => h.round === k + 1), B = L.hist.find(h => h.round === k), l = L.hist[L.hist.length - 1], P = H ? H.P : l ? l.P : {}; return { now: H ? H.ord : F.order(), was: B ? B.ord : H ? H.ord : F.order(), pts: new Map(Object.entries(P)), title: `${F.name} ${H ? 'after' : 'before'} this round` }; }
 thRaceStand = (function (prev) { return function (k) { return prev.apply(this, arguments) || sfRaceStand(k); }; })(thRaceStand);
-thStandLD = (function (prev) { return function (S) { const r = prev.apply(this, arguments), F = sfOf(), L = F && F.st(); return r || !L || F.teams || L.year !== S.year ? r : { v: 2, tip: `${F.name} points of the round`, hist: L.hist.map(h => ({ round: h.round, st: 0, rows: Object.entries(h.pts).map(([id, v]) => ({ id, before: 0, after: v })) })) }; }; })(thStandLD);
+thStandLD = (function (prev) { return function (S) { const r = prev.apply(this, arguments), F = sfOf(), L = F && F.st(); return r || !L || L.year !== S.year ? r : { v: 2, tip: `${F.name} points of the round`, hist: L.hist.map(h => ({ round: h.round, st: 0, rows: Object.entries(h.pts).map(([id, v]) => ({ id, before: 0, after: v })) })) }; }; })(thStandLD);
 WK_MORE.push(() => { const F = sfOf(), L = F && F.st(), H = L && WK && L.hist.find(h => h.round === WK.round + 1); return H ? `<div class="wp-fmt dk"><h3 class="grp-h">${F.name}, round ${H.round}</h3>${sfFeed(L, 12, H.round)}${H.ses.map(x => x.rows[0].avg != null ? `<h3 class="grp-h">${esc(x.n)}</h3>${sfSess(x.rows, r => F.rowHow ? F.rowHow(r) : '')}` : '').join('')}</div>` : ''; });
 
 // ---------- the season planner ----------
@@ -156,28 +160,28 @@ WK_MORE.push(() => { const F = sfOf(), L = F && F.st(), H = L && WK && L.hist.fi
 const SF_PLAN = ['ld', 'bg', 'tb', 'lm'];
 function sfPlanner(o) {
   const k = o.k, tog = k + 'tog', off = () => SF_PLAN.forEach(x => { if (x !== k) SPRP[x] = false; }); SF_PLAN.push(k);
-  PLAN_FMT.push({ k, ic: o.ic, name: o.name, text: o.text, a: tog, when: () => G.timeline && G.cal.length >= o.min, init: () => { if (SPRP[k] == null) SPRP[k] = !!(G.cr && G.cr[k] === G.year); }, lock: `While ${o.name} is on, every round is a standard weekend and the other formats are off.`, more: o.more });
+  PLAN_FMT.push({ k, ic: o.ic, name: o.name, text: o.text, a: tog, when: () => G.timeline && G.cal.length >= o.min, init: () => { if (SPRP[k] == null) SPRP[k] = !!(G.cr && G.cr[k] === G.year); }, lock: `While ${o.the || o.name} is on, every round is a standard weekend and the other formats are off.`, more: o.more });
   A[tog] = () => { SPRP[k] = !SPRP[k]; if (SPRP[k]) { off(); sprClearAll(); } render(); };
   SF_PLAN.filter(x => x !== k).forEach(x => { const a = x + 'tog', prev = A[a]; if (prev) A[a] = function () { prev.apply(this, arguments); if (SPRP[x] && SPRP[k]) { SPRP[k] = false; render(); } }; });
   fmtPlannerBlock(k, `${o.name} is on: every round is a standard weekend`);
   A.sprdone = (function (prev) { return function () {
     const on = !!SPRP[k] && G.cal.length >= o.min; if (on) off(); const r = prev.apply(this, arguments); G.cr = G.cr || {};
-    if (on) { G.cr[k] = G.year; ['ladder', 'bg', 'tb', 'land'].concat(Object.keys(SF)).forEach(x => { if (x !== k && G.cr[x] === G.year) delete G.cr[x]; }); ['sprintR', 'h2R', 'wcR', 'ccR', 'arR', 'cwR'].forEach(x => { G.cr[x] = []; }); G.sprPlanY = G.year; o.init(); if (VIEW === 'hq') TAB = o.tab; }
+    if (on) { G.cr[k] = G.year; ['ladder', 'bg', 'tb', 'land'].concat(Object.keys(SF)).forEach(x => { if (x !== k && G.cr[x] === G.year) delete G.cr[x]; }); ['sprintR', 'h2R', 'wcR', 'arR', 'cwR'].forEach(x => { G.cr[x] = []; }); G.sprPlanY = G.year; o.init(); if (VIEW === 'hq') TAB = o.tab; }
     else if (G.cr[k] === G.year) delete G.cr[k];
     SPRP[k] = null; autosave(); if (on) render(); return r;
   }; })(A.sprdone);
-  fmtWholeSeason(SF[k].on, o.name); if (!SF[k].teams) fmtSeasonOrder(G0 => G0 === G && !!SF[k].on(G0) && !!SF[k].st(), () => SF[k].order());
+  fmtWholeSeason(SF[k].on, o.name); fmtSeasonOrder(G0 => G0 === G && !!SF[k].on(G0) && !!SF[k].st(), () => SF[k].order());
   TAB_NAMES[o.tab] = SF[k].name; HQ_FMT[o.tab] = SF[k].hq;
   hqTabs = (function (prev) { return function () { const t = prev.apply(this, arguments); if (SF[k].on() && !t.includes(o.tab)) t.splice(t.indexOf('standings') + 1, 0, o.tab); return t; }; })(hqTabs);
 }
 // the constructors score the normal points; the papers of the drivers' points give way to the format's own
 docsSync = (function (prev) { return function () {
-  const F = G && WK && WK.entries ? sfOf() : null; if (!F || !F.st()) return prev.apply(this, arguments); const oA = docAdd; let r; docAdd = function (key) { if (/^champ/.test(key) && !F.teams) return null; return oA.apply(this, arguments); };
+  const F = G && WK && WK.entries ? sfOf() : null; if (!F || !F.st()) return prev.apply(this, arguments); const oA = docAdd; let r; docAdd = function (key) { if (/^champ/.test(key)) return null; return oA.apply(this, arguments); };
   try { r = prev.apply(this, arguments); } finally { docAdd = oA; } try { sfDocs(F); docTab(); } catch (e) { console.error(e); } return r;
 }; })(docsSync);
 function sfDocs(F) {
   const have = k => docState().list.some(d => d.key === k), race = docSched(WK).race, add = (k, title, desc, day, min, head, rows, notes) => { if (!have(k)) docAdd(k, F.name + ' - ' + title, desc, day == null ? race[0] : day, day == null ? race[1] + min : min, { kind: 'sftab', title: F.name + ' - ' + title, head, rows, notes }); };
   F.docs(add); const s = sfRes(WK.round + 1);
-  if (s && !F.teams && !F.pending() && !have('sfcon')) { const n = new Set(s.rows.map(r => r.team)); add('sfcon', `Constructors after Round ${WK.round + 1}`, 'Championship Points', null, 220, ['POS', 'CONSTRUCTOR', 'POINTS'], standingsTeams(G).filter(t => t.pts || n.has(t.id)).map((t, i) => [i + 1, t.name, t.pts]), ['Constructors score the normal points of the Grands Prix.']); }
+  if (s && !F.pending() && !have('sfcon')) { const n = new Set(s.rows.map(r => r.team)); add('sfcon', `Constructors after Round ${WK.round + 1}`, 'Championship Points', null, 220, ['POS', 'CONSTRUCTOR', 'POINTS'], standingsTeams(G).filter(t => t.pts || n.has(t.id)).map((t, i) => [i + 1, t.name, t.pts]), ['Constructors score the normal points of the Grands Prix.']); }
 }
 fmtDocTable('sftab', 'season format', h => /DRIVER|CONSTRUCTOR|RESULT|GROUP |^VS$/.test(h), h => /DRIVER|CONSTRUCTOR/.test(h));

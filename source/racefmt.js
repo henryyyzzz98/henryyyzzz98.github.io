@@ -56,17 +56,16 @@ function sprPlanSet() {
     SPRP.set = new Set(v === 'none' ? [] : G.cal.map((c, i) => v === 'all' || (G.calInfo && G.calInfo[i] && G.calInfo[i].sprint) ? i + 1 : 0).filter(Boolean));
     SPRP.h2 = new Set(crOf(G).h2gp === 'all' ? G.cal.map((c, i) => i + 1) : []);
     SPRP.h2.forEach(n => SPRP.set.delete(n));
-    SPRP.wc = new Set(); SPRP.cc = new Set(); SPRP.ar = new Set(); SPRP.cw = new Set();
+    SPRP.wc = new Set(); SPRP.ar = new Set(); SPRP.cw = new Set();
   }
   return SPRP.set;
 }
 const sprH2Set = () => { sprPlanSet(); return SPRP.h2; };
 const sprWCSet = () => { sprPlanSet(); return SPRP.wc || (SPRP.wc = new Set()); };
-const sprCCSet = () => { sprPlanSet(); return SPRP.cc || (SPRP.cc = new Set()); };
 const sprARSet = () => { sprPlanSet(); return SPRP.ar || (SPRP.ar = new Set()); };
 const sprCWSet = () => { sprPlanSet(); return SPRP.cw || (SPRP.cw = new Set()); };
 // which weekend types the planner can switch between, from the regulations
-const sprKinds = () => ['std'].concat(crOf(G).sprint === 'pick' ? ['sp'] : []).concat(crOf(G).h2gp === 'pick' ? ['h2'] : []).concat(wcPossible() ? ['wc'] : []).concat(ccPossible() ? ['cc'] : []).concat(arPossible() ? ['ar'] : []).concat(cwPossible() ? ['cw'] : []);
+const sprKinds = () => ['std'].concat(crOf(G).sprint === 'pick' ? ['sp'] : []).concat(crOf(G).h2gp === 'pick' ? ['h2'] : []).concat(wcPossible() ? ['wc'] : []).concat(arPossible() ? ['ar'] : []).concat(cwPossible() ? ['cw'] : []);
 // expected dry race lap for the whole field at round i: the lap model with average fuel, wear and setup
 let SPP_LAP = null;
 function sppAvgLap(i) {
@@ -86,26 +85,24 @@ function sppAvgLap(i) {
 }
 let SPP_ADJ = 1.6;   // fuel, tyre wear and setup over a race, on average
 A.sprtog = el => {
-  const s = sprPlanSet(), h = sprH2Set(), w = sprWCSet(), c = sprCCSet(), a = sprARSet(), m = sprCWSet(), n = +el.dataset.v, K = sprKinds(), cur = m.has(n) ? 'cw' : a.has(n) ? 'ar' : c.has(n) ? 'cc' : w.has(n) ? 'wc' : h.has(n) ? 'h2' : s.has(n) ? 'sp' : 'std';
+  const s = sprPlanSet(), h = sprH2Set(), w = sprWCSet(), a = sprARSet(), m = sprCWSet(), n = +el.dataset.v, K = sprKinds(), cur = m.has(n) ? 'cw' : a.has(n) ? 'ar' : w.has(n) ? 'wc' : h.has(n) ? 'h2' : s.has(n) ? 'sp' : 'std';
   let nx = K[(K.indexOf(cur) + 1) % K.length]; if (!K.includes(cur)) nx = 'std';
-  s.delete(n); h.delete(n); w.delete(n); c.delete(n); a.delete(n); m.delete(n); if (nx === 'cw') m.add(n); if (nx === 'ar') a.add(n); if (nx === 'sp') s.add(n); if (nx === 'h2') h.add(n); if (nx === 'wc') w.add(n); if (nx === 'cc') c.add(n); render();
+  s.delete(n); h.delete(n); w.delete(n); a.delete(n); m.delete(n); if (nx === 'cw') m.add(n); if (nx === 'ar') a.add(n); if (nx === 'sp') s.add(n); if (nx === 'h2') h.add(n); if (nx === 'wc') w.add(n); render();
 };
 A.sprall = el => {
   const v = el.dataset.v, h = sprH2Set();
-  const w = sprWCSet(), c = sprCCSet(), a = sprARSet(), m = sprCWSet();
-  if (v === 'cwall') { G.cal.forEach((_, i) => m.add(i + 1)); a.clear(); c.clear(); h.clear(); w.clear(); sprPlanSet().clear(); return render(); }
+  const w = sprWCSet(), a = sprARSet(), m = sprCWSet();
+  if (v === 'cwall') { G.cal.forEach((_, i) => m.add(i + 1)); a.clear(); h.clear(); w.clear(); sprPlanSet().clear(); return render(); }
   if (v === 'cwnone') { m.clear(); return render(); }
-  if (v === 'arall') { G.cal.forEach((_, i) => a.add(i + 1)); m.clear(); c.clear(); h.clear(); w.clear(); sprPlanSet().clear(); return render(); }
+  if (v === 'arall') { G.cal.forEach((_, i) => a.add(i + 1)); m.clear(); h.clear(); w.clear(); sprPlanSet().clear(); return render(); }
   if (v === 'arnone') { a.clear(); return render(); }
-  if (v === 'ccall') { G.cal.forEach((_, i) => c.add(i + 1)); m.clear(); a.clear(); h.clear(); w.clear(); sprPlanSet().clear(); return render(); }
-  if (v === 'ccnone') { c.clear(); return render(); }
-  if (v === 'wcall') { G.cal.forEach((_, i) => w.add(i + 1)); h.clear(); c.clear(); a.clear(); m.clear(); sprPlanSet().clear(); return render(); }
+  if (v === 'wcall') { G.cal.forEach((_, i) => w.add(i + 1)); h.clear(); a.clear(); m.clear(); sprPlanSet().clear(); return render(); }
   if (v === 'wcnone') { w.clear(); return render(); }
-  if (v === 'h2all') { G.cal.forEach((_, i) => h.add(i + 1)); sprPlanSet().clear(); w.clear(); c.clear(); a.clear(); m.clear(); return render(); }
+  if (v === 'h2all') { G.cal.forEach((_, i) => h.add(i + 1)); sprPlanSet().clear(); w.clear(); a.clear(); m.clear(); return render(); }
   if (v === 'h2none') { h.clear(); return render(); }
-  const keep = new Set([...h, ...w, ...c, ...a, ...m]), kh = new Set(h), kw = new Set(w), kc = new Set(c), ka = new Set(a), km = new Set(m); SPRP.set = null; const s = sprPlanSet(); SPRP.h2 = kh; SPRP.wc = kw; SPRP.cc = kc; SPRP.ar = ka; SPRP.cw = km; if (v === 'all') G.cal.forEach((_, i) => { if (!keep.has(i + 1)) s.add(i + 1); }); if (v === 'none') s.clear(); keep.forEach(x => s.delete(x)); render();
+  const keep = new Set([...h, ...w, ...a, ...m]), kh = new Set(h), kw = new Set(w), ka = new Set(a), km = new Set(m); SPRP.set = null; const s = sprPlanSet(); SPRP.h2 = kh; SPRP.wc = kw; SPRP.ar = ka; SPRP.cw = km; if (v === 'all') G.cal.forEach((_, i) => { if (!keep.has(i + 1)) s.add(i + 1); }); if (v === 'none') s.clear(); keep.forEach(x => s.delete(x)); render();
 };
-A.sprdone = () => { G.cr = G.cr || {}; const mcr = [...sprCWSet()].sort((a, b) => a - b), arr = [...sprARSet()].filter(x => !mcr.includes(x)).sort((a, b) => a - b), cc = [...sprCCSet()].filter(x => !arr.includes(x) && !mcr.includes(x)).sort((a, b) => a - b), wc = [...sprWCSet()].filter(x => !cc.includes(x) && !arr.includes(x) && !mcr.includes(x)).sort((a, b) => a - b), h2 = [...sprH2Set()].filter(x => !wc.includes(x) && !cc.includes(x) && !arr.includes(x) && !mcr.includes(x)).sort((a, b) => a - b); G.cr.cwR = mcr; G.cr.arR = arr; G.cr.ccR = cc; G.cr.wcR = wc; G.cr.h2R = h2; G.cr.sprintR = [...sprPlanSet()].filter(x => !h2.includes(x) && !wc.includes(x) && !cc.includes(x) && !arr.includes(x) && !mcr.includes(x)).sort((a, b) => a - b); G.sprPlanY = G.year; SPRP.set = null; VIEW = 'hq'; TAB = 'home'; autosave(); render(); };
+A.sprdone = () => { G.cr = G.cr || {}; const mcr = [...sprCWSet()].sort((a, b) => a - b), arr = [...sprARSet()].filter(x => !mcr.includes(x)).sort((a, b) => a - b), wc = [...sprWCSet()].filter(x => !arr.includes(x) && !mcr.includes(x)).sort((a, b) => a - b), h2 = [...sprH2Set()].filter(x => !wc.includes(x) && !arr.includes(x) && !mcr.includes(x)).sort((a, b) => a - b); G.cr.cwR = mcr; G.cr.arR = arr; G.cr.wcR = wc; G.cr.h2R = h2; G.cr.sprintR = [...sprPlanSet()].filter(x => !h2.includes(x) && !wc.includes(x) && !arr.includes(x) && !mcr.includes(x)).sort((a, b) => a - b); G.sprPlanY = G.year; SPRP.set = null; VIEW = 'hq'; TAB = 'home'; autosave(); render(); };
 const _spp_render = render;
 render = function () {
   if (VIEW === 'hq' && sprNeedPlan()) VIEW = 'sprplan';

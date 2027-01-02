@@ -14,8 +14,8 @@ fiaCrOf = (function (prev) {
 })(fiaCrOf);
 // regulations screens: the two options are gone; in HQ the rounds still to run can be switched here
 
-// ---------- HQ pickers for the Constructor's Challenge and the Amazing Race; every format is exclusive per round ----------
-const FMT_KEYS = ['sprintR', 'h2R', 'wcR', 'ccR', 'arR', 'cwR'];
+// ---------- HQ pickers for the Amazing Race and Class Wars; every format is exclusive per round ----------
+const FMT_KEYS = ['sprintR', 'h2R', 'wcR', 'arR', 'cwR'];
 function fmtPicker(r, key) { return pgPick(sprCal('g'), new Set(Array.isArray(r[key]) && G.sprPlanY === G.year ? r[key] : []), G ? G.round : 0, 'crfmt', { k: key }); }
 // make sure this season has its own plan (the real sprints written out), then take round n away from every other format
 function fmtOwn(r) {

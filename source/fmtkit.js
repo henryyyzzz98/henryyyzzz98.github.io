@@ -1,8 +1,8 @@
 // ===================== Shared parts of the special race weekends =====================
-// World Cup (wc.js), Constructor's Challenge (cc.js), Amazing Race (ar.js) and Class Wars (cw.js) weekends are built
+// World Cup (wc.js), Amazing Race (ar.js) and Class Wars (cw.js) weekends are built
 // the same way: one flying lap each on Thursday, a string of short sessions on the real race engine, a classification
 // of their own, their own FIA papers and a page in the calendar archive. The steps they share are here; every rule of
-// a format stays in its own file. "key" is the format's name on WK, on a race and on a saved result: wc, cc, ar or cw.
+// a format stays in its own file. "key" is the format's name on WK, on a race and on a saved result: wc, ar or cw.
 
 const bcName = c => dkShort(c.d);   // a car's driver, as the reports name him
 const fmtEnt = id => WK.entries.find(e => e.d.id === id);
@@ -161,7 +161,7 @@ function fmtWall(key, line) {
 }
 
 
-// ---------- the commentary: each format has its own lines (WC_COMM, CC_COMM, AR_COMM, CW_COMM) ----------
+// ---------- the commentary: each format has its own lines (WC_COMM, AR_COMM, CW_COMM) ----------
 // C: the format's lines, v: the values for the {TOKENS} of a line
 const fmtFill = (C, t, v) => t.replace(/\{([A-Z0-9_]+)\}/g, (m, k) => {
   if (v[k] != null) return v[k];
@@ -394,7 +394,7 @@ function fmtPlannerBlock(key, text) {
   ['sprtog', 'sprall'].forEach(act => { const prev = A[act]; A[act] = function () { if (SPRP && SPRP[key]) return toast(text); return prev.apply(this, arguments); }; });
 }
 // every other weekend format is cleared
-const sprClearAll = () => [sprPlanSet, sprH2Set, sprWCSet, sprCCSet, sprARSet, sprCWSet].forEach(f => { try { f().clear(); } catch (e) { } });
+const sprClearAll = () => [sprPlanSet, sprH2Set, sprWCSet, sprARSet, sprCWSet].forEach(f => { try { f().clear(); } catch (e) { } });
 // the drivers' championship in the format's own order (order(): ids, best first); the others follow by points
 const FMT_ORD = []; let FMT_LAST = null;
 function fmtSeasonOrder(on, order) {

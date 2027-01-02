@@ -23,7 +23,6 @@ const ldCd = id => { const d = ldD(id); return d ? d.code : id; };
 // every other weekend format is off in a Ladder season: every round is a standard Grand Prix
 isCW = notWhen(ldOn, isCW);
 isAR = notWhen(ldOn, isAR);
-isCC = notWhen(ldOn, isCC);
 isWC = notWhen(ldOn, isWC);
 isH2GP = notWhen(ldOn, isH2GP);
 isSprintRound = notWhen(ldOn, isSprintRound);
@@ -189,7 +188,7 @@ A.ldoo = () => { G.cr = G.cr || {}; if (G.cr.oneoff === 'ban') delete G.cr.oneof
 A.sprdone = (function (prev) { return function () {
   const on = !!SPRP.ld; const r = prev.apply(this, arguments);
   G.cr = G.cr || {};
-  if (on) { G.cr.ladder = G.year; ['sprintR', 'h2R', 'wcR', 'ccR', 'arR', 'cwR'].forEach(k => G.cr[k] = []); G.sprPlanY = G.year; ldInit(); }
+  if (on) { G.cr.ladder = G.year; ['sprintR', 'h2R', 'wcR', 'arR', 'cwR'].forEach(k => G.cr[k] = []); G.sprPlanY = G.year; ldInit(); }
   else if (G.cr.ladder === G.year) delete G.cr.ladder;
   SPRP.ld = null;
   autosave();

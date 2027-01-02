@@ -16,7 +16,7 @@ const WC_KON = { QF1: 'Quarterfinal 1', QF2: 'Quarterfinal 2', QF3: 'Quarterfina
 const WC_DAYN = { Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' };
 let WC_QUIET = false;
 const wcPossible = () => !!(G && G.timeline);
-// is round i in this year's Season Planner list for a special format (cr key: wcR, ccR, arR, cwR)?
+// is round i in this year's Season Planner list for a special format (cr key: wcR, arR, cwR)?
 const planHas = (G0, key, i) => !!(G0 && G0.timeline && G0.cr && Array.isArray(G0.cr[key]) && G0.sprPlanY === G0.year && G0.cr[key].includes(i + 1));
 // a round has one format only: the test fn(G0, i), but false whenever on(G0, i) holds
 function notWhen(on, fn) { return function (G0, i) { return on(G0, i) ? false : fn.apply(this, arguments); }; }

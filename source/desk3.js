@@ -55,11 +55,10 @@ applyRaceResult = function (G0, race, wk) {
   return out;
 };
 // ---------- calendar: race weekend preview ----------
-// the weekend format of round i (Amazing Race, Constructor's Challenge, World Cup, Head To Head, Sprint or standard)
+// the weekend format of round i (Amazing Race, World Cup, Head To Head, Sprint or standard)
 function rdFmt(i) {
   if (isCW(G, i)) return { k: 'cw', ic: '🥄', s: 'CW', l: 'Class Wars' };
   if (isAR(G, i)) return { k: 'ar', ic: '🧭', s: 'AR', l: 'Amazing Race' };
-  if (isCC(G, i)) return { k: 'cc', ic: '🎓', s: 'CC', l: "Constructor's Challenge" };
   if (isWC(G, i)) return { k: 'wc', ic: '🏆', s: 'WC', l: 'World Cup' };
   if (isH2GP(G, i)) return { k: 'h2', ic: '⚔️', s: 'H2H', l: 'Head To Head' };
   if (isSprintRound(G, i)) return { k: 'sp', ic: '⚡', s: 'SPR', l: 'Sprint' };
@@ -78,7 +77,7 @@ function dkSeasonData(y) {
     return { year: G.year, cur: true, sp: bgL() ? bgSpaces(G) : ldOn() && G.ladder && G.ladder.year === G.year ? ldTotals(G) : null, acad: dkAcad(), n: G.cal.length, cal: G.cal.map((id, i) => { const t = roundTrack(G, i); return [t.short, t.cc]; }), results: G.results,
       drivers: (() => { const L = standingsDrivers(G), have = new Set(L.map(d => d.id)), ran = new Set(); G.results.forEach(r => [r.rows, r.sprint || []].forEach(rs => rs.forEach(x => ran.add(x.id))));
         const all = L.concat([...ran].filter(id => !have.has(id) && G.drivers[id]).map(id => G.drivers[id])); const cb = new Map(all.map(d => [d.id, countback(G, x => x.id === d.id)]));
-        const LO = sfL() && !sfOf().teams ? new Map(sfOf().order().map((id, i) => [id, i])) : ldOn() && G.ladder && G.ladder.year === G.year ? new Map(ldOrder().map((id, i) => [id, i]))  : bgL() ? new Map(bgOrder().map((id, i) => [id, i])) : lmL() ? new Map(lmOrder().map((id, i) => [id, i])) : tbS() && G.tb.line ? new Map(tbOrder().map((id, i) => [id, i])) : null; if (LO) return all.sort((a, b) => (LO.has(a.id) ? LO.get(a.id) : 1e4) - (LO.has(b.id) ? LO.get(b.id) : 1e4) || b.pts - a.pts || a.name.localeCompare(b.name)); return all.sort((a, b) => b.pts - a.pts || cbCompare(cb.get(a.id), cb.get(b.id)) || a.name.localeCompare(b.name)); })().filter(d => d.team || d.pts > 0 || G.results.some(r => r.rows.some(x => x.id === d.id))).map(d => ({ id: d.id, name: d.name + (ldOn() && G.ladder && G.ladder.year === G.year ? (G.ladder.fin && G.ladder.fin[0] === d.id ? ' 🏆' : G.ladder.st[d.id] === 'out' ? ' ✕' : G.ladder.st[d.id] === 'in' ? '' : ' (guest)') : ''), nat: d.nat, team: d.team || d.hteam || null, pts: d.pts })),
+        const LO = sfL() ? new Map(sfOf().order().map((id, i) => [id, i])) : ldOn() && G.ladder && G.ladder.year === G.year ? new Map(ldOrder().map((id, i) => [id, i]))  : bgL() ? new Map(bgOrder().map((id, i) => [id, i])) : lmL() ? new Map(lmOrder().map((id, i) => [id, i])) : tbS() && G.tb.line ? new Map(tbOrder().map((id, i) => [id, i])) : null; if (LO) return all.sort((a, b) => (LO.has(a.id) ? LO.get(a.id) : 1e4) - (LO.has(b.id) ? LO.get(b.id) : 1e4) || b.pts - a.pts || a.name.localeCompare(b.name)); return all.sort((a, b) => b.pts - a.pts || cbCompare(cb.get(a.id), cb.get(b.id)) || a.name.localeCompare(b.name)); })().filter(d => d.team || d.pts > 0 || G.results.some(r => r.rows.some(x => x.id === d.id))).map(d => ({ id: d.id, name: d.name + (ldOn() && G.ladder && G.ladder.year === G.year ? (G.ladder.fin && G.ladder.fin[0] === d.id ? ' 🏆' : G.ladder.st[d.id] === 'out' ? ' ✕' : G.ladder.st[d.id] === 'in' ? '' : ' (guest)') : ''), nat: d.nat, team: d.team || d.hteam || null, pts: d.pts })),
       teams: standingsTeams(G).map(t => ({ id: t.id, name: t.name, color: t.color, eng: eng(t)[0], engCol: eng(t)[1], pts: t.pts })),
       allTeams: Object.values(G.teams).map(t => ({ id: t.id, name: t.name, color: t.color, eng: eng(t)[0], engCol: eng(t)[1], pts: t.pts })) };
   }

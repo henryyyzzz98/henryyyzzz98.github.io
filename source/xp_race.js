@@ -170,6 +170,7 @@ const SND = (() => {
     go() { noise(1.2, 0.5, 600, 0.5); tone(220, 0.6, 'sawtooth', 0.05); },
     blip() { tone(1320, 0.07, 'sine', 0.05); setTimeout(() => tone(990, 0.07, 'sine', 0.05), 80); },
     pit() { if (!on()) return; for (let i = 0; i < 4; i++) setTimeout(() => noise(0.05, 0.25, 3000, 2), i * 70); },
+    buzz() { tone(740, 0.16, 'square', 0.09); setTimeout(() => tone(1109, 0.5, 'square', 0.09), 120); },
     cheer() { noise(2.5, 0.35, 900, 0.4); },
     engine(level, pitch) { // level 0..1, pitch 0..1
       if (!on() || !init()) { if (engGain) engGain.gain.value = 0; return; }

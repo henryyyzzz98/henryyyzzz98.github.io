@@ -22,6 +22,11 @@ function nrClear(G0) {
     const on = G0.cr && G0.cr.hr === G0.year; delete G0.road; if (G0.cr) delete G0.cr.hr; if (on) nrPoints(G0);
   }
   if (G0 === G && WK && WK.hr) { if (WK.hr.cur) { WK.stage = 'results'; RACE = null; } delete WK.hr; }   // its weekends were normal ones, so they simply go on
+  if (G0.chal || G0.ccR0 || (G0.cr && (G0.cr.ch || G0.cr.ccR))) {   // Constructor's Challenge removed, the season and the weekend: the constructors count their normal points
+    if (G0.ccR0 && G0.rules) ['quali', 'qfmt'].forEach(f => { if (G0.ccR0[f] === undefined) delete G0.rules[f]; else G0.rules[f] = G0.ccR0[f]; }); delete G0.ccR0; delete G0.chal; if (G0.cr) { delete G0.cr.ch; delete G0.cr.ccR; }
+  }
+  if (G0 === G && WK && WK.ch) { if (WK.sx && WK.sx.k === 'ch') { WK.stage = 'results'; RACE = null; WK.sx = null; } delete WK.ch; WK.sfo = 0; }
+  if (G0 === G && WK && WK.cc) { if (WK.stage === 'results') delete WK.cc; else { WK = null; RACE = null; VIEW = 'hq'; } }   // a weekend of ties that is not over starts again as a normal one
   if (!G0.regs) return G0;
   const ex = G0.regs.format === 'exempt';
   delete G0.regs;
@@ -30,4 +35,4 @@ function nrClear(G0) {
   if (ex) { G0.exSeason = false; G0.exSurv = false; } // an exemption-weekend season carries on as a plain survival season
   return G0;
 }
-const _nr_render = render; render = function () { if (G && (G.regs || G.survival || G.mix || G.kos || G.hotel || G.road || G.cr && G.cr.hr || WK && WK.hr)) nrClear(G); return _nr_render.apply(this, arguments); };
+const _nr_render = render; render = function () { if (G && (G.regs || G.survival || G.mix || G.kos || G.hotel || G.road || G.cr && (G.cr.hr || G.cr.ch || G.cr.ccR) || G.chal || G.ccR0 || WK && (WK.hr || WK.ch || WK.cc))) nrClear(G); return _nr_render.apply(this, arguments); };
