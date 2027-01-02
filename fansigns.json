@@ -5569,7 +5569,37 @@
     "OMA"
    ],
    "polaroid": 30
+  },
+  {
+   "id": "emye2wor8izg",
+   "g": "rmye2wor7",
+   "artist": "artms",
+   "date": "2027-01-16",
+   "time": "13:00",
+   "event": "대면팬싸",
+   "organizer": "JUMPUP",
+   "xlink": "https://x.com/JumpUp_ent/status/2139240271959171545",
+   "winners": 30,
+   "polas": [
+    {
+     "t": "signed",
+     "n": 30
+    }
+   ],
+   "members": [
+    "희진",
+    "김립",
+    "진솔",
+    "최리"
+   ],
+   "entryStart": "2027-01-02T15:00",
+   "entryEnd": "2027-01-04T23:59",
+   "announce": "2027-01-05T15:00",
+   "versions": [
+    "Regular"
+   ],
+   "polaroid": 30
   }
  ],
- "updated": "2027-01-02T06:27:47.776Z"
+ "updated": "2027-01-02T07:07:01.118Z"
 }
