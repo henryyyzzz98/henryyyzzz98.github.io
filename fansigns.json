@@ -5497,7 +5497,43 @@
     "Wappen"
    ],
    "polaroid": 60
+  },
+  {
+   "id": "emye1etvza42",
+   "g": "rmye1etvz",
+   "date": "2026-01-09",
+   "time": "18:00",
+   "event": "개인영통",
+   "organizer": "JUMPUP",
+   "xlink": "https://x.com/JumpUp_ent/status/2139240274819985785",
+   "winners": 55,
+   "polas": [
+    {
+     "t": "signed",
+     "n": 55
+    }
+   ],
+   "members": [
+    "혜린",
+    "지우",
+    "채연",
+    "유연",
+    "나경",
+    "유빈",
+    "카에데",
+    "코토네",
+    "니엔",
+    "마유",
+    "하연"
+   ],
+   "entryStart": "2026-01-02T15:00",
+   "entryEnd": "2026-01-04T23:59",
+   "announce": "2026-01-05T15:00",
+   "versions": [
+    "OMA"
+   ],
+   "polaroid": 55
   }
  ],
- "updated": "2026-12-31T06:06:41.618Z"
+ "updated": "2027-01-02T06:25:08.282Z"
 }
